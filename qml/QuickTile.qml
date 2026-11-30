@@ -12,6 +12,10 @@ Item {
     property bool selected: false
     // Te weinig ruimte: alleen het pictogram, de naam verschijnt bij focus
     property bool compact: false
+    // Thema: "standaard", "appletv" of "googletv" (zie Main.qml, skinName)
+    property string skin: "standaard"
+    readonly property color selectedFill: skin === "googletv" ? "#8ab4f8" : "#e8eaed"
+    readonly property color selectedText: skin === "googletv" ? "#0b0c0f" : "#111318"
     signal activated()
     signal hovered()
 
@@ -19,7 +23,7 @@ Item {
         anchors.fill: parent
         anchors.margins: 6
         radius: height / 2
-        color: tile.selected ? "#e8eaed" : "#33ffffff"
+        color: tile.selected ? tile.selectedFill : "#33ffffff"
         Behavior on color { ColorAnimation { duration: 120 } }
 
         Row {
@@ -29,7 +33,7 @@ Item {
             Text {
                 textFormat: Text.PlainText   // geen HTML uit zenderlijsten/gidsen uitvoeren
                 anchors.verticalCenter: parent.verticalCenter
-                color: tile.selected ? "#111318" : "white"
+                color: tile.selected ? tile.selectedText : "white"
                 font.family: "Segoe MDL2 Assets"
                 font.pixelSize: tile.height * 0.36
                 text: tile.glyph
@@ -37,7 +41,7 @@ Item {
             Text {
                 textFormat: Text.PlainText   // geen HTML uit zenderlijsten/gidsen uitvoeren
                 anchors.verticalCenter: parent.verticalCenter
-                color: tile.selected ? "#111318" : "white"
+                color: tile.selected ? tile.selectedText : "white"
                 font.pixelSize: (tile.height * 0.34) * appModel.fontScale
                 visible: !tile.compact
                 text: tile.label
@@ -55,12 +59,12 @@ Item {
         width: bubbleText.implicitWidth + tile.height * 0.5
         height: tile.height * 0.62
         radius: height / 2
-        color: "#e8eaed"
+        color: tile.selectedFill
         Text {
             textFormat: Text.PlainText   // geen HTML uit zenderlijsten/gidsen uitvoeren
             id: bubbleText
             anchors.centerIn: parent
-            color: "#111318"
+            color: tile.selectedText
             font.pixelSize: tile.height * 0.32 * appModel.fontScale
             font.weight: Font.DemiBold
             text: tile.label

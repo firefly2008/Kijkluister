@@ -17,7 +17,7 @@ Rectangle {
     property var editModel: appModel
     property int editRow: -1
 
-    color: "#0b0c0f"
+    color: skinBg
 
     // Typen op het startscherm: meteen zoeken
     Keys.onPressed: (event) => {
@@ -70,6 +70,17 @@ Rectangle {
     property string layoutName: appModel.setting("layout", "classic")
     readonly property bool tabsMode: (selfTest === "" || selfTest.indexOf("tabs") === 0) && layoutName === "tabs"
     property int tab: 0
+
+    // Thema (skin): verandert kleuren en vorm van de balken en tegels, los van de layout
+    // (werkt zowel bij Klassiek als bij Tabbladen). "standaard" = huidig uiterlijk, ongewijzigd.
+    property string skinName: appModel.setting("skin", "standaard")
+    readonly property bool skinApple: skinName === "appletv"
+    readonly property bool skinGoogle: skinName === "googletv"
+    readonly property color skinBg: skinApple ? "#000000" : skinGoogle ? "#10131a" : "#0b0c0f"
+    function skinLabel(name) {
+        const n = name === undefined ? skinName : name
+        return n === "appletv" ? "Apple TV" : n === "googletv" ? "Google TV" : qsTr("Standaard")
+    }
     readonly property var tabDefs: [
         { id: "foryou", label: qsTr("Voor jou"), titles: ["Verder kijken", "Nu op tv", "Vaak gebruikt"] },
         { id: "tv", label: qsTr("TV & Gids"), titles: ["Nu op tv"] },
@@ -579,6 +590,7 @@ Rectangle {
         } else if (group === "look") {
             menu.open(qsTr("Uiterlijk"), [
                 { label: qsTr("Layout: ") + (root.layoutName === "tabs" ? qsTr("tabbladen") : qsTr("klassiek")), action: "layout" },
+                { label: qsTr("Thema: ") + root.skinLabel(), action: "skin" },
                 { label: qsTr("Achtergrond wijzigen…"), action: "background-menu" },
                 { label: qsTr("Tekstgrootte: ") + (appModel.fontScale > 1 ? qsTr("groter") : qsTr("normaal")), action: "font-scale" },
                 { label: qsTr("Grote naam en logo linksboven: ") + (appModel.showHero ? qsTr("tonen") : qsTr("verbergen")), action: "toggle-hero" },
@@ -788,6 +800,16 @@ Rectangle {
             page.contentY = 0
             root.showToast(next === "tabs" ? qsTr("Layout: tabbladen") : qsTr("Layout: klassiek"))
             Qt.callLater(() => { if (root.tabsMode) tabList.forceActiveFocus(); else root.focusSection(0, 0, false) })
+        } else if (action === "skin") {
+            menu.open(qsTr("Thema"), ["standaard", "appletv", "googletv"].map(id => ({
+                label: (id === root.skinName ? "✓  " : "      ") + root.skinLabel(id),
+                action: id === root.skinName ? "" : "skin-set:" + id
+            })).concat([{ label: qsTr("Sluiten"), action: "" }]), root.menuFocus(),
+            qsTr("Kleuren en vorm van tegels en balken; de indeling (Layout) blijft hetzelfde."))
+        } else if (action.startsWith("skin-set:")) {
+            root.skinName = action.substring(9)
+            appModel.setSetting("skin", root.skinName)
+            root.showToast(qsTr("Thema: ") + root.skinLabel())
         } else if (action === "release-info") {
             releaseInfo.open(root.menuFocus())
         } else if (action === "section-collapse") {
@@ -1683,6 +1705,7 @@ Rectangle {
             width: quickRow.width / quickModel.count
             height: quickRow.height
             compact: width < root.unit * 16
+            skin: root.skinName
             selected: quickRow.activeFocus && quickRow.currentIndex === index
             onActivated: { quickRow.currentIndex = index; quickRow.trigger(index) }
             onHovered: { if (!menu.visible && !addOverlay.visible && root.mouseActive()) { quickRow.currentIndex = index; quickRow.forceActiveFocus() } }
@@ -1730,23 +1753,29 @@ Rectangle {
                 readonly property bool current: index === root.tab
                 width: tabLabel.implicitWidth + root.unit * 4
                 height: tabList.height
+                // Google TV: elke tab een "chip" (gevuld als gekozen, dun randje als niet).
+                // Apple TV: geen vlak, alleen de tekst licht op; Standaard: zoals vanouds een vage pil bij focus.
                 Rectangle {
                     anchors.fill: parent
                     anchors.margins: root.unit * 0.5
                     radius: height / 2
-                    color: tabList.activeFocus && tabItem.current ? "#40ffffff" : "transparent"
+                    color: root.skinGoogle ? (tabItem.current ? "#8ab4f8" : "#1c2028")
+                         : tabList.activeFocus && tabItem.current ? "#40ffffff" : "transparent"
+                    border.width: root.skinGoogle && !tabItem.current ? Math.max(1, root.unit * 0.12) : 0
+                    border.color: "#343a46"
                 }
                 Text {
                     id: tabLabel
                     textFormat: Text.PlainText
                     anchors.centerIn: parent
-                    color: tabItem.current ? "white" : "#aab0b8"
-                    font.pixelSize: (root.unit * 2.7) * appModel.fontScale
+                    color: root.skinGoogle ? (tabItem.current ? "#0b0c0f" : "#aab0b8") : (tabItem.current ? "white" : "#aab0b8")
+                    font.pixelSize: (root.unit * (root.skinApple && tabItem.current ? 2.95 : 2.7)) * appModel.fontScale
                     font.weight: tabItem.current ? Font.DemiBold : Font.Normal
                     text: tabItem.modelData.label
                 }
+                // Onderstreping: alleen bij het standaardthema (Apple TV en Google TV laten dit weg)
                 Rectangle {
-                    visible: tabItem.current
+                    visible: tabItem.current && !root.skinApple && !root.skinGoogle
                     anchors.horizontalCenter: parent.horizontalCenter
                     anchors.bottom: parent.bottom
                     anchors.bottomMargin: root.unit * 0.3
@@ -1979,6 +2008,7 @@ Rectangle {
                     strip: root.tabsMode
                     columns: root.columns
                     unit: root.unit
+                    skin: root.skinName
                     canHover: () => !menu.visible && !addOverlay.visible && !placesPicker.visible && !picker.visible && !pinPad.visible && root.mouseActive()
                     onExitUp: (column) => root.focusSection(index - 1, column, true)
                     onExitDown: (column) => root.focusSection(index + 1, column, false)

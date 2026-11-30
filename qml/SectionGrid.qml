@@ -13,6 +13,8 @@ Item {
     property real unit: 10
     // Tabbladen-layout: één rij met plaatjes die zijwaarts scrolt, de naam onder elk plaatje
     property bool strip: false
+    // Thema voor de tegels: "standaard", "appletv" of "googletv" (zie Main.qml, skinName)
+    property string skin: "standaard"
     // Mag de muis de selectie overnemen? (bij open venster of stilstaande muis niet)
     property var canHover: function() { return true }
     readonly property alias grid: grid
@@ -89,6 +91,7 @@ Item {
             BannerTile {
                 width: grid.cellWidth
                 height: grid.cellHeight
+                skin: section.skin
                 // Ook zichtbaar als Kijkluister (nog) niet het actieve venster is, bv. direct na het opstarten
                 selected: grid.currentIndex === index && (grid.activeFocus || (Qt.application.state !== Qt.ApplicationActive && root.currentSection === section))
                 backdrop: section.model && section.model.backdropAt ? section.model.backdropAt(index) : ""
@@ -127,6 +130,7 @@ Item {
             ThumbTile {
                 width: grid.cellWidth
                 height: grid.cellHeight
+                skin: section.skin
                 selected: grid.currentIndex === index && (grid.activeFocus || (Qt.application.state !== Qt.ApplicationActive && root.currentSection === section))
                 backdrop: section.model && section.model.backdropAt ? section.model.backdropAt(index) : ""
                 subtitle: section.model && section.model.subtitleAt ? section.model.subtitleAt(index) : ""

@@ -3393,6 +3393,26 @@ Leave Kijkluister running. You will find the recording under Live TV → Record.
         <source>📺 Tv-afstandsbediening verbonden</source>
         <translation>📺 TV remote connected</translation>
     </message>
+    <message>
+        <location filename="../qml/Main.qml" line="593" />
+        <source>Thema: </source>
+        <translation>Theme: </translation>
+    </message>
+    <message>
+        <location filename="../qml/Main.qml" line="804" />
+        <source>Thema</source>
+        <translation>Theme</translation>
+    </message>
+    <message>
+        <location filename="../qml/Main.qml" line="82" />
+        <source>Standaard</source>
+        <translation>Standard</translation>
+    </message>
+    <message>
+        <location filename="../qml/Main.qml" line="808" />
+        <source>Kleuren en vorm van tegels en balken; de indeling (Layout) blijft hetzelfde.</source>
+        <translation>Colours and shape of tiles and bars; the layout stays the same.</translation>
+    </message>
 <message><source>Favorieten</source><translation>Favourites</translation></message><message><source>Alle zenders</source><translation>All channels</translation></message><message><source>Regionale tv</source><translation>Regional TV</translation></message><message><source>Spatie</source><translation>Space</translation></message><message><source>Wissen</source><translation>Clear</translation></message><message><source>OK</source><translation>OK</translation></message></context>
 <context>
     <name>MediaLibrary</name>

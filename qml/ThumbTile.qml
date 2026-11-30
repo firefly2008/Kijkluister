@@ -10,6 +10,8 @@ Item {
     required property string name
     required property string iconSource
     required property color accent
+    // Thema: "standaard", "appletv" (ronder, groter uitgelicht) of "googletv" (blauwe focusring)
+    property string skin: "standaard"
 
     property bool selected: false
     property string backdrop: ""
@@ -31,11 +33,11 @@ Item {
         y: tile.gap
         width: tile.width - tile.gap * 2
         height: width * 0.5625
-        radius: height * 0.06
+        radius: height * (tile.skin === "appletv" ? 0.18 : tile.skin === "googletv" ? 0.1 : 0.06)
         color: tile.accent
         border.width: tile.selected ? Math.max(4, height * 0.035) : 0
-        border.color: "white"
-        scale: tile.selected ? 1.06 : 1.0
+        border.color: tile.skin === "googletv" ? "#8ab4f8" : "white"
+        scale: tile.selected ? (tile.skin === "appletv" ? 1.14 : tile.skin === "googletv" ? 1.08 : 1.06) : 1.0
         Behavior on scale { NumberAnimation { duration: 130; easing.type: Easing.OutCubic } }
 
         Rectangle {

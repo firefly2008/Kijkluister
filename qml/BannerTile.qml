@@ -10,6 +10,8 @@ Item {
     required property string name
     required property string iconSource
     required property color accent
+    // Thema: "standaard", "appletv" (ronder, groter uitgelicht) of "googletv" (blauwe focusring)
+    property string skin: "standaard"
 
     property bool selected: false
     // Verder kijken: groot plaatje, regel eronder en voortgangsbalk (anders leeg / -1)
@@ -31,14 +33,15 @@ Item {
     z: dragging ? 3 : selected ? 2 : 0
 
     // Gloed in de kleur van de dienst rond de gekozen tegel (goed te zien vanaf de bank)
+    // Google TV: een vaste blauwe focusring in plaats van de kleur van de dienst
     Rectangle {
         anchors.fill: card
         anchors.margins: -tile.height * 0.07
         radius: card.radius * 1.6
         color: "transparent"
-        border.width: tile.height * 0.07
-        border.color: Qt.lighter(tile.accent, 1.6)
-        opacity: tile.selected ? 0.55 : 0
+        border.width: tile.height * (tile.skin === "appletv" ? 0.1 : 0.07)
+        border.color: tile.skin === "googletv" ? "#8ab4f8" : Qt.lighter(tile.accent, 1.6)
+        opacity: tile.selected ? (tile.skin === "appletv" ? 0.75 : 0.55) : 0
         scale: card.scale
         Behavior on opacity { NumberAnimation { duration: 150 } }
     }
@@ -47,11 +50,12 @@ Item {
         id: card
         anchors.fill: parent
         anchors.margins: parent.height * 0.06
-        radius: height * 0.06
+        // Apple TV: rond, als een app-icoon. Google TV: iets ronder dan standaard, met een blauwe rand bij focus.
+        radius: height * (tile.skin === "appletv" ? 0.22 : tile.skin === "googletv" ? 0.1 : 0.06)
         color: tile.accent
         border.width: tile.selected ? Math.max(4, height * 0.045) : 0
-        border.color: "white"
-        scale: tile.dragging ? 1.28 : tile.selected ? 1.2 : 1.0
+        border.color: tile.skin === "googletv" ? "#8ab4f8" : "white"
+        scale: tile.dragging ? 1.28 : tile.selected ? (tile.skin === "appletv" ? 1.26 : tile.skin === "googletv" ? 1.1 : 1.2) : 1.0
         opacity: tile.dragging ? 0.85 : 1.0
         Behavior on scale { NumberAnimation { duration: 130; easing.type: Easing.OutCubic } }
 
