@@ -49,7 +49,9 @@ FocusScope {
     }
 
     // Ingestelde schermbeveiliging-tijd overnemen (0 = uit)
-    Component.onCompleted: idleMs = Math.max(0, appModel.setting("radioIdleMin", 1)) * 60000
+    function applyIdleSetting() {
+        idleMs = Math.max(0, appModel.setting("radioIdleMin", 1)) * 60000
+    }
 
     anchors.fill: parent
     visible: false
@@ -93,6 +95,7 @@ FocusScope {
     }
 
     function open(stationRow, focusItem) {
+        applyIdleSetting()
         returnFocusTo = focusItem
         visible = true
         forceActiveFocus()
@@ -103,6 +106,7 @@ FocusScope {
 
     // Weer tonen terwijl hij op de achtergrond speelt
     function show(focusItem) {
+        applyIdleSetting()
         returnFocusTo = focusItem
         visible = true
         forceActiveFocus()

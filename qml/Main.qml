@@ -1330,8 +1330,9 @@ Rectangle {
             }
             console.info("Tile colors", (reg === "#00897b" && frame === "#ef6c00") ? "ok" : "fail", reg, frame)
         } else if (selfTest === "radiodrift") {
-            radioPlayer.idleMs = 2000
             radioPlayer.open(0, mediaGrid())
+            radioPlayer.idleMs = 2000
+            radioPlayer.wake()
                 } else if (selfTest === "regional") {
             // Tegel Regionale tv: lijst, daarna eerste zender afspelen
             testStep.run(1500, () => {
