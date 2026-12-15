@@ -112,7 +112,7 @@ QtObject {
             radioPlayer.open(0, root.mediaGrid())
             radioTestTimer.start()
         } else if (selfTest === "search") {
-            Qt.callLater(() => root.openPicker("all", qsTr("Zoeken"), quickRow, "npo"))
+            Qt.callLater(() => root.openPicker("all", qsTranslate("Main", "Zoeken"), quickRow, "npo"))
             testStep.run(2500, () => { if (picker.results.length > 0) console.info("Search results", picker.results.length) })
         } else if (selfTest === "radioadd") {
             Qt.callLater(() => { root.openRadioSearch(); picker.text = "gelderland" })
@@ -212,7 +212,7 @@ QtObject {
         } else if (selfTest === "news") {
             Qt.callLater(() => root.focusSection(root.sectionDefs.findIndex(d => d.model === webNews), 0, false))
         } else if (selfTest === "photo") {
-            Qt.callLater(() => root.openPicker("photo", qsTr("Gratis foto als achtergrond"), quickRow, "bos"))
+            Qt.callLater(() => root.openPicker("photo", qsTranslate("Main", "Gratis foto als achtergrond"), quickRow, "bos"))
         } else if (selfTest === "keys") {
             Qt.callLater(() => {
                 keysOverlay.open(quickRow)
@@ -267,13 +267,13 @@ QtObject {
             }
             testStep.run(1500, next)
         } else if (selfTest === "english") {
-            console.info("English check:", qsTr("Instellingen"), "/", qsTr("Nu op tv"), "/", appModel.nameAt(0))
+            console.info("English check:", qsTranslate("Main", "Instellingen"), "/", qsTranslate("Main", "Nu op tv"), "/", appModel.nameAt(0))
             Qt.callLater(() => root.openMoreMenu())
         } else if (selfTest === "libraryesc") {
             // Test: Films & Series openen; de test stuurt een echte Esc (terug naar het startscherm)
             libraryScreen.open("movies", root.mediaGrid())
         } else if (selfTest === "okkey") {
-            root.openPicker("name", qsTr("Naam van het nieuwe profiel"), quickRow, qsTr("Kees"))
+            root.openPicker("name", qsTranslate("Main", "Naam van het nieuwe profiel"), quickRow, qsTranslate("Main", "Kees"))
             testStep.run(2500, () => picker.pressOk())
         } else if (selfTest === "nowtv" || selfTest === "guidegrid" || selfTest === "reminder" || selfTest === "series" || selfTest === "prevchannel") {
             iptv.group = "Alle zenders"
@@ -364,7 +364,7 @@ QtObject {
             console.info("Autostart on:", systemTools.autostart)
             systemTools.autostart = false
             console.info("Autostart off:", systemTools.autostart)
-            Qt.callLater(() => { menu.open(qsTr("Back-up"), [{ label: qsTr("Back-up maken"), action: "" }].concat(systemTools.backups().map(f => ({ label: qsTr("Terugzetten: ") + f, action: "" }))), quickRow) })
+            Qt.callLater(() => { menu.open(qsTranslate("Main", "Back-up"), [{ label: qsTranslate("Main", "Back-up maken"), action: "" }].concat(systemTools.backups().map(f => ({ label: qsTranslate("Main", "Terugzetten: ") + f, action: "" }))), quickRow) })
         } else if (selfTest === "collapse") {
             appModel.setSetting("collapsed", ["Podcasts"])
             console.info("Collapsed Podcasts:", root.isCollapsed("Podcasts", webPodcasts))
