@@ -1,5 +1,17 @@
 [
   {
+    "version": "4.15.0",
+    "date": "2026-12-15",
+    "notes": [
+      "Radio-schermbeveiliging is nu instelbaar (uit, 1, 2, 5 of 10 minuten) via Instellingen → Startpagina",
+      "Meer gekleurde tegels: Regionale tv (groen-blauw), Schilderij (oranje) en Verder kijken (groen) hebben nu een eigen kleur"
+    ],
+    "notes_en": [
+      "The radio screen saver is now adjustable (off, 1, 2, 5 or 10 minutes) in Settings → Home",
+      "More coloured tiles: Regional TV (teal), Art frame (orange) and Continue watching (green) now have their own colour"
+    ]
+  },
+  {
     "version": "4.14.0",
     "date": "2026-11-30",
     "notes": [

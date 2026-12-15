@@ -484,6 +484,18 @@ QColor AppModel::accentFor(const App &app) const
     if (app.path == QLatin1String("bigscreen:iptv")) {
         return QColor(QStringLiteral("#1976d2"));   // blauw
     }
+    if (app.path == QLatin1String("bigscreen:regional")) {
+        return QColor(QStringLiteral("#00897b"));   // groen-blauw
+    }
+    if (app.path == QLatin1String("bigscreen:frame")) {
+        return QColor(QStringLiteral("#ef6c00"));   // oranje
+    }
+    if (app.path == QLatin1String("bigscreen:resume")) {
+        return QColor(QStringLiteral("#2e7d32"));   // groen
+    }
+    if (app.path == QLatin1String("bigscreen:shows")) {
+        return QColor(QStringLiteral("#3949ab"));   // indigo
+    }
     if (m_kind != Web) {
         return QColor(QStringLiteral("#22252b"));
     }

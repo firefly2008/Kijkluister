@@ -583,6 +583,7 @@ Rectangle {
             if (hidden > 0) entries.push({ label: qsTr("Verwijderde tegels terugzetten (") + hidden + ")", action: "unhide" })
             entries.push({ label: qsTr("Weinig gebruikte rijen inklappen: ") + onOff(appModel.setting("autoCollapse", true)), action: "auto-collapse" })
             entries.push({ label: qsTr("Radio hervatten bij opstarten: ") + onOff(appModel.setting("resumeRadio", false)), action: "resume-radio" })
+            entries.push({ label: qsTr("Radio-schermbeveiliging: ") + radioIdleLabel(), action: "radio-idle" })
             entries.push({ label: qsTr("Weer: ") + (weather.enabled ? (weather.place || qsTr("aan")) : qsTr("uit")), action: "weather" })
             entries.push({ label: qsTr("Welkomsthulp: diensten en apps kiezen…"), action: "welcome" })
             entries.push(back)
@@ -647,6 +648,10 @@ Rectangle {
     function kidsLimitLabel() {
         const m = parental.kidsMinutes()
         return m === 0 ? qsTr("onbeperkt") : m < 60 ? m + qsTr(" minuten") : (m / 60) + qsTr(" uur")
+    }
+    function radioIdleLabel() {
+        const m = appModel.setting("radioIdleMin", 1)
+        return m === 0 ? qsTr("uit") : m === 1 ? qsTr("na 1 minuut") : qsTr("na ") + m + qsTr(" minuten")
     }
     function openAudioMenu(focusItem) {
         const outs = systemTools.audioOutputs()
@@ -906,6 +911,13 @@ Rectangle {
             openMoreMenu()
         } else if (action === "resume-radio") {
             appModel.setSetting("resumeRadio", !appModel.setting("resumeRadio", false))
+            openMoreMenu()
+        } else if (action === "radio-idle") {
+            const opts = [1, 2, 5, 10, 0]
+            const cur = appModel.setting("radioIdleMin", 1)
+            appModel.setSetting("radioIdleMin", opts[(opts.indexOf(cur) + 1) % opts.length])
+            radioPlayer.idleMs = Math.max(0, appModel.setting("radioIdleMin", 1)) * 60000
+            if (radioPlayer.visible) radioPlayer.wake()
             openMoreMenu()
         } else if (action === "auto-collapse") {
             appModel.setSetting("autoCollapse", !appModel.setting("autoCollapse", true))
@@ -1306,6 +1318,17 @@ Rectangle {
                 console.info("NL guide", withGuide >= 8 ? "ok" : "fail", withGuide, "of", iptv.count)
                 console.info("NL web channels", iptv.isWebChannel(0))
             })
+        } else if (selfTest === "radioidle") {
+            appModel.setSetting("radioIdleMin", 5)
+            radioPlayer.idleMs = Math.max(0, appModel.setting("radioIdleMin", 1)) * 60000
+            console.info("Radio idle", radioPlayer.idleMs === 300000 ? "ok" : "fail", radioPlayer.idleMs)
+        } else if (selfTest === "tilecolors") {
+            let reg = "", frame = ""
+            for (let r = 0; r < appModel.count; ++r) {
+                if (appModel.pathAt(r) === "bigscreen:regional") reg = appModel.accentAt(r).toString()
+                if (appModel.pathAt(r) === "bigscreen:frame") frame = appModel.accentAt(r).toString()
+            }
+            console.info("Tile colors", (reg === "#00897b" && frame === "#ef6c00") ? "ok" : "fail", reg, frame)
         } else if (selfTest === "radiodrift") {
             radioPlayer.idleMs = 2000
             radioPlayer.open(0, mediaGrid())

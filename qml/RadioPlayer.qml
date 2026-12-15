@@ -41,8 +41,15 @@ FocusScope {
     function wake() {
         if (drifting) console.info("Radio drift", false)
         drifting = false
-        idleTimer.restart()
+        if (idleMs > 0) {
+            idleTimer.restart()
+        } else {
+            idleTimer.stop()
+        }
     }
+
+    // Ingestelde schermbeveiliging-tijd overnemen (0 = uit)
+    Component.onCompleted: idleMs = Math.max(0, appModel.setting("radioIdleMin", 1)) * 60000
 
     anchors.fill: parent
     visible: false
@@ -54,11 +61,11 @@ FocusScope {
         }
     }
 
-    onVisibleChanged: { drifting = false; if (visible) idleTimer.restart(); else idleTimer.stop() }
+    onVisibleChanged: { drifting = false; if (visible && idleMs > 0) idleTimer.restart(); else idleTimer.stop() }
 
     Timer {
         id: idleTimer
-        interval: radioPlayer.idleMs
+        interval: Math.max(1, radioPlayer.idleMs)
         onTriggered: {
             if (radioPlayer.visible && radioPlayer.active && !menu.visible) {
                 radioPlayer.drifting = true
