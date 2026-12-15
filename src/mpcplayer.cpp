@@ -6,6 +6,7 @@
 #include <QDirIterator>
 #include <QFile>
 #include <QFileInfo>
+#include <QTemporaryDir>
 #include <QTextStream>
 
 #include <SDL3/SDL.h>
@@ -19,6 +20,72 @@
 
 namespace {
 MpcPlayer *s_instance = nullptr;
+
+// Zoek een ondertitelbestand bij een video. MPC-HC laadt gelijknamige subs in
+// dezelfde map zelf al; dit vindt ook afwijkend genoemde bestanden en veelgebruikte
+// submappen, met voorkeur voor Nederlands. Lege string = laat MPC-HC het zelf doen.
+QString findSubtitle(const QString &videoPath)
+{
+    const QFileInfo vi(videoPath);
+    const QString base = vi.completeBaseName(); // zonder extensie
+    const QString dir = vi.absolutePath();
+    static const QStringList subExt = {QStringLiteral("srt"), QStringLiteral("ass"),
+                                       QStringLiteral("ssa"), QStringLiteral("sub"),
+                                       QStringLiteral("vtt")};
+    static const QStringList subDirs = {QString(), QStringLiteral("Subs"), QStringLiteral("Subtitles"),
+                                        QStringLiteral("Ondertitels"), QStringLiteral("subs"),
+                                        QStringLiteral("subtitles")};
+    // Nederlandse en Engelse taalaanduidingen in de bestandsnaam
+    static const QStringList nlTags = {QStringLiteral(".nl"), QStringLiteral(".nld"), QStringLiteral(".dut"),
+                                       QStringLiteral("dutch"), QStringLiteral("nederlands"), QStringLiteral("nederlandse")};
+    static const QStringList enTags = {QStringLiteral(".en"), QStringLiteral(".eng"),
+                                       QStringLiteral("english"), QStringLiteral("engels")};
+
+    QString best;
+    int bestScore = -1;
+    for (const QString &sd : subDirs) {
+        const QString folder = sd.isEmpty() ? dir : dir + QLatin1Char('/') + sd;
+        QDir d(folder);
+        if (!d.exists()) {
+            continue;
+        }
+        QStringList filters;
+        for (const QString &e : subExt) {
+            filters << (QStringLiteral("*.") + e);
+        }
+        const QFileInfoList subs = d.entryInfoList(filters, QDir::Files);
+        for (const QFileInfo &si : subs) {
+            const QString name = si.completeBaseName();
+            const QString lower = si.fileName().toLower();
+            // Moet bij deze video horen: zelfde basisnaam, of in een submap bij deze video
+            const bool sameBase = name.compare(base, Qt::CaseInsensitive) == 0
+                                  || name.startsWith(base + QLatin1Char('.'), Qt::CaseInsensitive);
+            // Dezelfde map: alleen bij gelijke basisnaam. Submap: gelijke basisnaam,
+            // of de enige ondertitel in die submap (dan hoort hij duidelijk bij deze video).
+            const bool accept = sd.isEmpty() ? sameBase : (sameBase || subs.size() == 1);
+            if (!accept) {
+                continue;
+            }
+            int score = 0;
+            for (const QString &t : nlTags) {
+                if (lower.contains(t)) { score = 3; break; }
+            }
+            if (score == 0) {
+                for (const QString &t : enTags) {
+                    if (lower.contains(t)) { score = 2; break; }
+                }
+            }
+            if (score == 0) {
+                score = 1; // onbekende taal, maar wel passend
+            }
+            if (score > bestScore) {
+                bestScore = score;
+                best = si.absoluteFilePath();
+            }
+        }
+    }
+    return best;
+}
 
 }
 
@@ -114,6 +181,15 @@ bool MpcPlayer::play(const QStringList &files, bool closeAtEnd)
     for (const QString &f : files) {
         args << QDir::toNativeSeparators(f);
     }
+    // Ondertitel erbij zoeken (submappen + taalvoorkeur nl); MPC-HC laadt
+    // gelijknamige subs in dezelfde map anders zelf wel.
+    if (!files.isEmpty()) {
+        const QString sub = findSubtitle(files.first());
+        if (!sub.isEmpty()) {
+            args << QStringLiteral("/sub") << QDir::toNativeSeparators(sub);
+            qInfo() << "MPC-HC: subtitle" << QFileInfo(sub).fileName();
+        }
+    }
     // /new: altijd een eigen venster dat bij Kijkluister hoort; /fullscreen /play;
     // bij een film na afloop sluiten, bij een serie de volgende aflevering laten spelen
     args << QStringLiteral("/new") << QStringLiteral("/fullscreen") << QStringLiteral("/play");
@@ -208,4 +284,38 @@ void MpcPlayer::stop()
         qInfo() << "MPC-HC: stop (sleep timer)";
         m_process->terminate();   // WM_CLOSE: MPC-HC slaat de positie op
     }
+}
+
+bool MpcPlayer::selfTestSubtitles() const
+{
+    QTemporaryDir tmp;
+    if (!tmp.isValid()) {
+        return false;
+    }
+    const QString root = tmp.path();
+    auto write = [](const QString &path) {
+        QFile f(path);
+        if (f.open(QIODevice::WriteOnly)) {
+            f.write("1\n00:00:00,000 --> 00:00:01,000\nx\n");
+        }
+    };
+    // 1) Zelfde map, meerdere talen: Nederlands moet winnen
+    const QString film = root + QStringLiteral("/Film (2020).mkv");
+    write(film);
+    write(root + QStringLiteral("/Film (2020).en.srt"));
+    write(root + QStringLiteral("/Film (2020).nl.srt"));
+    const QString pick1 = findSubtitle(film);
+    const bool ok1 = pick1.endsWith(QStringLiteral("Film (2020).nl.srt"));
+
+    // 2) Submap met één ondertitel, afwijkende naam: moet toch gekozen worden
+    const QString dir2 = root + QStringLiteral("/Serie");
+    QDir().mkpath(dir2 + QStringLiteral("/Subs"));
+    const QString ep = dir2 + QStringLiteral("/Aflevering.mkv");
+    write(ep);
+    write(dir2 + QStringLiteral("/Subs/anders.srt"));
+    const QString pick2 = findSubtitle(ep);
+    const bool ok2 = pick2.endsWith(QStringLiteral("anders.srt"));
+
+    qInfo() << "Subtitle pick nl" << ok1 << "subdir" << ok2;
+    return ok1 && ok2;
 }

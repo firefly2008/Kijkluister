@@ -30,6 +30,9 @@ public:
     // Slaaptimer: MPC-HC netjes sluiten (positie wordt onthouden)
     Q_INVOKABLE void stop();
 
+    // Zelftest (CI): maakt tijdelijke bestanden en controleert de ondertitelkeuze
+    Q_INVOKABLE bool selfTestSubtitles() const;
+
     // Gamepad naar MPC-HC (alleen zolang die speelt en voorop staat)
     bool handleButton(int sdlButton, bool pressed);
 

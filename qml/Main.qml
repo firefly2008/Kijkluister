@@ -1548,6 +1548,8 @@ Rectangle {
         } else if (selfTest === "librarysetup") {
             libraryScreen.open("movies", mediaGrid())
             libraryScreen.openSetup()
+        } else if (selfTest === "subtitles") {
+            console.info("Subtitle pick", mpc.selfTestSubtitles() ? "ok" : "fail")
         }
     }
 
