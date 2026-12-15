@@ -1550,6 +1550,21 @@ Rectangle {
             libraryScreen.openSetup()
         } else if (selfTest === "subtitles") {
             console.info("Subtitle pick", mpc.selfTestSubtitles() ? "ok" : "fail")
+        } else if (selfTest === "libraryfilter") {
+            const list = [
+                { title: "Zorro", year: "1998", rating: 6.1, added: 10, genres: "Avontuur" },
+                { title: "Amélie", year: "2001", rating: 8.3, added: 30, genres: "Komedie / Romantiek" },
+                { title: "Alien", year: "1979", rating: 8.5, added: 20, genres: "Horror / Sciencefiction" }
+            ]
+            const t = libraryScreen.viewOf(list, "", "title", "").map(i => i.title).join(",")
+            const s1 = libraryScreen.viewOf(list, "amelie", "title", "").map(i => i.title).join(",")
+            const g = libraryScreen.viewOf(list, "", "rating", "Horror").map(i => i.title).join(",")
+            const n = libraryScreen.viewOf(list, "", "added", "").map(i => i.title).join(",")
+            const y = libraryScreen.viewOf(list, "19", "year", "").map(i => i.title).join(",")
+            const ok = t === "Alien,Amélie,Zorro" && s1 === "Amélie" && g === "Alien"
+                       && n === "Amélie,Alien,Zorro" && y === "Zorro,Alien"
+                       && libraryScreen.genresOf(list).length === 5
+            console.info("Library filter", ok ? "ok" : "fail", t, s1, g, n, y)
         } else if (selfTest === "continuefor") {
             const empty = resume.continueFor([])
             const one = resume.continueFor([{ path: "X:/none.mkv", code: "S01E01", runtime: 20 }])

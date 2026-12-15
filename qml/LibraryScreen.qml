@@ -10,7 +10,77 @@ FocusScope {
 
     readonly property real unit: height / 100
     property string section: "movies"
-    readonly property var items: section === "movies" ? library.movies : library.shows
+    readonly property var allItems: section === "movies" ? library.movies : library.shows
+    // Zoeken, sorteren en genre-filter (alleen in de weergave; de bibliotheek zelf blijft gelijk)
+    property string searchText: ""
+    property string sortMode: "title"     // title | year | rating | added
+    property string genreFilter: ""       // "" = alle genres
+    readonly property var sortModes: ["title", "added", "year", "rating"]
+    readonly property var genres: genresOf(allItems)
+    readonly property var items: viewOf(allItems, searchText, sortMode, genreFilter)
+    readonly property bool filtered: searchText !== "" || genreFilter !== ""
+
+    function normalize(text) {
+        return String(text || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+    }
+
+    function genresOf(list) {
+        const seen = {}
+        for (let i = 0; i < (list ? list.length : 0); ++i) {
+            const g = String(list[i].genres || "").split(" / ")
+            for (let j = 0; j < g.length; ++j) {
+                if (g[j] !== "") seen[g[j]] = true
+            }
+        }
+        return Object.keys(seen).sort((a, b) => a.localeCompare(b))
+    }
+
+    function viewOf(list, search, sort, genre) {
+        const words = normalize(search).split(/\s+/).filter(w => w !== "")
+        const out = []
+        for (let i = 0; i < (list ? list.length : 0); ++i) {
+            const it = list[i]
+            if (genre !== "" && String(it.genres || "").split(" / ").indexOf(genre) < 0) continue
+            if (words.length > 0) {
+                const hay = normalize((it.title || "") + " " + (it.year || "") + " " + (it.genres || ""))
+                if (!words.every(w => hay.indexOf(w) >= 0)) continue
+            }
+            out.push(it)
+        }
+        const byTitle = (a, b) => String(a.title || "").localeCompare(String(b.title || ""), undefined, { sensitivity: "base", numeric: true })
+        if (sort === "year") {
+            out.sort((a, b) => (Number(b.year) || 0) - (Number(a.year) || 0) || byTitle(a, b))
+        } else if (sort === "rating") {
+            out.sort((a, b) => (Number(b.rating) || 0) - (Number(a.rating) || 0) || byTitle(a, b))
+        } else if (sort === "added") {
+            out.sort((a, b) => (Number(b.added) || 0) - (Number(a.added) || 0) || byTitle(a, b))
+        } else {
+            out.sort(byTitle)
+        }
+        return out
+    }
+
+    function sortLabel(mode) {
+        return mode === "year" ? qsTr("Jaar") : mode === "rating" ? qsTr("Score")
+             : mode === "added" ? qsTr("Nieuw toegevoegd") : qsTr("Titel")
+    }
+
+    function setView(search, sort, genre) {
+        savedIndex = 0
+        searchText = search
+        sortMode = sort
+        genreFilter = genre
+        appModel.setSetting("librarySort", sort)
+    }
+
+    function cycleSort() {
+        setView(searchText, sortModes[(sortModes.indexOf(sortMode) + 1) % sortModes.length], genreFilter)
+    }
+
+    function cycleGenre() {
+        const list = [""].concat(genres)
+        setView(searchText, sortMode, list[(list.indexOf(genreFilter) + 1) % list.length])
+    }
     property var detail: null
     property string autoOpen: ""          // alleen voor de geautomatiseerde test
     property Item returnFocusTo: null
@@ -37,6 +107,9 @@ FocusScope {
         returnFocusTo = focusItem
         detail = null
         savedIndex = 0
+        searchText = ""
+        genreFilter = ""
+        sortMode = appModel.setting("librarySort", "title")
         visible = true
         if (!library.configured) {
             setup.open(true)
@@ -69,6 +142,7 @@ FocusScope {
         }
         section = which
         savedIndex = 0
+        genreFilter = ""
         grid.currentIndex = 0
     }
 
@@ -184,7 +258,9 @@ FocusScope {
 
     // Esc/Terug: één stap terug (instellingen → detail → lijst → startscherm), waar de focus ook staat
     function back() {
-        if (setup.visible) {
+        if (searchBox.visible) {
+            searchBox.close()
+        } else if (setup.visible) {
             setup.close()
             if (!library.configured) lib.close()
             else grid.forceActiveFocus()
@@ -424,7 +500,49 @@ FocusScope {
             color: "white"
             font.pixelSize: (lib.unit * 2.8) * appModel.fontScale
             font.weight: Font.DemiBold
-            text: lib.section === "movies" ? qsTr("Films") : qsTr("Series")
+            text: (lib.section === "movies" ? qsTr("Films") : qsTr("Series"))
+                  + (lib.filtered ? "  (" + lib.items.length + "/" + lib.allItems.length + ")" : "")
+        }
+
+        // --- Zoeken / sorteren / genre (pijl omhoog vanaf de bovenste rij posters) ---
+        Row {
+            id: toolbar
+            anchors.verticalCenter: sectionTitle.verticalCenter
+            anchors.left: sectionTitle.right
+            anchors.leftMargin: lib.unit * 3
+            spacing: lib.unit * 1.2
+            readonly property real btnUnit: lib.unit * 0.7
+
+            FocusButton {
+                id: searchButton
+                unit: toolbar.btnUnit
+                checked: lib.searchText !== ""
+                text: (lib.searchText !== "" ? "\u201C" + lib.searchText + "\u201D" : qsTr("Zoeken"))
+                onClicked: searchBox.open()
+                KeyNavigation.right: sortButton
+                Keys.onDownPressed: grid.forceActiveFocus()
+                Keys.onLeftPressed: { menu.currentIndex = lib.section === "movies" ? 0 : 1; menu.forceActiveFocus() }
+            }
+            FocusButton {
+                id: sortButton
+                unit: toolbar.btnUnit
+                text: qsTr("Sorteren: ") + lib.sortLabel(lib.sortMode)
+                onClicked: lib.cycleSort()
+                KeyNavigation.left: searchButton
+                KeyNavigation.right: genreButton
+                Keys.onDownPressed: grid.forceActiveFocus()
+            }
+            FocusButton {
+                id: genreButton
+                unit: toolbar.btnUnit
+                visible: lib.genres.length > 0
+                checked: lib.genreFilter !== ""
+                text: qsTr("Genre: ") + (lib.genreFilter !== "" ? lib.genreFilter : qsTr("Alle"))
+                onClicked: lib.cycleGenre()
+                KeyNavigation.left: sortButton
+                Keys.onRightPressed: (event) => { event.accepted = true }
+                Keys.onDownPressed: grid.forceActiveFocus()
+            }
         }
 
         // --- Posters ---
@@ -474,6 +592,21 @@ FocusScope {
 
             Keys.onReturnPressed: lib.showDetail(lib.items[currentIndex])
             Keys.onEnterPressed: lib.showDetail(lib.items[currentIndex])
+            Keys.onUpPressed: (event) => {
+                if (currentIndex < columns || count === 0) {
+                    searchButton.forceActiveFocus()
+                } else {
+                    event.accepted = false
+                }
+            }
+            // Letters op een gewoon toetsenbord: meteen zoeken
+            Keys.onPressed: (event) => {
+                if (event.text.length === 1 && /[0-9A-Za-z\u00C0-\u024F]/.test(event.text)
+                        && !(event.modifiers & (Qt.ControlModifier | Qt.AltModifier))) {
+                    searchBox.open(lib.searchText + event.text)
+                    event.accepted = true
+                }
+            }
             Keys.onLeftPressed: (event) => {
                 if (currentIndex % columns === 0) {
                     menu.currentIndex = lib.section === "movies" ? 0 : 1
@@ -493,6 +626,7 @@ FocusScope {
                 color: "#9fb4d0"
                 font.pixelSize: (lib.unit * 2.6) * appModel.fontScale
                 text: library.busy ? qsTr("Bezig met zoeken…")
+                      : lib.filtered && lib.allItems.length > 0 ? qsTr("Niets gevonden. Pas het zoeken of het genre aan.")
                       : lib.section === "movies"
                         ? (library.moviesFolder !== "" ? qsTr("Geen films gevonden in ") + library.moviesFolders.join(", ") : qsTr("Nog geen map met films gekozen: kies \"Mappen kiezen\""))
                         : (library.showsFolder !== "" ? qsTr("Geen series gevonden in ") + library.showsFolders.join(", ") : qsTr("Nog geen map met series gekozen: kies \"Mappen kiezen\""))
@@ -810,6 +944,89 @@ FocusScope {
         }
     }
     Timer { id: messageTimer; interval: 2500 }
+
+    // --- Zoekvak: live filteren terwijl je typt (schermtoetsenbord of gewoon toetsenbord) ---
+    FocusScope {
+        id: searchBox
+        anchors.fill: parent
+        visible: false
+        z: 20
+
+        function open(start) {
+            field.text = start !== undefined ? start : lib.searchText
+            visible = true
+            keyboard.forceActiveFocus()
+        }
+        function close() {
+            visible = false
+            grid.currentIndex = 0
+            grid.forceActiveFocus()
+        }
+
+        Rectangle {
+            anchors.fill: parent
+            color: "#d90b0c0f"
+            MouseArea { anchors.fill: parent; onClicked: searchBox.close() }
+        }
+
+        Column {
+            anchors.top: parent.top
+            anchors.left: parent.left
+            anchors.topMargin: lib.unit * 8
+            anchors.leftMargin: lib.unit * 34
+            spacing: lib.unit * 2.5
+
+            Text {
+                textFormat: Text.PlainText
+                color: "white"
+                font.pixelSize: (lib.unit * 3.4) * appModel.fontScale
+                font.weight: Font.DemiBold
+                text: (lib.section === "movies" ? qsTr("Zoek in films") : qsTr("Zoek in series"))
+                      + "   ·   " + lib.items.length + "/" + lib.allItems.length
+            }
+            Rectangle {
+                width: keyboard.width
+                height: lib.unit * 7
+                radius: lib.unit
+                color: "#2a2d33"
+                border.color: "#3d6fb4"
+                border.width: 2
+                TextInput {
+                    id: field
+                    anchors.fill: parent
+                    anchors.margins: lib.unit * 1.5
+                    verticalAlignment: TextInput.AlignVCenter
+                    color: "white"
+                    font.pixelSize: (lib.unit * 3) * appModel.fontScale
+                    onTextChanged: if (searchBox.visible) lib.setView(text, lib.sortMode, lib.genreFilter)
+                }
+                Text {
+                    textFormat: Text.PlainText
+                    anchors.verticalCenter: parent.verticalCenter
+                    anchors.left: parent.left
+                    anchors.leftMargin: lib.unit * 1.5
+                    visible: field.text === ""
+                    color: "#6f737a"
+                    font.pixelSize: (lib.unit * 3) * appModel.fontScale
+                    text: qsTr("Titel, jaar of genre")
+                }
+            }
+            OnScreenKeyboard {
+                id: keyboard
+                unit: lib.unit
+                target: field
+                focus: true
+                onAccepted: searchBox.close()
+                onExitRight: searchBox.close()
+            }
+            Text {
+                textFormat: Text.PlainText
+                color: "#9fb4d0"
+                font.pixelSize: (lib.unit * 2) * appModel.fontScale
+                text: qsTr("OK of Terug: naar de resultaten.  Wissen: alles tonen.")
+            }
+        }
+    }
 
     LibrarySetup {
         id: setup

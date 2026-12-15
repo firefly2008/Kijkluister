@@ -1,5 +1,15 @@
 [
   {
+    "version": "4.18.0",
+    "date": "2026-12-15",
+    "notes": [
+      "Films & Series: zoeken, sorteren en filteren — met pijl omhoog vanaf de posters kies je Zoeken (titel, jaar of genre), Sorteren (titel, nieuw toegevoegd, jaar of score) en Genre. Op een gewoon toetsenbord begin je gewoon te typen. De sortering wordt onthouden"
+    ],
+    "notes_en": [
+      "Movies & Series: search, sort and filter — press up from the posters to pick Search (title, year or genre), Sort (title, recently added, year or rating) and Genre. On a regular keyboard just start typing. The sort order is remembered"
+    ]
+  },
+  {
     "version": "4.17.0",
     "date": "2026-12-15",
     "notes": [

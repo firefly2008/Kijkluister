@@ -427,6 +427,8 @@ void MediaLibrary::scan(bool refreshAll)
             }
             entry[QStringLiteral("localPoster")] = localArt(info.dir(), posters);
             entry[QStringLiteral("localBackdrop")] = localArt(info.dir(), fanart);
+            // Voor "Nieuw toegevoegd" sorteren in de bibliotheek
+            entry[QStringLiteral("added")] = double(info.lastModified().toSecsSinceEpoch());
             fresh.insert(key, entry);
         }
     }
@@ -471,6 +473,7 @@ void MediaLibrary::scan(bool refreshAll)
             const QDir dir(dirInfo.absoluteFilePath());
             entry[QStringLiteral("localPoster")] = localArt(dir, {QStringLiteral("poster"), QStringLiteral("folder"), QStringLiteral("cover")});
             entry[QStringLiteral("localBackdrop")] = localArt(dir, {QStringLiteral("fanart"), QStringLiteral("backdrop")});
+            entry[QStringLiteral("added")] = double(dirInfo.lastModified().toSecsSinceEpoch());
             fresh.insert(key, entry);
         }
     }
