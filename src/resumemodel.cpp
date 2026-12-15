@@ -164,6 +164,55 @@ QList<ResumeModel::Entry> ResumeModel::readHistory() const
     return list;
 }
 
+QVariantMap ResumeModel::continueFor(const QVariantList &episodes) const
+{
+    if (episodes.isEmpty()) {
+        return {{QStringLiteral("found"), false}};
+    }
+    QHash<QString, Entry> hist;
+    for (const Entry &e : readHistory()) {
+        hist.insert(QDir::toNativeSeparators(e.file).toLower(), e);
+    }
+    // De laatst geopende aflevering die echt bekeken is (>1 min)
+    int curIdx = -1;
+    QString curOpened;
+    for (int i = 0; i < episodes.size(); ++i) {
+        const QString p = episodes.at(i).toMap().value(QStringLiteral("path")).toString();
+        const Entry e = hist.value(QDir::toNativeSeparators(p).toLower());
+        if (e.file.isEmpty() || e.positionMs < 60000) {
+            continue;
+        }
+        if (curIdx < 0 || e.lastOpened > curOpened) {
+            curIdx = i;
+            curOpened = e.lastOpened;
+        }
+    }
+    if (curIdx < 0) {
+        return {{QStringLiteral("found"), false}}; // nog niets gekeken
+    }
+    const QVariantMap curEp = episodes.at(curIdx).toMap();
+    const QString curPath = curEp.value(QStringLiteral("path")).toString();
+    const Entry e = hist.value(QDir::toNativeSeparators(curPath).toLower());
+    qint64 dur = qint64(curEp.value(QStringLiteral("runtime")).toInt()) * 60000;
+    if (dur <= 0) {
+        dur = m_durations.value(QDir::toNativeSeparators(curPath), 0);
+    }
+    const bool finished = dur > 0 && (double(e.positionMs) / double(dur) >= 0.92 || dur - e.positionMs < 120000);
+    int idx = curIdx;
+    QString verb = tr("Hervat");
+    if (finished) {
+        if (curIdx + 1 < episodes.size()) {
+            idx = curIdx + 1;
+            verb = tr("Volgende");
+        } else {
+            return {{QStringLiteral("found"), false}}; // laatste aflevering uitgekeken
+        }
+    }
+    const QVariantMap ep = episodes.at(idx).toMap();
+    return {{QStringLiteral("found"), true}, {QStringLiteral("index"), idx},
+            {QStringLiteral("label"), verb + QLatin1Char(' ') + ep.value(QStringLiteral("code")).toString()}};
+}
+
 // Titel, plaatje en serie-informatie uit de bibliotheek
 QVariantMap ResumeModel::lookup(const QString &file) const
 {

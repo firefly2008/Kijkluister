@@ -1550,6 +1550,10 @@ Rectangle {
             libraryScreen.openSetup()
         } else if (selfTest === "subtitles") {
             console.info("Subtitle pick", mpc.selfTestSubtitles() ? "ok" : "fail")
+        } else if (selfTest === "continuefor") {
+            const empty = resume.continueFor([])
+            const one = resume.continueFor([{ path: "X:/none.mkv", code: "S01E01", runtime: 20 }])
+            console.info("Continue for", (!empty.found && !one.found) ? "ok" : "fail")
         }
     }
 

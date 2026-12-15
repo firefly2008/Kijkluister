@@ -2,6 +2,9 @@ T = {}
 def a(*pairs):
     for i in range(0,len(pairs),2): T[pairs[i]]=pairs[i+1]
 a(
+"Hervat","Resume",
+"Volgende","Next",
+"Eerste aflevering","First episode",
 "Radio-schermbeveiliging: ","Radio screen saver: ",
 "na 1 minuut","after 1 minute",
 "Tegel toevoegen","Add tile",

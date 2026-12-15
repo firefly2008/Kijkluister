@@ -44,6 +44,9 @@ public:
     Q_INVOKABLE double progressAt(int row) const;
     Q_INVOKABLE void remove(int row);      // uit de rij halen (tot je weer verder kijkt)
     Q_INVOKABLE void refresh();
+    // Serie-detail "Hervat": bepaal welke aflevering verder gekeken moet worden.
+    // episodes = lib.detail.episodes (op volgorde). Geeft {found, index, label}.
+    Q_INVOKABLE QVariantMap continueFor(const QVariantList &episodes) const;
 
 Q_SIGNALS:
     void countChanged();

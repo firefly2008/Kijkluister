@@ -72,13 +72,19 @@ FocusScope {
         grid.currentIndex = 0
     }
 
+    property var continueInfo: null
+
     function showDetail(item) {
         if (!item) {
             return
         }
         detail = item
+        continueInfo = (item.kind === "show" && item.episodes && item.episodes.length > 0)
+                       ? resume.continueFor(item.episodes) : null
         Qt.callLater(function() {
-            if (lib.detail && lib.detail.kind === "show" && episodeList.count > 0) {
+            if (lib.continueInfo && lib.continueInfo.found) {
+                playButton.forceActiveFocus()
+            } else if (lib.detail && lib.detail.kind === "show" && episodeList.count > 0) {
                 episodeList.currentIndex = 0
                 episodeList.forceActiveFocus()
             } else {
@@ -88,6 +94,7 @@ FocusScope {
     }
 
     function hideDetail() {
+        continueInfo = null
         detail = null
         grid.forceActiveFocus()
     }
@@ -587,19 +594,30 @@ FocusScope {
                 FocusButton {
                     id: playButton
                     unit: lib.unit
-                    text: lib.detail && lib.detail.kind === "show" ? qsTr("Eerste aflevering afspelen") : qsTr("Afspelen")
+                    text: lib.continueInfo && lib.continueInfo.found ? lib.continueInfo.label
+                          : (lib.detail && lib.detail.kind === "show" ? qsTr("Eerste aflevering afspelen") : qsTr("Afspelen"))
                     onClicked: {
                         if (!lib.detail) {
                             return
                         }
                         if (lib.detail.kind === "show") {
                             if (lib.detail.episodes.length > 0) {
-                                lib.playFrom(0)
+                                lib.playFrom(lib.continueInfo && lib.continueInfo.found ? lib.continueInfo.index : 0)
                             }
                         } else {
                             lib.play(lib.detail.path)
                         }
                     }
+                    KeyNavigation.right: firstEpButton.visible ? firstEpButton : backButton
+                    KeyNavigation.down: episodeList.visible ? episodeList : null
+                }
+                FocusButton {
+                    id: firstEpButton
+                    unit: lib.unit
+                    visible: lib.continueInfo && lib.continueInfo.found
+                    text: qsTr("Eerste aflevering")
+                    onClicked: lib.playFrom(0)
+                    KeyNavigation.left: playButton
                     KeyNavigation.right: backButton
                     KeyNavigation.down: episodeList.visible ? episodeList : null
                 }
@@ -608,7 +626,7 @@ FocusScope {
                     unit: lib.unit
                     text: qsTr("Terug")
                     onClicked: lib.hideDetail()
-                    KeyNavigation.left: playButton
+                    KeyNavigation.left: firstEpButton.visible ? firstEpButton : playButton
                     KeyNavigation.down: episodeList.visible ? episodeList : null
                 }
             }
