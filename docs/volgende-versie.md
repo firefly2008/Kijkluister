@@ -1,5 +1,7 @@
 # Plan volgende versie
 
+Gebouwd in 4.19.0: zelftests naar `qml/SelfTests.qml`; `iptvmodel.cpp` gesplitst in `iptvmodel.cpp` (bronnen/M3U/Xtream), `iptvepg.cpp` (gids) en `iptvguide.cpp` (zoeken, raster, herinneringen, series) met gedeelde hulpjes in `iptvshared.h`. Nog open: SettingsMenus.qml/HomeTabs.qml, opname-test met lokale stream.
+
 Gebouwd in 4.10.0: punt 1 (eigen sleutels), 2 (kinderslot versleuteld + instellingen achter pincode), 3 (menu in zes groepen), 4 (Esc instelbaar). Punt 5 (code opschonen) gedeeltelijk in 4.11.0: gedeelde ffmpeg/poort-hulpjes en docs/ARCHITECTUUR.md. Nog open: Main.qml en iptvmodel.cpp opsplitsen, handleMenuAction als tabel, zelftests uit de productiecode (zie punt 5 hieronder).
 
 ## (4.10.0, gebouwd) oorspronkelijk plan

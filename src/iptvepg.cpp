@@ -1,0 +1,411 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+// IPTV: tv-gids (XMLTV downloaden, inlezen, cache, nu/straks)
+#include "iptvshared.h"
+
+using namespace iptvshared;
+
+// =====================================================================
+// Gids (EPG)
+// =====================================================================
+
+void IptvModel::reloadEpg()
+{
+    if (m_epgBusy) {
+        return;
+    }
+    m_shortEpgRequested.clear();
+    // Gids voor de NPO- en RTL-zenders (gratis, ook zonder eigen zenderlijst)
+    if (!m_epgUrls.contains(nlGuideUrl())) {
+        m_epgUrls << nlGuideUrl();
+    }
+    if (m_epgUrls.isEmpty()) {
+        m_epg = {};
+        m_epgBase.clear();
+        ++m_epgRevision;
+        m_epgStatus.clear();
+        Q_EMIT epgChanged();
+        return;
+    }
+    m_epgBusy = true;
+    m_epgFailures = 0;
+    m_epgFiles.clear();
+    m_epgIndex = -1;
+    m_epgStatus = tr("Gids laden…");
+    Q_EMIT epgChanged();
+    downloadNextEpg();
+}
+
+void IptvModel::downloadNextEpg()
+{
+    ++m_epgIndex;
+    if (m_epgIndex >= m_epgUrls.size()) {
+        finishEpgDownload();
+        return;
+    }
+    QString address = m_epgUrls.at(m_epgIndex);
+    QUrl url = QUrl::fromUserInput(address);
+    QNetworkRequest req = request(url);
+    req.setTransferTimeout(180000);
+    QNetworkReply *reply = m_network.get(req);
+    connect(reply, &QNetworkReply::finished, this, [this, reply] {
+        reply->deleteLater();
+        if (reply->error() == QNetworkReply::NoError) {
+            m_epgFiles.append(reply->readAll());
+        } else {
+            ++m_epgFailures;
+            qWarning().noquote() << "EPG download failed"
+                                 << reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt()
+                                 << reply->url().toString() << reply->errorString() << reply->readAll().left(160);
+        }
+        downloadNextEpg();
+    });
+}
+
+void IptvModel::finishEpgDownload()
+{
+    // Alleen de zenders uit onze lijst bewaren: gidsen kunnen enorm zijn
+    QSet<QString> wanted;
+    for (const Channel &c : std::as_const(m_all)) {
+        if (!c.epgId.isEmpty()) {
+            wanted.insert(c.epgId);
+            wanted.insert(QStringLiteral("base:") + c.epgId.section(QLatin1Char('@'), 0, 0).toLower());
+        }
+        wanted.insert(QStringLiteral("name:") + c.name.toLower());
+    }
+    const QList<QByteArray> files = m_epgFiles;
+    m_epgFiles.clear();
+    // Uitpakken en lezen op de achtergrond, zodat het scherm blijft reageren
+    m_epgWatcher.setFuture(QtConcurrent::run([files, wanted] { return parseXmltv(files, wanted); }));
+}
+
+IptvModel::EpgData IptvModel::parseXmltv(const QList<QByteArray> &files, const QSet<QString> &wanted)
+{
+    EpgData data;
+    const qint64 now = QDateTime::currentSecsSinceEpoch();
+    const qint64 from = now - 3 * 3600;
+    const qint64 until = now + 48 * 3600;
+    for (const QByteArray &raw : files) {
+        const QByteArray xml = gunzip(raw);
+        QXmlStreamReader reader(xml);
+        QString channelId;
+        QSet<QString> matched;
+        while (!reader.atEnd()) {
+            reader.readNext();
+            if (!reader.isStartElement()) {
+                continue;
+            }
+            if (reader.name() == QLatin1String("channel")) {
+                channelId = reader.attributes().value(QLatin1String("id")).toString();
+            } else if (reader.name() == QLatin1String("display-name") && !channelId.isEmpty()) {
+                const QString name = reader.readElementText().trimmed().toLower();
+                if (!data.names.contains(name) && wanted.contains(QStringLiteral("name:") + name)) {
+                    data.names.insert(name, channelId);
+                    matched.insert(channelId);
+                }
+            } else if (reader.name() == QLatin1String("programme")) {
+                const auto attrs = reader.attributes();
+                const QString channel = attrs.value(QLatin1String("channel")).toString();
+                Programme p;
+                p.start = xmltvTime(attrs.value(QLatin1String("start")).toString());
+                p.stop = xmltvTime(attrs.value(QLatin1String("stop")).toString());
+                const bool keep = (wanted.contains(channel) || matched.contains(channel)
+                                   || wanted.contains(QStringLiteral("base:") + channel.section(QLatin1Char('@'), 0, 0).toLower()))
+                                  && p.stop > from && p.start < until;
+                while (!(reader.isEndElement() && reader.name() == QLatin1String("programme")) && !reader.atEnd()) {
+                    reader.readNext();
+                    if (!keep || !reader.isStartElement()) {
+                        continue;
+                    }
+                    if (reader.name() == QLatin1String("title") && p.title.isEmpty()) {
+                        p.title = reader.readElementText().trimmed();
+                    } else if (reader.name() == QLatin1String("desc") && p.description.isEmpty()) {
+                        p.description = reader.readElementText().trimmed();
+                    } else if (reader.name() == QLatin1String("category") && p.category.isEmpty()) {
+                        p.category = reader.readElementText().trimmed();
+                    }
+                }
+                if (keep && !p.title.isEmpty()) {
+                    data.programmes[channel].append(p);
+                }
+            }
+        }
+    }
+    // Zenders die alleen via hun naam gekoppeld zijn, en verder ongebruikte gids-id's weg
+    QSet<QString> used = wanted;
+    for (auto it = data.programmes.constBegin(); it != data.programmes.constEnd(); ++it) {
+        if (wanted.contains(QStringLiteral("base:") + it.key().section(QLatin1Char('@'), 0, 0).toLower())) {
+            used.insert(it.key());
+        }
+    }
+    for (auto it = data.names.constBegin(); it != data.names.constEnd(); ++it) {
+        used.insert(it.value());
+    }
+    for (auto it = data.programmes.begin(); it != data.programmes.end();) {
+        it = used.contains(it.key()) ? std::next(it) : data.programmes.erase(it);
+    }
+    sortAndTrim(data);
+    return data;
+}
+
+void IptvModel::sortAndTrim(EpgData &data)
+{
+    for (auto &list : data.programmes) {
+        std::sort(list.begin(), list.end(), [](const Programme &a, const Programme &b) { return a.start < b.start; });
+    }
+}
+
+QString IptvModel::epgKey(const Channel &c) const
+{
+    if (!c.epgId.isEmpty() && m_epg.programmes.contains(c.epgId)) {
+        return c.epgId;
+    }
+    if (c.xtreamSource >= 0 && m_epg.programmes.contains(QStringLiteral("xtream:") + c.streamId)) {
+        return QStringLiteral("xtream:") + c.streamId;
+    }
+    if (!c.epgId.isEmpty()) {
+        // Zelfde zender, andere uitvoering in de id (NPO1.nl@SD tegenover NPO1.nl@HD of NPO1.nl)
+        const QString viaBase = m_epgBase.value(c.epgId.section(QLatin1Char('@'), 0, 0).toLower());
+        if (!viaBase.isEmpty()) {
+            return viaBase;
+        }
+    }
+    return m_epg.names.value(c.name.toLower());
+}
+
+void IptvModel::rebuildEpgIndex()
+{
+    m_epgBase.clear();
+    for (auto it = m_epg.programmes.constBegin(); it != m_epg.programmes.constEnd(); ++it) {
+        if (!it.key().startsWith(QLatin1String("xtream:"))) {
+            m_epgBase.insert(it.key().section(QLatin1Char('@'), 0, 0).toLower(), it.key());
+        }
+    }
+}
+
+QString IptvModel::freeGuideUrl()
+{
+    // Openbare repo kijkluister-epg, elke nacht overschreven door de workflow "Tv-gids"
+    return QStringLiteral("https://raw.githubusercontent.com/firefly2008/kijkluister-epg/main/guide.xml.gz");
+}
+
+void IptvModel::setExtraEpgUrls(const QStringList &urls)
+{
+    QStringList clean;
+    for (const QString &u : urls) {
+        if (!u.trimmed().isEmpty() && !clean.contains(u.trimmed())) {
+            clean << u.trimmed();
+        }
+    }
+    if (clean == m_extraEpgUrls) {
+        return;
+    }
+    m_extraEpgUrls = clean;
+    m_settings.setValue(QStringLiteral("iptv/extraEpg"), m_extraEpgUrls);
+    m_settings.sync();
+    Q_EMIT sourcesChanged();
+    // Gidsadressen opnieuw verzamelen en de gids ophalen
+    QStringList all = m_epgUrls;
+    for (const QString &u : std::as_const(m_extraEpgUrls)) {
+        if (!all.contains(u)) {
+            all << u;
+        }
+    }
+    m_epgUrls = all;
+    SecureStore::setValue(m_settings, QStringLiteral("iptv/epgUrls"), m_epgUrls);
+    reloadEpg();
+}
+
+const QList<IptvModel::Programme> *IptvModel::programmesFor(const Channel &c) const
+{
+    const QString key = epgKey(c);
+    const auto it = m_epg.programmes.constFind(key);
+    return (key.isEmpty() || it == m_epg.programmes.constEnd()) ? nullptr : &it.value();
+}
+
+QVariantMap IptvModel::nowNext(int row) const
+{
+    if (row < 0 || row >= m_visible.size()) {
+        return {};
+    }
+    const QList<Programme> *list = programmesFor(m_all.at(m_visible.at(row)));
+    if (!list) {
+        return {};
+    }
+    const qint64 now = QDateTime::currentSecsSinceEpoch();
+    auto fmt = [](qint64 secs) { return QDateTime::fromSecsSinceEpoch(secs).toLocalTime().toString(QStringLiteral("HH:mm")); };
+    QVariantMap result;
+    for (int i = 0; i < list->size(); ++i) {
+        const Programme &p = list->at(i);
+        if (p.stop <= now) {
+            continue;
+        }
+        if (p.start <= now) {
+            result[QStringLiteral("nowTitle")] = p.title;
+            result[QStringLiteral("nowTime")] = fmt(p.start) + QStringLiteral(" – ") + fmt(p.stop);
+            result[QStringLiteral("nowProgress")] = double(now - p.start) / qMax<qint64>(1, p.stop - p.start);
+            result[QStringLiteral("nowDescription")] = p.description;
+            if (i + 1 < list->size()) {
+                result[QStringLiteral("nextTitle")] = list->at(i + 1).title;
+                result[QStringLiteral("nextTime")] = fmt(list->at(i + 1).start);
+            }
+        } else {
+            result[QStringLiteral("nextTitle")] = p.title;
+            result[QStringLiteral("nextTime")] = fmt(p.start);
+        }
+        break;
+    }
+    return result;
+}
+
+QVariantList IptvModel::guide(int row) const
+{
+    if (row < 0 || row >= m_visible.size()) {
+        return {};
+    }
+    const QList<Programme> *list = programmesFor(m_all.at(m_visible.at(row)));
+    if (!list) {
+        return {};
+    }
+    const qint64 now = QDateTime::currentSecsSinceEpoch();
+    const QDate today = QDate::currentDate();
+    QVariantList result;
+    for (const Programme &p : *list) {
+        if (p.stop <= now) {
+            continue;
+        }
+        const QDateTime start = QDateTime::fromSecsSinceEpoch(p.start).toLocalTime();
+        const QDateTime stop = QDateTime::fromSecsSinceEpoch(p.stop).toLocalTime();
+        const qint64 days = today.daysTo(start.date());
+        QString day = days == 0 ? tr("Vandaag") : days == 1 ? tr("Morgen") : QLocale().toString(start.date(), QStringLiteral("dddd d MMMM"));
+        result.append(QVariantMap{
+            {QStringLiteral("title"), p.title},
+            {QStringLiteral("description"), p.description},
+            {QStringLiteral("category"), p.category},
+            {QStringLiteral("start"), start.toString(QStringLiteral("HH:mm"))},
+            {QStringLiteral("stop"), stop.toString(QStringLiteral("HH:mm"))},
+            {QStringLiteral("day"), day},
+            {QStringLiteral("duration"), int((p.stop - p.start) / 60)},
+            {QStringLiteral("startSecs"), double(p.start)},
+            {QStringLiteral("stopSecs"), double(p.stop)},
+            {QStringLiteral("isNow"), p.start <= now},
+            {QStringLiteral("progress"), p.start <= now ? double(now - p.start) / qMax<qint64>(1, p.stop - p.start) : 0.0},
+        });
+        if (result.size() >= 60) {
+            break;
+        }
+    }
+    return result;
+}
+
+// Xtream: gids van een zender rechtstreeks opvragen, zoals open-tv (get_simple_data_table)
+void IptvModel::requestEpg(int row)
+{
+    if (row < 0 || row >= m_visible.size()) {
+        return;
+    }
+    const Channel c = m_all.at(m_visible.at(row));
+    if (c.xtreamSource < 0 || c.xtreamSource >= m_sources.size() || c.streamId.isEmpty()
+        || m_shortEpgRequested.contains(c.streamId)) {
+        return;
+    }
+    const QList<Programme> *existing = programmesFor(c);
+    const qint64 now = QDateTime::currentSecsSinceEpoch();
+    if (existing && !existing->isEmpty() && existing->last().stop > now + 3600) {
+        return; // al genoeg gids
+    }
+    m_shortEpgRequested.insert(c.streamId);
+    const XtreamLogin login = xtreamLoginFor(m_sources.at(c.xtreamSource).toMap());
+    if (!login.valid()) {
+        return;
+    }
+    QUrl url(login.server + QStringLiteral("/player_api.php"));
+    QUrlQuery query;
+    query.addQueryItem(QStringLiteral("username"), login.user);
+    query.addQueryItem(QStringLiteral("password"), login.password);
+    query.addQueryItem(QStringLiteral("action"), QStringLiteral("get_simple_data_table"));
+    query.addQueryItem(QStringLiteral("stream_id"), c.streamId);
+    url.setQuery(query);
+    QNetworkReply *reply = m_network.get(request(url));
+    connect(reply, &QNetworkReply::finished, this, [this, reply, c] {
+        reply->deleteLater();
+        const QJsonArray listings = QJsonDocument::fromJson(reply->readAll()).object().value(QStringLiteral("epg_listings")).toArray();
+        QList<Programme> programmes;
+        auto text = [](const QJsonValue &v) { return QString::fromUtf8(QByteArray::fromBase64(v.toString().toUtf8())).trimmed(); };
+        for (const QJsonValue &v : listings) {
+            const QJsonObject o = v.toObject();
+            Programme p;
+            p.start = o.value(QStringLiteral("start_timestamp")).toVariant().toLongLong();
+            p.stop = o.value(QStringLiteral("stop_timestamp")).toVariant().toLongLong();
+            p.title = text(o.value(QStringLiteral("title")));
+            p.description = text(o.value(QStringLiteral("description")));
+            if (p.start > 0 && p.stop > p.start && !p.title.isEmpty()) {
+                programmes.append(p);
+            }
+        }
+        if (programmes.isEmpty()) {
+            return;
+        }
+        std::sort(programmes.begin(), programmes.end(), [](const Programme &a, const Programme &b) { return a.start < b.start; });
+        m_epg.programmes.insert(QStringLiteral("xtream:") + c.streamId, programmes);
+        ++m_epgRevision;
+        Q_EMIT epgChanged();
+    });
+}
+
+void IptvModel::saveEpgCache() const
+{
+    QJsonObject programmes;
+    for (auto it = m_epg.programmes.constBegin(); it != m_epg.programmes.constEnd(); ++it) {
+        QJsonArray list;
+        for (const Programme &p : it.value()) {
+            list.append(QJsonArray{double(p.start), double(p.stop), p.title, p.description, p.category});
+        }
+        programmes.insert(it.key(), list);
+    }
+    QJsonObject names;
+    for (auto it = m_epg.names.constBegin(); it != m_epg.names.constEnd(); ++it) {
+        names.insert(it.key(), it.value());
+    }
+    QFile file(m_dataDir + QStringLiteral("/iptv-epg.json"));
+    if (file.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
+        file.write(QJsonDocument(QJsonObject{{QStringLiteral("saved"), double(QDateTime::currentSecsSinceEpoch())},
+                                             // Mislukte download: niet als "vers" bewaren, de volgende start probeert het opnieuw
+                                             {QStringLiteral("urls"), m_epgFailures > 0 ? QJsonArray() : QJsonArray::fromStringList(m_epgUrls)},
+                                             {QStringLiteral("programmes"), programmes},
+                                             {QStringLiteral("names"), names}}).toJson(QJsonDocument::Compact));
+    }
+}
+
+bool IptvModel::loadEpgCache()
+{
+    QFile file(m_dataDir + QStringLiteral("/iptv-epg.json"));
+    if (m_epgUrls.isEmpty() || !file.open(QIODevice::ReadOnly)) {
+        return false;
+    }
+    const QJsonObject root = QJsonDocument::fromJson(file.readAll()).object();
+    const qint64 saved = qint64(root.value(QStringLiteral("saved")).toDouble());
+    const QJsonObject programmes = root.value(QStringLiteral("programmes")).toObject();
+    for (auto it = programmes.constBegin(); it != programmes.constEnd(); ++it) {
+        QList<Programme> list;
+        for (const QJsonValue &v : it.value().toArray()) {
+            const QJsonArray a = v.toArray();
+            list.append({qint64(a.at(0).toDouble()), qint64(a.at(1).toDouble()), a.at(2).toString(), a.at(3).toString(), a.at(4).toString()});
+        }
+        m_epg.programmes.insert(it.key(), list);
+    }
+    const QJsonObject names = root.value(QStringLiteral("names")).toObject();
+    for (auto it = names.constBegin(); it != names.constEnd(); ++it) {
+        m_epg.names.insert(it.key(), it.value().toString());
+    }
+    rebuildEpgIndex();
+    ++m_epgRevision;
+    m_epgStatus = tr("Gids: %1 zenders").arg(m_epg.programmes.size());
+    // Ouder dan 6 uur, of er is sindsdien een gidsadres bijgekomen: opnieuw ophalen
+    const QStringList cachedUrls = root.value(QStringLiteral("urls")).toVariant().toStringList();
+    for (const QString &u : std::as_const(m_epgUrls)) {
+        if (!cachedUrls.contains(u)) {
+            return false;
+        }
+    }
+    return QDateTime::currentSecsSinceEpoch() - saved < 6 * 3600;
+}

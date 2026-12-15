@@ -1,5 +1,15 @@
 [
   {
+    "version": "4.19.0",
+    "date": "2026-12-15",
+    "notes": [
+      "Onder de motorkap: de code is opgeruimd (testcode apart, tv-gids en zenderlijsten in eigen onderdelen). Je merkt er niets van, maar volgende verbeteringen gaan er sneller en veiliger door"
+    ],
+    "notes_en": [
+      "Under the hood: the code has been tidied up (test code separate, TV guide and channel lists in their own parts). You won't notice anything, but future improvements become faster and safer"
+    ]
+  },
+  {
     "version": "4.18.0",
     "date": "2026-12-15",
     "notes": [
