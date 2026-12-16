@@ -4,11 +4,13 @@
     "date": "2026-12-16",
     "notes": [
       "Tv-gids koppelt nu veel beter aan zenders van een eigen IPTV-aanbieder: namen als \"NL: NPO 1 HD\", \"NPO 1 [TV]\" en \"NPO 1.nl\" worden herkend als dezelfde zender",
-      "Heeft de gids van de aanbieder voor een zender geen programma's, dan wordt een andere gids (zoals open-epg) gebruikt"
+      "Heeft de gids van de aanbieder voor een zender geen programma's, dan wordt een andere gids (zoals open-epg) gebruikt",
+      "Opgelost: Kijkluister kon afsluiten na het kiezen van een menu-item met de muis"
     ],
     "notes_en": [
       "The TV guide now matches channels from your own IPTV provider much better: names like \"NL: NPO 1 HD\", \"NPO 1 [TV]\" and \"NPO 1.nl\" are recognised as the same channel",
-      "If the provider's guide has no programmes for a channel, another guide (such as open-epg) is used"
+      "If the provider's guide has no programmes for a channel, another guide (such as open-epg) is used",
+      "Fixed: Kijkluister could close after choosing a menu item with the mouse"
     ]
   },
   {

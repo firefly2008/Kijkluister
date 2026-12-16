@@ -35,7 +35,9 @@ FocusScope {
     function choose(index) {
         const action = entries[index].action
         close()
-        chosen(action)
+        // Na de klik uitvoeren: een actie die meteen een nieuw menu opent vervangt de regels,
+        // en de regel waarop geklikt is mag niet weg zijn terwijl zijn klik nog loopt (crash)
+        Qt.callLater(() => overlay.chosen(action))
     }
 
     Rectangle {
