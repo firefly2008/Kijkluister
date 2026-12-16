@@ -1,5 +1,17 @@
 [
   {
+    "version": "4.20.0",
+    "date": "2026-12-16",
+    "notes": [
+      "Tv-gids flink uitgebreid: de gratis gids wordt nu ook aangevuld met open-epg.com. Zo'n 220 zenders extra (o.a. CNN, BBC, Discovery, Cartoon Network) en meer zenders met nu/straks, ook bij een eigen IPTV-lijst",
+      "Na een update haalt Kijkluister de tv-gids meteen opnieuw op, zodat nieuwe gidsgegevens direct zichtbaar zijn"
+    ],
+    "notes_en": [
+      "TV guide greatly expanded: the free guide now also includes open-epg.com. Around 220 extra channels (including CNN, BBC, Discovery, Cartoon Network) and more channels with now/next, also with your own IPTV list",
+      "After an update Kijkluister fetches the TV guide again straight away, so new guide data shows up immediately"
+    ]
+  },
+  {
     "version": "4.19.0",
     "date": "2026-12-15",
     "notes": [

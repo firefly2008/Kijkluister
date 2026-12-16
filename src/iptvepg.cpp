@@ -371,6 +371,7 @@ void IptvModel::saveEpgCache() const
         file.write(QJsonDocument(QJsonObject{{QStringLiteral("saved"), double(QDateTime::currentSecsSinceEpoch())},
                                              // Mislukte download: niet als "vers" bewaren, de volgende start probeert het opnieuw
                                              {QStringLiteral("urls"), m_epgFailures > 0 ? QJsonArray() : QJsonArray::fromStringList(m_epgUrls)},
+                                             {QStringLiteral("version"), QStringLiteral(KIJKLUISTER_VERSION)},
                                              {QStringLiteral("programmes"), programmes},
                                              {QStringLiteral("names"), names}}).toJson(QJsonDocument::Compact));
     }
@@ -406,6 +407,10 @@ bool IptvModel::loadEpgCache()
         if (!cachedUrls.contains(u)) {
             return false;
         }
+    }
+    // Na een update van Kijkluister: gids meteen vers ophalen (nieuwe bronnen in de gratis gids)
+    if (root.value(QStringLiteral("version")).toString() != QStringLiteral(KIJKLUISTER_VERSION)) {
+        return false;
     }
     return QDateTime::currentSecsSinceEpoch() - saved < 6 * 3600;
 }
