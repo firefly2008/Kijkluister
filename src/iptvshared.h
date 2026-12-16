@@ -136,6 +136,27 @@ inline qint64 xmltvTime(const QString &value)
     return time.toSecsSinceEpoch();
 }
 
+// Zendernaam vergelijkbaar maken tussen zenderlijst en gids:
+// "NL: NPO 1 HD", "NPO 1 [TV]", "NPO 1.nl" en "npo1" worden allemaal "npo1"
+inline QString guideName(const QString &name)
+{
+    QString s = name.normalized(QString::NormalizationForm_D).toLower();
+    s.remove(QRegularExpression(QStringLiteral("[\\x{0300}-\\x{036f}]")));
+    static const QRegularExpression prefix(QStringLiteral("^\\s*[a-z]{2,3}\\s*[:|]\\s*"));
+    static const QRegularExpression brackets(QStringLiteral("[\\[(][^\\])]*[\\])]"));
+    static const QRegularExpression country(QStringLiteral("\\.(nl|be|uk|de|fr)$"));
+    static const QRegularExpression noise(QStringLiteral("\\b(u?hd|fhd|sd|4k|uhd|hevc|h265|backup|tv)\\b"));
+    static const QRegularExpression other(QStringLiteral("[^a-z0-9+]"));
+    s.remove(prefix);
+    s.remove(brackets);
+    s = s.trimmed();
+    s.remove(country);
+    s.replace(QLatin1Char('&'), QStringLiteral(" en "));
+    s.remove(noise);
+    s.remove(other);
+    return s.isEmpty() ? name.toLower() : s;
+}
+
 inline QString capture(const QRegularExpression &re, const QString &line)
 {
     return re.match(line).captured(1).trimmed();

@@ -70,7 +70,7 @@ void IptvModel::finishEpgDownload()
             wanted.insert(c.epgId);
             wanted.insert(QStringLiteral("base:") + c.epgId.section(QLatin1Char('@'), 0, 0).toLower());
         }
-        wanted.insert(QStringLiteral("name:") + c.name.toLower());
+        wanted.insert(QStringLiteral("name:") + guideName(c.name));
     }
     const QList<QByteArray> files = m_epgFiles;
     m_epgFiles.clear();
@@ -89,6 +89,7 @@ IptvModel::EpgData IptvModel::parseXmltv(const QList<QByteArray> &files, const Q
         QXmlStreamReader reader(xml);
         QString channelId;
         QSet<QString> matched;
+        QHash<QString, QStringList> candidates;   // naam -> alle gids-id's met die naam
         while (!reader.atEnd()) {
             reader.readNext();
             if (!reader.isStartElement()) {
@@ -97,9 +98,12 @@ IptvModel::EpgData IptvModel::parseXmltv(const QList<QByteArray> &files, const Q
             if (reader.name() == QLatin1String("channel")) {
                 channelId = reader.attributes().value(QLatin1String("id")).toString();
             } else if (reader.name() == QLatin1String("display-name") && !channelId.isEmpty()) {
-                const QString name = reader.readElementText().trimmed().toLower();
-                if (!data.names.contains(name) && wanted.contains(QStringLiteral("name:") + name)) {
-                    data.names.insert(name, channelId);
+                const QString name = guideName(reader.readElementText().trimmed());
+                if (wanted.contains(QStringLiteral("name:") + name)) {
+                    QStringList &ids = candidates[name];
+                    if (!ids.contains(channelId)) {
+                        ids << channelId;
+                    }
                     matched.insert(channelId);
                 }
             } else if (reader.name() == QLatin1String("programme")) {
@@ -126,6 +130,19 @@ IptvModel::EpgData IptvModel::parseXmltv(const QList<QByteArray> &files, const Q
                 }
                 if (keep && !p.title.isEmpty()) {
                     data.programmes[channel].append(p);
+                }
+            }
+        }
+        // Per naam de gids-id kiezen die echt programma's heeft (een aanbieder noemt vaak
+        // zenders zonder gids; een volgende gids kan dezelfde naam wel vullen)
+        for (auto it = candidates.constBegin(); it != candidates.constEnd(); ++it) {
+            if (data.names.contains(it.key()) && data.programmes.contains(data.names.value(it.key()))) {
+                continue;
+            }
+            for (const QString &id : it.value()) {
+                if (data.programmes.contains(id)) {
+                    data.names.insert(it.key(), id);
+                    break;
                 }
             }
         }
@@ -169,7 +186,7 @@ QString IptvModel::epgKey(const Channel &c) const
             return viaBase;
         }
     }
-    return m_epg.names.value(c.name.toLower());
+    return m_epg.names.value(guideName(c.name));
 }
 
 void IptvModel::rebuildEpgIndex()
