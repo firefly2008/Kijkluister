@@ -17,6 +17,7 @@
 namespace {
 HomeBridge *g_bridge = nullptr;
 HHOOK g_hook = nullptr;
+constexpr ULONG_PTR kOwnInput = 0x4B4C4B42;   // merkt toetsen die we zelf sturen
 
 LRESULT CALLBACK keyboardHook(int code, WPARAM wParam, LPARAM lParam)
 {
@@ -24,6 +25,10 @@ LRESULT CALLBACK keyboardHook(int code, WPARAM wParam, LPARAM lParam)
         const auto *info = reinterpret_cast<KBDLLHOOKSTRUCT *>(lParam);
         const bool down = wParam == WM_KEYDOWN || wParam == WM_SYSKEYDOWN;
         bool swallow = false;
+        // Wat we zelf sturen (Terug doorgeven aan de browser) niet opnieuw afhandelen
+        if (info->dwExtraInfo == kOwnInput) {
+            return CallNextHookEx(g_hook, code, wParam, lParam);
+        }
         g_bridge->keyEvent(info->vkCode, down, swallow);
         if (swallow) {
             return 1;
@@ -78,6 +83,17 @@ QString commandLineOf(DWORD pid)
     }
     CloseHandle(process);
     return result;
+}
+
+void tapKey(WORD vk)
+{
+    INPUT in[2] = {};
+    in[0].type = INPUT_KEYBOARD;
+    in[0].ki.wVk = vk;
+    in[0].ki.dwExtraInfo = kOwnInput;
+    in[1] = in[0];
+    in[1].ki.dwFlags = KEYEVENTF_KEYUP;
+    SendInput(2, in, sizeof(INPUT));
 }
 
 BOOL CALLBACK collectOwnBrowser(HWND hwnd, LPARAM param)
@@ -217,6 +233,37 @@ void HomeBridge::keyEvent(unsigned long vk, bool down, bool &swallow)
         }
         return;
     }
+    if (vk == VK_BROWSER_BACK) {
+        // Terug-toets (bv. Chromecast/Google TV-afstandsbediening) in een app of website die wij openden:
+        // kort = vorige pagina (MPC-HC: sluiten), vasthouden = startscherm. In Kijkluister zelf: gewoon Qt::Key_Back.
+        if (!down) {
+            if (m_keyBackDown) {
+                swallow = true;
+                m_keyBackDown = false;
+                QMetaObject::invokeMethod(this, [this] {
+                    m_backHold.stop();
+                    if (!m_backFired) {
+                        backPressed();
+                    }
+                }, Qt::QueuedConnection);
+            }
+            return;
+        }
+        const HWND fg = GetForegroundWindow();
+        const HWND ours = m_main ? reinterpret_cast<HWND>(m_main->winId()) : nullptr;
+        if (!m_external || !fg || fg == ours) {
+            return;
+        }
+        swallow = true;
+        if (!m_keyBackDown) {   // herhaling bij vasthouden negeren
+            m_keyBackDown = true;
+            QMetaObject::invokeMethod(this, [this] {
+                m_backFired = false;
+                m_backHold.start();
+            }, Qt::QueuedConnection);
+        }
+        return;
+    }
     if (vk == VK_ESCAPE) {
         if (down && !m_escDown) {
             m_escDown = true;
@@ -230,6 +277,21 @@ void HomeBridge::keyEvent(unsigned long vk, bool down, bool &swallow)
     Q_UNUSED(vk)
     Q_UNUSED(down)
     Q_UNUSED(swallow)
+#endif
+}
+
+// Terug kort ingedrukt in een externe app (hoofdthread)
+void HomeBridge::backPressed()
+{
+#ifdef Q_OS_WIN
+    const QString exe = processNameOf(GetForegroundWindow());
+    if (exe.startsWith(QLatin1String("mpc-hc"))) {
+        qInfo() << "Home: back in" << exe;
+        goHome();
+    } else {
+        qInfo() << "Home: back to" << exe;
+        tapKey(VK_BROWSER_BACK);
+    }
 #endif
 }
 

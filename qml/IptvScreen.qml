@@ -940,6 +940,22 @@ FocusScope {
             } else if (event.key === Qt.Key_PageDown || event.key === Qt.Key_ChannelDown) {
                 tv.zap(1)
                 event.accepted = true
+            } else if (event.key === Qt.Key_MediaNext || event.key === Qt.Key_MediaPrevious) {
+                // Mediatoetsen van een afstandsbediening: zappen
+                tv.zap(event.key === Qt.Key_MediaNext ? 1 : -1)
+                event.accepted = true
+            } else if (event.key === Qt.Key_MediaStop) {
+                tv.stop()
+                event.accepted = true
+            } else if (event.key === Qt.Key_MediaTogglePlayPause || event.key === Qt.Key_MediaPlay || event.key === Qt.Key_MediaPause) {
+                if (tv.player) {
+                    if (tv.player.playbackState === MediaPlayer.PlayingState && event.key !== Qt.Key_MediaPlay) {
+                        tv.player.pause()
+                    } else {
+                        tv.player.play()
+                    }
+                }
+                event.accepted = true
             } else if (event.key === Qt.Key_Backspace) {
                 tv.previousChannel()
                 event.accepted = true

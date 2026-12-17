@@ -1,5 +1,6 @@
 // Terug naar het startscherm vanuit elke app of website:
 // - Home-toets van een (Bluetooth-)afstandsbediening of toetsenbord (VK_BROWSER_HOME), overal
+// - Terug-toets van de afstandsbediening (VK_BROWSER_BACK) vasthouden; kort = vorige pagina
 // - Esc een seconde ingedrukt houden (kort Esc blijft van de app: bv. volledig scherm verlaten)
 // - een Home-knop linksboven (ons eigen zwevende venster) zolang een app of website voorop staat,
 //   in plaats van de grijze titelbalk van de browser
@@ -60,6 +61,8 @@ private:
     QString m_escMode = QStringLiteral("hold");
     qint64 m_escLastMs = 0;
     void escPressed();
+    void backPressed();
+    bool m_keyBackDown = false;
     QTimer m_backHold;
     bool m_backFired = false;
     bool m_external = false;

@@ -1,5 +1,23 @@
 [
   {
+    "version": "4.22.0",
+    "date": "2026-12-17",
+    "notes": [
+      "Chromecast / Google TV-afstandsbediening (Bluetooth) werkt nu ook in websites en apps die Kijkluister opent: Terug kort indrukken = vorige pagina, Terug vasthouden = terug naar de tegels",
+      "Home-toets brengt je vanuit elke app of streamingdienst terug naar de tegels",
+      "In MPC-HC (films en series) sluit Terug de speler en ga je terug naar Kijkluister",
+      "Live tv: mediatoetsen werken nu (⏮ ⏭ = zappen, ⏯ = pauzeren/verder, ⏹ = stoppen). Volume en dempen regelt Windows zelf",
+      "Hulp-scherm vermeldt de nieuwe knoppen"
+    ],
+    "notes_en": [
+      "Chromecast / Google TV remote (Bluetooth) now also works in websites and apps opened by Kijkluister: short Back = previous page, hold Back = back to the tiles",
+      "The Home key takes you back to the tiles from any app or streaming service",
+      "In MPC-HC (movies and series) Back closes the player and returns to Kijkluister",
+      "Live TV: media keys now work (⏮ ⏭ = zap, ⏯ = pause/resume, ⏹ = stop). Volume and mute are handled by Windows",
+      "The Help screen lists the new buttons"
+    ]
+  },
+  {
     "version": "4.21.0",
     "date": "2026-12-16",
     "notes": [
