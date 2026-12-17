@@ -1,0 +1,168 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+#include "hidremote.h"
+
+#include <QDebug>
+#include <QHash>
+#include <QList>
+
+#ifdef Q_OS_WIN
+#include <qt_windows.h>
+#include <hidsdi.h>
+#include <hidpi.h>
+
+namespace {
+HidRemote *g_remote = nullptr;
+int g_logged = 0;
+
+constexpr USHORT kConsumerPage = 0x0C;
+
+struct DeviceState {
+    QByteArray preparsed;
+    QList<USAGE> down;
+};
+QHash<HANDLE, DeviceState> g_devices;
+
+// Consumer-codes die Windows zelf niet omzet naar een toets
+WORD vkForUsage(USAGE usage)
+{
+    switch (usage) {
+    case 0x40: return VK_APPS;     // Menu
+    case 0x41: return VK_RETURN;   // Menu Pick (OK)
+    case 0x42: return VK_UP;       // Menu Up
+    case 0x43: return VK_DOWN;     // Menu Down
+    case 0x44: return VK_LEFT;     // Menu Left
+    case 0x45: return VK_RIGHT;    // Menu Right
+    case 0x46: return VK_BROWSER_BACK;   // Menu Escape
+    case 0x9C: return VK_PRIOR;    // Channel Increment
+    case 0x9D: return VK_NEXT;     // Channel Decrement
+    default: return 0;
+    }
+}
+
+void sendKey(WORD vk, bool down)
+{
+    INPUT in = {};
+    in.type = INPUT_KEYBOARD;
+    in.ki.wVk = vk;
+    if (vk == VK_UP || vk == VK_DOWN || vk == VK_LEFT || vk == VK_RIGHT || vk == VK_APPS || vk == VK_PRIOR || vk == VK_NEXT) {
+        in.ki.dwFlags |= KEYEVENTF_EXTENDEDKEY;
+    }
+    if (!down) {
+        in.ki.dwFlags |= KEYEVENTF_KEYUP;
+    }
+    SendInput(1, &in, sizeof(INPUT));
+}
+
+LRESULT CALLBACK remoteWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
+{
+    if (msg == WM_INPUT && g_remote) {
+        g_remote->handleRawInput(reinterpret_cast<void *>(lParam));
+    }
+    return DefWindowProcW(hwnd, msg, wParam, lParam);
+}
+}
+
+HidRemote::HidRemote(QObject *parent)
+    : QObject(parent)
+{
+    g_remote = this;
+    WNDCLASSW wc = {};
+    wc.lpfnWndProc = remoteWndProc;
+    wc.hInstance = GetModuleHandleW(nullptr);
+    wc.lpszClassName = L"KijkluisterHidRemote";
+    RegisterClassW(&wc);
+    HWND hwnd = CreateWindowExW(0, wc.lpszClassName, L"", 0, 0, 0, 0, 0, HWND_MESSAGE, nullptr, wc.hInstance, nullptr);
+    m_hwnd = hwnd;
+    RAWINPUTDEVICE rid = {};
+    rid.usUsagePage = kConsumerPage;
+    rid.usUsage = 0x01;   // Consumer Control
+    rid.dwFlags = RIDEV_INPUTSINK;
+    rid.hwndTarget = hwnd;
+    const bool ok = hwnd && RegisterRawInputDevices(&rid, 1, sizeof(rid));
+    qInfo() << "Remote: HID consumer input" << (ok ? "registered" : "FAILED") << GetLastError();
+}
+
+HidRemote::~HidRemote()
+{
+    g_remote = nullptr;
+    if (m_hwnd) {
+        DestroyWindow(static_cast<HWND>(m_hwnd));
+    }
+}
+
+void HidRemote::handleRawInput(void *hRawInput)
+{
+    UINT size = 0;
+    const auto handle = static_cast<HRAWINPUT>(hRawInput);
+    GetRawInputData(handle, RID_INPUT, nullptr, &size, sizeof(RAWINPUTHEADER));
+    if (size == 0 || size > 65536) {
+        return;
+    }
+    QByteArray buffer(int(size), Qt::Uninitialized);
+    if (GetRawInputData(handle, RID_INPUT, buffer.data(), &size, sizeof(RAWINPUTHEADER)) != size) {
+        return;
+    }
+    const auto *raw = reinterpret_cast<const RAWINPUT *>(buffer.constData());
+    if (raw->header.dwType != RIM_TYPEHID) {
+        return;
+    }
+    DeviceState &dev = g_devices[raw->header.hDevice];
+    if (dev.preparsed.isEmpty()) {
+        UINT ppSize = 0;
+        GetRawInputDeviceInfoW(raw->header.hDevice, RIDI_PREPARSEDDATA, nullptr, &ppSize);
+        if (ppSize == 0 || ppSize > 1 << 20) {
+            return;
+        }
+        dev.preparsed.resize(int(ppSize));
+        if (GetRawInputDeviceInfoW(raw->header.hDevice, RIDI_PREPARSEDDATA, dev.preparsed.data(), &ppSize) == UINT(-1)) {
+            dev.preparsed.clear();
+            return;
+        }
+        wchar_t name[512] = {};
+        UINT nameSize = 512;
+        GetRawInputDeviceInfoW(raw->header.hDevice, RIDI_DEVICENAME, name, &nameSize);
+        qInfo() << "Remote: HID device" << QString::fromWCharArray(name);
+    }
+    const auto ppd = reinterpret_cast<PHIDP_PREPARSED_DATA>(dev.preparsed.data());
+    const BYTE *report = raw->data.hid.bRawData;
+    for (DWORD r = 0; r < raw->data.hid.dwCount; ++r, report += raw->data.hid.dwSizeHid) {
+        USAGE usages[32];
+        ULONG count = 32;
+        const NTSTATUS st = HidP_GetUsages(HidP_Input, kConsumerPage, 0, usages, &count, ppd,
+                                           reinterpret_cast<PCHAR>(const_cast<BYTE *>(report)), raw->data.hid.dwSizeHid);
+        if (st != HIDP_STATUS_SUCCESS) {
+            // Ander rapport (bv. accu of spraak): alleen de eerste keren loggen
+            if (g_logged < 20) {
+                ++g_logged;
+                qInfo() << "Remote: HID report" << QByteArray(reinterpret_cast<const char *>(report), int(raw->data.hid.dwSizeHid)).toHex(' ')
+                        << "status" << Qt::hex << ULONG(st);
+            }
+            continue;
+        }
+        QList<USAGE> now(usages, usages + count);
+        for (USAGE u : std::as_const(now)) {
+            if (!dev.down.contains(u)) {
+                const WORD vk = vkForUsage(u);
+                if (g_logged < 500) {
+                    ++g_logged;
+                    qInfo() << "Remote: HID usage" << Qt::hex << u << "down ->" << (vk ? "vk" : "(Windows)") << vk;
+                }
+                if (vk) {
+                    sendKey(vk, true);
+                }
+            }
+        }
+        for (USAGE u : std::as_const(dev.down)) {
+            if (!now.contains(u)) {
+                if (const WORD vk = vkForUsage(u)) {
+                    sendKey(vk, false);
+                }
+            }
+        }
+        dev.down = now;
+    }
+}
+#else
+HidRemote::HidRemote(QObject *parent) : QObject(parent) {}
+HidRemote::~HidRemote() = default;
+#endif

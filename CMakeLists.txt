@@ -87,6 +87,8 @@ if(WIN32)
         src/app.rc
         src/win32inputsystem.cpp
         src/win32inputsystem.h
+        src/hidremote.cpp
+        src/hidremote.h
     )
     target_compile_definitions(bigscreen-host PRIVATE BIGSCREEN_HAVE_WIN32_INPUT)
 else()
@@ -126,7 +128,7 @@ target_link_libraries(bigscreen-host PRIVATE
 )
 
 if(WIN32)
-    target_link_libraries(bigscreen-host PRIVATE user32 shell32 ole32 comctl32 ws2_32 iphlpapi crypt32)
+    target_link_libraries(bigscreen-host PRIVATE user32 shell32 ole32 comctl32 ws2_32 iphlpapi crypt32 hid)
 endif()
 
 # Installatie: alles plat in een map, zodat windeployqt + Inno Setup er een installer van maken

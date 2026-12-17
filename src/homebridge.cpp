@@ -29,6 +29,14 @@ LRESULT CALLBACK keyboardHook(int code, WPARAM wParam, LPARAM lParam)
         if (info->dwExtraInfo == kOwnInput) {
             return CallNextHookEx(g_hook, code, wParam, lParam);
         }
+        // Diagnose afstandsbediening: navigatie- en mediatoetsen loggen (geen letters/cijfers)
+        static int logged = 0;
+        const DWORD vk = info->vkCode;
+        if (down && logged < 300 && ((vk >= VK_PRIOR && vk <= VK_DOWN) || vk == VK_RETURN || vk == VK_ESCAPE
+                                     || vk == VK_APPS || (vk >= VK_BROWSER_BACK && vk <= VK_LAUNCH_APP2))) {
+            ++logged;
+            qInfo() << "Key: vk" << Qt::hex << vk << "scan" << info->scanCode << ((info->flags & LLKHF_INJECTED) ? "injected" : "");
+        }
         g_bridge->keyEvent(info->vkCode, down, swallow);
         if (swallow) {
             return 1;

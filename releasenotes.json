@@ -1,5 +1,17 @@
 [
   {
+    "version": "4.22.1",
+    "date": "2026-12-17",
+    "notes": [
+      "Chromecast / Google TV-afstandsbediening: Kijkluister leest nu ook de pijltjes, OK en Menu als de afstandsbediening die als speciale tv-codes stuurt (Windows maakt daar zelf geen toetsen van)",
+      "Knoppen van de afstandsbediening worden in het logbestand gezet, zodat een knop die niet werkt makkelijk is op te sporen"
+    ],
+    "notes_en": [
+      "Chromecast / Google TV remote: Kijkluister now also reads the arrows, OK and Menu when the remote sends them as special TV codes (Windows doesn't turn those into keys itself)",
+      "Remote buttons are written to the log file, so a button that doesn't work is easy to track down"
+    ]
+  },
+  {
     "version": "4.22.0",
     "date": "2026-12-17",
     "notes": [

@@ -67,6 +67,7 @@
 #include "inputsystem.h"
 #ifdef BIGSCREEN_HAVE_WIN32_INPUT
 #include "win32inputsystem.h"
+#include "hidremote.h"
 #else
 #include "noopinputsystem.h"
 #endif
@@ -389,6 +390,9 @@ int main(int argc, char *argv[])
     PhotoSearch photos(appDataDir());
     view.rootContext()->setContextProperty(QStringLiteral("photos"), &photos);
     HomeBridge home(&view);
+#ifdef BIGSCREEN_HAVE_WIN32_INPUT
+    HidRemote hidRemote;   // Chromecast/Google TV-afstandsbediening: HID-menuknoppen
+#endif
     view.rootContext()->setContextProperty(QStringLiteral("homeBridge"), &home);
     home.setEscMode(QSettings(appDataDir() + QStringLiteral("/settings.ini"), QSettings::IniFormat).value(QStringLiteral("global/escMode")).toString());
     QObject::connect(&home, &HomeBridge::homeRequested, &gamepad, &GamepadNavigator::homeRequested);
