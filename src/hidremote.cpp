@@ -59,7 +59,7 @@ void logDevices()
 {
     UINT n = 0;
     GetRawInputDeviceList(nullptr, &n, sizeof(RAWINPUTDEVICELIST));
-    QList<RAWINPUTDEVICELIST> list(int(n));
+    QList<RAWINPUTDEVICELIST> list(qsizetype(n), RAWINPUTDEVICELIST{});
     if (n == 0 || GetRawInputDeviceList(list.data(), &n, sizeof(RAWINPUTDEVICELIST)) == UINT(-1)) {
         return;
     }
