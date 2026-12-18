@@ -1,5 +1,21 @@
 [
   {
+    "version": "4.22.2",
+    "date": "2026-12-18",
+    "notes": [
+      "Chromecast / Google TV-afstandsbediening: YouTube-knop opent de YouTube-tegel, Netflix-knop de Netflix-tegel (ook vanuit een andere app)",
+      "Aan/uit-knop van de afstandsbediening zet de pc in slaapstand",
+      "Volume en geluid uit van de afstandsbediening regelen het geluid van de pc",
+      "Uitgebreidere diagnose in het logbestand: welke afstandsbedieningen Windows kent en welke knoppen binnenkomen"
+    ],
+    "notes_en": [
+      "Chromecast / Google TV remote: the YouTube button opens the YouTube tile, the Netflix button the Netflix tile (also from another app)",
+      "The remote's power button puts the PC to sleep",
+      "The remote's volume and mute buttons control the PC's sound",
+      "More detailed diagnostics in the log file: which remotes Windows knows and which buttons arrive"
+    ]
+  },
+  {
     "version": "4.22.1",
     "date": "2026-12-17",
     "notes": [

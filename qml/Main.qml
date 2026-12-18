@@ -367,6 +367,24 @@ Rectangle {
         }
     }
 
+    // YouTube-/Netflix-knop van de afstandsbediening: tegel met die naam openen
+    function launchByName(name) {
+        const wanted = String(name).toLowerCase()
+        for (let i = 0; i < allSectionDefs.length; ++i) {
+            const m = allSectionDefs[i].model
+            if (!m || m === usage || m === nowTv || !m.nameAt) continue
+            for (let r = 0; r < m.count; ++r) {
+                if (String(m.nameAt(r)).toLowerCase() === wanted) {
+                    console.info("Service key:", name)
+                    launch(m, r)
+                    return true
+                }
+            }
+        }
+        showToast(qsTr("Geen tegel %1 gevonden").arg(name))
+        return false
+    }
+
     function launch(model, row, pinOk) {
         if (row < 0) {
             return

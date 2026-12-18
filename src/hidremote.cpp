@@ -9,6 +9,7 @@
 #include <qt_windows.h>
 #include <hidsdi.h>
 #include <hidpi.h>
+#include <powrprof.h>
 
 namespace {
 HidRemote *g_remote = nullptr;
@@ -53,6 +54,38 @@ void sendKey(WORD vk, bool down)
     SendInput(1, &in, sizeof(INPUT));
 }
 
+// Alle HID-apparaten in het log, zodat te zien is of de afstandsbediening bij Windows bekend is
+void logDevices()
+{
+    UINT n = 0;
+    GetRawInputDeviceList(nullptr, &n, sizeof(RAWINPUTDEVICELIST));
+    QList<RAWINPUTDEVICELIST> list(int(n));
+    if (n == 0 || GetRawInputDeviceList(list.data(), &n, sizeof(RAWINPUTDEVICELIST)) == UINT(-1)) {
+        return;
+    }
+    for (const RAWINPUTDEVICELIST &d : std::as_const(list)) {
+        wchar_t name[512] = {};
+        UINT nameSize = 512;
+        GetRawInputDeviceInfoW(d.hDevice, RIDI_DEVICENAME, name, &nameSize);
+        RID_DEVICE_INFO info = {};
+        info.cbSize = sizeof(info);
+        UINT infoSize = sizeof(info);
+        GetRawInputDeviceInfoW(d.hDevice, RIDI_DEVICEINFO, &info, &infoSize);
+        if (d.dwType == RIM_TYPEHID) {
+            qInfo().nospace() << "Remote: device HID page 0x" << Qt::hex << info.hid.usUsagePage << " usage 0x" << info.hid.usUsage
+                              << " vid 0x" << info.hid.dwVendorId << " pid 0x" << info.hid.dwProductId << " " << QString::fromWCharArray(name);
+        } else if (d.dwType == RIM_TYPEKEYBOARD) {
+            qInfo() << "Remote: device keyboard" << QString::fromWCharArray(name);
+        }
+    }
+}
+
+void goToSleep()
+{
+    qInfo() << "Remote: power key -> sleep";
+    SetSuspendState(FALSE, FALSE, FALSE);
+}
+
 LRESULT CALLBACK remoteWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
 {
     if (msg == WM_INPUT && g_remote) {
@@ -75,11 +108,12 @@ HidRemote::HidRemote(QObject *parent)
     m_hwnd = hwnd;
     RAWINPUTDEVICE rid = {};
     rid.usUsagePage = kConsumerPage;
-    rid.usUsage = 0x01;   // Consumer Control
-    rid.dwFlags = RIDEV_INPUTSINK;
+    rid.usUsage = 0;      // alle Consumer-collecties (niet alleen Consumer Control)
+    rid.dwFlags = RIDEV_PAGEONLY | RIDEV_INPUTSINK;
     rid.hwndTarget = hwnd;
     const bool ok = hwnd && RegisterRawInputDevices(&rid, 1, sizeof(rid));
     qInfo() << "Remote: HID consumer input" << (ok ? "registered" : "FAILED") << GetLastError();
+    logDevices();
 }
 
 HidRemote::~HidRemote()
@@ -149,6 +183,12 @@ void HidRemote::handleRawInput(void *hRawInput)
                 }
                 if (vk) {
                     sendKey(vk, true);
+                } else if (u == 0x30) {   // Power
+                    QMetaObject::invokeMethod(this, [] { goToSleep(); }, Qt::QueuedConnection);
+                } else if (u == 0x77) {   // YouTube-knop
+                    Q_EMIT serviceKey(QStringLiteral("YouTube"));
+                } else if (u == 0x78) {   // Netflix-knop
+                    Q_EMIT serviceKey(QStringLiteral("Netflix"));
                 }
             }
         }

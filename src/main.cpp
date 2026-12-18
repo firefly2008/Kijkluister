@@ -22,6 +22,7 @@
 #include <QLocale>
 #include <QSettings>
 #include <QTranslator>
+#include <QQuickItem>
 #include <QQuickView>
 #include <QQuickWindow>
 #include <QScreen>
@@ -410,6 +411,17 @@ int main(int argc, char *argv[])
     });
     qInfo() << "Target screen" << targetScreen->name() << targetScreen->geometry();
     view.setSource(QUrl(QStringLiteral("qrc:/qt/qml/org/kde/plasma/bigscreen/host/Main.qml")));
+#ifdef BIGSCREEN_HAVE_WIN32_INPUT
+    QObject::connect(&hidRemote, &HidRemote::serviceKey, &view, [&view, &home](const QString &name) {
+        qInfo() << "Remote: service key" << name;
+        if (home.external()) {
+            home.goHome();
+        }
+        if (QObject *root = view.rootObject()) {
+            QMetaObject::invokeMethod(root, "launchByName", Q_ARG(QVariant, QVariant(name)));
+        }
+    });
+#endif
 
     if (view.status() != QQuickView::Ready) {
         QString details = QStringLiteral("Main.qml kon niet geladen worden.");
