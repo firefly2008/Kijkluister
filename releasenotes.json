@@ -1,5 +1,15 @@
 [
   {
+    "version": "4.22.4",
+    "date": "2026-12-19",
+    "notes": [
+      "Netflix: tegels klappen niet meer vanzelf open als je erop staat. Met links en rechts ga je naar de volgende tegel, OK opent hem. De gekozen tegel krijgt een witte rand"
+    ],
+    "notes_en": [
+      "Netflix: tiles no longer pop open by themselves when selected. Left and right move to the next tile, OK opens it. The selected tile gets a white border"
+    ]
+  },
+  {
     "version": "4.22.3",
     "date": "2026-12-19",
     "notes": [

@@ -2,6 +2,7 @@
 #include "paths.h"
 #include "appmodel.h"
 #include "homebridge.h"
+#include "pagetweaks.h"
 
 #include <QCryptographicHash>
 #include <QDateTime>
@@ -296,18 +297,28 @@ bool AppModel::launchWeb(const QString &url)
         if (news) {
             args << QStringLiteral("--force-device-scale-factor=1.5");
         }
+        // Sites met een aanpassing (bv. Netflix): DevTools alleen op 127.0.0.1, zodat Kijkluister het script kan plaatsen
+        const bool tweak = !PageTweaks::scriptFor(url).isEmpty();
+        if (tweak) {
+            args << QStringLiteral("--remote-debugging-address=127.0.0.1")
+                 << QStringLiteral("--remote-debugging-port=%1").arg(PageTweaks::kPort);
+        }
         // Eén dienst tegelijk: eerder geopende vensters (Ziggo, YouTube, Netflix…) eerst sluiten
         if (HomeBridge::closeOwnBrowserWindows() > 0) {
             // Even wachten tot het profiel vrij is, anders gaat het nieuwe adres naar het sluitende venster
-            QTimer::singleShot(1200, this, [browser, args, url] {
+            QTimer::singleShot(1200, this, [browser, args, url, tweak] {
                 if (QProcess::startDetached(browser, args)) {
                     qInfo() << "Web tile" << url << "opened with" << browser;
+                    if (tweak) PageTweaks::attach(url);
                 }
             });
             return true;
         }
         if (QProcess::startDetached(browser, args)) {
             qInfo() << "Web tile" << url << "opened with" << browser;
+            if (tweak) {
+                PageTweaks::attach(url);
+            }
             return true;
         }
     }

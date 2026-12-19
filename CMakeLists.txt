@@ -9,7 +9,7 @@ project(bigscreen-host LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-find_package(Qt6 6.8 CONFIG REQUIRED COMPONENTS Core Gui Quick Qml Network Multimedia Concurrent)
+find_package(Qt6 6.8 CONFIG REQUIRED COMPONENTS Core Gui Quick Qml Network Multimedia Concurrent WebSockets)
 find_package(ZLIB REQUIRED)
 qt_standard_project_setup(REQUIRES 6.8)
 find_package(SDL3 CONFIG REQUIRED)
@@ -54,6 +54,7 @@ qt_add_executable(bigscreen-host WIN32
     src/cec.cpp
     src/cec.h
     src/homebridge.cpp
+    src/pagetweaks.cpp
     src/homebridge.h
     src/photosearch.cpp
     src/systemtools.cpp
@@ -123,6 +124,7 @@ target_link_libraries(bigscreen-host PRIVATE
     Qt6::Network
     Qt6::Multimedia
     Qt6::Concurrent
+    Qt6::WebSockets
     ZLIB::ZLIB
     SDL3::SDL3
 )
