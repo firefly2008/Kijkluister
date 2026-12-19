@@ -12,6 +12,8 @@
 
 #ifdef Q_OS_WIN
 #include <qt_windows.h>
+#include <mmdeviceapi.h>
+#include <endpointvolume.h>
 
 
 namespace {
@@ -102,6 +104,35 @@ void tapKey(WORD vk)
     in[1] = in[0];
     in[1].ki.dwFlags = KEYEVENTF_KEYUP;
     SendInput(2, in, sizeof(INPUT));
+}
+
+// Volume van het standaard geluidsapparaat een stap omhoog/omlaag (zoals de volumetoetsen van Windows)
+void stepVolume(bool up)
+{
+    IMMDeviceEnumerator *enumerator = nullptr;
+    if (FAILED(CoCreateInstance(__uuidof(MMDeviceEnumerator), nullptr, CLSCTX_ALL, __uuidof(IMMDeviceEnumerator),
+                                reinterpret_cast<void **>(&enumerator)))) {
+        qWarning() << "Volume: no device enumerator";
+        return;
+    }
+    IMMDevice *device = nullptr;
+    if (SUCCEEDED(enumerator->GetDefaultAudioEndpoint(eRender, eConsole, &device))) {
+        IAudioEndpointVolume *volume = nullptr;
+        if (SUCCEEDED(device->Activate(__uuidof(IAudioEndpointVolume), CLSCTX_ALL, nullptr, reinterpret_cast<void **>(&volume)))) {
+            if (up) {
+                volume->SetMute(FALSE, nullptr);
+                volume->VolumeStepUp(nullptr);
+            } else {
+                volume->VolumeStepDown(nullptr);
+            }
+            float level = 0;
+            volume->GetMasterVolumeLevelScalar(&level);
+            qInfo() << "Volume:" << (up ? "up" : "down") << qRound(level * 100);
+            volume->Release();
+        }
+        device->Release();
+    }
+    enumerator->Release();
 }
 
 BOOL CALLBACK collectOwnBrowser(HWND hwnd, LPARAM param)
@@ -238,6 +269,16 @@ void HomeBridge::keyEvent(unsigned long vk, bool down, bool &swallow)
         if (down) {
             qInfo() << "Home: home key";
             QMetaObject::invokeMethod(this, &HomeBridge::goHome, Qt::QueuedConnection);
+        }
+        return;
+    }
+    if (vk == VK_VOLUME_UP || vk == VK_VOLUME_DOWN) {
+        // Volumetoetsen (bv. Google TV-afstandsbediening): zelf het pc-volume regelen. Windows doet dat
+        // niet altijd als Kijkluister voorop staat, omdat Qt de toets dan niet doorgeeft.
+        swallow = true;
+        if (down) {
+            const bool up = vk == VK_VOLUME_UP;
+            QMetaObject::invokeMethod(this, [up] { stepVolume(up); }, Qt::QueuedConnection);
         }
         return;
     }

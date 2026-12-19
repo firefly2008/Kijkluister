@@ -1,5 +1,15 @@
 [
   {
+    "version": "4.22.3",
+    "date": "2026-12-19",
+    "notes": [
+      "Volume hoger en lager op de afstandsbediening regelen nu het geluid van de pc, ook als Kijkluister voorop staat"
+    ],
+    "notes_en": [
+      "Volume up and down on the remote now control the PC's sound, also while Kijkluister is in front"
+    ]
+  },
+  {
     "version": "4.22.2",
     "date": "2026-12-18",
     "notes": [
