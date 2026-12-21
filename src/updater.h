@@ -64,6 +64,8 @@ public:
     Q_INVOKABLE void dismiss();
 
     static int compare(const QString &a, const QString &b);
+    // Handtekening (<installer>.sig) van een bestand controleren met de ingebouwde publieke sleutel
+    static bool verifyFile(const QString &file, const QString &signatureFile);
 
 Q_SIGNALS:
     void changed();
@@ -79,6 +81,8 @@ private:
     QString repo() const;
     void download(const QString &version, const QUrl &asset, const QString &digest);
     QVariantList m_older;
+    void runInstaller(const QString &file, const QString &version);
+    void undoHoldFor(const QString &version);
     QHash<QString, QPair<QUrl, QString>> m_olderAssets;   // versie -> (installer, sha256)
 
     QSettings m_settings{appSettingsFile(), QSettings::IniFormat};

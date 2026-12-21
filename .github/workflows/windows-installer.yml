@@ -79,6 +79,44 @@ jobs:
           gh release delete $tag -R $env:GITHUB_REPOSITORY --yes --cleanup-tag 2>$null
           "Opgeruimd (indien aanwezig): $tag"
           exit 0   # geen bestaande release is ook goed
+      # Handtekening voor de updater (kijkluister-update.ps1 en de app weigeren een release zonder geldige .sig).
+      # Geheim UPDATE_SIGNING_KEY = RSA-privésleutel (PEM); publieke sleutel: installer/update-signing-public.pem
+      - name: Installer ondertekenen
+        shell: bash
+        env:
+          UPDATE_SIGNING_KEY: ${{ secrets.UPDATE_SIGNING_KEY }}
+        run: |
+          set -e
+          if [ -z "$UPDATE_SIGNING_KEY" ]; then
+            if [[ "$GITHUB_REF" == refs/heads/release/* ]]; then echo "::error::Geheim UPDATE_SIGNING_KEY ontbreekt: zonder handtekening werken updates niet"; exit 1; fi
+            echo "::warning::Geen UPDATE_SIGNING_KEY: proefbouw niet ondertekend"; exit 0
+          fi
+          key="$RUNNER_TEMP/signing.pem"
+          printf '%s\n' "$UPDATE_SIGNING_KEY" > "$key"
+          trap 'rm -f "$key"' EXIT
+          for f in out/*-x64-setup.exe; do
+            openssl dgst -sha256 -sign "$key" -out "$f.sig" "$f"
+            openssl dgst -sha256 -verify installer/update-signing-public.pem -signature "$f.sig" "$f"
+          done
+      - name: Handtekening controleren zoals de updater (app en Windows PowerShell 5.1)
+        shell: powershell
+        run: |
+          $setup = Get-ChildItem out/*-x64-setup.exe | Select-Object -First 1
+          if (-not (Test-Path "$($setup.FullName).sig")) { "Geen .sig (proefbouw zonder geheim): overgeslagen"; exit 0 }
+          $exe = Get-ChildItem dist/Kijkluister.exe -ErrorAction SilentlyContinue | Select-Object -First 1
+          if (-not $exe) { $exe = Get-ChildItem "$env:ProgramFiles\Kijkluister\Kijkluister.exe" | Select-Object -First 1 }
+          $p = Start-Process $exe.FullName -ArgumentList '--verify-signature', "`"$($setup.FullName)`"", "`"$($setup.FullName).sig`"" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "App: handtekening afgekeurd ($($p.ExitCode))" }
+          # Zelfde functie als in kijkluister-update.ps1 (sleutel en code daaruit gelezen)
+          $src = Get-Content installer/kijkluister-update.ps1 -Raw
+          $mod = [regex]::Match($src, "signingModulus = '([^']+)'").Groups[1].Value
+          $fn = [regex]::Match($src, '(?s)function Test-Signature.*?\n\}').Value
+          Invoke-Expression ("`$signingModulus = '$mod'; `$signingExponent = 'AQAB'`n" + $fn)
+          if (-not (Test-Signature $setup.FullName "$($setup.FullName).sig")) { throw "PowerShell: handtekening afgekeurd" }
+          # En een gewijzigd bestand moet worden afgekeurd
+          $bad = "$env:RUNNER_TEMP\bad.exe"; Copy-Item $setup.FullName $bad; Add-Content $bad 'x'
+          if (Test-Signature $bad "$($setup.FullName).sig") { throw "PowerShell: gewijzigde installer toch goedgekeurd" }
+          "Handtekening ok in app en PowerShell"
       - name: Release maken
         if: startsWith(github.ref, 'refs/heads/release/')
         uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
@@ -86,7 +124,9 @@ jobs:
           tag_name: v${{ env.BIGSCREEN_VERSION }}
           name: Kijkluister ${{ env.BIGSCREEN_VERSION }}
           target_commitish: ${{ github.sha }}
-          files: out/*.exe
+          files: |
+            out/*.exe
+            out/*.sig
           generate_release_notes: true
       # Openbare downloadplek voor "Zelf bijwerken" (de broncode blijft privé).
       # Nodig: openbare repo firefly2008/kijkluister-releases en geheim RELEASES_TOKEN
@@ -111,6 +151,6 @@ jobs:
             gh api -X PUT repos/firefly2008/kijkluister-releases/contents/README.md -f message="README" -f content=$b64 | Out-Null
           }
           gh release delete $tag -R firefly2008/kijkluister-releases --yes --cleanup-tag 2>$null
-          gh release create $tag (Get-ChildItem out/*.exe).FullName -R firefly2008/kijkluister-releases --title "Kijkluister $env:BIGSCREEN_VERSION" --notes $notes --latest
+          gh release create $tag (Get-ChildItem out/*.exe, out/*.sig).FullName -R firefly2008/kijkluister-releases --title "Kijkluister $env:BIGSCREEN_VERSION" --notes $notes --latest
           if ($LASTEXITCODE -ne 0) { "::warning::Publiceren in firefly2008/kijkluister-releases mislukt"; exit 0 }
           "Gepubliceerd: https://github.com/firefly2008/kijkluister-releases/releases/tag/$tag"

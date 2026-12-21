@@ -19,6 +19,11 @@
 
 #include <algorithm>
 
+#ifdef Q_OS_WIN
+#include <qt_windows.h>
+#include <bcrypt.h>
+#endif
+
 #ifndef KIJKLUISTER_VERSION
 #define KIJKLUISTER_VERSION "0.0.0"
 #endif
@@ -33,6 +38,50 @@ const QString holdRepo = QStringLiteral("firefly2008/kijkluister-releases/hold")
 QString dataFile(const QString &name)
 {
     return appDataDir() + QLatin1Char('/') + name;
+}
+
+// Vanaf deze versie heeft elke installer een handtekening (<installer>.sig, RSA-3072, PKCS#1 v1.5, SHA-256),
+// gemaakt door de workflow met het geheim UPDATE_SIGNING_KEY. Oudere versies (terugzetten) hebben er geen.
+const QString firstSignedVersion = QStringLiteral("4.23.1");
+// Publieke sleutel: installer/update-signing-public.pem (ook in kijkluister-update.ps1)
+const char signingModulus[] = "uaD/Cd0pnHjuOQXu+5fMWW7F7q3CJC/7lJ4w66rs3iartZAM1ujqIFS9JWz1D/yUvpuMQ7vrulvUi+OA7HBDQpN9oKJhbvI2wJsPqpl+wQ95rR0qQmmDLbzxvuWvy0T7l+sBe07XJYk8hhSsscSgXPad4CRQstc6oAZx7hwaeJRUb/HkG+9qG/z+cRHpKzgEBefxQlH54fjsaD20AsLzT3ruYb4wdyIFlFEPR91iFm8NnMUANHeGPUZlwxdc4PhJzhDUnQ94diCvnhZkNcq+ryMSNeUHiVkZePfZgBH+J1X2pef4l48pXCBrNXpXYOQyTbBEVe+GV+u66/T40LYBlGw9gJZD1Iejbilvt9ye6KBOzChjIcalZ2JNch2zSg1ghcT0VY51NLRYGB1t2eCOsTEEu72gE5iokEmS458uY1Mgyp16xNT8Wun6Mcl/v+Me3Y7nSsK/shUtAXAL328R7yUyo1Z3c4WVoDTQIjcv0VCQaebYRw8PHILyutK79IiF";
+
+bool signatureValid(const QByteArray &sha256, const QByteArray &signature)
+{
+#ifdef Q_OS_WIN
+    const QByteArray modulus = QByteArray::fromBase64(signingModulus);
+    const QByteArray exponent = QByteArray::fromBase64("AQAB");
+    QByteArray blob(sizeof(BCRYPT_RSAKEY_BLOB), '\0');
+    auto *header = reinterpret_cast<BCRYPT_RSAKEY_BLOB *>(blob.data());
+    header->Magic = BCRYPT_RSAPUBLIC_MAGIC;
+    header->BitLength = ULONG(modulus.size() * 8);
+    header->cbPublicExp = ULONG(exponent.size());
+    header->cbModulus = ULONG(modulus.size());
+    blob += exponent;
+    blob += modulus;
+    BCRYPT_ALG_HANDLE alg = nullptr;
+    BCRYPT_KEY_HANDLE key = nullptr;
+    bool ok = false;
+    if (BCRYPT_SUCCESS(BCryptOpenAlgorithmProvider(&alg, BCRYPT_RSA_ALGORITHM, nullptr, 0))
+        && BCRYPT_SUCCESS(BCryptImportKeyPair(alg, nullptr, BCRYPT_RSAPUBLIC_BLOB, &key,
+                                              reinterpret_cast<PUCHAR>(blob.data()), ULONG(blob.size()), 0))) {
+        BCRYPT_PKCS1_PADDING_INFO padding{BCRYPT_SHA256_ALGORITHM};
+        ok = BCRYPT_SUCCESS(BCryptVerifySignature(key, &padding, reinterpret_cast<PUCHAR>(const_cast<char *>(sha256.constData())),
+                                                  ULONG(sha256.size()), reinterpret_cast<PUCHAR>(const_cast<char *>(signature.constData())),
+                                                  ULONG(signature.size()), BCRYPT_PAD_PKCS1));
+    }
+    if (key) {
+        BCryptDestroyKey(key);
+    }
+    if (alg) {
+        BCryptCloseAlgorithmProvider(alg, 0);
+    }
+    return ok;
+#else
+    Q_UNUSED(sha256)
+    Q_UNUSED(signature)
+    return false;
+#endif
 }
 }
 
@@ -153,6 +202,17 @@ QString Updater::repo() const
 QString Updater::held() const
 {
     return m_settings.value(QStringLiteral("update/hold")).toString();
+}
+
+bool Updater::verifyFile(const QString &file, const QString &signatureFile)
+{
+    QFile f(file);
+    QFile sig(signatureFile);
+    QCryptographicHash sha(QCryptographicHash::Sha256);
+    if (!f.open(QIODevice::ReadOnly) || !sha.addData(&f) || !sig.open(QIODevice::ReadOnly)) {
+        return false;
+    }
+    return signatureValid(sha.result(), sig.read(4096));
 }
 
 int Updater::compare(const QString &a, const QString &b)
@@ -348,15 +408,10 @@ void Updater::download(const QString &version, const QUrl &asset, const QString 
         m_progress = total > 0 ? double(got) / total : 0;
         Q_EMIT changed();
     });
-    connect(reply, &QNetworkReply::finished, this, [this, reply, out, file, version] {
+    connect(reply, &QNetworkReply::finished, this, [this, reply, out, file, version, asset] {
         reply->deleteLater();
         // Terugzetten mislukt: dan ook niet blijven tegenhouden
-        auto undoHold = [this, version] {
-            if (compare(version, current()) < 0) {
-                m_settings.remove(QStringLiteral("update/hold"));
-                m_settings.remove(QStringLiteral("update/repo"));
-            }
-        };
+        auto undoHold = [this, version] { undoHoldFor(version); };
         out->write(reply->readAll());
         out->close();
         if (reply->error() != QNetworkReply::NoError || out->size() < 1000000) {
@@ -367,6 +422,7 @@ void Updater::download(const QString &version, const QUrl &asset, const QString 
             return;
         }
         // Controlegetal van GitHub verplicht: anders deze installer niet starten
+        QByteArray hash;
         {
             QFile f(file);
             QCryptographicHash sha(QCryptographicHash::Sha256);
@@ -380,16 +436,50 @@ void Updater::download(const QString &version, const QUrl &asset, const QString 
                 setStatus(tr("Ophalen lukte niet. Probeer het later nog eens."), false);
                 return;
             }
+            hash = sha.result();
         }
-        qInfo() << "Update downloaded" << file;
-        setStatus(tr("Bijwerken… Kijkluister start zo opnieuw."), true);
-        // Installer stil laten lopen; /relaunch=1 start Kijkluister daarna weer (zie bigscreen-host.iss)
-        if (QProcess::startDetached(file, {QStringLiteral("/SILENT"), QStringLiteral("/SUPPRESSMSGBOXES"),
-                                           QStringLiteral("/NORESTART"), QStringLiteral("/relaunch=1")})) {
-            QTimer::singleShot(800, qApp, &QCoreApplication::quit);
-        } else {
-            undoHold();
-            setStatus(tr("De installer kon niet starten."), false);
+        if (compare(version, firstSignedVersion) < 0) {
+            runInstaller(file, version);   // oudere versie (terugzetten): had nog geen handtekening
+            return;
         }
+        // Handtekening verplicht: <installer>.sig naast de installer in dezelfde release
+        QNetworkRequest sigRequest(QUrl(asset.toString() + QStringLiteral(".sig")));
+        sigRequest.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::NoLessSafeRedirectPolicy);
+        QNetworkReply *sigReply = m_network.get(sigRequest);
+        connect(sigReply, &QNetworkReply::finished, this, [this, sigReply, file, version, hash, undoHold] {
+            sigReply->deleteLater();
+            const QByteArray signature = sigReply->readAll();
+            if (sigReply->error() != QNetworkReply::NoError || signature.size() > 4096 || !signatureValid(hash, signature)) {
+                qWarning() << "Update: signature missing or wrong" << sigReply->errorString();
+                QFile::remove(file);
+                undoHold();
+                setStatus(tr("Ophalen lukte niet. Probeer het later nog eens."), false);
+                return;
+            }
+            qInfo() << "Update: signature ok";
+            runInstaller(file, version);
+        });
     });
+}
+
+void Updater::undoHoldFor(const QString &version)
+{
+    if (compare(version, current()) < 0) {
+        m_settings.remove(QStringLiteral("update/hold"));
+        m_settings.remove(QStringLiteral("update/repo"));
+    }
+}
+
+void Updater::runInstaller(const QString &file, const QString &version)
+{
+    qInfo() << "Update downloaded" << file;
+    setStatus(tr("Bijwerken… Kijkluister start zo opnieuw."), true);
+    // Installer stil laten lopen; /relaunch=1 start Kijkluister daarna weer (zie bigscreen-host.iss)
+    if (QProcess::startDetached(file, {QStringLiteral("/SILENT"), QStringLiteral("/SUPPRESSMSGBOXES"),
+                                       QStringLiteral("/NORESTART"), QStringLiteral("/relaunch=1")})) {
+        QTimer::singleShot(800, qApp, &QCoreApplication::quit);
+    } else {
+        undoHoldFor(version);
+        setStatus(tr("De installer kon niet starten."), false);
+    }
 }
