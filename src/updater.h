@@ -8,7 +8,10 @@
 #include "paths.h"
 #include <QSettings>
 #include <QTimer>
+#include <QHash>
+#include <QPair>
 #include <QUrl>
+#include <QVariantList>
 
 class QNetworkReply;
 
@@ -25,6 +28,10 @@ class Updater : public QObject
     // Stil bijwerken via de geplande taak: "", "downloading", "ready", "installing"
     Q_PROPERTY(QString phase READ phase NOTIFY changed)
     Q_PROPERTY(bool silent READ silent NOTIFY changed)
+    // 4.23: vorige versie terugzetten. olderVersions: [{ version, date }], nieuwste eerst
+    Q_PROPERTY(QVariantList olderVersions READ olderVersions NOTIFY olderVersionsChanged)
+    // Na terugzetten: niet automatisch bijwerken tot er een versie ná "hold" is
+    Q_PROPERTY(QString held READ held NOTIFY changed)
 
 public:
     explicit Updater(QObject *parent = nullptr);
@@ -38,6 +45,12 @@ public:
     QString notes() const { return m_notes; }
     QString phase() const { return m_phase; }
     bool silent() const { return m_silent; }
+    QVariantList olderVersions() const { return m_older; }
+    QString held() const;
+    // Lijst met eerdere versies ophalen (GitHub-releases), daarna olderVersionsChanged
+    Q_INVOKABLE void loadOlderVersions();
+    // Deze eerdere versie ophalen en installeren (met controlegetal; Windows vraagt om toestemming)
+    Q_INVOKABLE bool installVersion(const QString &version);
     // Start de regelmatige controle (elke 6 uur, de eerste keer na een minuut)
     Q_INVOKABLE void startAutomatic();
     // Er speelt niets: geplande taak mag installeren (Kijkluister sluit en start daarna opnieuw)
@@ -56,6 +69,7 @@ Q_SIGNALS:
     void changed();
     void checked(bool manual);
     void readyToInstall();
+    void olderVersionsChanged(bool ok);
 
 private:
     void setStatus(const QString &status, bool busy);
@@ -63,6 +77,9 @@ private:
     void readTaskStatus();
     void setPhase(const QString &phase);
     QString repo() const;
+    void download(const QString &version, const QUrl &asset, const QString &digest);
+    QVariantList m_older;
+    QHash<QString, QPair<QUrl, QString>> m_olderAssets;   // versie -> (installer, sha256)
 
     QSettings m_settings{appSettingsFile(), QSettings::IniFormat};
     QNetworkAccessManager m_network;

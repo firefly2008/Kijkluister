@@ -2,3 +2,7 @@ build/
 dist/
 out/
 vcpkg_installed/
+
+# Testlogs van de bouwstraat niet meecommitten
+*.log
+shots/

@@ -17,12 +17,19 @@
 #include <QTimer>
 #include <QVersionNumber>
 
+#include <algorithm>
+
 #ifndef KIJKLUISTER_VERSION
 #define KIJKLUISTER_VERSION "0.0.0"
 #endif
 
 namespace {
 const QString taskName = QStringLiteral("Kijkluister bijwerken");
+const QString defaultRepo = QStringLiteral("firefly2008/kijkluister-releases");
+// Na terugzetten naar een oudere versie: update/repo wijst naar een adres dat niet bestaat
+// (onder dezelfde, eigen repo). Oudere versies kennen "hold" niet, maar vinden zo geen nieuwe
+// versie en werken zichzelf dus niet meteen weer bij. Deze versie herkent het en gebruikt de echte repo.
+const QString holdRepo = QStringLiteral("firefly2008/kijkluister-releases/hold");
 QString dataFile(const QString &name)
 {
     return appDataDir() + QLatin1Char('/') + name;
@@ -139,7 +146,13 @@ QString Updater::current() const
 
 QString Updater::repo() const
 {
-    return m_settings.value(QStringLiteral("update/repo"), QStringLiteral("firefly2008/kijkluister-releases")).toString();
+    const QString r = m_settings.value(QStringLiteral("update/repo"), defaultRepo).toString();
+    return r == holdRepo ? defaultRepo : r;
+}
+
+QString Updater::held() const
+{
+    return m_settings.value(QStringLiteral("update/hold")).toString();
 }
 
 int Updater::compare(const QString &a, const QString &b)
@@ -154,6 +167,9 @@ bool Updater::updateAvailable() const
 
 bool Updater::shouldOffer() const
 {
+    if (!held().isEmpty() && compare(m_latest, held()) <= 0) {
+        return false;   // teruggezet: deze versie niet opnieuw aanbieden
+    }
     return updateAvailable() && m_settings.value(QStringLiteral("update/dismissed")).toString() != m_latest;
 }
 
@@ -174,6 +190,14 @@ void Updater::check(bool manual)
     const qint64 now = QDateTime::currentSecsSinceEpoch();
     if (m_busy) {
         return;
+    }
+    if (manual && !held().isEmpty()) {
+        // Zelf zoeken naar een nieuwe versie = terugzetten is voorbij, gewoon weer bijwerken
+        qInfo() << "Update: hold cleared" << held();
+        m_settings.remove(QStringLiteral("update/hold"));
+        if (m_settings.value(QStringLiteral("update/repo")).toString() == holdRepo) {
+            m_settings.remove(QStringLiteral("update/repo"));
+        }
     }
     setStatus(tr("Zoeken naar een nieuwe versie…"), true);
     QNetworkRequest request(QUrl(QStringLiteral("https://api.github.com/repos/%1/releases/latest").arg(repo())));
@@ -213,7 +237,15 @@ void Updater::check(bool manual)
         qInfo() << "Update check: current" << current() << "latest" << m_latest;
         setStatus(updateAvailable() ? tr("Kijkluister %1 is er.").arg(m_latest)
                                     : tr("Je hebt de nieuwste versie (%1).").arg(current()), false);
-        if (updateAvailable() && m_silent) {
+        const bool onHold = !held().isEmpty() && compare(m_latest, held()) <= 0;
+        if (onHold) {
+            qInfo() << "Update: on hold after going back, held" << held();
+        } else if (!held().isEmpty()) {
+            // Er is een versie ná de teruggezette: weer gewoon bijwerken
+            m_settings.remove(QStringLiteral("update/hold"));
+            m_settings.remove(QStringLiteral("update/repo"));
+        }
+        if (updateAvailable() && m_silent && !onHold) {
             startSilentDownload();   // geen vraag: op de achtergrond ophalen en installeren
         }
         Q_EMIT checked(manual);
@@ -225,11 +257,84 @@ void Updater::install()
     if (!updateAvailable() || m_busy) {
         return;
     }
+    download(m_latest, m_asset, m_digest);
+}
+
+void Updater::loadOlderVersions()
+{
+    QNetworkRequest request(QUrl(QStringLiteral("https://api.github.com/repos/%1/releases?per_page=30").arg(repo())));
+    request.setRawHeader("Accept", "application/vnd.github+json");
+    request.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("Kijkluister/") + current());
+    QNetworkReply *reply = m_network.get(request);
+    connect(reply, &QNetworkReply::finished, this, [this, reply] {
+        reply->deleteLater();
+        const QJsonArray releases = QJsonDocument::fromJson(reply->readAll()).array();
+        m_older.clear();
+        m_olderAssets.clear();
+        if (reply->error() == QNetworkReply::NoError) {
+            for (const QJsonValue &rv : releases) {
+                const QJsonObject r = rv.toObject();
+                if (r.value(QStringLiteral("draft")).toBool() || r.value(QStringLiteral("prerelease")).toBool()) {
+                    continue;
+                }
+                QString version = r.value(QStringLiteral("tag_name")).toString();
+                if (version.startsWith(QLatin1Char('v'))) {
+                    version.remove(0, 1);
+                }
+                // Proefversie ("dev"): alle versies tellen als eerder
+                const bool devBuild = QVersionNumber::fromString(current()).isNull() || current() == QLatin1String("0.0.0");
+                if (QVersionNumber::fromString(version).isNull() || (!devBuild && compare(version, current()) >= 0)) {
+                    continue;
+                }
+                for (const QJsonValue &av : r.value(QStringLiteral("assets")).toArray()) {
+                    const QJsonObject a = av.toObject();
+                    const QString digest = a.value(QStringLiteral("digest")).toString();
+                    if (a.value(QStringLiteral("name")).toString().endsWith(QLatin1String("-x64-setup.exe"), Qt::CaseInsensitive)
+                        && digest.startsWith(QLatin1String("sha256:"))) {
+                        m_olderAssets.insert(version, {QUrl(a.value(QStringLiteral("browser_download_url")).toString()), digest});
+                        const QString date = QDateTime::fromString(r.value(QStringLiteral("published_at")).toString(), Qt::ISODate)
+                                                 .toLocalTime().toString(QStringLiteral("d-M-yyyy"));
+                        m_older.append(QVariantMap{{QStringLiteral("version"), version}, {QStringLiteral("date"), date}});
+                        break;
+                    }
+                }
+            }
+            std::sort(m_older.begin(), m_older.end(), [](const QVariant &a, const QVariant &b) {
+                return compare(a.toMap().value(QStringLiteral("version")).toString(), b.toMap().value(QStringLiteral("version")).toString()) > 0;
+            });
+            while (m_older.size() > 8) {
+                m_older.removeLast();
+            }
+        }
+        qInfo() << "Update: older versions" << m_older.size() << reply->errorString();
+        Q_EMIT olderVersionsChanged(reply->error() == QNetworkReply::NoError);
+    });
+}
+
+bool Updater::installVersion(const QString &version)
+{
+    if (m_busy || !m_olderAssets.contains(version)) {
+        return false;
+    }
+    // Niet meteen weer bijwerken: de versie die je nu hebt geldt als "gezien"
+    const QString hold = compare(m_latest, current()) > 0 ? m_latest : current();
+    m_settings.setValue(QStringLiteral("update/hold"), hold);
+    m_settings.setValue(QStringLiteral("update/repo"), holdRepo);
+    m_settings.sync();
+    qInfo() << "Update: going back to" << version << "hold" << hold;
+    const auto asset = m_olderAssets.value(version);
+    download(version, asset.first, asset.second);
+    return true;
+}
+
+void Updater::download(const QString &version, const QUrl &asset, const QString &digestIn)
+{
     const QString dir = QStandardPaths::writableLocation(QStandardPaths::TempLocation);
-    const QString file = QDir(dir).filePath(QStringLiteral("Kijkluister-%1-x64-setup.exe").arg(m_latest));
+    const QString file = QDir(dir).filePath(QStringLiteral("Kijkluister-%1-x64-setup.exe").arg(version));
     m_progress = 0;
-    setStatus(tr("Kijkluister %1 ophalen…").arg(m_latest), true);
-    QNetworkRequest request(m_asset);
+    m_digest = digestIn;
+    setStatus(tr("Kijkluister %1 ophalen…").arg(version), true);
+    QNetworkRequest request(asset);
     request.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::NoLessSafeRedirectPolicy);
     QNetworkReply *reply = m_network.get(request);
     auto *out = new QFile(file, reply);
@@ -243,13 +348,21 @@ void Updater::install()
         m_progress = total > 0 ? double(got) / total : 0;
         Q_EMIT changed();
     });
-    connect(reply, &QNetworkReply::finished, this, [this, reply, out, file] {
+    connect(reply, &QNetworkReply::finished, this, [this, reply, out, file, version] {
         reply->deleteLater();
+        // Terugzetten mislukt: dan ook niet blijven tegenhouden
+        auto undoHold = [this, version] {
+            if (compare(version, current()) < 0) {
+                m_settings.remove(QStringLiteral("update/hold"));
+                m_settings.remove(QStringLiteral("update/repo"));
+            }
+        };
         out->write(reply->readAll());
         out->close();
         if (reply->error() != QNetworkReply::NoError || out->size() < 1000000) {
             qInfo() << "Update download failed" << reply->errorString();
             QFile::remove(file);
+            undoHold();
             setStatus(tr("Ophalen lukte niet. Probeer het later nog eens."), false);
             return;
         }
@@ -263,6 +376,7 @@ void Updater::install()
             if (!ok) {
                 qWarning() << "Update: checksum missing or wrong";
                 QFile::remove(file);
+                undoHold();
                 setStatus(tr("Ophalen lukte niet. Probeer het later nog eens."), false);
                 return;
             }
@@ -274,6 +388,7 @@ void Updater::install()
                                            QStringLiteral("/NORESTART"), QStringLiteral("/relaunch=1")})) {
             QTimer::singleShot(800, qApp, &QCoreApplication::quit);
         } else {
+            undoHold();
             setStatus(tr("De installer kon niet starten."), false);
         }
     });

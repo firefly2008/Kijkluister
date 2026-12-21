@@ -79,6 +79,40 @@ QtObject {
             iptvScreen.autoPlay = true
             iptvScreen.autoRecord = selfTest
             iptvScreen.open(root.mediaGrid())
+        } else if (selfTest === "recordlocal") {
+            // 4.23: opnemen van een lokale stream (rooktest serveert die op 127.0.0.1), zonder internet
+            if (!iptv.sources.some(s => s.name === "Lokale test")) iptv.addSource("m3u-file", "Lokale test", selfTestM3uLocal, "", "")
+            recorder.folder = selfTestRecordDir
+            testStep.run(6000, () => {
+                iptv.group = "Alle zenders"
+                iptv.search = "Lokale testzender"
+                console.info("Local stream channels", iptv.count, iptv.count > 0 ? iptv.channelAt(0).name : "")
+                iptvScreen.autoPlay = true
+                iptvScreen.autoRecord = "record"
+                iptvScreen.open(root.mediaGrid())
+            })
+        } else if (selfTest === "logoopacity") {
+            // 4.23: logo doorzichtig (100 -> 75 %), daarna terug naar 100
+            appModel.setSetting("logoOpacity", 100)
+            root.handleMenuAction("logo-opacity")
+            testStep.run(800, () => {
+                const ok = Math.abs(brandIcon.opacity - 0.75) < 0.01 && Math.abs(brand.opacity - 0.75) < 0.01
+                console.info("Logo opacity ok", ok, brandIcon.opacity, brand.opacity)
+                menu.close()
+                appModel.setSetting("logoOpacity", 100)
+            })
+        } else if (selfTest === "voicesearch") {
+            // 4.23: microfoonknop -> Zoeken open (dicteren zelf wordt in de test overgeslagen)
+            root.voiceSearch()
+            testStep.run(1500, () => console.info("Voice search ok", picker.visible && root.pickerMode === "all"))
+        } else if (selfTest === "rollback") {
+            // 4.23: lijst met eerdere versies (GitHub) in een menu, niets installeren
+            root.handleMenuAction("rollback")
+            testStep.run(15000, () => {
+                const list = updater.olderVersions
+                console.info("Rollback menu ok", list.length > 0 && menu.visible, list.length, list.length > 0 ? list[0].version : "")
+                menu.close()
+            })
         } else if (selfTest === "iptvfreeguide") {
             // Test: gratis zenders met de echte nachtelijke gids; NPO 1 met de balk vast in beeld
             iptv.addFreeSources()

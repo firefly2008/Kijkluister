@@ -17,6 +17,8 @@ public:
 Q_SIGNALS:
     // YouTube- of Netflix-knop: tegel met deze naam openen
     void serviceKey(const QString &name);
+    // Microfoon-/Assistent-knop: zoeken met spraak
+    void voiceKey();
 
 public:
 #ifdef Q_OS_WIN

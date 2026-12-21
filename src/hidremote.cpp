@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "hidremote.h"
+#include "homebridge.h"
 
 #include <QDebug>
 #include <QHash>
@@ -23,6 +24,17 @@ struct DeviceState {
 };
 QHash<HANDLE, DeviceState> g_devices;
 
+// 4.23: tegen dubbel stappen. Sommige afstandsbedieningen sturen dezelfde knop via twee
+// HID-collecties (of twee keer kort na elkaar). Per toets: welk apparaat hem ingedrukt houdt en
+// wanneer hij voor het laatst is ingedrukt. Een tweede "omlaag" binnen kDebounceMs telt niet.
+constexpr qint64 kDebounceMs = 90;
+struct KeyState {
+    HANDLE owner = nullptr;
+    qint64 lastDown = -1000000;
+};
+QHash<WORD, KeyState> g_keys;
+int g_debounced = 0;
+
 // Consumer-codes die Windows zelf niet omzet naar een toets
 WORD vkForUsage(USAGE usage)
 {
@@ -45,6 +57,7 @@ void sendKey(WORD vk, bool down)
     INPUT in = {};
     in.type = INPUT_KEYBOARD;
     in.ki.wVk = vk;
+    in.ki.dwExtraInfo = ULONG_PTR(RemoteDedupe::kRemoteInput);
     if (vk == VK_UP || vk == VK_DOWN || vk == VK_LEFT || vk == VK_RIGHT || vk == VK_APPS || vk == VK_PRIOR || vk == VK_NEXT) {
         in.ki.dwFlags |= KEYEVENTF_EXTENDEDKEY;
     }
@@ -182,7 +195,21 @@ void HidRemote::handleRawInput(void *hRawInput)
                     qInfo() << "Remote: HID usage" << Qt::hex << u << "down ->" << (vk ? "vk" : "(Windows)") << vk;
                 }
                 if (vk) {
-                    sendKey(vk, true);
+                    KeyState &ks = g_keys[vk];
+                    const qint64 t = qint64(GetTickCount64());
+                    if ((ks.owner && ks.owner != raw->header.hDevice) || t - ks.lastDown < kDebounceMs
+                        || RemoteDedupe::physicalKeyJustDown(vk)) {
+                        if (g_debounced++ < 50) {
+                            qInfo() << "Remote: debounced" << Qt::hex << u << "vk" << vk << Qt::dec << (t - ks.lastDown) << "ms";
+                        }
+                    } else {
+                        ks.owner = raw->header.hDevice;
+                        ks.lastDown = t;
+                        RemoteDedupe::remoteKeySent(vk);
+                        sendKey(vk, true);
+                    }
+                } else if (u == 0xCF || u == 0x221) {   // Spraak / Assistent (microfoonknop)
+                    Q_EMIT voiceKey();
                 } else if (u == 0x30) {   // Power
                     QMetaObject::invokeMethod(this, [] { goToSleep(); }, Qt::QueuedConnection);
                 } else if (u == 0x77) {   // YouTube-knop
@@ -195,7 +222,11 @@ void HidRemote::handleRawInput(void *hRawInput)
         for (USAGE u : std::as_const(dev.down)) {
             if (!now.contains(u)) {
                 if (const WORD vk = vkForUsage(u)) {
-                    sendKey(vk, false);
+                    KeyState &ks = g_keys[vk];
+                    if (ks.owner == raw->header.hDevice) {
+                        ks.owner = nullptr;
+                        sendKey(vk, false);
+                    }
                 }
             }
         }

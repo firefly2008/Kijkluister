@@ -613,6 +613,7 @@ Rectangle {
                 { label: qsTr("Achtergrond wijzigen…"), action: "background-menu" },
                 { label: qsTr("Tekstgrootte: ") + (appModel.fontScale > 1 ? qsTr("groter") : qsTr("normaal")), action: "font-scale" },
                 { label: qsTr("Grote naam en logo linksboven: ") + (appModel.showHero ? qsTr("tonen") : qsTr("verbergen")), action: "toggle-hero" },
+                { label: qsTr("Logo doorzichtig: ") + logoOpacityLabel(), action: "logo-opacity" },
                 { label: qsTr("Nachtmodus: ") + nightModeLabel(), action: "night" },
                 { label: qsTr("Sfeerstand (Schilderij als je niets doet): ") + ambientLabel(), action: "ambient" },
                 { label: "Taal / Language: " + (uiLanguage === "en" ? "English" : "Nederlands"), action: "language" },
@@ -646,6 +647,7 @@ Rectangle {
                 { label: qsTr("Zoeken naar een nieuwe versie"), action: "update-check" },
                 { label: qsTr("Release-info (versie ") + updater.current + ")", action: "release-info" },
                 { label: qsTr("Back-up maken of terugzetten…"), action: "backup" },
+                { label: qsTr("Vorige versie terugzetten…"), action: "rollback" },
                 { label: qsTr("Starten bij opstarten van Windows: ") + onOff(systemTools.autostart), action: "autostart" },
                 { label: qsTr("Sneltoetsen en hulp"), action: "help-open" },
                 { label: qsTr("Logbestand delen (voor hulp aan de maker)"), action: "share-log" },
@@ -681,6 +683,14 @@ Rectangle {
         menu.open(qsTr("Geluid via"), outs.map(o => ({ label: (o.isDefault ? "✓  " : "      ") + o.name, action: o.isDefault ? "" : "audio-set:" + o.id }))
                   .concat([{ label: qsTr("Windows-instellingen voor geluid…"), action: "uri:ms-settings:sound" }, { label: qsTr("Sluiten"), action: "" }]),
                   focusItem, qsTr("Geldt voor alles: Kijkluister, Netflix, YouTube en de rest."))
+    }
+
+    // 4.23: logo (pictogram en naam linksboven) doorzichtig, instelbaar
+    readonly property var logoOpacities: [100, 75, 50, 25]
+    readonly property real logoOpacity: { root.settingsRevision; return Math.max(10, Math.min(100, Number(appModel.setting("logoOpacity", 100)))) / 100 }
+    function logoOpacityLabel() {
+        const p = Math.round(logoOpacity * 100)
+        return p >= 100 ? qsTr("niet doorzichtig") : qsTr("%1% zichtbaar").arg(p)
     }
 
     function nightModeLabel() {
@@ -923,6 +933,12 @@ Rectangle {
         } else if (action === "share-log") {
             const name = systemTools.shareLog()
             showToast(name ? qsTr("Logbestand op het bureaublad: ") + name : qsTr("Logbestand maken lukte niet"), 6000)
+        } else if (action === "logo-opacity") {
+            const cur = Math.round(logoOpacity * 100)
+            const i = logoOpacities.indexOf(cur)
+            appModel.setSetting("logoOpacity", logoOpacities[(i + 1) % logoOpacities.length])
+            console.info("Logo opacity", appModel.setting("logoOpacity", 100))
+            openMoreMenu()
         } else if (action === "night") {
             const order = ["auto", "on", "off"]
             appModel.setSetting("night", order[(order.indexOf(appModel.setting("night", "auto")) + 1) % 3])
@@ -1036,6 +1052,19 @@ Rectangle {
             showToast(qsTr("Zoeken naar een nieuwe versie…"))
         } else if (action === "update-install") {
             updater.install()
+        } else if (action === "rollback") {
+            // 4.23: lijst met eerdere versies ophalen, daarna het keuzemenu (zie onOlderVersionsChanged)
+            showToast(qsTr("Eerdere versies ophalen…"), 4000)
+            updater.loadOlderVersions()
+        } else if (action.startsWith("rollback-ask:")) {
+            const v = action.substring(13)
+            menu.open(qsTr("Terug naar Kijkluister %1?").arg(v), [
+                { label: qsTr("Ja, versie %1 installeren").arg(v), action: "rollback-go:" + v },
+                { label: qsTr("Annuleren"), action: "" }
+            ], root.menuFocus(), qsTr("Je hebt nu %1. Windows vraagt om toestemming; daarna start Kijkluister opnieuw. Je instellingen blijven bewaard. Automatisch bijwerken wacht tot er een versie ná %2 is; met \"Zoeken naar een nieuwe versie\" haal je de nieuwste meteen terug.").arg(updater.current).arg(updater.latest !== "" ? updater.latest : updater.current))
+        } else if (action.startsWith("rollback-go:")) {
+            const v = action.substring(12)
+            if (!updater.installVersion(v)) showToast(qsTr("Terugzetten lukte niet. Probeer het later nog eens."), 5000)
         } else if (action === "update-later") {
             updater.dismiss()
         } else if (action.startsWith("sleep-")) {
@@ -1128,6 +1157,11 @@ Rectangle {
             Qt.callLater(() => welcomeOverlay.open(mediaGrid()))
         }
         selfTests.start()
+        // 4.23: de waakhond heeft Kijkluister na een storing opnieuw gestart
+        if (crashRestarts > 0) {
+            console.info("Restarted after crash", crashRestarts)
+            showToast(qsTr("Kijkluister is opnieuw gestart na een storing"), 6000)
+        }
     }
 
     // Eigen achtergrond, met een donkere laag erover zodat tekst leesbaar blijft
@@ -1185,6 +1219,7 @@ Rectangle {
             source: "qrc:/assets/kijkluister-256.png"
             sourceSize: Qt.size(128, 128)
             smooth: true
+            opacity: root.logoOpacity
         }
         Text {
             textFormat: Text.PlainText   // geen HTML uit zenderlijsten/gidsen uitvoeren
@@ -1195,6 +1230,7 @@ Rectangle {
             color: "white"
             font.pixelSize: (root.unit * 3.2) * appModel.fontScale
             font.weight: Font.DemiBold
+            opacity: root.logoOpacity
             text: qsTr("Kijkluister")
         }
 
@@ -1867,6 +1903,20 @@ Rectangle {
         picker.open(title, focusItem, startText)
     }
 
+    // 4.23: microfoonknop van de afstandsbediening: Zoeken openen en meteen Windows-dicteren starten
+    function voiceSearch() {
+        console.info("Voice search")
+        if (libraryScreen.visible) libraryScreen.close()
+        if (!picker.visible || pickerMode !== "all") {
+            openPicker("all", qsTr("Zoeken"), root.currentSection ? root.currentSection.grid : quickRow)
+        }
+        if (selfTest === "voicesearch") {
+            console.info("Voice search dictation (skipped in test)")   // geen Win+H op de bouwmachine
+            return
+        }
+        Qt.callLater(() => picker.startVoice())
+    }
+
     function openRadioSearch() {
         const section = sectionFor(radio)
         openPicker("radio", qsTr("Radiozender toevoegen"), section ? section.grid : quickRow)
@@ -2495,7 +2545,10 @@ Rectangle {
     Connections {
         target: updater
         function onChecked(manual) {
-            if (updater.silent && updater.updateAvailable) {
+            const onHold = updater.held !== "" && !updater.shouldOffer() && !manual
+            if (onHold) {
+                return   // teruggezet naar een eerdere versie: niet opnieuw aanbieden
+            } else if (updater.silent && updater.updateAvailable) {
                 if (manual) root.showToast(qsTr("Kijkluister ") + updater.latest + qsTr(" wordt op de achtergrond opgehaald en geïnstalleerd"), 6000)
             } else if (updater.shouldOffer() || (manual && updater.updateAvailable)) {
                 menu.open(qsTr("Kijkluister ") + updater.latest + qsTr(" is er"), [
@@ -2510,6 +2563,17 @@ Rectangle {
     }
     Connections {
         target: updater
+        function onOlderVersionsChanged(ok) {
+            const list = updater.olderVersions
+            if (!ok || list.length === 0) {
+                root.showToast(ok ? qsTr("Er zijn geen eerdere versies te vinden") : qsTr("Eerdere versies ophalen lukte niet. Is er internet?"), 5000)
+                return
+            }
+            menu.open(qsTr("Vorige versie terugzetten"),
+                      list.map(o => ({ label: qsTr("Kijkluister %1").arg(o.version) + (o.date ? "   (" + o.date + ")" : ""), action: "rollback-ask:" + o.version }))
+                          .concat([{ label: qsTr("Terug"), action: "grp:system" }]),
+                      root.menuFocus(), qsTr("Handig als er na een update iets niet meer goed werkt. Nu geïnstalleerd: %1.").arg(updater.current))
+        }
         function onChanged() {
             if (updater.phase === "" && updater.busy && updater.progress > 0 && updater.status !== "") {
                 root.showToast(updater.status + (updater.progress > 0 ? "  " + Math.round(updater.progress * 100) + "%" : ""), 60000)

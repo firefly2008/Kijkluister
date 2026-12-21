@@ -52,7 +52,7 @@ $gz.Write($bytes, 0, $bytes.Length); $gz.Close(); $fs.Close()
 $env:BIGSCREEN_TEST_M3U = "$tv\test.m3u"
 $env:BIGSCREEN_TEST_RECORD_DIR = "$env:RUNNER_TEMP\opnames"
 Get-Content "$tv\test.m3u"
-$modes = 'home', 'podcasts', 'moveask', 'library', 'iptvbar', 'iptvepg', 'addtile', 'iptvfree', 'frame-chicago', 'frame-met', 'frame-nature', 'frame-unsplash', 'frame-lijst', 'frame-settings', 'frame-esc', 'frame-mouseesc', 'record', 'recordpanel', 'librarysetup', 'iptvsources', 'iptvfreeguide', 'mpcplay', 'resume', 'epgrecord', 'welcome', 'radio', 'radiohome', 'search', 'radioadd', 'sleep', 'weather', 'update', 'cec', 'radiobg', 'regional', 'nowplaying', 'sections', 'homekey', 'releaseinfo', 'news', 'photo', 'settingsmenu', 'usage', 'help', 'night', 'collapse', 'libraryesc', 'nowtv', 'guidegrid', 'reminder', 'series', 'prevchannel', 'ambient', 'audio', 'remote', 'backup', 'kidslimit', 'profiles', 'okkey', 'whoswatching', 'english', 'security', 'cleanup', 'parental', 'tabs', 'tabs-apps', 'tabs-tv', 'keys', 'settingsgroups', 'radiodrift', 'radioprogramme', 'nlchannels', 'libraryepisodes', 'radioidle', 'tilecolors', 'subtitles', 'continuefor', 'libraryfilter'
+$modes = 'home', 'podcasts', 'moveask', 'library', 'iptvbar', 'iptvepg', 'addtile', 'iptvfree', 'frame-chicago', 'frame-met', 'frame-nature', 'frame-unsplash', 'frame-lijst', 'frame-settings', 'frame-esc', 'frame-mouseesc', 'record', 'recordpanel', 'librarysetup', 'iptvsources', 'iptvfreeguide', 'mpcplay', 'resume', 'epgrecord', 'welcome', 'radio', 'radiohome', 'search', 'radioadd', 'sleep', 'weather', 'update', 'cec', 'radiobg', 'regional', 'nowplaying', 'sections', 'homekey', 'releaseinfo', 'news', 'photo', 'settingsmenu', 'usage', 'help', 'night', 'collapse', 'libraryesc', 'nowtv', 'guidegrid', 'reminder', 'series', 'prevchannel', 'ambient', 'audio', 'remote', 'backup', 'kidslimit', 'profiles', 'okkey', 'whoswatching', 'english', 'security', 'cleanup', 'parental', 'tabs', 'tabs-apps', 'tabs-tv', 'keys', 'settingsgroups', 'radiodrift', 'radioprogramme', 'nlchannels', 'libraryepisodes', 'radioidle', 'tilecolors', 'subtitles', 'continuefor', 'libraryfilter', 'logoopacity', 'voicesearch', 'rollback', 'recordlocal'
 $manual = $env:GH_REF -like 'refs/heads/screenshots/*'
 if ($manual) {
   $modes = 'm-home', 'm-channels', 'm-search', 'm-favorites', 'm-sources', 'm-xtream', 'm-bar', 'm-guide', 'm-guide2', 'm-guidelist'
@@ -94,9 +94,20 @@ foreach ($mode in $modes) {
       (Get-Item $f).LastWriteTime = (Get-Date).AddDays(-$d)
     }
   }
+  if ($mode -eq 'recordlocal') {
+    # 4.23: opnemen van een lokale stream (geen internet nodig): ffmpeg maakt een live HLS-stream
+    # van de testaflevering, Python serveert die op 127.0.0.1 (meerdere verbindingen tegelijk)
+    $live = "$env:RUNNER_TEMP\live"; New-Item -ItemType Directory -Force $live | Out-Null
+    $hls = Start-Process build\ffmpeg\ffmpeg.exe -ArgumentList '-v', 'error', '-re', '-stream_loop', '-1', '-i', "`"$series\Breaking Bad\Seizoen 2\Breaking.Bad.2x04.mp4`"", '-c:v', 'libx264', '-preset', 'ultrafast', '-g', '10', '-c:a', 'aac', '-f', 'hls', '-hls_time', '2', '-hls_list_size', '6', '-hls_flags', 'delete_segments', "`"$live\live.m3u8`"" -PassThru -WindowStyle Hidden
+    $web = Start-Process python -ArgumentList '-m', 'http.server', '18089', '--bind', '127.0.0.1', '--directory', "`"$live`"" -PassThru -WindowStyle Hidden
+    for ($w = 0; $w -lt 20 -and -not (Test-Path "$live\live.m3u8"); $w++) { Start-Sleep 1 }
+    "#EXTM3U`r`n#EXTINF:-1 tvg-id=`"local1`" group-title=`"Test`",Lokale testzender`r`nhttp://127.0.0.1:18089/live.m3u8`r`n" | Set-Content -Encoding UTF8 "$tv\local.m3u"
+    $env:BIGSCREEN_TEST_M3U_LOCAL = "$tv\local.m3u"
+    try { "Lokale stream: " + (Invoke-WebRequest -UseBasicParsing http://127.0.0.1:18089/live.m3u8 -TimeoutSec 5).StatusCode } catch { "Lokale stream niet bereikbaar: $_" }
+  }
   if ($mode -eq 'english') { $p = Start-Process dist\Kijkluister.exe -ArgumentList '--autostart', '--profile-chosen' -PassThru }
   else { $p = Start-Process dist\Kijkluister.exe -PassThru }
-  Start-Sleep $(if ($mode -eq 'u-guiderecord') { 13 } elseif ($mode -eq 'u-library') { 30 } elseif ($manual -or $mode -like 'frame*') { 20 } elseif ($mode -eq 'record') { 75 } elseif ($mode -eq 'iptvfreeguide' -or $mode -eq 'mpcplay' -or $mode -eq 'nlchannels' -or $mode -eq 'libraryepisodes') { 45 } elseif ($mode -eq 'epgrecord') { 30 } elseif ($mode -eq 'radio') { 75 } elseif ($mode -eq 'radioadd' -or $mode -eq 'sleep') { 22 } elseif ($mode -eq 'weather' -or $mode -eq 'search') { 16 } elseif ($mode -eq 'regional') { 25 } elseif ($mode -eq 'photo') { 18 } elseif ($mode -like 'tabs*') { 28 } else { 14 })
+  Start-Sleep $(if ($mode -eq 'u-guiderecord') { 13 } elseif ($mode -eq 'u-library') { 30 } elseif ($manual -or $mode -like 'frame*') { 20 } elseif ($mode -eq 'record' -or $mode -eq 'recordlocal') { 75 } elseif ($mode -eq 'iptvfreeguide' -or $mode -eq 'mpcplay' -or $mode -eq 'nlchannels' -or $mode -eq 'libraryepisodes') { 45 } elseif ($mode -eq 'epgrecord') { 30 } elseif ($mode -eq 'radio') { 75 } elseif ($mode -eq 'radioadd' -or $mode -eq 'sleep') { 22 } elseif ($mode -eq 'weather' -or $mode -eq 'search') { 16 } elseif ($mode -eq 'regional') { 25 } elseif ($mode -eq 'photo') { 18 } elseif ($mode -like 'tabs*') { 28 } else { 14 })
   if ($mode -like 'frame*esc' -or $mode -eq 'libraryesc') {
     Add-Type -ErrorAction SilentlyContinue @"
 using System; using System.Runtime.InteropServices;
@@ -138,7 +149,8 @@ public class Inp {
     'libraryesc' = 'Library back; visible false'; 'nowtv' = 'Now tv count ok true'; 'guidegrid' = 'Guide grid opened'; 'reminder' = 'Reminder due';
     'series' = 'Series: checked'; 'prevchannel' = 'Previous channel 0'; 'ambient' = 'Ambient mode'; 'audio' = 'Audio outputs';
     'remote' = 'Remote test down right code 200'; 'backup' = 'Autostart off: false'; 'kidslimit' = 'Kids lock shown true';
-    'okkey' = 'Keyboard OK: Opslaan als'; 'whoswatching' = 'Who is watching:'; 'english' = 'English check: Settings / Now on TV'; 'security' = 'Remote test blocked 429'; 'tabs' = 'Tabs focus tabs-again ok true'; 'tabs-apps' = 'Tabs focus tabs-apps ok true'; 'keys' = 'Keys overlay opened true'; 'settingsgroups' = 'Settings group system'; 'tabs-tv' = 'Tabs focus tabs-tv ok true'
+    'okkey' = 'Keyboard OK: Opslaan als'; 'whoswatching' = 'Who is watching:'; 'english' = 'English check: Settings / Now on TV'; 'security' = 'Remote test blocked 429'; 'tabs' = 'Tabs focus tabs-again ok true'; 'tabs-apps' = 'Tabs focus tabs-apps ok true'; 'keys' = 'Keys overlay opened true'; 'settingsgroups' = 'Settings group system'; 'tabs-tv' = 'Tabs focus tabs-tv ok true';
+    'logoopacity' = 'Logo opacity ok true'; 'voicesearch' = 'Voice search ok true'; 'rollback' = 'Rollback menu ok'
   }
   if ($checks.ContainsKey($mode)) {
     Select-String -Path $log -Pattern "Search|Radio|Sleep|Weather|Update|CEC|Cleanup|Parental|Regional|IPTV play|Media first|Section order|Home|Usage|Help|Night|Collapsed|Profile|Library|Now tv|Guide|Reminder|Series|Previous|Ambient|Audio|Remote|Backup|Autostart|Kids|Keyboard|Who is|English|Translator|Security|SecureStore|blocked|Tabs|TypeError|ReferenceError" | ForEach-Object { $_.Line }
@@ -178,6 +190,16 @@ public class Inp {
     Select-String -Path $log -Pattern "Resume:" | ForEach-Object { $_.Line }
     if (-not (Select-String -Path $log -Pattern "Resume: [1-9]" -Quiet)) { throw "Rooktest mislukt: Verder kijken is leeg" }
   }
+  if ($mode -eq 'recordlocal') {
+    if ($hls -and -not $hls.HasExited) { Stop-Process -Id $hls.Id -Force }
+    if ($web -and -not $web.HasExited) { Stop-Process -Id $web.Id -Force }
+    $rec = Get-ChildItem "$env:RUNNER_TEMP\opnames" -Filter '*Lokale testzender*.mp4' -ErrorAction SilentlyContinue
+    "Lokale opnames: " + (($rec | ForEach-Object { "$($_.Name) $($_.Length) bytes" }) -join ', ')
+    Select-String -Path $log -Pattern "Recorder:|IPTV playing" | ForEach-Object { $_.Line }
+    if (-not $rec -or ($rec | Measure-Object Length -Sum).Sum -lt 200000) { throw "Rooktest mislukt: geen opname van de lokale stream" }
+    & build\ffmpeg\ffmpeg.exe -v error -i $rec[0].FullName -f null - 2>&1 | Select-Object -First 5
+    if ($LASTEXITCODE -ne 0) { throw "Rooktest mislukt: opname van de lokale stream is niet af te spelen" }
+  }
   if ($mode -eq 'record' -or $mode -eq 'mpcplay') {
     Select-String -Path $log -Pattern "Components:" | ForEach-Object { $_.Line }
   }
@@ -196,4 +218,24 @@ public class Inp {
     & build\ffmpeg\ffmpeg.exe -v error -i $rec[0].FullName -f null - 2>&1 | Select-Object -First 5
     if (-not (Select-String -Path $log -Pattern "IPTV playing: .*\(relay\)" -Quiet)) { throw "Rooktest mislukt: speler speelt niet via de doorgifte tijdens opnemen" }
   }
+}
+
+# 4.23: waakhond. Zonder zelftest start Kijkluister zichzelf bewaakt; het eerste proces "crasht"
+# na 8 s (KIJKLUISTER_TEST_CRASH) en de waakhond moet het opnieuw starten.
+if (-not $manual) {
+  Remove-Item Env:BIGSCREEN_SELFTEST -ErrorAction SilentlyContinue
+  $wlog = "$env:LOCALAPPDATA\Kijkluister\watchdog.log"
+  Remove-Item $wlog -ErrorAction SilentlyContinue
+  $env:KIJKLUISTER_TEST_CRASH = '1'
+  $p = Start-Process dist\Kijkluister.exe -ArgumentList '--profile-chosen' -PassThru
+  Start-Sleep 30
+  Remove-Item Env:KIJKLUISTER_TEST_CRASH
+  "--- watchdog ---"; if (Test-Path $wlog) { Get-Content $wlog } else { "NO WATCHDOG LOG" }
+  Select-String -Path $log -Pattern "main\(\) reached|Restarted after crash|Watchdog" | ForEach-Object { $_.Line }
+  $alive = @(Get-Process Kijkluister -ErrorAction SilentlyContinue).Count
+  "Kijkluister-processen: $alive"
+  Get-Process Kijkluister -ErrorAction SilentlyContinue | Stop-Process -Force
+  if (-not (Test-Path $wlog) -or -not (Select-String -Path $wlog -Pattern "opnieuw starten (1)" -SimpleMatch -Quiet)) { throw "Rooktest mislukt: waakhond start Kijkluister niet opnieuw" }
+  if (-not (Select-String -Path $log -Pattern "restarts 1" -SimpleMatch -Quiet)) { throw "Rooktest mislukt: herstart na storing niet in het log" }
+  if ($alive -lt 2) { throw "Rooktest mislukt: na de herstart draait Kijkluister niet (waakhond + app)" }
 }

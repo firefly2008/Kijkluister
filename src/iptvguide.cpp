@@ -118,10 +118,7 @@ QVariantList IptvModel::favoritesNow(int limit) const
     QVariantList result;
     const qint64 now = QDateTime::currentSecsSinceEpoch();
     auto fmt = [](qint64 secs) { return QDateTime::fromSecsSinceEpoch(secs).toLocalTime().toString(QStringLiteral("HH:mm")); };
-    for (const Channel &c : m_all) {
-        if (!m_favorites.contains(c.url)) {
-            continue;
-        }
+    auto itemFor = [&](const Channel &c) {
         QVariantMap item{{QStringLiteral("url"), c.url}, {QStringLiteral("name"), c.name}, {QStringLiteral("logo"), c.logo},
                          {QStringLiteral("title"), QString()}, {QStringLiteral("time"), QString()}, {QStringLiteral("progress"), -1.0}};
         if (const QList<Programme> *list = programmesFor(c)) {
@@ -134,10 +131,37 @@ QVariantList IptvModel::favoritesNow(int limit) const
                 }
             }
         }
-        result.append(item);
+        return item;
+    };
+    QSet<QString> used;
+    for (const Channel &c : m_all) {
+        if (!m_favorites.contains(c.url) || used.contains(c.url)) {
+            continue;
+        }
+        used.insert(c.url);
+        result.append(itemFor(c));
         if (result.size() >= limit) {
+            return result;
+        }
+    }
+    // 4.23: te weinig favorieten? Aanvullen met zenders waar nu volgens de gids iets op is,
+    // zodat de rij ook zonder favorieten laat zien wat er op tv is (nooit zenders voor volwassenen).
+    static const QRegularExpression adult(QStringLiteral("(?<!\\w)(xxx|adult|adults|18\\+|porn|erotic|erotiek|playboy|hustler|brazzers|private tv)(?!\\w)"),
+                                          QRegularExpression::CaseInsensitiveOption);
+    const int fill = qMin(limit, 8);
+    for (const Channel &c : m_all) {
+        if (result.size() >= fill) {
             break;
         }
+        if (used.contains(c.url) || adult.match(c.group).hasMatch() || adult.match(c.name).hasMatch()) {
+            continue;
+        }
+        const QVariantMap item = itemFor(c);
+        if (item.value(QStringLiteral("title")).toString().isEmpty()) {
+            continue;
+        }
+        used.insert(c.url);
+        result.append(item);
     }
     return result;
 }

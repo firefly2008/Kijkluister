@@ -21,6 +21,40 @@ HomeBridge *g_bridge = nullptr;
 HHOOK g_hook = nullptr;
 constexpr ULONG_PTR kOwnInput = 0x4B4C4B42;   // merkt toetsen die we zelf sturen
 
+// RemoteDedupe (zie homebridge.h): tijden per toets, alleen voor navigatietoetsen
+qint64 g_physDown[256] = {};
+qint64 g_remoteDown[256] = {};
+bool g_swallowHeld[256] = {};
+
+bool isNavKey(DWORD vk)
+{
+    return vk == VK_UP || vk == VK_DOWN || vk == VK_LEFT || vk == VK_RIGHT || vk == VK_RETURN || vk == VK_APPS;
+}
+
+// true = echte toets tegenhouden (dubbel van een HidRemote-toets)
+bool dedupePhysical(DWORD vk, bool down, bool injected)
+{
+    if (vk > 255 || injected || !isNavKey(vk)) {
+        return false;
+    }
+    const qint64 now = qint64(GetTickCount64());
+    if (!down) {
+        const bool held = g_swallowHeld[vk];
+        g_swallowHeld[vk] = false;
+        return held;
+    }
+    if (now - g_remoteDown[vk] < RemoteDedupe::kWindowMs) {
+        static int logged = 0;
+        if (logged++ < 50) {
+            qInfo() << "Remote: duplicate key dropped vk" << Qt::hex << vk << Qt::dec << (now - g_remoteDown[vk]) << "ms";
+        }
+        g_swallowHeld[vk] = true;
+        return true;
+    }
+    g_physDown[vk] = now;
+    return false;
+}
+
 LRESULT CALLBACK keyboardHook(int code, WPARAM wParam, LPARAM lParam)
 {
     if (code == HC_ACTION && g_bridge) {
@@ -30,6 +64,9 @@ LRESULT CALLBACK keyboardHook(int code, WPARAM wParam, LPARAM lParam)
         // Wat we zelf sturen (Terug doorgeven aan de browser) niet opnieuw afhandelen
         if (info->dwExtraInfo == kOwnInput) {
             return CallNextHookEx(g_hook, code, wParam, lParam);
+        }
+        if (dedupePhysical(info->vkCode, wParam == WM_KEYDOWN || wParam == WM_SYSKEYDOWN, info->flags & LLKHF_INJECTED)) {
+            return 1;
         }
         // Diagnose afstandsbediening: navigatie- en mediatoetsen loggen (geen letters/cijfers)
         static int logged = 0;
@@ -152,6 +189,18 @@ BOOL CALLBACK collectOwnBrowser(HWND hwnd, LPARAM param)
     }
     return TRUE;
 }
+}
+
+bool RemoteDedupe::physicalKeyJustDown(unsigned long vk)
+{
+    return vk <= 255 && qint64(GetTickCount64()) - g_physDown[vk] < kWindowMs;
+}
+
+void RemoteDedupe::remoteKeySent(unsigned long vk)
+{
+    if (vk <= 255) {
+        g_remoteDown[vk] = qint64(GetTickCount64());
+    }
 }
 #endif
 

@@ -71,3 +71,14 @@ private:
     qint64 m_launchedAt = 0;
     qint64 m_lastNearTop = 0;
 };
+
+// 4.23: dubbele navigatietoetsen van afstandsbedieningen tegenhouden. Sommige afstandsbedieningen
+// sturen een pijltje zowel als HID-Consumer-code (die HidRemote omzet) als als gewone toets.
+// HidRemote stuurt zijn toetsen met dit kenmerk (dwExtraInfo) en vraagt eerst of er net een echte
+// toets was; de toetshook houdt een echte toets tegen die vlak na dezelfde HidRemote-toets komt.
+namespace RemoteDedupe {
+constexpr unsigned long long kRemoteInput = 0x4B4C5245;
+constexpr long long kWindowMs = 90;
+bool physicalKeyJustDown(unsigned long vk);   // voor HidRemote: echte toets < kWindowMs geleden?
+void remoteKeySent(unsigned long vk);          // HidRemote heeft deze toets net gestuurd
+}

@@ -63,6 +63,7 @@
 
 #ifdef Q_OS_WIN
 #include <windows.h>
+#include <string>
 #endif
 
 #include "inputsystem.h"
@@ -223,8 +224,111 @@ std::unique_ptr<InputSystem> createInputSystem()
 
 } // namespace
 
+#ifdef Q_OS_WIN
+// 4.23: waakhond. Kijkluister start zichzelf als tweede proces en houdt dat in de gaten.
+// Stopt het door een crash (uitzonderingscode 0xC..., of abort), dan start de waakhond het opnieuw,
+// hooguit 3 keer binnen 10 minuten. Gewoon afsluiten (code 0), een startfout (1) of beeindigen
+// door Taakbeheer/installer (0xFFFFFFFF) beeindigt ook de waakhond. Niet bij zelftests.
+namespace {
+constexpr wchar_t kWatchedEnv[] = L"KIJKLUISTER_WATCHED";
+constexpr wchar_t kRestartsEnv[] = L"KIJKLUISTER_RESTARTS";
+
+void watchdogLog(const std::wstring &line)
+{
+    wchar_t dir[MAX_PATH] = {};
+    if (!GetEnvironmentVariableW(L"LOCALAPPDATA", dir, MAX_PATH)) {
+        return;
+    }
+    const std::wstring path = std::wstring(dir) + L"\\Kijkluister\\watchdog.log";
+    HANDLE f = CreateFileW(path.c_str(), FILE_APPEND_DATA, FILE_SHARE_READ, nullptr, OPEN_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
+    if (f == INVALID_HANDLE_VALUE) {
+        return;
+    }
+    SYSTEMTIME t;
+    GetLocalTime(&t);
+    wchar_t stamp[64];
+    swprintf(stamp, 64, L"%04d-%02d-%02d %02d:%02d:%02d ", t.wYear, t.wMonth, t.wDay, t.wHour, t.wMinute, t.wSecond);
+    const QByteArray utf8 = QString::fromStdWString(std::wstring(stamp) + line + L"\r\n").toUtf8();
+    DWORD written = 0;
+    WriteFile(f, utf8.constData(), DWORD(utf8.size()), &written, nullptr);
+    CloseHandle(f);
+}
+
+bool isCrashCode(DWORD code)
+{
+    return code == 3 /* abort() */ || (code >= 0xC0000000u && code != 0xFFFFFFFFu);
+}
+
+// -1 = geen waakhond (we zijn zelf het bewaakte proces of het mag niet), anders de afsluitcode
+int runWatchdog()
+{
+    wchar_t buf[8] = {};
+    if (GetEnvironmentVariableW(kWatchedEnv, buf, 8) > 0) {
+        return -1;
+    }
+    if (GetEnvironmentVariableW(L"BIGSCREEN_SELFTEST", buf, 8) > 0 || GetEnvironmentVariableW(L"KIJKLUISTER_NO_WATCHDOG", buf, 8) > 0) {
+        return -1;
+    }
+    SetEnvironmentVariableW(kWatchedEnv, L"1");
+    int restarts = 0;
+    ULONGLONG windowStart = GetTickCount64();
+    for (;;) {
+        const std::wstring count = std::to_wstring(restarts);
+        SetEnvironmentVariableW(kRestartsEnv, restarts > 0 ? count.c_str() : nullptr);
+        std::wstring cmd = GetCommandLineW();
+        STARTUPINFOW si = {};
+        si.cb = sizeof(si);
+        PROCESS_INFORMATION pi = {};
+        if (!CreateProcessW(nullptr, cmd.data(), nullptr, nullptr, FALSE, 0, nullptr, nullptr, &si, &pi)) {
+            watchdogLog(L"start mislukt, zonder waakhond verder");
+            SetEnvironmentVariableW(kWatchedEnv, nullptr);
+            return -1;   // dan maar zonder waakhond in dit proces
+        }
+        AllowSetForegroundWindow(pi.dwProcessId);
+        const ULONGLONG started = GetTickCount64();
+        WaitForSingleObject(pi.hProcess, INFINITE);
+        DWORD code = 0;
+        GetExitCodeProcess(pi.hProcess, &code);
+        CloseHandle(pi.hThread);
+        CloseHandle(pi.hProcess);
+        if (!isCrashCode(code)) {
+            return 0;
+        }
+        const ULONGLONG now = GetTickCount64();
+        if (now - started > 10ull * 60 * 1000 || now - windowStart > 10ull * 60 * 1000) {
+            restarts = 0;
+            windowStart = now;
+        }
+        wchar_t msg[128];
+        if (restarts >= 3) {
+            swprintf(msg, 128, L"gestopt met code 0x%08X; te vaak achter elkaar, niet opnieuw gestart", unsigned(code));
+            watchdogLog(msg);
+            return int(code);
+        }
+        ++restarts;
+        swprintf(msg, 128, L"gestopt met code 0x%08X na %llu s; opnieuw starten (%d)", unsigned(code), (now - started) / 1000, restarts);
+        watchdogLog(msg);
+        Sleep(1500);
+    }
+}
+}
+#endif
+
 int main(int argc, char *argv[])
 {
+#ifdef Q_OS_WIN
+    if (const int watchdogExit = runWatchdog(); watchdogExit >= 0) {
+        return watchdogExit;
+    }
+    // Niet doorgeven: een herstart vanuit de app zelf (profiel wisselen) krijgt weer een eigen waakhond
+    const int crashRestarts = qEnvironmentVariableIntValue("KIJKLUISTER_RESTARTS");
+    const bool watched = qEnvironmentVariableIsSet("KIJKLUISTER_WATCHED");
+    qunsetenv("KIJKLUISTER_WATCHED");
+    qunsetenv("KIJKLUISTER_RESTARTS");
+#else
+    const int crashRestarts = 0;
+    const bool watched = false;
+#endif
     // Log zo vroeg mogelijk opzetten, nog voor QGuiApplication, zodat ook een
     // mislukte start van Qt zelf (platform-plugin, grafische backend) in het log komt.
     {
@@ -235,7 +339,7 @@ int main(int argc, char *argv[])
         QFile::rename(g_logPath, logDir + QStringLiteral("/kijkluister-vorige.log"));
         QFile::remove(logDir + QStringLiteral("/bigscreen-host.log")); // oude naam
         qInstallMessageHandler(logHandler);
-        qInfo() << "main() reached; Qt" << qVersion() << "data" << logDir;
+        qInfo() << "main() reached; Qt" << qVersion() << "data" << logDir << "watchdog" << watched << "restarts" << crashRestarts;
     }
 
     QGuiApplication::setHighDpiScaleFactorRoundingPolicy(
@@ -357,7 +461,9 @@ int main(int argc, char *argv[])
     // Alleen voor de geautomatiseerde test: opent bij het starten een menu
     view.rootContext()->setContextProperty(QStringLiteral("uiLanguage"), uiLanguage == QLatin1String("en") ? QStringLiteral("en") : QStringLiteral("nl"));
     view.rootContext()->setContextProperty(QStringLiteral("selfTest"), qEnvironmentVariable("BIGSCREEN_SELFTEST"));
+    view.rootContext()->setContextProperty(QStringLiteral("crashRestarts"), crashRestarts);
     view.rootContext()->setContextProperty(QStringLiteral("selfTestM3u"), qEnvironmentVariable("BIGSCREEN_TEST_M3U"));
+    view.rootContext()->setContextProperty(QStringLiteral("selfTestM3uLocal"), qEnvironmentVariable("BIGSCREEN_TEST_M3U_LOCAL"));
     view.rootContext()->setContextProperty(QStringLiteral("selfTestRecordDir"), qEnvironmentVariable("BIGSCREEN_TEST_RECORD_DIR"));
     // Gratis zenders klaarzetten (de tests gebruiken hun eigen lijst)
     const QString selfTestMode = qEnvironmentVariable("BIGSCREEN_SELFTEST");
@@ -421,6 +527,15 @@ int main(int argc, char *argv[])
             QMetaObject::invokeMethod(root, "launchByName", Q_ARG(QVariant, QVariant(name)));
         }
     });
+    QObject::connect(&hidRemote, &HidRemote::voiceKey, &view, [&view, &home] {
+        qInfo() << "Remote: voice key";
+        if (home.external()) {
+            home.goHome();
+        }
+        if (QObject *root = view.rootObject()) {
+            QMetaObject::invokeMethod(root, "voiceSearch");
+        }
+    });
 #endif
 
     if (view.status() != QQuickView::Ready) {
@@ -437,6 +552,15 @@ int main(int argc, char *argv[])
     view.raise();
     view.requestActivate();
     qInfo() << "Window shown" << view.geometry() << "visible" << view.isVisible();
+#ifdef Q_OS_WIN
+    // Test van de waakhond (rooktest): eerste keer na 8 s "crashen" zonder Windows-foutmelding
+    if (watched && crashRestarts == 0 && qEnvironmentVariableIsSet("KIJKLUISTER_TEST_CRASH")) {
+        QTimer::singleShot(8000, [] {
+            qInfo() << "Watchdog test: simulated crash";
+            TerminateProcess(GetCurrentProcess(), 0xC0000005);
+        });
+    }
+#endif
     QObject::connect(view.engine(), &QQmlEngine::warnings, &view, [](const QList<QQmlError> &warnings) {
         for (const QQmlError &w : warnings) {
             qWarning().noquote() << "QML:" << w.toString();
