@@ -8,7 +8,6 @@
 #include <QGuiApplication>
 #include <QProcess>
 #include <QRegularExpression>
-#include <QScreen>
 #include <QSettings>
 #include <QWindow>
 #include <algorithm>
@@ -55,14 +54,27 @@ bool DisplayMode::enabled() const
 
 QString DisplayMode::screenDevice() const
 {
-    // Op Windows is QScreen::name() de GDI-naam (\\.\DISPLAY1); het scherm van het Kijkluister-venster
+    // GDI-naam (\\.\DISPLAY1) van het scherm waar het Kijkluister-venster op staat.
+    // (QScreen::name() geeft in Qt 6 de naam van de monitor, niet de GDI-naam.)
+#ifdef Q_OS_WIN
+    HMONITOR monitor = nullptr;
     const auto windows = QGuiApplication::topLevelWindows();
     for (QWindow *w : windows) {
-        if (w->isVisible() && w->screen()) {
-            return w->screen()->name();
+        if (w->isVisible() && w->handle()) {
+            monitor = MonitorFromWindow(reinterpret_cast<HWND>(w->winId()), MONITOR_DEFAULTTOPRIMARY);
+            break;
         }
     }
-    return QGuiApplication::primaryScreen() ? QGuiApplication::primaryScreen()->name() : QString();
+    if (!monitor) {
+        monitor = MonitorFromPoint(POINT{0, 0}, MONITOR_DEFAULTTOPRIMARY);
+    }
+    MONITORINFOEXW info{};
+    info.cbSize = sizeof(info);
+    if (monitor && GetMonitorInfoW(monitor, &info)) {
+        return QString::fromWCharArray(info.szDevice);
+    }
+#endif
+    return {};
 }
 
 QVariantList DisplayMode::refreshRates() const

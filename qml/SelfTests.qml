@@ -122,7 +122,7 @@ QtObject {
             // 4.24: beeldfrequentie: welke frequenties kan dit scherm, en welke past bij 25 en 24 beelden per seconde
             const rates = displayMode.refreshRates()
             console.info("Refresh rates", JSON.stringify(rates), "pick 25 ->", displayMode.pickRefreshRate(25), "pick 23.976 ->", displayMode.pickRefreshRate(23.976))
-            console.info("Refresh rate ok", rates.length > 0)
+            console.info("Refresh rate ok", rates.length > 0, "now", displayMode.currentRate())
         } else if (selfTest === "logoopacity") {
             // 4.23: logo doorzichtig (100 -> 75 %), daarna terug naar 100
             appModel.setSetting("logoOpacity", 100)
