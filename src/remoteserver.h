@@ -4,6 +4,8 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #pragma once
 
+#include <QFile>
+#include <QHash>
 #include <QObject>
 #include <QTcpServer>
 #include <QUrl>
@@ -41,12 +43,24 @@ Q_SIGNALS:
     void changed();
     void clientsChanged();
     void commandReceived(const QString &key);
+    // 4.24: foto (video=false) of video van de telefoon ontvangen (file:-adres)
+    void mediaReceived(const QString &url, bool video);
 
 private:
     void start();
     void handle(QTcpSocket *socket);
     void respond(QTcpSocket *socket, int status, const QByteArray &type, const QByteArray &body);
     void makeQr();
+    QString uploadDir() const;
+    void startUpload(QTcpSocket *socket, const QString &name, qint64 length, const QByteArray &first);
+    void continueUpload(QTcpSocket *socket, const QByteArray &chunk);
+    struct Upload {
+        QFile *file = nullptr;
+        qint64 remaining = 0;
+        bool video = false;
+    };
+    QHash<QTcpSocket *, Upload> m_uploads;
+    static constexpr qint64 kMaxUpload = 2LL * 1024 * 1024 * 1024;
 
     QString m_dataDir;
     QTcpServer m_server;

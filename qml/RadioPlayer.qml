@@ -125,7 +125,19 @@ FocusScope {
         }
     }
 
+    // 4.24 wekradio: zacht beginnen en in een paar minuten naar het gewone volume
+    function fadeIn(seconds) {
+        const target = Math.min(maxVolume, Math.max(0.3, audio.volume))
+        fadeAnimation.stop()
+        audio.volume = 0.08
+        fadeAnimation.to = target
+        fadeAnimation.duration = seconds * 1000
+        fadeAnimation.start()
+    }
+    NumberAnimation { id: fadeAnimation; target: audio; property: "volume" }
+
     function stopPlayback() {
+        fadeAnimation.stop()
         console.info("Radio closed")
         stallTimer.stop()
         player.stop()
