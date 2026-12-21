@@ -108,7 +108,7 @@ QtObject {
         } else if (selfTest === "rollback") {
             // 4.23: lijst met eerdere versies (GitHub) in een menu, niets installeren
             settingsMenus.handleMenuAction("rollback")
-            testStep.run(15000, () => {
+            testStep.run(6000, () => {
                 const list = updater.olderVersions
                 console.info("Rollback menu ok", list.length > 0 && menu.visible, list.length, list.length > 0 ? list[0].version : "")
                 menu.close()
