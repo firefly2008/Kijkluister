@@ -130,7 +130,7 @@ target_link_libraries(bigscreen-host PRIVATE
 )
 
 if(WIN32)
-    target_link_libraries(bigscreen-host PRIVATE user32 shell32 ole32 comctl32 ws2_32 iphlpapi crypt32 hid powrprof)
+    target_link_libraries(bigscreen-host PRIVATE user32 shell32 ole32 comctl32 ws2_32 iphlpapi crypt32 bcrypt hid powrprof)
 endif()
 
 # Installatie: alles plat in een map, zodat windeployqt + Inno Setup er een installer van maken

@@ -316,6 +316,10 @@ int runWatchdog()
 
 int main(int argc, char *argv[])
 {
+    // Test voor de workflow: klopt de handtekening van een installer? (exitcode 0 = ja)
+    if (argc == 4 && qstrcmp(argv[1], "--verify-signature") == 0) {
+        return Updater::verifyFile(QString::fromLocal8Bit(argv[2]), QString::fromLocal8Bit(argv[3])) ? 0 : 1;
+    }
 #ifdef Q_OS_WIN
     if (const int watchdogExit = runWatchdog(); watchdogExit >= 0) {
         return watchdogExit;

@@ -27,6 +27,23 @@ try {
     Set-Acl -Path $work -AclObject $acl
 } catch { }
 New-Item -ItemType Directory -Force $data | Out-Null
+# Publieke sleutel van Kijkluister (installer/update-signing-public.pem). De bijbehorende privésleutel staat
+# alleen als geheim UPDATE_SIGNING_KEY in GitHub; de workflow ondertekent elke release-installer daarmee.
+# Zo kan een gelekt RELEASES_TOKEN of een gekaapte downloadrepo geen eigen installer laten draaien.
+$signingModulus = 'uaD/Cd0pnHjuOQXu+5fMWW7F7q3CJC/7lJ4w66rs3iartZAM1ujqIFS9JWz1D/yUvpuMQ7vrulvUi+OA7HBDQpN9oKJhbvI2wJsPqpl+wQ95rR0qQmmDLbzxvuWvy0T7l+sBe07XJYk8hhSsscSgXPad4CRQstc6oAZx7hwaeJRUb/HkG+9qG/z+cRHpKzgEBefxQlH54fjsaD20AsLzT3ruYb4wdyIFlFEPR91iFm8NnMUANHeGPUZlwxdc4PhJzhDUnQ94diCvnhZkNcq+ryMSNeUHiVkZePfZgBH+J1X2pef4l48pXCBrNXpXYOQyTbBEVe+GV+u66/T40LYBlGw9gJZD1Iejbilvt9ye6KBOzChjIcalZ2JNch2zSg1ghcT0VY51NLRYGB1t2eCOsTEEu72gE5iokEmS458uY1Mgyp16xNT8Wun6Mcl/v+Me3Y7nSsK/shUtAXAL328R7yUyo1Z3c4WVoDTQIjcv0VCQaebYRw8PHILyutK79IiF'
+$signingExponent = 'AQAB'
+function Test-Signature([string]$file, [string]$sigFile) {
+    $rsa = New-Object System.Security.Cryptography.RSACng
+    $p = New-Object System.Security.Cryptography.RSAParameters
+    $p.Modulus = [Convert]::FromBase64String($signingModulus)
+    $p.Exponent = [Convert]::FromBase64String($signingExponent)
+    $rsa.ImportParameters($p)
+    $sha = [System.Security.Cryptography.SHA256]::Create()
+    $stream = [IO.File]::OpenRead($file)
+    try { $hash = $sha.ComputeHash($stream) } finally { $stream.Dispose() }
+    $sig = [IO.File]::ReadAllBytes($sigFile)
+    return $rsa.VerifyHash($hash, $sig, [System.Security.Cryptography.HashAlgorithmName]::SHA256, [System.Security.Cryptography.RSASignaturePadding]::Pkcs1)
+}
 function Log($text) { "$(Get-Date -Format s) $text" | Add-Content $log }
 function Status($text) { Set-Content -Path $status -Value $text -Encoding UTF8 }
 
@@ -53,7 +70,13 @@ try {
     if (-not ($asset.digest -and $asset.digest.StartsWith('sha256:'))) { Remove-Item $setup -Force; throw 'Geen controlegetal bij de release' }
     $expected = $asset.digest.Substring(7).ToLower()
     if ((Get-FileHash $setup -Algorithm SHA256).Hash.ToLower() -ne $expected) { Remove-Item $setup -Force; throw 'Controlegetal klopt niet' }
-    Log "Downloaded $latest"
+    # Handtekening verplicht (sinds 4.23.1): <installer>.sig in dezelfde release
+    $sigAsset = $release.assets | Where-Object { $_.name -eq ($asset.name + '.sig') } | Select-Object -First 1
+    if (-not $sigAsset) { Remove-Item $setup -Force; throw 'Geen handtekening bij de release' }
+    $sigFile = Join-Path $work 'Kijkluister-setup.exe.sig'
+    Invoke-WebRequest -Uri $sigAsset.browser_download_url -OutFile $sigFile -UseBasicParsing -TimeoutSec 120
+    if (-not (Test-Signature $setup $sigFile)) { Remove-Item $setup, $sigFile -Force; throw 'Handtekening klopt niet' }
+    Log "Downloaded $latest (handtekening ok)"
     Status "ready $latest"
 
     # Wachten (maximaal 12 uur) tot Kijkluister zegt dat er niets speelt en afsluit
@@ -66,12 +89,12 @@ try {
     for ($i = 0; $i -lt 30 -and (Get-Process Kijkluister -ErrorAction SilentlyContinue); $i++) { Start-Sleep -Seconds 1 }
     Get-Process Kijkluister -ErrorAction SilentlyContinue | Stop-Process -Force
     # Vlak voor het installeren nog een keer controleren (het bestand heeft uren kunnen wachten)
-    if ((Get-FileHash $setup -Algorithm SHA256).Hash.ToLower() -ne $expected) { Remove-Item $setup -Force; throw 'Installer gewijzigd na download' }
+    if ((Get-FileHash $setup -Algorithm SHA256).Hash.ToLower() -ne $expected -or -not (Test-Signature $setup $sigFile)) { Remove-Item $setup -Force; throw 'Installer gewijzigd na download' }
     Log "Installing $latest"
     $p = Start-Process -FilePath $setup -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/CLOSEAPPLICATIONS' -Wait -PassThru
     Log "Installer exit $($p.ExitCode)"
     Remove-Item $now -ErrorAction SilentlyContinue
-    Remove-Item $setup -ErrorAction SilentlyContinue
+    Remove-Item $setup, $sigFile -ErrorAction SilentlyContinue
     Status "installed $latest"
     # Weer starten als gewone gebruiker (via Verkenner, niet met hoogste rechten)
     Start-Process explorer.exe -ArgumentList "`"$(Join-Path $app 'Kijkluister.exe')`""

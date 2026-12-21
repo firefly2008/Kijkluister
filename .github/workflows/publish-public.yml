@@ -18,12 +18,13 @@ jobs:
           if [ -z "$GH_TOKEN" ]; then echo "::error::Geheim RELEASES_TOKEN ontbreekt in deze repo"; exit 1; fi
           v="${GITHUB_REF_NAME#publish/}"; tag="v$v"
           notes="$(python3 -c "import json,sys; v=sys.argv[1]; e=[x for x in json.load(open('releasenotes.json')) if x['version']==v]; print('\n'.join('- '+n for n in e[0]['notes']) if e else '')" "$v")"
-          GH_TOKEN="$SRC_TOKEN" gh release download "$tag" -R "$GITHUB_REPOSITORY" -p '*-x64-setup.exe' -D out
+          GH_TOKEN="$SRC_TOKEN" gh release download "$tag" -R "$GITHUB_REPOSITORY" -p '*-x64-setup.exe' -p '*-x64-setup.exe.sig' -D out
+          if ! ls out/*.sig >/dev/null 2>&1; then echo "::warning::Geen handtekening (.sig) bij $tag: nieuwere Kijkluister-versies installeren deze niet automatisch"; fi
           if ! gh api repos/firefly2008/kijkluister-releases/contents/README.md >/dev/null 2>&1; then
             printf '# Kijkluister\n\nKijkluister voor Windows 10/11: tv-startscherm met apps, live tv, radio, films en series.\n\nDownload de nieuwste installer bij [Releases](https://github.com/firefly2008/kijkluister-releases/releases/latest).\n' > README.md
             gh api -X PUT repos/firefly2008/kijkluister-releases/contents/README.md -f message=README -f content="$(base64 -w0 README.md)" >/dev/null
           fi
           gh release delete "$tag" -R firefly2008/kijkluister-releases --yes --cleanup-tag 2>/dev/null || true
           printf 'Kijkluister %s voor Windows 10/11 (x64).\n\n%s\n\nDownload de installer hieronder; Kijkluister werkt zichzelf daarna stil bij.\n' "$v" "$notes" > notes.md
-          gh release create "$tag" out/*.exe -R firefly2008/kijkluister-releases --title "Kijkluister $v" --notes-file notes.md --latest
+          gh release create "$tag" out/* -R firefly2008/kijkluister-releases --title "Kijkluister $v" --notes-file notes.md --latest
           echo "Gepubliceerd: https://github.com/firefly2008/kijkluister-releases/releases/tag/$tag"
