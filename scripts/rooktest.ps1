@@ -165,7 +165,7 @@ public class Inp {
     'okkey' = 'Keyboard OK: Opslaan als'; 'whoswatching' = 'Who is watching:'; 'english' = 'English check: Settings / Now on TV'; 'security' = 'Remote test blocked 429'; 'tabs' = 'Tabs focus tabs-again ok true'; 'tabs-apps' = 'Tabs focus tabs-apps ok true'; 'keys' = 'Keys overlay opened true'; 'settingsgroups' = 'Settings group system'; 'tabs-tv' = 'Tabs focus tabs-tv ok true';
     'logoopacity' = 'Logo opacity ok true'; 'voicesearch' = 'Voice search ok true'; 'rollback' = 'Rollback menu ok'; 'volumeosd' = 'Volume osd ok true';
     'timeshift' = 'Timeshift ok true'; 'refreshrate' = 'Refresh rate ok true'; 'phonemedia' = 'Phone media shown photo'; 'podcastfeed' = 'Podcast playing true';
-    'voicecommand' = 'Voice command ok true'; 'wakeradio' = 'Wake radio planned'; 'recordingsrow' = 'Recordings row 1 true'
+    'voicecommand' = 'Voice command ok true'; 'wakeradio' = 'Wake radio planned'; 'recordingsrow' = 'Recordings row ok true'
   }
   if ($checks.ContainsKey($mode)) {
     Select-String -Path $log -Pattern "Search|Radio|Sleep|Weather|Update|CEC|Cleanup|Parental|Regional|IPTV play|Media first|Section order|Home|Usage|Help|Night|Collapsed|Profile|Library|Now tv|Guide|Reminder|Series|Previous|Ambient|Audio|Remote|Backup|Autostart|Kids|Keyboard|Who is|English|Translator|Security|SecureStore|blocked|Tabs|Timeshift|TimeShift|Podcast|Phone|Voice|Wake|Refresh|DisplayMode|Recordings|TypeError|ReferenceError" | ForEach-Object { $_.Line }

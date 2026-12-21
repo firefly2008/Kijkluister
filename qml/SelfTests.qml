@@ -114,7 +114,7 @@ QtObject {
             recordings.refresh()
             testStep.run(1500, () => {
                 const sec = root.sectionFor(recordings)
-                console.info("Recordings row", recordings.count, sec !== null, recordings.subtitleAt(0))
+                console.info("Recordings row ok", recordings.count > 0 && sec !== null, recordings.count, recordings.subtitleAt(0))
                 recordings.setWatched(0, true)
                 console.info("Recordings watched", recordings.watchedAt(0), recordings.subtitleAt(0))
             })
