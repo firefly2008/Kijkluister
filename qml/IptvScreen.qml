@@ -30,6 +30,149 @@ FocusScope {
     // De speler bestaat alleen tijdens het kijken (snellere start, decoder weer vrij)
     readonly property var player: playerLoader.item ? playerLoader.item.mediaPlayer : null
 
+    // --- 4.24: live tv pauzeren en terugspoelen (TimeShift in C++) ---
+    property bool tsMode: false        // we kijken uit de buffer (of staan op pauze)
+    property bool tsPaused: false
+    property real tsPos: 0             // seconden sinds het begin van de pauze waar de speler nu is
+    property string tsFrame: ""        // stilstaand beeld van het moment van pauzeren
+    readonly property real tsBehind: tsMode ? Math.max(0, timeShift.bufferedSeconds - tsPos) : 0
+    function fmtBehind(sec) {
+        const s = Math.round(sec), m = Math.floor(s / 60)
+        return m >= 60 ? Math.floor(m / 60) + ":" + String(m % 60).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0")
+                       : m + ":" + String(s % 60).padStart(2, "0")
+    }
+    function togglePause() {
+        if (!player) return
+        // Via de doorgifte of tijdens een opname van deze zender: gewoon de speler pauzeren
+        const shared = viaRelay || (recorder.recording && recorder.url === channel.url)
+        if (!tsMode) {
+            if (shared || !recorder.available) {
+                if (player.playbackState === MediaPlayer.PlayingState) player.pause(); else player.play()
+                return
+            }
+            const url = channel.url
+            let started = false
+            const begin = () => {
+                if (started) return
+                started = true
+                tsGrabFallback.stop()
+                // Eerst de verbinding van de speler loslaten (veel aanbieders: één verbinding)
+                player.stop()
+                player.source = ""
+                tsMode = true
+                tsPaused = true
+                tsPos = 0
+                tsStartTimer.url = url
+                tsStartTimer.restart()
+                console.info("Timeshift: paused", channel.name)
+                showInfo()
+            }
+            // Eerst een stilstaand beeld van dit moment; lukt dat niet (snel genoeg), dan zonder
+            tsGrabFallback.done = false
+            tsGrabFallback.action = begin
+            tsGrabFallback.restart()
+            if (!(playerLoader.item && playerLoader.item.grabToImage((result) => { tsFrame = result.url; begin() }))) begin()
+            return
+        }
+        if (tsPaused) {
+            tsPaused = false
+            if (String(player.source) !== "" && player.playbackState === MediaPlayer.PausedState) player.play()
+            else playFrom(tsPos)
+        } else {
+            player.pause()
+            tsPaused = true
+        }
+        showInfo()
+    }
+    Timer {
+        id: tsGrabFallback
+        property var action: null
+        property bool done: false
+        interval: 700
+        onTriggered: { const a = action; action = null; if (a) a(); done = true }
+    }
+    Timer {
+        id: tsStartTimer
+        property string url: ""
+        interval: 500
+        onTriggered: {
+            if (!tv.tsMode || tv.channel.url !== url) return
+            if (!timeShift.start(url)) {
+                tv.toast(qsTr("Pauzeren lukt nu niet; terug naar live"))
+                tv.goLive()
+            }
+        }
+    }
+    // Afspelen uit de buffer vanaf een plek (seconden sinds de pauze)
+    function playFrom(pos) {
+        const edge = timeShift.bufferedSeconds
+        pos = Math.max(timeShift.bufferStart, pos)
+        if (edge > 0 && edge - pos < 4) {
+            goLive()
+            return
+        }
+        const url = timeShift.playUrl(pos)
+        if (url === "") {
+            // Nog niets in de buffer (net gepauzeerd): zo opnieuw proberen
+            tsRetry.pos = pos
+            tsRetry.restart()
+            return
+        }
+        tsPos = timeShift.snap(pos)
+        tsPaused = false
+        player.stop()
+        player.source = url
+        player.play()
+        tsFrame = ""
+    }
+    Timer { id: tsRetry; property real pos: 0; interval: 1000; onTriggered: if (tv.tsMode) tv.playFrom(pos) }
+    function seek(delta) {
+        if (!tsMode) {
+            if (delta < 0) toast(qsTr("Terugspoelen kan nadat je op pauze hebt gedrukt (⏯ of spatie)"))
+            showInfo()
+            return
+        }
+        playFrom(tsPos + delta)
+        showInfo()
+    }
+    function goLive() {
+        const was = tsMode
+        tsStartTimer.stop()
+        tsRetry.stop()
+        timeShift.stop()
+        tsMode = false
+        tsPaused = false
+        tsPos = 0
+        tsFrame = ""
+        if (was && playing) {
+            console.info("Timeshift: back to live")
+            startPlayback(300)
+        }
+    }
+    // Uit de buffer: elke seconde dat er beeld is, schuift de plek op
+    Timer {
+        interval: 1000
+        repeat: true
+        running: tv.tsMode && !tv.tsPaused && tv.player !== null && tv.player.playbackState === MediaPlayer.PlayingState
+        onTriggered: {
+            tv.tsPos += 1
+            if (selfTest === "timeshift" && tv.tsPos >= 6 && !tv.tsLogged) {
+                tv.tsLogged = true
+                console.info("Timeshift ok", String(tv.player.source).indexOf("/live.m3u8") > 0, "behind", Math.round(tv.tsBehind))
+            }
+        }
+    }
+    property bool tsLogged: false
+    Connections {
+        target: timeShift
+        function onFailed(message) {
+            if (tv.tsMode && timeShift.bufferedSeconds < 2) {
+                tv.toast(qsTr("Pauzeren lukt nu niet; terug naar live"))
+                tv.goLive()
+            }
+        }
+    }
+
     anchors.fill: parent
     visible: false
     z: 50
@@ -155,7 +298,11 @@ FocusScope {
             pinRequired(row)
             return
         }
-        const wasPlaying = playing && player !== null && String(player.source) !== ""
+        const wasPlaying = (playing && player !== null && String(player.source) !== "") || tsMode
+        if (tsMode) {
+            tsStartTimer.stop(); tsRetry.stop(); timeShift.stop()
+            tsMode = false; tsPaused = false; tsPos = 0; tsFrame = ""
+        }
         playingRow = row
         channel = ch
         errorText = ""
@@ -212,6 +359,12 @@ FocusScope {
     // Foutmelding van de speler: 403 eerst nog een keer proberen, dan via de doorgifte met een
     // VLC-User-Agent; daarna een begrijpelijke melding in plaats van technische tekst
     function handleError(msg) {
+        if (tsMode) {
+            console.warn("Timeshift: player error, back to live:", msg)
+            toast(qsTr("Terug naar live"))
+            goLive()
+            return
+        }
         errorRaw = msg
         const forbidden = /403|forbidden/i.test(msg)
         const timeout = /-138|-110|time-?out|timed out/i.test(msg)
@@ -289,7 +442,7 @@ FocusScope {
     Connections {
         target: recorder
         function onStateChanged() {
-            if (!tv.playing || !tv.player || !tv.channel.url) {
+            if (!tv.playing || !tv.player || !tv.channel.url || tv.tsMode) {
                 return
             }
             const wanted = tv.sourceFor(tv.channel.url)
@@ -324,6 +477,9 @@ FocusScope {
         startTimer.stop()
         retrying = false
         streamRelay.stop()
+        tsStartTimer.stop(); tsRetry.stop(); timeShift.stop()
+        tsMode = false; tsPaused = false; tsPos = 0; tsFrame = ""
+        displayMode.restore()
         if (player) {
             player.stop()
         }
@@ -739,6 +895,11 @@ FocusScope {
                     onMediaStatusChanged: {
                         if (mediaStatus === MediaPlayer.BufferedMedia) {
                             console.info("IPTV playing:", tv.channel.name, String(source).startsWith("udp://") ? "(relay)" : "")
+                            // 4.24: beeldfrequentie van het scherm laten passen (Instellingen → Geluid en apparaten)
+                            if (displayMode.enabled()) {
+                                const fps = Number(metaData.value(MediaMetaData.VideoFrameRate) || 0)
+                                if (fps > 0) displayMode.match(fps)
+                            }
                         }
                     }
                 }
@@ -802,6 +963,54 @@ FocusScope {
                 color: "#a8acb3"
                 font.pixelSize: (tv.unit * 1.7) * appModel.fontScale
                 text: qsTr("Technische melding: ") + tv.errorRaw
+            }
+        }
+
+        // 4.24: stilstaand beeld tijdens de pauze (de speler laat de zender dan los)
+        Image {
+            anchors.fill: parent
+            visible: tv.tsMode && tv.tsFrame !== "" && (tv.tsPaused || !tv.player || tv.player.mediaStatus !== MediaPlayer.BufferedMedia)
+            source: tv.tsFrame
+            fillMode: Image.PreserveAspectFit
+            cache: false
+        }
+        // 4.24: pauze / achter op live
+        Rectangle {
+            visible: tv.tsMode
+            anchors.top: parent.top
+            anchors.right: parent.right
+            anchors.margins: tv.unit * 3
+            z: 5
+            width: tsRow.implicitWidth + tv.unit * 4
+            height: tv.unit * 6
+            radius: height / 2
+            color: "#d0000000"
+            Row {
+                id: tsRow
+                anchors.centerIn: parent
+                spacing: tv.unit * 1.5
+                Text {
+                    textFormat: Text.PlainText
+                    anchors.verticalCenter: parent.verticalCenter
+                    color: "white"
+                    font.pixelSize: (tv.unit * 3) * appModel.fontScale
+                    text: tv.tsPaused ? "⏸" : "▶"
+                }
+                Text {
+                    textFormat: Text.PlainText
+                    anchors.verticalCenter: parent.verticalCenter
+                    color: "white"
+                    font.pixelSize: (tv.unit * 2.4) * appModel.fontScale
+                    text: (tv.tsPaused ? qsTr("Gepauzeerd") + "  ·  " : "")
+                          + (tv.tsBehind >= 1 ? qsTr("%1 achter live").arg(tv.fmtBehind(tv.tsBehind)) : qsTr("Bufferen…"))
+                }
+                Text {
+                    textFormat: Text.PlainText
+                    anchors.verticalCenter: parent.verticalCenter
+                    color: "#b0b4bb"
+                    font.pixelSize: (tv.unit * 2) * appModel.fontScale
+                    text: qsTr("← 10 s terug   → 30 s vooruit   End = live")
+                }
             }
         }
 
@@ -909,6 +1118,7 @@ FocusScope {
                             { pad: qsTr("RB"), key: "R", label: qsTr("Opnemen") },
                             { pad: "X", key: "F2", label: qsTr("Favoriet") },
                             { pad: "", key: "0", label: qsTr("Vorige zender") },
+                            { pad: "", key: "⏯", label: qsTr("Pauze") },
                             { pad: "", key: "G", label: qsTr("Gids") },
                             { pad: "B", key: qsTr("Esc"), label: qsTr("Terug") }
                         ]
@@ -922,8 +1132,8 @@ FocusScope {
         Keys.onBackPressed: tv.stop()
         Keys.onUpPressed: tv.zap(-1)
         Keys.onDownPressed: tv.zap(1)
-        Keys.onLeftPressed: tv.showInfo()
-        Keys.onRightPressed: tv.showInfo()
+        Keys.onLeftPressed: tv.tsMode ? tv.seek(-10) : tv.showInfo()
+        Keys.onRightPressed: tv.tsMode ? tv.seek(30) : tv.showInfo()
         Keys.onReturnPressed: tv.openGuide(tv.playingRow)
         Keys.onEnterPressed: tv.openGuide(tv.playingRow)
         Keys.onMenuPressed: tv.toggleFavorite(tv.playingRow)
@@ -947,14 +1157,20 @@ FocusScope {
             } else if (event.key === Qt.Key_MediaStop) {
                 tv.stop()
                 event.accepted = true
-            } else if (event.key === Qt.Key_MediaTogglePlayPause || event.key === Qt.Key_MediaPlay || event.key === Qt.Key_MediaPause) {
-                if (tv.player) {
-                    if (tv.player.playbackState === MediaPlayer.PlayingState && event.key !== Qt.Key_MediaPlay) {
-                        tv.player.pause()
-                    } else {
-                        tv.player.play()
-                    }
-                }
+            } else if (event.key === Qt.Key_MediaTogglePlayPause || event.key === Qt.Key_MediaPlay || event.key === Qt.Key_MediaPause || event.key === Qt.Key_Space) {
+                // 4.24: pauzeren = bufferen; daarna verder kijken met achterstand op live
+                const isPaused = tv.tsMode ? tv.tsPaused : (tv.player !== null && tv.player.playbackState !== MediaPlayer.PlayingState)
+                if (event.key === Qt.Key_MediaPlay ? isPaused : event.key === Qt.Key_MediaPause ? !isPaused : true) tv.togglePause()
+                event.accepted = true
+            } else if (event.key === Qt.Key_AudioRewind) {
+                tv.seek(-10)
+                event.accepted = true
+            } else if (event.key === Qt.Key_AudioForward) {
+                tv.seek(30)
+                event.accepted = true
+            } else if (event.key === Qt.Key_End && tv.tsMode) {
+                tv.goLive()
+                tv.toast(qsTr("Live"))
                 event.accepted = true
             } else if (event.key === Qt.Key_Backspace) {
                 tv.previousChannel()

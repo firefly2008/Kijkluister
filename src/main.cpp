@@ -38,6 +38,8 @@
 #include "apikeys.h"
 #include "recorder.h"
 #include "streamrelay.h"
+#include "timeshift.h"
+#include "displaymode.h"
 #include "components.h"
 #include "radiomodel.h"
 #include "parental.h"
@@ -48,6 +50,8 @@
 #include "systemtools.h"
 #include "remoteserver.h"
 #include "nowtvmodel.h"
+#include "recordingsmodel.h"
+#include "podcastmodel.h"
 #include "photosearch.h"
 #include "profiles.h"
 #include "usagemodel.h"
@@ -399,6 +403,8 @@ int main(int argc, char *argv[])
     ArtFrame frame(appDataDir());
     Recorder recorder(appDataDir());
     StreamRelay streamRelay;
+    TimeShift timeShift(appDataDir());
+    DisplayMode displayMode;
     ApiKeys apiKeys(appDataDir());
     Components components(appDataDir());
     MpcPlayer mpc(appDataDir());
@@ -430,6 +436,8 @@ int main(int argc, char *argv[])
     view.rootContext()->setContextProperty(QStringLiteral("frame"), &frame);
     view.rootContext()->setContextProperty(QStringLiteral("recorder"), &recorder);
     view.rootContext()->setContextProperty(QStringLiteral("streamRelay"), &streamRelay);
+    view.rootContext()->setContextProperty(QStringLiteral("timeShift"), &timeShift);
+    view.rootContext()->setContextProperty(QStringLiteral("displayMode"), &displayMode);
     view.rootContext()->setContextProperty(QStringLiteral("apiKeys"), &apiKeys);
     view.rootContext()->setContextProperty(QStringLiteral("mpc"), &mpc);
     view.rootContext()->setContextProperty(QStringLiteral("components"), &components);
@@ -469,6 +477,7 @@ int main(int argc, char *argv[])
     view.rootContext()->setContextProperty(QStringLiteral("selfTestM3u"), qEnvironmentVariable("BIGSCREEN_TEST_M3U"));
     view.rootContext()->setContextProperty(QStringLiteral("selfTestM3uLocal"), qEnvironmentVariable("BIGSCREEN_TEST_M3U_LOCAL"));
     view.rootContext()->setContextProperty(QStringLiteral("selfTestRecordDir"), qEnvironmentVariable("BIGSCREEN_TEST_RECORD_DIR"));
+    view.rootContext()->setContextProperty(QStringLiteral("selfTestPodcastFeed"), qEnvironmentVariable("BIGSCREEN_TEST_PODCAST_FEED"));
     // Gratis zenders klaarzetten (de tests gebruiken hun eigen lijst)
     const QString selfTestMode = qEnvironmentVariable("BIGSCREEN_SELFTEST");
     if (selfTestMode.isEmpty() || selfTestMode == QLatin1String("iptvfree")) {
@@ -496,6 +505,10 @@ int main(int argc, char *argv[])
                      });
     NowTvModel nowTv(&iptv);
     view.rootContext()->setContextProperty(QStringLiteral("nowTv"), &nowTv);
+    RecordingsModel recordings(&recorder);
+    view.rootContext()->setContextProperty(QStringLiteral("recordings"), &recordings);
+    PodcastModel podcasts(appDataDir());
+    view.rootContext()->setContextProperty(QStringLiteral("podcasts"), &podcasts);
     SystemTools systemTools;
     view.rootContext()->setContextProperty(QStringLiteral("systemTools"), &systemTools);
     PhotoSearch photos(appDataDir());

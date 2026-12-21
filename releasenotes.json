@@ -1,5 +1,33 @@
 [
   {
+    "version": "4.24.0",
+    "date": "2026-12-21",
+    "notes": [
+      "Live tv pauzeren: druk op ⏯ of spatie. Kijkluister bewaart de uitzending (tot 2 uur) en je kijkt daarna verder waar je was. Met ← en → spoel je 10 seconden terug of 30 seconden vooruit, End brengt je terug naar live",
+      "Tabbladen-layout: op TV & Gids speelt rechts een klein live beeld (zonder geluid) van de zender uit Nu op tv waar je op staat. Uit te zetten bij Instellingen → Uiterlijk",
+      "Beeldfrequentie aanpassen aan de video: bij Nederlandse tv en films van 25 beelden per seconde gaat het scherm naar 50 Hz, dus geen haperend beeld meer. Aanzetten bij Instellingen → Geluid en apparaten",
+      "Nieuwe rij Opnames op de startpagina (ook op TV & Gids), met Nieuw of Gezien. Via Menu: markeren als gezien of nieuw, of de opname wissen",
+      "Mijn podcasts (bij Luisteren): zoek een podcast of plak een RSS-adres. Afleveringen spelen in Kijkluister zelf en Kijkluister onthoudt waar je was",
+      "Wekradio: op een gekozen tijd (elke dag, werkdagen of weekend) gaat de radio aan, eerst zacht en daarna harder. De pc mag in slaapstand staan. Instellen bij Instellingen → Startpagina → Wekradio",
+      "Spraakopdrachten met de microfoonknop: zeg bijvoorbeeld \"Zet NPO 1 aan\", \"Radio 538\", \"Open Netflix\", \"Live tv\" of \"Tv-gids\"",
+      "Foto's en video's van je telefoon op de tv: op de telefoonpagina (Telefoon als afstandsbediening) staat nu de knop Foto of video op de tv",
+      "Veiligheid: updates worden ondertekend en Kijkluister installeert niets zonder geldige handtekening, inloggegevens van je tv-aanbieder staan versleuteld, Netflix heeft een eigen browserprofiel, de firewallregel geldt alleen voor het thuisnetwerk en extra onderdelen (ffmpeg, MPC-HC, libCEC) worden altijd gecontroleerd",
+      "Onder de motorkap: de tabbladen-layout staat in een eigen bestand (HomeTabs.qml), menukeuzes staan in een tabel, en een haperende internetzender houdt een nieuwe versie niet meer tegen in de test"
+    ],
+    "notes_en": [
+      "Pause live TV: press ⏯ or space. Kijkluister keeps the broadcast (up to 2 hours) and you continue where you were. ← and → rewind 10 seconds or skip 30 seconds forward, End takes you back to live",
+      "Tabs layout: on TV & Guide a small live picture (muted) of the channel you're on in Now on TV plays on the right. Can be turned off in Settings → Appearance",
+      "Match refresh rate to the video: Dutch TV and films at 25 frames per second switch the screen to 50 Hz, so no more judder. Turn on in Settings → Sound and devices",
+      "New Recordings row on the home page (also on TV & Guide), marked New or Watched. Via Menu: mark as watched or new, or delete the recording",
+      "My podcasts (under Listen): search for a podcast or paste an RSS address. Episodes play in Kijkluister itself and Kijkluister remembers where you were",
+      "Wake-up radio: at a chosen time (every day, weekdays or weekend) the radio turns on, softly at first and then louder. The PC may be asleep. Set it up in Settings → Home page → Wake-up radio",
+      "Voice commands with the microphone button: say for example \"Zet NPO 1 aan\", \"Radio 538\", \"Open Netflix\", \"Live tv\" or \"Tv-gids\"",
+      "Photos and videos from your phone on the TV: the phone page (Phone as remote) now has a Photo or video on the TV button",
+      "Security: updates are signed and Kijkluister installs nothing without a valid signature, your TV provider's login is stored encrypted, Netflix has its own browser profile, the firewall rule only applies to the home network and extra components (ffmpeg, MPC-HC, libCEC) are always checked",
+      "Under the hood: the tabs layout lives in its own file (HomeTabs.qml), menu choices are a table, and a flaky internet channel no longer blocks a new version in the test"
+    ]
+  },
+  {
     "version": "4.23.0",
     "date": "2026-12-21",
     "notes": [

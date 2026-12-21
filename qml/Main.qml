@@ -58,9 +58,11 @@ Rectangle {
     readonly property var allSectionDefs: [
         { title: "Vaak gebruikt", label: qsTr("Vaak gebruikt"), model: usage },
         { title: "Nu op tv", label: qsTr("Nu op tv"), model: nowTv },
+        { title: "Opnames", label: qsTr("Opnames"), model: recordings },
         { title: "Video", label: qsTr("Video"), model: webVideo },
         { title: "Muziek", label: qsTr("Muziek"), model: webMusic },
         { title: "Radio", label: qsTr("Radio"), model: radio },
+        { title: "Mijn podcasts", label: qsTr("Mijn podcasts"), model: podcasts },
         { title: "Podcasts", label: qsTr("Podcasts"), model: webPodcasts },
         { title: "Nieuws", label: qsTr("Nieuws"), model: webNews },
         { title: "Media", label: qsTr("Media"), model: appModel }
@@ -83,15 +85,17 @@ Rectangle {
     }
     readonly property var tabDefs: [
         { id: "foryou", label: qsTr("Voor jou"), titles: ["Verder kijken", "Nu op tv", "Vaak gebruikt"] },
-        { id: "tv", label: qsTr("TV & Gids"), titles: ["Nu op tv"] },
+        { id: "tv", label: qsTr("TV & Gids"), titles: ["Nu op tv", "Opnames"] },
         { id: "apps", label: qsTr("Apps"), titles: ["Video", "Media"] },
-        { id: "listen", label: qsTr("Luisteren"), titles: ["Radio", "Muziek", "Podcasts"] },
+        { id: "listen", label: qsTr("Luisteren"), titles: ["Radio", "Mijn podcasts", "Muziek", "Podcasts"] },
         { id: "news", label: qsTr("Nieuws"), titles: ["Nieuws"] }
     ]
     readonly property var tabPool: allSectionDefs.concat([{ title: "Verder kijken", label: qsTr("Verder kijken"), model: resume }])
     function sectionShown(d) {
         return d.model === usage ? usage.count >= 3 && (selfTest === "" || selfTest === "usage")
              : d.model === nowTv ? nowTv.count > 0 && (selfTest === "" || selfTest === "nowtv" || selfTest.indexOf("tabs") === 0)
+             : d.model === recordings ? recordings.count > 0 && (selfTest === "" || selfTest === "recordingsrow")
+             : d.model === podcasts ? selfTest === "" || selfTest === "podcastfeed"
              : d.model.count > 0
     }
     function tabSections(t) {
@@ -403,6 +407,16 @@ Rectangle {
             watchChannel(nowTv.urlAt(row), sectionFor(nowTv) ? sectionFor(nowTv).grid : quickRow)
             return
         }
+        // 4.24: Mijn podcasts: afleveringen in Kijkluister zelf, of een podcast zoeken
+        if (model === podcasts) {
+            if (podcasts.isAddTile(row)) {
+                openPodcastSearch()
+                return
+            }
+            const section = sectionFor(podcasts)
+            podcastScreen.open(row, section ? section.grid : mediaGrid())
+            return
+        }
         if (model === radio) {
             if (radio.isAddTile(row)) {
                 openRadioSearch()
@@ -489,6 +503,14 @@ Rectangle {
             menu.open(model.nameAt(row), [
                 { label: qsTr("Openen"), action: "usage-open" },
                 { label: qsTr("Uit Vaak gebruikt halen"), action: "usage-remove" }
+            ].concat(sectionMoveEntries(model)).concat(commonMenuEntries()), focusItem)
+            return
+        }
+        if (model === recordings) {
+            menu.open(model.nameAt(row), [
+                { label: qsTr("Afspelen"), action: "recording-play" },
+                { label: recordings.watchedAt(row) ? qsTr("Markeren als nieuw") : qsTr("Markeren als gezien"), action: "recording-watched" },
+                { label: qsTr("Opname wissen…"), action: "recording-remove" }
             ].concat(sectionMoveEntries(model)).concat(commonMenuEntries()), focusItem)
             return
         }
@@ -792,204 +814,16 @@ Rectangle {
         Keys.onDownPressed: { if (root.tabsMode) tabList.forceActiveFocus(); else root.focusSection(0, 0, false) }
     }
 
-    // --- Tabbladen (alleen in de tabbladen-layout) ---
-    Item {
-        id: tabBar
+    // --- Tabbladen-layout: tabbalk en groot vlak (qml/HomeTabs.qml) ---
+    HomeTabs {
+        id: homeTabs
         anchors.top: header.bottom
         anchors.left: parent.left
         anchors.right: parent.right
-        anchors.leftMargin: root.unit * 4
-        anchors.rightMargin: root.unit * 4
-        height: root.tabsMode ? root.unit * 6.5 : 0
-        visible: root.tabsMode
-
-        ListView {
-            id: tabList
-            anchors.left: parent.left
-            anchors.verticalCenter: parent.verticalCenter
-            width: Math.min(parent.width, contentWidth)
-            height: parent.height
-            orientation: ListView.Horizontal
-            spacing: root.unit * 1.2
-            interactive: false
-            keyNavigationEnabled: false
-            model: root.visibleTabs
-            currentIndex: root.tab
-            Keys.onLeftPressed: root.selectTab(root.tab - 1)
-            Keys.onRightPressed: root.selectTab(root.tab + 1)
-            Keys.onUpPressed: quickRow.forceActiveFocus()
-            Keys.onDownPressed: root.enterTabContent()
-            Keys.onReturnPressed: root.enterTabContent()
-            Keys.onEnterPressed: root.enterTabContent()
-
-            delegate: Item {
-                id: tabItem
-                required property int index
-                required property var modelData
-                readonly property bool current: index === root.tab
-                width: tabLabel.implicitWidth + root.unit * 4
-                height: tabList.height
-                // Google TV: elke tab een "chip" (gevuld als gekozen, dun randje als niet).
-                // Apple TV: geen vlak, alleen de tekst licht op; Standaard: zoals vanouds een vage pil bij focus.
-                Rectangle {
-                    anchors.fill: parent
-                    anchors.margins: root.unit * 0.5
-                    radius: height / 2
-                    color: root.skinGoogle ? (tabItem.current ? "#8ab4f8" : "#1c2028")
-                         : tabList.activeFocus && tabItem.current ? "#40ffffff" : "transparent"
-                    border.width: root.skinGoogle && !tabItem.current ? Math.max(1, root.unit * 0.12) : 0
-                    border.color: "#343a46"
-                }
-                Text {
-                    id: tabLabel
-                    textFormat: Text.PlainText
-                    anchors.centerIn: parent
-                    color: root.skinGoogle ? (tabItem.current ? "#0b0c0f" : "#aab0b8") : (tabItem.current ? "white" : "#aab0b8")
-                    font.pixelSize: (root.unit * (root.skinApple && tabItem.current ? 2.95 : 2.7)) * appModel.fontScale
-                    font.weight: tabItem.current ? Font.DemiBold : Font.Normal
-                    text: tabItem.modelData.label
-                }
-                // Onderstreping: alleen bij het standaardthema (Apple TV en Google TV laten dit weg)
-                Rectangle {
-                    visible: tabItem.current && !root.skinApple && !root.skinGoogle
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    anchors.bottom: parent.bottom
-                    anchors.bottomMargin: root.unit * 0.3
-                    width: parent.width - root.unit * 3
-                    height: Math.max(3, root.unit * 0.35)
-                    radius: height / 2
-                    color: "white"
-                }
-                MouseArea {
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    onClicked: { tabList.forceActiveFocus(); root.selectTab(tabItem.index) }
-                    onEntered: { if (root.mouseActive() && !menu.visible) { tabList.forceActiveFocus(); root.selectTab(tabItem.index) } }
-                }
-            }
-        }
     }
-
-    // --- Groot vlak boven de rijen in de tabbladen-layout: wat heeft focus (of de eerste tegel) ---
-    Item {
-        id: tabsHero
-        visible: root.tabsMode
-        anchors.top: tabBar.bottom
-        anchors.topMargin: root.tabsMode ? root.unit * 1.5 : 0
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.leftMargin: root.unit * 4
-        anchors.rightMargin: root.unit * 4
-        height: root.tabsMode ? root.unit * 22 : 0
-        clip: true
-
-        readonly property var heroModel: root.focusModel ? root.focusModel : (root.sectionDefs.length > 0 ? root.sectionDefs[0].model : null)
-        readonly property int heroRow: root.focusModel ? root.focusRow : (heroModel && heroModel.count > 0 ? 0 : -1)
-        readonly property string heroName: heroModel && heroRow >= 0 ? (heroModel.revision, heroModel.nameAt(heroRow)) : ""
-        readonly property string heroKind: root.focusModel ? root.focusKind : (root.sectionDefs.length > 0 ? (root.sectionDefs[0].label || root.sectionDefs[0].title) : "")
-        readonly property string heroSub: heroModel && heroRow >= 0 && heroModel.subtitleAt ? (heroModel.revision, heroModel.subtitleAt(heroRow)) : ""
-        readonly property string ownBackdrop: heroModel && heroRow >= 0 && heroModel.backdropAt ? (heroModel.revision, heroModel.backdropAt(heroRow)) : ""
-        // Geen eigen plaatje: bij Voor jou het plaatje van het laatste wat je keek
-        readonly property string heroBackdrop: ownBackdrop !== "" ? ownBackdrop
-                                              : (root.tabId() === "foryou" && resume.count > 0 ? resume.backdropAt(0) : "")
-        readonly property bool tvTab: root.tabId() === "tv"
-
-        // Plaatje rechts
-        Rectangle {
-            id: heroCard
-            visible: heroImage.status === Image.Ready
-            anchors.right: parent.right
-            anchors.verticalCenter: parent.verticalCenter
-            height: parent.height - root.unit * 2
-            width: height * 1.7778
-            radius: root.unit * 1
-            color: "#22000000"
-            clip: true
-            Image {
-                id: heroImage
-                anchors.fill: parent
-                source: tabsHero.heroBackdrop
-                sourceSize.width: 960
-                fillMode: Image.PreserveAspectCrop
-                asynchronous: true
-            }
-        }
-
-        Column {
-            anchors.left: parent.left
-            anchors.leftMargin: root.unit * 1.5
-            anchors.verticalCenter: parent.verticalCenter
-            width: parent.width * (heroCard.visible ? 0.5 : 0.8)
-            spacing: root.unit * 1.2
-
-            Text {
-                textFormat: Text.PlainText
-                width: parent.width
-                color: "#c4c7cc"
-                font.pixelSize: (root.unit * 2.2) * appModel.fontScale
-                elide: Text.ElideRight
-                text: tabsHero.tvTab ? qsTr("TV & Gids") : tabsHero.heroKind
-            }
-            Text {
-                textFormat: Text.PlainText
-                width: parent.width
-                color: "white"
-                font.pixelSize: (root.unit * 6.2) * appModel.fontScale
-                font.weight: Font.DemiBold
-                elide: Text.ElideRight
-                text: tabsHero.tvTab ? qsTr("Kijk live of bekijk de gids") : tabsHero.heroName
-            }
-            Text {
-                textFormat: Text.PlainText
-                width: parent.width
-                visible: text !== "" && !tabsHero.tvTab
-                color: "#d5d8dc"
-                font.pixelSize: (root.unit * 2.4) * appModel.fontScale
-                elide: Text.ElideRight
-                text: tabsHero.heroSub
-            }
-            // Op elk tabblad behalve TV & Gids: aanwijzing dat Enter de tegel opent
-            Rectangle {
-                visible: !tabsHero.tvTab && tabsHero.heroName !== ""
-                width: openLabel.implicitWidth + root.unit * 5
-                height: root.unit * 5.4
-                radius: height / 2
-                color: "#3d6fb4"
-                Text {
-                    id: openLabel
-                    textFormat: Text.PlainText
-                    anchors.centerIn: parent
-                    color: "white"
-                    font.pixelSize: (root.unit * 2.4) * appModel.fontScale
-                    font.weight: Font.DemiBold
-                    text: qsTr("Openen")
-                }
-            }
-            // Tabblad TV & Gids: live tv en de gids
-            Row {
-                visible: tabsHero.tvTab
-                spacing: root.unit * 1.5
-                FocusButton {
-                    id: liveButton
-                    unit: root.unit
-                    text: qsTr("Live tv kijken")
-                    onClicked: root.openLiveTv()
-                    KeyNavigation.right: guideButton
-                    Keys.onUpPressed: tabList.forceActiveFocus()
-                    Keys.onDownPressed: root.focusSection(0, 0, false)
-                }
-                FocusButton {
-                    id: guideButton
-                    unit: root.unit
-                    text: qsTr("Tv-gids")
-                    onClicked: root.openTvGuide()
-                    KeyNavigation.left: liveButton
-                    Keys.onUpPressed: tabList.forceActiveFocus()
-                    Keys.onDownPressed: root.focusSection(0, 0, false)
-                }
-            }
-        }
-    }
+    property alias tabList: homeTabs.tabList
+    property alias liveButton: homeTabs.liveButton
+    property alias guideButton: homeTabs.guideButton
 
     // --- Groot tekstvlak: wat heeft nu focus ---
     Item {
@@ -1049,7 +883,7 @@ Rectangle {
     // --- Rijen onder elkaar: Video, Muziek, Podcasts, Media (scrollt) ---
     Flickable {
         id: page
-        anchors.top: root.tabsMode ? tabsHero.bottom : hero.bottom
+        anchors.top: root.tabsMode ? homeTabs.bottom : hero.bottom
         anchors.bottom: hint.top
         anchors.left: parent.left
         anchors.right: parent.right
@@ -1332,11 +1166,13 @@ Rectangle {
         picker.iconScale = mode === "photo" ? 2 : 1
         picker.voice = mode === "all" || mode === "radio" || mode === "photo"
         picker.placeholder = mode === "radio" ? qsTr("Naam van de zender, bv. Omroep Gelderland")
+                           : mode === "podcast" ? qsTr("Naam van de podcast, of een RSS-adres")
                            : mode === "photo" ? qsTr("Waar wil je een foto van? Bv. bos, zee, bergen")
                            : mode === "place" ? qsTr("Naam van je woonplaats")
                            : qsTr("Zoek een app, zender, programma, film of radiozender")
-        picker.pickLabel = mode === "radio" ? qsTr("Toevoegen") : mode === "place" || mode === "photo" ? qsTr("Kiezen") : qsTr("Openen")
-        picker.emptyText = mode === "radio" ? qsTr("Geen zender gevonden. Probeer een ander woord.") : qsTr("Niets gevonden")
+        picker.pickLabel = mode === "radio" || mode === "podcast" ? qsTr("Toevoegen") : mode === "place" || mode === "photo" ? qsTr("Kiezen") : qsTr("Openen")
+        picker.emptyText = mode === "radio" ? qsTr("Geen zender gevonden. Probeer een ander woord.")
+                         : mode === "podcast" ? qsTr("Geen podcast gevonden. Probeer een ander woord.") : qsTr("Niets gevonden")
         picker.open(title, focusItem, startText)
     }
 
@@ -1351,7 +1187,74 @@ Rectangle {
             console.info("Voice search dictation (skipped in test)")   // geen Win+H op de bouwmachine
             return
         }
+        voiceListening = true
         Qt.callLater(() => picker.startVoice())
+    }
+
+    // --- 4.24: spraakopdrachten. Wat Windows-dicteren in het zoekveld typt, wordt na een korte stilte
+    // als opdracht gelezen: "Zet NPO 1 aan", "Radio 538", "Luister naar Qmusic", "Open Netflix",
+    // "Kijk naar RTL 4", "Live tv", "Tv-gids". Bij precies één passende tegel/zender gaat die meteen open;
+    // anders blijven de zoekresultaten gewoon staan.
+    property bool voiceListening: false
+    function parseVoiceCommand(text) {
+        const t = String(text).toLowerCase().replace(/[.!?,;:]/g, " ").replace(/\s+/g, " ").trim()
+        if (t === "") return null
+        if (/^(live tv|live televisie|tv kijken|televisie kijken|televisie)$/.test(t)) return { special: "live", query: "", prefer: "" }
+        if (/^(open )?(de )?(tv[- ]?gids|gids|televisiegids)$/.test(t)) return { special: "guide", query: "", prefer: "" }
+        const patterns = [
+            [/^(?:zet|doe)\s+(.+?)\s+(?:aan|op)$/, "any"],
+            [/^(?:luister naar|speel|start)\s+(radio\s+.+)$/, "radio"],
+            [/^(?:luister naar|speel)\s+(.+)$/, "radio"],
+            [/^radio\s+(.+)$/, "radio"],
+            [/^(?:kijk naar|kijk|ga naar zender|zender|zap naar)\s+(.+)$/, "channel"],
+            [/^(?:open|start|ga naar|toon)\s+(.+)$/, "app"]
+        ]
+        for (const p of patterns) {
+            const m = t.match(p[0])
+            if (m) return { special: "", query: m[1].trim(), prefer: p[1] }
+        }
+        return null
+    }
+    function voiceCommandItem(cmd, items) {
+        if (!cmd || cmd.query === "") return null
+        const norm = (s) => String(s).toLowerCase().replace(/[^a-z0-9]/g, "")
+        const q = norm(cmd.query), qRadio = norm(cmd.query.replace(/^radio\s+/, ""))
+        const usable = items.filter(it => it.kind === "app" || it.kind === "radio" || it.kind === "channel")
+        const rank = (it) => (cmd.prefer === it.kind ? 0 : cmd.prefer === "any" ? (it.kind === "channel" ? 1 : it.kind === "radio" ? 2 : 3) : 5)
+        const sorted = (list) => list.slice().sort((a, b) => rank(a) - rank(b))
+        let hits = usable.filter(it => norm(it.name) === q || (cmd.prefer === "radio" && norm(it.name) === "radio" + qRadio))
+        if (hits.length > 0) return sorted(hits)[0]
+        hits = usable.filter(it => norm(it.name).indexOf(cmd.prefer === "radio" ? qRadio : q) >= 0)
+        hits = sorted(hits)
+        // Alleen bij één duidelijke kandidaat (of één van de voorkeurssoort) meteen openen
+        if (hits.length === 1 || (hits.length > 1 && rank(hits[0]) < rank(hits[1]))) return hits[0]
+        return null
+    }
+    function runVoiceCommand() {
+        if (!voiceListening || !picker.visible || pickerMode !== "all") return
+        const cmd = parseVoiceCommand(picker.text)
+        if (!cmd) return
+        if (cmd.special !== "") {
+            voiceListening = false
+            picker.close()
+            console.info("Voice command", cmd.special)
+            if (cmd.special === "live") openLiveTv(); else openTvGuide()
+            return
+        }
+        pickerItems = searchAll(cmd.query)
+        picker.results = pickerItems
+        const hit = voiceCommandItem(cmd, pickerItems)
+        if (!hit) return
+        voiceListening = false
+        console.info("Voice command", hit.kind, hit.name)
+        showToast("🎤 " + hit.name, 3000)
+        pickResult(pickerItems.indexOf(hit))
+    }
+    Timer { id: voiceCommandTimer; interval: 1600; onTriggered: root.runVoiceCommand() }
+
+    function openPodcastSearch() {
+        const section = sectionFor(podcasts)
+        openPicker("podcast", qsTr("Podcast toevoegen"), section ? section.grid : quickRow)
     }
 
     function openRadioSearch() {
@@ -1408,10 +1311,13 @@ Rectangle {
                 picker.results = q.length > 0 ? [{ name: qsTr("Opslaan als “") + q + "”", detail: qsTr("Enter om het profiel te maken"), icon: "glyph:\uE77B" }] : []
             } else if (root.pickerMode === "place") {
                 if (q.length >= 2) weather.searchPlaces(q)
+            } else if (root.pickerMode === "podcast") {
+                if (q.length >= 2) podcasts.search(q)
             } else {
                 root.pickerItems = root.searchAll(q)
                 picker.results = root.pickerItems
                 console.info("Search", q, root.pickerItems.length)
+                if (root.voiceListening) voiceCommandTimer.restart()
             }
         }
         onPicked: (index) => root.pickResult(index)
@@ -1425,6 +1331,18 @@ Rectangle {
             picker.results = radio.results.map((r, i) => ({ name: r.name, detail: r.detail, icon: r.logo,
                                                              badge: radio.hasResult(i) ? qsTr("✓ Toegevoegd") : "" }))
         }
+    }
+    Connections {
+        target: podcasts
+        function onResultsChanged() {
+            if (root.pickerMode !== "podcast") return
+            picker.busy = podcasts.searching
+            picker.results = podcasts.results.map(r => ({ name: r.title, detail: r.author, icon: r.image || "glyph:\uE720" }))
+        }
+    }
+    Connections {
+        target: picker
+        function onVisibleChanged() { if (!picker.visible) root.voiceListening = false }
     }
     Connections {
         target: photos
@@ -1458,6 +1376,13 @@ Rectangle {
                                                                  badge: radio.hasResult(i) ? qsTr("✓ Toegevoegd") : "" }))
             } else {
                 showToast(picker.nameAt(index) + qsTr(" staat al in de rij Radio"))
+            }
+            return
+        }
+        if (pickerMode === "podcast") {
+            if (podcasts.addResult(index)) {
+                showToast(picker.nameAt(index) + qsTr(" staat nu in Mijn podcasts"))
+                picker.close()
             }
             return
         }
@@ -1880,6 +1805,15 @@ Rectangle {
 
     // Zwevende Home-knop linksboven zolang een app of website voorop staat
     HomeButton {}
+
+    // --- 4.24 ---
+    PodcastScreen { id: podcastScreen }
+    PhoneMedia { id: phoneMedia }
+    WakeRadio { id: wakeRadio; root: root }
+    Connections {
+        target: remote
+        function onMediaReceived(url, video) { phoneMedia.show(url, video) }
+    }
     // Volumebalk bij volume hoger/lager (ook boven andere apps), zie VolumeOsd.qml
     VolumeOsd { id: volumeOsd }
 

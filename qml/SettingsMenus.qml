@@ -51,6 +51,7 @@ QtObject {
             entries.push({ label: qsTr("Radio hervatten bij opstarten: ") + onOff(appModel.setting("resumeRadio", false)), action: "resume-radio" })
             entries.push({ label: qsTr("Radio-schermbeveiliging: ") + radioIdleLabel(), action: "radio-idle" })
             entries.push({ label: qsTr("Weer: ") + (weather.enabled ? (weather.place || qsTr("aan")) : qsTr("uit")), action: "weather" })
+            entries.push({ label: qsTr("Wekradio: ") + wakeRadio.label(), action: "wake-menu" })
             entries.push({ label: qsTr("Welkomsthulp: diensten en apps kiezen…"), action: "welcome" })
             entries.push(back)
             menu.open(qsTr("Startpagina"), entries, root.menuFocus())
@@ -62,6 +63,7 @@ QtObject {
                 { label: qsTr("Tekstgrootte: ") + (appModel.fontScale > 1 ? qsTr("groter") : qsTr("normaal")), action: "font-scale" },
                 { label: qsTr("Grote naam en logo linksboven: ") + (appModel.showHero ? qsTr("tonen") : qsTr("verbergen")), action: "toggle-hero" },
                 { label: qsTr("Logo doorzichtig: ") + logoOpacityLabel(), action: "logo-opacity" },
+                { label: qsTr("Live voorbeeld op TV & Gids (tabbladen): ") + onOff(appModel.setting("livePreview", true)), action: "live-preview" },
                 { label: qsTr("Nachtmodus: ") + nightModeLabel(), action: "night" },
                 { label: qsTr("Sfeerstand (Schilderij als je niets doet): ") + ambientLabel(), action: "ambient" },
                 { label: "Taal / Language: " + (uiLanguage === "en" ? "English" : "Nederlands"), action: "language" },
@@ -81,6 +83,7 @@ QtObject {
                 { label: qsTr("Tv-afstandsbediening (HDMI-CEC)…"), action: "cec" },
                 { label: qsTr("Telefoon als afstandsbediening: ") + onOff(remote.enabled), action: "remote" },
                 { label: qsTr("Terug naar de startpagina met Esc: ") + escModeLabel(), action: "esc-mode" },
+                { label: qsTr("Beeldfrequentie aanpassen aan de video: ") + onOff(displayMode.enabled()), action: "match-rate" },
                 { label: qsTr("Windows: wifi, bluetooth, beeld en geluid…"), action: "windows" },
                 back
             ], root.menuFocus())
@@ -259,8 +262,9 @@ QtObject {
                                     : qsTr("Radio, tv en films stoppen vanzelf na de gekozen tijd."))
     }
 
-    function handleMenuAction(action) {
-        if (action === "background-menu") {
+    // 4.24: menukeuzes als tabel: actie -> functie (exacte namen), daarna voorvoegsels ("skin-set:" e.d.)
+    readonly property var menuActions: ({
+        "background-menu": function(action) {
             const bg = [
                 { label: qsTr("Gratis foto zoeken…"), action: "background-photo" },
                 { label: qsTr("Eigen afbeelding kiezen…"), action: "background" }
@@ -269,9 +273,11 @@ QtObject {
             bg.push({ label: qsTr("Annuleren"), action: "" })
             menu.open(qsTr("Achtergrond wijzigen"), bg, root.menuFocus(),
                       photos.source === "Unsplash" ? qsTr("Gratis foto's van Unsplash.") : qsTr("Gratis foto's met een vrije licentie (Openverse)."))
-        } else if (action === "background-photo") {
+        },
+        "background-photo": function(action) {
             root.openPicker("photo", qsTr("Gratis foto als achtergrond"), root.menuFocus(), "landschap")
-        } else if (action === "layout") {
+        },
+        "layout": function(action) {
             const next = root.layoutName === "tabs" ? "classic" : "tabs"
             // De rijen worden opnieuw gemaakt: eerst loslaten, daarna de focus expliciet zetten
             root.currentSection = null
@@ -280,35 +286,31 @@ QtObject {
             root.tab = 0
             page.contentY = 0
             root.showToast(next === "tabs" ? qsTr("Layout: tabbladen") : qsTr("Layout: klassiek"))
-            Qt.callLater(() => { if (root.tabsMode) tabList.forceActiveFocus(); else root.focusSection(0, 0, false) })
-        } else if (action === "skin") {
+            Qt.callLater(() => { if (root.tabsMode) root.tabList.forceActiveFocus(); else root.focusSection(0, 0, false) })
+        },
+        "skin": function(action) {
             menu.open(qsTr("Thema"), ["standaard", "appletv", "googletv"].map(id => ({
                 label: (id === root.skinName ? "✓  " : "      ") + root.skinLabel(id),
                 action: id === root.skinName ? "" : "skin-set:" + id
             })).concat([{ label: qsTr("Sluiten"), action: "" }]), root.menuFocus(),
             qsTr("Kleuren en vorm van tegels en balken; de indeling (Layout) blijft hetzelfde."))
-        } else if (action.startsWith("skin-set:")) {
-            root.skinName = action.substring(9)
-            appModel.setSetting("skin", root.skinName)
-            root.showToast(qsTr("Thema: ") + root.skinLabel())
-        } else if (action === "release-info") {
+        },
+        "release-info": function(action) {
             releaseInfo.open(root.menuFocus())
-        } else if (action === "section-collapse") {
+        },
+        "section-collapse": function(action) {
             root.toggleCollapsed(root.editModel)
-        } else if (action === "usage-remove") {
+        },
+        "usage-remove": function(action) {
             usage.remove(root.editRow)
-        } else if (action === "usage-open") {
+        },
+        "usage-open": function(action) {
             root.launch(usage, root.editRow)
-        } else if (action === "profiles") {
+        },
+        "profiles": function(action) {
             openProfileMenu()
-        } else if (action.startsWith("profile-switch:")) {
-            const id = action.substring(15)
-            if (profiles.kids && parental.enabled) {
-                withPin(qsTr("Ander profiel kiezen"), () => profiles.switchTo(id))
-            } else {
-                profiles.switchTo(id)
-            }
-        } else if (action === "profile-add" || action === "profile-add-kids") {
+        },
+        "profile-add": function(action) {
             pendingKidsProfile = action === "profile-add-kids"
             if (pendingKidsProfile && !parental.enabled) {
                 root.showToast(qsTr("Stel eerst een pincode in voor het kinderslot"), 5000)
@@ -316,40 +318,44 @@ QtObject {
                 return
             }
             root.openPicker("name", pendingKidsProfile ? qsTr("Naam van het kinderprofiel") : qsTr("Naam van het nieuwe profiel"), root.menuFocus())
-        } else if (action.startsWith("profile-remove:")) {
-            const pid = action.substring(15)
-            const pname = profiles.nameOf(pid)
-            profiles.remove(pid)
-            root.showToast(qsTr("Profiel %1 verwijderd").arg(pname))
-        } else if (action === "language") {
+        },
+        "profile-add-kids": function(action) {
+            pendingKidsProfile = action === "profile-add-kids"
+            if (pendingKidsProfile && !parental.enabled) {
+                root.showToast(qsTr("Stel eerst een pincode in voor het kinderslot"), 5000)
+                askNewPin()
+                return
+            }
+            root.openPicker("name", pendingKidsProfile ? qsTr("Naam van het kinderprofiel") : qsTr("Naam van het nieuwe profiel"), root.menuFocus())
+        },
+        "language": function(action) {
             menu.open("Taal / Language", [
                 { label: (uiLanguage === "nl" ? "✓  " : "      ") + "Nederlands", action: uiLanguage === "nl" ? "" : "language-set:nl" },
                 { label: (uiLanguage === "en" ? "✓  " : "      ") + "English", action: uiLanguage === "en" ? "" : "language-set:en" }
             ], root.menuFocus(), uiLanguage === "en" ? "Kijkluister restarts in the chosen language." : "Kijkluister start opnieuw in de gekozen taal.")
-        } else if (action.startsWith("language-set:")) {
-            systemTools.setGlobalSetting("language", action.substring(13))
-            console.info("Language set", action.substring(13))
-            systemTools.restart()
-        } else if (action === "autostart") {
+        },
+        "autostart": function(action) {
             systemTools.autostart = !systemTools.autostart
             root.showToast(systemTools.autostart ? qsTr("Kijkluister start voortaan met Windows") : qsTr("Kijkluister start niet meer met Windows"), 4000)
             openMoreMenu()
-        } else if (action === "audio") {
+        },
+        "audio": function(action) {
             openAudioMenu(root.menuFocus())
-        } else if (action.startsWith("audio-set:")) {
-            const ok = systemTools.setAudioOutput(action.substring(10))
-            root.showToast(ok ? qsTr("🔊 Geluid via ") + systemTools.audioOutputName() : qsTr("Wisselen lukte niet; kies het in Windows-instellingen → Geluid"), 4000)
-        } else if (action === "remote") {
+        },
+        "remote": function(action) {
             remoteOverlay.open(root.menuFocus())
-        } else if (action === "ambient") {
+        },
+        "ambient": function(action) {
             const opts = [0, 5, 10, 20, 30]
             const cur = appModel.setting("ambientMinutes", 10)
             appModel.setSetting("ambientMinutes", opts[(opts.indexOf(cur) + 1) % opts.length])
             openMoreMenu()
-        } else if (action === "ask-profile") {
+        },
+        "ask-profile": function(action) {
             systemTools.setGlobalSetting("askProfile", !systemTools.globalSetting("askProfile", true))
             openMoreMenu()
-        } else if (action === "kids-limit") {
+        },
+        "kids-limit": function(action) {
             if (!profiles.kids) {
                 root.showToast(qsTr("Stel dit in vanuit het kinderprofiel (met de pincode)"), 5000)
                 return
@@ -357,66 +363,69 @@ QtObject {
             withPin(qsTr("Kijktijd instellen"), () => Qt.callLater(() => menu.open(qsTr("Kijktijd per dag"), [0, 30, 60, 90, 120, 180].map(m => ({
                 label: (m === parental.kidsMinutes() ? "✓  " : "      ") + (m === 0 ? qsTr("Onbeperkt") : m < 60 ? m + qsTr(" minuten") : (m / 60) + qsTr(" uur")),
                 action: "kids-limit-" + m })), root.menuFocus(), qsTr("Daarna vraagt Kijkluister de pincode."))))
-        } else if (action.startsWith("kids-limit-")) {
-            parental.setKidsMinutes(parseInt(action.substring(11)))
-            kidsTimer.check()
-            root.showToast(qsTr("Kijktijd: ") + kidsLimitLabel())
-        } else if (action === "backup") {
+        },
+        "backup": function(action) {
             const files = systemTools.backups()
             const entries = [{ label: qsTr("Back-up maken (op het bureaublad)"), action: "backup-make" }]
             for (const f of files.slice(0, 6)) entries.push({ label: qsTr("Terugzetten: ") + f.replace(qsTr("Kijkluister-backup "), "").replace(".ini", ""), action: "backup-restore:" + f })
             entries.push({ label: qsTr("Sluiten"), action: "" })
             menu.open(qsTr("Back-up"), entries, root.menuFocus(), qsTr("Bevat zenders, profielen, tegels en instellingen, ook inloggegevens van je tv-aanbieder. Bewaar hem goed."))
-        } else if (action === "backup-make") {
+        },
+        "backup-make": function(action) {
             const name = systemTools.makeBackup()
             root.showToast(name ? qsTr("Back-up op het bureaublad: ") + name : qsTr("Back-up maken lukte niet"), 6000)
-        } else if (action.startsWith("backup-restore:")) {
-            const f = action.substring(15)
-            menu.open(qsTr("Back-up terugzetten?"), [
-                { label: qsTr("Terugzetten en opnieuw starten"), action: "backup-restore-yes:" + f },
-                { label: qsTr("Annuleren"), action: "" }
-            ], root.menuFocus(), qsTr("De huidige instellingen worden vervangen door ") + f + ".")
-        } else if (action.startsWith("backup-restore-yes:")) {
-            if (!systemTools.restoreBackup(action.substring(19))) root.showToast(qsTr("Dit bestand is geen geldige back-up"), 5000)
-        } else if (action === "share-log") {
+        },
+        "share-log": function(action) {
             const name = systemTools.shareLog()
             root.showToast(name ? qsTr("Logbestand op het bureaublad: ") + name : qsTr("Logbestand maken lukte niet"), 6000)
-        } else if (action === "logo-opacity") {
+        },
+        "logo-opacity": function(action) {
             const cur = Math.round(logoOpacity * 100)
             const i = logoOpacities.indexOf(cur)
             appModel.setSetting("logoOpacity", logoOpacities[(i + 1) % logoOpacities.length])
             console.info("Logo opacity", appModel.setting("logoOpacity", 100))
             openMoreMenu()
-        } else if (action === "night") {
+        },
+        "night": function(action) {
             const order = ["auto", "on", "off"]
             appModel.setSetting("night", order[(order.indexOf(appModel.setting("night", "auto")) + 1) % 3])
             openMoreMenu()
-        } else if (action === "resume-radio") {
+        },
+        "resume-radio": function(action) {
             appModel.setSetting("resumeRadio", !appModel.setting("resumeRadio", false))
             openMoreMenu()
-        } else if (action === "radio-idle") {
+        },
+        "radio-idle": function(action) {
             const opts = [1, 2, 5, 10, 0]
             const cur = appModel.setting("radioIdleMin", 1)
             appModel.setSetting("radioIdleMin", opts[(opts.indexOf(cur) + 1) % opts.length])
             radioPlayer.idleMs = Math.max(0, appModel.setting("radioIdleMin", 1)) * 60000
             if (radioPlayer.visible) radioPlayer.wake()
             openMoreMenu()
-        } else if (action === "auto-collapse") {
+        },
+        "auto-collapse": function(action) {
             appModel.setSetting("autoCollapse", !appModel.setting("autoCollapse", true))
             openMoreMenu()
-        } else if (action === "section-up" || action === "section-down") {
+        },
+        "section-up": function(action) {
             root.moveSection(root.editModel, action === "section-up" ? -1 : 1)
-        } else if (action === "sleep-menu") {
+        },
+        "section-down": function(action) {
+            root.moveSection(root.editModel, action === "section-up" ? -1 : 1)
+        },
+        "sleep-menu": function(action) {
             openSleepMenu(root.currentSection ? root.currentSection.grid : quickRow)
-        } else if (action === "personalize-menu") {
+        },
+        "personalize-menu": function(action) {
             openSettings("")
-        } else if (action.startsWith("grp:")) {
-            openSettings(action.substring(4))
-        } else if (action === "keys") {
+        },
+        "keys": function(action) {
             keysOverlay.open(root.menuFocus())
-        } else if (action === "help-open") {
+        },
+        "help-open": function(action) {
             helpOverlay.open(root.menuFocus())
-        } else if (action === "esc-mode") {
+        },
+        "esc-mode": function(action) {
             const cur = systemTools.globalSetting("escMode", "hold")
             menu.open(qsTr("Terug naar de startpagina met Esc"), [
                 { label: (cur === "hold" ? "✓  " : "      ") + qsTr("Esc vasthouden (standaard)"), action: "esc-set:hold" },
@@ -424,13 +433,8 @@ QtObject {
                 { label: (cur === "direct" ? "✓  " : "      ") + qsTr("Esc direct (sluit de app meteen)"), action: "esc-set:direct" },
                 { label: qsTr("Terug"), action: "grp:devices" }
             ], root.menuFocus(), qsTr("Geldt voor apps en websites die Kijkluister opent. Bij 'direct' verlaat Esc ook geen volledig scherm meer in de app zelf."))
-        } else if (action.startsWith("esc-set:")) {
-            const mode = action.substring(8)
-            systemTools.setGlobalSetting("escMode", mode)
-            homeBridge.setEscMode(mode)
-            root.showToast(qsTr("Esc: ") + escModeLabel())
-            openSettings("devices")
-        } else if (action === "windows") {
+        },
+        "windows": function(action) {
             menu.open(qsTr("Windows-instellingen"), [
                 { label: qsTr("Wifi"), action: "uri:ms-settings:network-wifi" },
                 { label: qsTr("Bluetooth (koptelefoon, controller, afstandsbediening)"), action: "uri:ms-settings:bluetooth" },
@@ -439,106 +443,328 @@ QtObject {
                 { label: qsTr("Alle instellingen"), action: "uri:ms-settings:" },
                 { label: qsTr("Sluiten"), action: "" }
             ], root.menuFocus())
-        } else if (action.startsWith("uri:")) {
-            appModel.openUri(action.substring(4))
-        } else if (action === "more") {
+        },
+        "more": function(action) {
             openMoreMenu()
-        } else if (action === "parental") {
+        },
+        "parental": function(action) {
             openParentalMenu()
-        } else if (action === "parental-set") {
+        },
+        "parental-set": function(action) {
             askNewPin()
-        } else if (action === "parental-change") {
+        },
+        "parental-change": function(action) {
             withPin(qsTr("Pincode wijzigen"), () => Qt.callLater(askNewPin))
-        } else if (action === "parental-off") {
+        },
+        "parental-off": function(action) {
             withPin(qsTr("Kinderslot uitzetten"), (pin) => { parental.disable(pin); root.showToast(qsTr("Kinderslot staat uit")) })
-        } else if (action === "parental-lock-now") {
+        },
+        "parental-lock-now": function(action) {
             parental.lockNow()
             root.showToast(qsTr("Vergrendeld"))
-        } else if (action === "parental-lock-tile") {
+        },
+        "parental-lock-tile": function(action) {
             parental.setLocked(root.editModel.pathAt(root.editRow), true)
             root.showToast("🔒 " + root.editModel.nameAt(root.editRow) + qsTr(" vraagt nu om de pincode"))
-        } else if (action === "parental-unlock-tile") {
+        },
+        "parental-unlock-tile": function(action) {
             const m = root.editModel, r = root.editRow
             withPin(qsTr("Kinderslot van %1 halen").arg(m.nameAt(r)), () => { parental.setLocked(m.pathAt(r), false); root.showToast(m.nameAt(r) + qsTr(" is niet meer vergrendeld")) })
-        } else if (action === "weather") {
+        },
+        "weather": function(action) {
             menu.open(qsTr("Weer"), [
                 { label: qsTr("Plaats kiezen…"), action: "weather-place" },
                 { label: weather.enabled ? qsTr("Weer niet tonen") : qsTr("Weer tonen"), action: "weather-toggle" },
                 { label: qsTr("Sluiten"), action: "" }
             ], root.menuFocus(), weather.available ? weather.place + ": " + weather.summary + " (Open-Meteo)" : qsTr("Het weer staat naast de klok (Open-Meteo)."))
-        } else if (action === "weather-place") {
+        },
+        "weather-place": function(action) {
             root.openPicker("place", qsTr("Plaats voor het weer"), root.menuFocus())
-        } else if (action === "weather-toggle") {
+        },
+        "weather-toggle": function(action) {
             weather.enabled = !weather.enabled
-        } else if (action === "cleanup-settings") {
+        },
+        "cleanup-settings": function(action) {
             openCleanupMenu()
-        } else if (action === "cleanup-days") {
+        },
+        "cleanup-days": function(action) {
             menu.open(qsTr("Opnames bewaren"), [0, 7, 14, 30, 60, 90].map(d => ({ label: d === 0 ? qsTr("Altijd") : d + qsTr(" dagen"), action: "cleanup-days-" + d })), root.menuFocus())
-        } else if (action.startsWith("cleanup-days-")) {
-            recorder.keepDays = parseInt(action.substring(13))
-            openCleanupMenu()
-        } else if (action === "cleanup-space") {
+        },
+        "cleanup-space": function(action) {
             menu.open(qsTr("Ruimte vrijhouden op de schijf"), [0, 5, 10, 25, 50].map(g => ({ label: g === 0 ? qsTr("Uit") : g + qsTr(" GB"), action: "cleanup-space-" + g })), quickRow,
                       qsTr("Is de schijf voller, dan stelt Kijkluister voor de oudste opnames te wissen."))
-        } else if (action.startsWith("cleanup-space-")) {
-            recorder.minFreeGb = parseInt(action.substring(14))
-            openCleanupMenu()
-        } else if (action === "cleanup-now") {
+        },
+        "cleanup-now": function(action) {
             askCleanup(true)
-        } else if (action === "cleanup-confirm") {
+        },
+        "cleanup-confirm": function(action) {
             const n = recorder.cleanup(cleanupPaths)
             root.showToast(n === 1 ? qsTr("1 opname gewist") : n + qsTr(" opnames gewist"))
-        } else if (action === "cec") {
+        },
+        "cec": function(action) {
             openCecMenu()
-        } else if (action === "cec-install") {
+        },
+        "cec-install": function(action) {
             cec.install()
             root.showToast(qsTr("libCEC wordt opgehaald…"), 5000)
-        } else if (action === "cec-start") {
+        },
+        "cec-start": function(action) {
             cec.start()
-        } else if (action === "update-check") {
+        },
+        "update-check": function(action) {
             updater.check(true)
             root.showToast(qsTr("Zoeken naar een nieuwe versie…"))
-        } else if (action === "update-install") {
+        },
+        "update-install": function(action) {
             updater.install()
-        } else if (action === "rollback") {
+        },
+        "rollback": function(action) {
             // 4.23: lijst met eerdere versies ophalen, daarna het keuzemenu (zie onOlderVersionsChanged)
             root.showToast(qsTr("Eerdere versies ophalen…"), 4000)
             updater.loadOlderVersions()
-        } else if (action.startsWith("rollback-ask:")) {
+        },
+        "update-later": function(action) {
+            updater.dismiss()
+        },
+        "radio-add": function(action) {
+            root.openRadioSearch()
+        },
+        "radio-remove": function(action) {
+            const name = radio.nameAt(root.editRow)
+            if (radioPlayer.row === root.editRow) radioPlayer.stopPlayback()
+            radio.remove(root.editRow)
+            root.showToast(name + qsTr(" verwijderd"))
+        },
+        "quit": function(action) {
+            Qt.quit()
+        },
+        "resume-play": function(action) {
+            root.launch(resume, root.editRow)
+        },
+        "radio-play": function(action) {
+            root.launch(radio, root.editRow)
+        },
+        "resume-remove": function(action) {
+            resume.remove(root.editRow)
+        },
+        "icon": function(action) {
+            imageDialog.purpose = "icon"
+            imageDialog.title = qsTr("Pictogram kiezen voor ") + root.editModel.nameAt(root.editRow)
+            imageDialog.open()
+        },
+        "icon-reset": function(action) {
+            root.editModel.clearCustomIcon(root.editRow)
+        },
+        "font-scale": function(action) {
+            appModel.fontScale = appModel.fontScale > 1 ? 1.0 : 1.25
+            root.showToast(appModel.fontScale > 1 ? qsTr("Tekst is nu groter") : qsTr("Tekst is weer normaal"))
+        },
+        "welcome": function(action) {
+            welcomeOverlay.open(root.menuFocus())
+        },
+        "toggle-hero": function(action) {
+            appModel.showHero = !appModel.showHero
+        },
+        "hide": function(action) {
+            const name = root.editModel.nameAt(root.editRow)
+            root.editModel.hide(root.editRow)
+            root.showToast(name + qsTr(" verwijderd"))
+        },
+        "add": function(action) {
+            addOverlay.open(root.menuFocus())
+        },
+        "background": function(action) {
+            imageDialog.purpose = "background"
+            imageDialog.title = qsTr("Achtergrond kiezen")
+            imageDialog.open()
+        },
+        "background-reset": function(action) {
+            appModel.clearBackground()
+        },
+        "unhide": function(action) {
+            radio.restoreHidden()
+            appModel.restoreHidden()
+            for (const m of root.webModels) {
+                m.restoreHidden()
+            }
+            root.showToast(qsTr("Alle tegels staan weer op de startpagina"))
+        }
+        ,
+        // --- 4.24 ---
+        "live-preview": function(action) {
+            appModel.setSetting("livePreview", !appModel.setting("livePreview", true))
+            openMoreMenu()
+        },
+        "match-rate": function(action) {
+            const on = !displayMode.enabled()
+            systemTools.setGlobalSetting("matchRate", on)
+            if (!on) displayMode.restore()
+            root.showToast(on ? qsTr("Het scherm past zich voortaan aan de video aan (bv. 50 Hz bij Nederlandse tv)") : qsTr("Beeldfrequentie blijft zoals in Windows ingesteld"), 5000)
+            openMoreMenu()
+        },
+        "recording-play": function(action) {
+            root.launch(recordings, root.editRow)
+        },
+        "recording-watched": function(action) {
+            recordings.setWatched(root.editRow, !recordings.watchedAt(root.editRow))
+        },
+        "recording-remove": function(action) {
+            const name = recordings.nameAt(root.editRow)
+            menu.open(qsTr("Opname wissen?"), [
+                { label: qsTr("Wissen"), action: "recording-remove-yes" },
+                { label: qsTr("Annuleren"), action: "" }
+            ], root.menuFocus(), name)
+        },
+        "recording-remove-yes": function(action) {
+            const name = recordings.nameAt(root.editRow)
+            root.showToast(recordings.remove(root.editRow) ? qsTr("%1 gewist").arg(name) : qsTr("Wissen lukte niet (wordt de opname nog gemaakt?)"), 4000)
+        },
+        "wake-menu": function(action) {
+            openWakeMenu()
+        },
+        "wake-toggle": function(action) {
+            appModel.setSetting("wakeEnabled", !wakeRadio.enabled)
+            Qt.callLater(() => { wakeRadio.plan(); openWakeMenu() })
+        },
+        "wake-time": function(action) {
+            const hours = []
+            for (let h = 4; h <= 12; ++h) hours.push({ label: (Math.floor(wakeRadio.minutes / 60) === h ? "✓  " : "      ") + String(h).padStart(2, "0") + qsTr(" uur"), action: "wake-hour:" + h })
+            hours.push({ label: qsTr("Terug"), action: "wake-menu" })
+            menu.open(qsTr("Wekradio: uur"), hours, root.menuFocus())
+        },
+        "wake-days": function(action) {
+            const order = ["weekdays", "all", "weekend"]
+            appModel.setSetting("wakeDays", order[(order.indexOf(wakeRadio.days) + 1) % order.length])
+            Qt.callLater(() => { wakeRadio.plan(); openWakeMenu() })
+        },
+        "wake-station": function(action) {
+            const list = []
+            for (let r = 0; r < radio.count; ++r) {
+                if (!radio.isStation(r)) continue
+                const n = radio.nameAt(r)
+                list.push({ label: (n === wakeRadio.stationName() ? "✓  " : "      ") + n, action: "wake-station-set:" + n })
+            }
+            list.push({ label: qsTr("Terug"), action: "wake-menu" })
+            menu.open(qsTr("Wekradio: zender"), list, root.menuFocus())
+        },
+        "wake-test": function(action) {
+            wakeRadio.fire()
+        }
+    })
+    function openWakeMenu() {
+        menu.open(qsTr("Wekradio"), [
+            { label: qsTr("Wekradio: ") + onOff(wakeRadio.enabled), action: "wake-toggle" },
+            { label: qsTr("Tijd: ") + wakeRadio.timeText(wakeRadio.minutes), action: "wake-time" },
+            { label: qsTr("Dagen: ") + wakeRadio.daysText(wakeRadio.days), action: "wake-days" },
+            { label: qsTr("Zender: ") + (wakeRadio.stationName() || "—"), action: "wake-station" },
+            { label: qsTr("Nu proberen"), action: "wake-test" },
+            { label: qsTr("Terug"), action: "grp:home" }
+        ], root.menuFocus(), wakeRadio.enabled
+            ? qsTr("Volgende keer: %1. Laat Kijkluister aan staan; de pc mag in slaapstand (Windows: Energiebeheer → Wektimers toestaan).").arg(wakeRadio.nextText())
+            : qsTr("Kijkluister zet op de gekozen tijd de radio aan, eerst zacht en daarna harder."))
+    }
+    readonly property var menuPrefixActions: [
+        ["podcast-remove:", function(action) {
+            const row = parseInt(action.substring(15))
+            const name = podcasts.nameAt(row)
+            podcastScreen.close()
+            podcasts.remove(row)
+            root.showToast(qsTr("%1 verwijderd").arg(name))
+        }],
+        ["wake-hour:", function(action) {
+            const h = parseInt(action.substring(10))
+            menu.open(qsTr("Wekradio: minuten"), [0, 15, 30, 45].map(m => ({
+                label: String(h).padStart(2, "0") + ":" + String(m).padStart(2, "0"), action: "wake-set:" + (h * 60 + m) }))
+                .concat([{ label: qsTr("Terug"), action: "wake-time" }]), root.menuFocus())
+        }],
+        ["wake-set:", function(action) {
+            appModel.setSetting("wakeTime", parseInt(action.substring(9)))
+            if (!wakeRadio.enabled) appModel.setSetting("wakeEnabled", true)
+            Qt.callLater(() => { wakeRadio.plan(); openWakeMenu() })
+        }],
+        ["wake-station-set:", function(action) {
+            appModel.setSetting("wakeStation", action.substring(17))
+            Qt.callLater(() => { wakeRadio.plan(); openWakeMenu() })
+        }],
+        ["skin-set:", function(action) {
+            root.skinName = action.substring(9)
+            appModel.setSetting("skin", root.skinName)
+            root.showToast(qsTr("Thema: ") + root.skinLabel())
+        }],
+        ["profile-switch:", function(action) {
+            const id = action.substring(15)
+            if (profiles.kids && parental.enabled) {
+                withPin(qsTr("Ander profiel kiezen"), () => profiles.switchTo(id))
+            } else {
+                profiles.switchTo(id)
+            }
+        }],
+        ["profile-remove:", function(action) {
+            const pid = action.substring(15)
+            const pname = profiles.nameOf(pid)
+            profiles.remove(pid)
+            root.showToast(qsTr("Profiel %1 verwijderd").arg(pname))
+        }],
+        ["language-set:", function(action) {
+            systemTools.setGlobalSetting("language", action.substring(13))
+            console.info("Language set", action.substring(13))
+            systemTools.restart()
+        }],
+        ["audio-set:", function(action) {
+            const ok = systemTools.setAudioOutput(action.substring(10))
+            root.showToast(ok ? qsTr("🔊 Geluid via ") + systemTools.audioOutputName() : qsTr("Wisselen lukte niet; kies het in Windows-instellingen → Geluid"), 4000)
+        }],
+        ["kids-limit-", function(action) {
+            parental.setKidsMinutes(parseInt(action.substring(11)))
+            kidsTimer.check()
+            root.showToast(qsTr("Kijktijd: ") + kidsLimitLabel())
+        }],
+        ["backup-restore:", function(action) {
+            const f = action.substring(15)
+            menu.open(qsTr("Back-up terugzetten?"), [
+                { label: qsTr("Terugzetten en opnieuw starten"), action: "backup-restore-yes:" + f },
+                { label: qsTr("Annuleren"), action: "" }
+            ], root.menuFocus(), qsTr("De huidige instellingen worden vervangen door ") + f + ".")
+        }],
+        ["backup-restore-yes:", function(action) {
+            if (!systemTools.restoreBackup(action.substring(19))) root.showToast(qsTr("Dit bestand is geen geldige back-up"), 5000)
+        }],
+        ["grp:", function(action) {
+            openSettings(action.substring(4))
+        }],
+        ["esc-set:", function(action) {
+            const mode = action.substring(8)
+            systemTools.setGlobalSetting("escMode", mode)
+            homeBridge.setEscMode(mode)
+            root.showToast(qsTr("Esc: ") + escModeLabel())
+            openSettings("devices")
+        }],
+        ["uri:", function(action) {
+            appModel.openUri(action.substring(4))
+        }],
+        ["cleanup-days-", function(action) {
+            recorder.keepDays = parseInt(action.substring(13))
+            openCleanupMenu()
+        }],
+        ["cleanup-space-", function(action) {
+            recorder.minFreeGb = parseInt(action.substring(14))
+            openCleanupMenu()
+        }],
+        ["rollback-ask:", function(action) {
             const v = action.substring(13)
             menu.open(qsTr("Terug naar Kijkluister %1?").arg(v), [
                 { label: qsTr("Ja, versie %1 installeren").arg(v), action: "rollback-go:" + v },
                 { label: qsTr("Annuleren"), action: "" }
             ], root.menuFocus(), qsTr("Je hebt nu %1. Windows vraagt om toestemming; daarna start Kijkluister opnieuw. Je instellingen blijven bewaard. Automatisch bijwerken wacht tot er een versie ná %2 is; met \"Zoeken naar een nieuwe versie\" haal je de nieuwste meteen terug.").arg(updater.current).arg(updater.latest !== "" ? updater.latest : updater.current))
-        } else if (action.startsWith("rollback-go:")) {
+        }],
+        ["rollback-go:", function(action) {
             const v = action.substring(12)
             if (!updater.installVersion(v)) root.showToast(qsTr("Terugzetten lukte niet. Probeer het later nog eens."), 5000)
-        } else if (action === "update-later") {
-            updater.dismiss()
-        } else if (action.startsWith("sleep-")) {
+        }],
+        ["sleep-", function(action) {
             sleepTimer.set(parseInt(action.substring(6)))
-        } else if (action === "radio-add") {
-            root.openRadioSearch()
-        } else if (action === "radio-remove") {
-            const name = radio.nameAt(root.editRow)
-            if (radioPlayer.row === root.editRow) radioPlayer.stopPlayback()
-            radio.remove(root.editRow)
-            root.showToast(name + qsTr(" verwijderd"))
-        } else if (action === "quit") {
-            Qt.quit()
-        } else if (action === "resume-play") {
-            root.launch(resume, root.editRow)
-        } else if (action === "radio-play") {
-            root.launch(radio, root.editRow)
-        } else if (action === "resume-remove") {
-            resume.remove(root.editRow)
-        } else if (action === "icon") {
-            imageDialog.purpose = "icon"
-            imageDialog.title = qsTr("Pictogram kiezen voor ") + root.editModel.nameAt(root.editRow)
-            imageDialog.open()
-        } else if (action === "icon-reset") {
-            root.editModel.clearCustomIcon(root.editRow)
-        } else if (action.startsWith("move-")) {
+        }],
+        ["move-", function(action) {
             const dir = action.substring(5)
             const section = root.sectionFor(root.editModel)
             const grid = section ? section.grid : quickRow
@@ -548,32 +774,20 @@ QtObject {
             placesPicker.model = root.editModel
             placesPicker.row = root.editRow
             placesPicker.direction = dir
-        } else if (action === "font-scale") {
-            appModel.fontScale = appModel.fontScale > 1 ? 1.0 : 1.25
-            root.showToast(appModel.fontScale > 1 ? qsTr("Tekst is nu groter") : qsTr("Tekst is weer normaal"))
-        } else if (action === "welcome") {
-            welcomeOverlay.open(root.menuFocus())
-        } else if (action === "toggle-hero") {
-            appModel.showHero = !appModel.showHero
-        } else if (action === "hide") {
-            const name = root.editModel.nameAt(root.editRow)
-            root.editModel.hide(root.editRow)
-            root.showToast(name + qsTr(" verwijderd"))
-        } else if (action === "add") {
-            addOverlay.open(root.menuFocus())
-        } else if (action === "background") {
-            imageDialog.purpose = "background"
-            imageDialog.title = qsTr("Achtergrond kiezen")
-            imageDialog.open()
-        } else if (action === "background-reset") {
-            appModel.clearBackground()
-        } else if (action === "unhide") {
-            radio.restoreHidden()
-            appModel.restoreHidden()
-            for (const m of root.webModels) {
-                m.restoreHidden()
-            }
-            root.showToast(qsTr("Alle tegels staan weer op de startpagina"))
+        }]
+    ]
+    function handleMenuAction(action) {
+        const fn = menuActions[action]
+        if (fn) {
+            fn(action)
+            return
         }
+        for (const entry of menuPrefixActions) {
+            if (action.startsWith(entry[0])) {
+                entry[1](action)
+                return
+            }
+        }
+        if (action !== "") console.info("Menu action unknown", action)
     }
 }

@@ -91,6 +91,38 @@ QtObject {
                 iptvScreen.autoRecord = "record"
                 iptvScreen.open(root.mediaGrid())
             })
+        } else if (selfTest === "timeshift") {
+            // 4.24: live tv pauzeren en verder kijken uit de buffer (lokale stream van de rooktest)
+            if (!iptv.sources.some(s => s.name === "Lokale test")) iptv.addSource("m3u-file", "Lokale test", selfTestM3uLocal, "", "")
+            testStep.run(6000, () => {
+                iptv.group = "Alle zenders"
+                iptv.search = "Lokale testzender"
+                iptvScreen.autoPlay = true
+                iptvScreen.open(root.mediaGrid())
+                testStep.run(9000, () => {
+                    iptvScreen.togglePause()
+                    console.info("Timeshift paused", iptvScreen.tsMode, iptvScreen.tsPaused)
+                    testStep.run(14000, () => {
+                        console.info("Timeshift buffered", Math.round(timeShift.bufferedSeconds))
+                        iptvScreen.togglePause()
+                    })
+                })
+            })
+        } else if (selfTest === "recordingsrow") {
+            // 4.24: rij Opnames op de startpagina (rooktest zet een opname klaar)
+            recorder.folder = selfTestRecordDir
+            recordings.refresh()
+            testStep.run(1500, () => {
+                const sec = root.sectionFor(recordings)
+                console.info("Recordings row ok", recordings.count > 0 && sec !== null, recordings.count, recordings.subtitleAt(0))
+                recordings.setWatched(0, true)
+                console.info("Recordings watched", recordings.watchedAt(0), recordings.subtitleAt(0))
+            })
+        } else if (selfTest === "refreshrate") {
+            // 4.24: beeldfrequentie: welke frequenties kan dit scherm, en welke past bij 25 en 24 beelden per seconde
+            const rates = displayMode.refreshRates()
+            console.info("Refresh rates", JSON.stringify(rates), "pick 25 ->", displayMode.pickRefreshRate(25), "pick 23.976 ->", displayMode.pickRefreshRate(23.976))
+            console.info("Refresh rate ok", rates.length > 0, "now", displayMode.currentRate())
         } else if (selfTest === "logoopacity") {
             // 4.23: logo doorzichtig (100 -> 75 %), daarna terug naar 100
             appModel.setSetting("logoOpacity", 100)
@@ -396,6 +428,47 @@ QtObject {
                 ic.onreadystatechange = () => { if (ic.readyState === XMLHttpRequest.DONE) console.info("Remote icon", ic.status, ic.getResponseHeader("Content-Length")) }
                 ic.send()
             })
+        } else if (selfTest === "phonemedia") {
+            // 4.24: foto van de telefoon naar de tv (eerst met een verkeerde code: moet geweigerd worden)
+            remote.enabled = true
+            testStep.run(2000, () => {
+                const up = (code, name) => {
+                    const x = new XMLHttpRequest()
+                    x.open("POST", remote.address + "/u?c=" + code + "&n=" + name)
+                    x.onreadystatechange = () => { if (x.readyState === XMLHttpRequest.DONE) console.info("Phone upload test", name, code === remote.code ? "right code" : "wrong code", x.status) }
+                    x.send("Kijkluister-test-".repeat(400))
+                }
+                up("000000", "foto.jpg")
+                up(remote.code, "script.exe")
+                up(remote.code, "foto.jpg")
+            })
+        } else if (selfTest === "podcastfeed") {
+            // 4.24: podcast uit een lokale RSS-feed (rooktest), afleveringen laden en de eerste afspelen
+            podcasts.addFeed(selfTestPodcastFeed, "", "")
+            testStep.run(3000, () => {
+                const row = podcasts.count - 2
+                console.info("Podcast tiles", podcasts.count, podcasts.nameAt(row))
+                root.launch(podcasts, row)
+                testStep.run(4000, () => {
+                    console.info("Podcast episodes loaded", podcasts.episodes.length)
+                    podcastScreen.playEpisode(0)
+                    testStep.run(8000, () => console.info("Podcast playing", podcastScreen.playingNow, Math.round(podcastScreen.positionMs / 1000)))
+                })
+            })
+        } else if (selfTest === "voicecommand") {
+            // 4.24: spraakopdracht ("Zet Radio 538 aan.") herkennen zoals dicteren hem typt
+            const target = root.parseVoiceCommand("Zet Radio 538 aan.")
+            const items = root.searchAll(target.query)
+            const hit = root.voiceCommandItem(target, items)
+            console.info("Voice command ok", hit !== null, target.query, hit ? hit.name : "")
+        } else if (selfTest === "wakeradio") {
+            // 4.24: wekradio inplannen (over 1 minuut) en de wektimer van Windows zetten
+            appModel.setSetting("wakeEnabled", true)
+            const t = new Date(Date.now() + 60000)
+            appModel.setSetting("wakeTime", t.getHours() * 60 + t.getMinutes())
+            appModel.setSetting("wakeDays", "all")
+            wakeRadio.plan()
+            console.info("Wake radio planned", wakeRadio.nextText())
         } else if (selfTest === "whoswatching") {
             // startWhereLeft vraagt het (er zijn 2+ profielen uit eerdere tests)
         } else if (selfTest === "kidslimit") {

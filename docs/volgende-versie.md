@@ -1,5 +1,9 @@
 # Plan volgende versie
 
+Gebouwd in 4.24.0 (alle 11 punten): live tv pauzeren/terugspoelen (`timeshift.cpp`), klein live beeld op TV & Gids, beeldfrequentie aanpassen (`displaymode.cpp`, ook voor MPC-HC via `ffmpeg -i`), rij Opnames (`recordingsmodel.cpp`), Mijn podcasts (`podcastmodel.cpp`, `PodcastScreen.qml`), wekradio (`WakeRadio.qml`), spraakopdrachten (Main.qml `parseVoiceCommand`), foto/video van de telefoon (`POST /u` in remoteserver, `PhoneMedia.qml`), `HomeTabs.qml` los, `handleMenuAction` als tabel, rooktest `record` geeft bij een haperende internetzender alleen een waarschuwing (`recordlocal` blijft streng).
+
+Plan 4.25 (nog niet bouwen): begin gemist, terugkijken (replay), serie-opname met extra minuten, herinnering met knop om over te schakelen, zapbalk met minigids, kanaalnummers + eigen zenderlijst, ondertitels/audiotaal + teletekst 888, aanbevelingen, kijken op meerdere apparaten.
+
 Gebouwd in 4.23.0: alle menu's en `handleMenuAction` uit Main.qml naar `qml/SettingsMenus.qml` (Main.qml van 2569 naar ca. 2070 regels); opname-test met een lokale stream (`recordlocal` in de rooktest: ffmpeg maakt live HLS, Python serveert op 127.0.0.1); waakhond (main.cpp, `watchdog.log`); dubbele afstandsbedieningstoetsen gefilterd (`RemoteDedupe` in homebridge, hidremote); microfoonknop; vorige versie terugzetten (updater `update/hold`). Nog open: `HomeTabs.qml` (tabbladen-layout) losmaken, `handleMenuAction` als tabel.
 
 Gebouwd in 4.19.0: zelftests naar `qml/SelfTests.qml`; `iptvmodel.cpp` gesplitst in `iptvmodel.cpp` (bronnen/M3U/Xtream), `iptvepg.cpp` (gids) en `iptvguide.cpp` (zoeken, raster, herinneringen, series) met gedeelde hulpjes in `iptvshared.h`. Nog open: SettingsMenus.qml/HomeTabs.qml, opname-test met lokale stream.

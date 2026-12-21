@@ -1,0 +1,306 @@
+// Tabbladen-layout (sinds 4.8): de tabbalk en het grote vlak boven de rijen.
+// Losgehaald uit Main.qml (4.24). Gebruikt root.* en de id's uit Main.qml (quickRow, menu, ...).
+// 4.24: op het tabblad TV & Gids speelt rechts een klein live beeld (zonder geluid) van de zender
+// uit Nu op tv waar je op staat (of de eerste), als Instellingen → Uiterlijk → Live voorbeeld aan staat.
+// SPDX-License-Identifier: GPL-2.0-or-later
+import QtQuick
+import QtMultimedia
+
+Item {
+    id: homeTabs
+    property alias tabList: tabList
+    property alias liveButton: liveButton
+    property alias guideButton: guideButton
+    property alias previewActive: previewLoader.active
+    visible: root.tabsMode
+    height: root.tabsMode ? tabBar.height + tabsHero.anchors.topMargin + tabsHero.height : 0
+
+    // Geen voorbeeld van zenders die via de site van de omroep lopen of achter het kinderslot zitten
+    function previewOk(url, name) {
+        if (url.startsWith("web:")) return false
+        return !(parental.enabled && !parental.unlocked && parental.isAdultChannel("", name || ""))
+    }
+
+        // --- Tabbladen (alleen in de tabbladen-layout) ---
+        Item {
+            id: tabBar
+            anchors.top: parent.top
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.leftMargin: root.unit * 4
+            anchors.rightMargin: root.unit * 4
+            height: root.tabsMode ? root.unit * 6.5 : 0
+            visible: root.tabsMode
+
+            ListView {
+                id: tabList
+                anchors.left: parent.left
+                anchors.verticalCenter: parent.verticalCenter
+                width: Math.min(parent.width, contentWidth)
+                height: parent.height
+                orientation: ListView.Horizontal
+                spacing: root.unit * 1.2
+                interactive: false
+                keyNavigationEnabled: false
+                model: root.visibleTabs
+                currentIndex: root.tab
+                Keys.onLeftPressed: root.selectTab(root.tab - 1)
+                Keys.onRightPressed: root.selectTab(root.tab + 1)
+                Keys.onUpPressed: quickRow.forceActiveFocus()
+                Keys.onDownPressed: root.enterTabContent()
+                Keys.onReturnPressed: root.enterTabContent()
+                Keys.onEnterPressed: root.enterTabContent()
+
+                delegate: Item {
+                    id: tabItem
+                    required property int index
+                    required property var modelData
+                    readonly property bool current: index === root.tab
+                    width: tabLabel.implicitWidth + root.unit * 4
+                    height: tabList.height
+                    // Google TV: elke tab een "chip" (gevuld als gekozen, dun randje als niet).
+                    // Apple TV: geen vlak, alleen de tekst licht op; Standaard: zoals vanouds een vage pil bij focus.
+                    Rectangle {
+                        anchors.fill: parent
+                        anchors.margins: root.unit * 0.5
+                        radius: height / 2
+                        color: root.skinGoogle ? (tabItem.current ? "#8ab4f8" : "#1c2028")
+                             : tabList.activeFocus && tabItem.current ? "#40ffffff" : "transparent"
+                        border.width: root.skinGoogle && !tabItem.current ? Math.max(1, root.unit * 0.12) : 0
+                        border.color: "#343a46"
+                    }
+                    Text {
+                        id: tabLabel
+                        textFormat: Text.PlainText
+                        anchors.centerIn: parent
+                        color: root.skinGoogle ? (tabItem.current ? "#0b0c0f" : "#aab0b8") : (tabItem.current ? "white" : "#aab0b8")
+                        font.pixelSize: (root.unit * (root.skinApple && tabItem.current ? 2.95 : 2.7)) * appModel.fontScale
+                        font.weight: tabItem.current ? Font.DemiBold : Font.Normal
+                        text: tabItem.modelData.label
+                    }
+                    // Onderstreping: alleen bij het standaardthema (Apple TV en Google TV laten dit weg)
+                    Rectangle {
+                        visible: tabItem.current && !root.skinApple && !root.skinGoogle
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        anchors.bottom: parent.bottom
+                        anchors.bottomMargin: root.unit * 0.3
+                        width: parent.width - root.unit * 3
+                        height: Math.max(3, root.unit * 0.35)
+                        radius: height / 2
+                        color: "white"
+                    }
+                    MouseArea {
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        onClicked: { tabList.forceActiveFocus(); root.selectTab(tabItem.index) }
+                        onEntered: { if (root.mouseActive() && !menu.visible) { tabList.forceActiveFocus(); root.selectTab(tabItem.index) } }
+                    }
+                }
+            }
+        }
+
+        // --- Groot vlak boven de rijen in de tabbladen-layout: wat heeft focus (of de eerste tegel) ---
+        Item {
+            id: tabsHero
+            visible: root.tabsMode
+            anchors.top: tabBar.bottom
+            anchors.topMargin: root.tabsMode ? root.unit * 1.5 : 0
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.leftMargin: root.unit * 4
+            anchors.rightMargin: root.unit * 4
+            height: root.tabsMode ? root.unit * 22 : 0
+            clip: true
+
+            readonly property var heroModel: root.focusModel ? root.focusModel : (root.sectionDefs.length > 0 ? root.sectionDefs[0].model : null)
+            readonly property int heroRow: root.focusModel ? root.focusRow : (heroModel && heroModel.count > 0 ? 0 : -1)
+            readonly property string heroName: heroModel && heroRow >= 0 ? (heroModel.revision, heroModel.nameAt(heroRow)) : ""
+            readonly property string heroKind: root.focusModel ? root.focusKind : (root.sectionDefs.length > 0 ? (root.sectionDefs[0].label || root.sectionDefs[0].title) : "")
+            readonly property string heroSub: heroModel && heroRow >= 0 && heroModel.subtitleAt ? (heroModel.revision, heroModel.subtitleAt(heroRow)) : ""
+            readonly property string ownBackdrop: heroModel && heroRow >= 0 && heroModel.backdropAt ? (heroModel.revision, heroModel.backdropAt(heroRow)) : ""
+            // Geen eigen plaatje: bij Voor jou het plaatje van het laatste wat je keek
+            readonly property string heroBackdrop: ownBackdrop !== "" ? ownBackdrop
+                                                  : (root.tabId() === "foryou" && resume.count > 0 ? resume.backdropAt(0) : "")
+            readonly property bool tvTab: root.tabId() === "tv"
+
+            // 4.24: klein live beeld op TV & Gids (zonder geluid). Alleen als niets anders de verbinding
+            // met de aanbieder nodig heeft (live tv, opname), en pas na even stilstaan op het tabblad.
+            readonly property string previewUrl: {
+                if (!tvTab) return ""
+                const m = root.focusModel === nowTv ? root.focusRow : 0
+                return nowTv.count > m && m >= 0 ? (nowTv.revision, nowTv.urlAt(m)) : ""
+            }
+            readonly property bool previewAllowed: tvTab && root.tabsMode && homeTabs.visible && previewUrl !== ""
+                && (root.settingsRevision, appModel.setting("livePreview", true)) && !iptvScreen.visible && !recorder.recording
+                && Qt.application.state === Qt.ApplicationActive && homeTabs.previewOk(previewUrl, nowTv.nameAt(root.focusModel === nowTv ? root.focusRow : 0))
+            onPreviewAllowedChanged: previewDelay.restart()
+            onPreviewUrlChanged: previewDelay.restart()
+            Timer {
+                id: previewDelay
+                interval: 1500
+                onTriggered: {
+                    previewLoader.active = tabsHero.previewAllowed
+                    if (previewLoader.active && previewLoader.item) previewLoader.item.load(tabsHero.previewUrl)
+                }
+            }
+            Connections {
+                target: tabsHero
+                function onPreviewAllowedChanged() { if (!tabsHero.previewAllowed) previewLoader.active = false }
+            }
+
+            Rectangle {
+                id: previewCard
+                visible: previewLoader.active
+                anchors.right: parent.right
+                anchors.verticalCenter: parent.verticalCenter
+                height: parent.height - root.unit * 2
+                width: height * 1.7778
+                radius: root.unit * 1
+                color: "#000000"
+                clip: true
+                z: 2
+                Loader {
+                    id: previewLoader
+                    anchors.fill: parent
+                    active: false
+                    onLoaded: item.load(tabsHero.previewUrl)
+                    sourceComponent: Item {
+                        function load(url) {
+                            if (String(previewPlayer.source) === url) return
+                            previewPlayer.stop()
+                            previewPlayer.source = url
+                            previewPlayer.play()
+                            console.info("Live preview:", url !== "" ? "start" : "stop")
+                        }
+                        MediaPlayer {
+                            id: previewPlayer
+                            audioOutput: AudioOutput { muted: true; volume: 0 }
+                            videoOutput: previewVideo
+                            onMediaStatusChanged: if (mediaStatus === MediaPlayer.BufferedMedia) console.info("Live preview playing")
+                            onErrorOccurred: (error, errorString) => console.warn("Live preview error:", errorString)
+                        }
+                        VideoOutput {
+                            id: previewVideo
+                            anchors.fill: parent
+                            fillMode: VideoOutput.PreserveAspectCrop
+                        }
+                        Component.onDestruction: previewPlayer.stop()
+                    }
+                }
+                Rectangle {
+                    anchors.left: parent.left
+                    anchors.top: parent.top
+                    anchors.margins: root.unit
+                    width: liveTag.implicitWidth + root.unit * 2
+                    height: root.unit * 3.4
+                    radius: root.unit * 0.6
+                    color: "#d32f2f"
+                    Text {
+                        id: liveTag
+                        textFormat: Text.PlainText
+                        anchors.centerIn: parent
+                        color: "white"
+                        font.pixelSize: (root.unit * 1.8) * appModel.fontScale
+                        font.weight: Font.DemiBold
+                        text: qsTr("LIVE")
+                    }
+                }
+            }
+
+            // Plaatje rechts
+            Rectangle {
+                id: heroCard
+                visible: heroImage.status === Image.Ready
+                anchors.right: parent.right
+                anchors.verticalCenter: parent.verticalCenter
+                height: parent.height - root.unit * 2
+                width: height * 1.7778
+                radius: root.unit * 1
+                color: "#22000000"
+                clip: true
+                Image {
+                    id: heroImage
+                    anchors.fill: parent
+                    source: tabsHero.heroBackdrop
+                    sourceSize.width: 960
+                    fillMode: Image.PreserveAspectCrop
+                    asynchronous: true
+                }
+            }
+
+            Column {
+                anchors.left: parent.left
+                anchors.leftMargin: root.unit * 1.5
+                anchors.verticalCenter: parent.verticalCenter
+                width: parent.width * (heroCard.visible ? 0.5 : 0.8)
+                spacing: root.unit * 1.2
+
+                Text {
+                    textFormat: Text.PlainText
+                    width: parent.width
+                    color: "#c4c7cc"
+                    font.pixelSize: (root.unit * 2.2) * appModel.fontScale
+                    elide: Text.ElideRight
+                    text: tabsHero.tvTab ? qsTr("TV & Gids") : tabsHero.heroKind
+                }
+                Text {
+                    textFormat: Text.PlainText
+                    width: parent.width
+                    color: "white"
+                    font.pixelSize: (root.unit * 6.2) * appModel.fontScale
+                    font.weight: Font.DemiBold
+                    elide: Text.ElideRight
+                    text: tabsHero.tvTab ? qsTr("Kijk live of bekijk de gids") : tabsHero.heroName
+                }
+                Text {
+                    textFormat: Text.PlainText
+                    width: parent.width
+                    visible: text !== "" && !tabsHero.tvTab
+                    color: "#d5d8dc"
+                    font.pixelSize: (root.unit * 2.4) * appModel.fontScale
+                    elide: Text.ElideRight
+                    text: tabsHero.heroSub
+                }
+                // Op elk tabblad behalve TV & Gids: aanwijzing dat Enter de tegel opent
+                Rectangle {
+                    visible: !tabsHero.tvTab && tabsHero.heroName !== ""
+                    width: openLabel.implicitWidth + root.unit * 5
+                    height: root.unit * 5.4
+                    radius: height / 2
+                    color: "#3d6fb4"
+                    Text {
+                        id: openLabel
+                        textFormat: Text.PlainText
+                        anchors.centerIn: parent
+                        color: "white"
+                        font.pixelSize: (root.unit * 2.4) * appModel.fontScale
+                        font.weight: Font.DemiBold
+                        text: qsTr("Openen")
+                    }
+                }
+                // Tabblad TV & Gids: live tv en de gids
+                Row {
+                    visible: tabsHero.tvTab
+                    spacing: root.unit * 1.5
+                    FocusButton {
+                        id: liveButton
+                        unit: root.unit
+                        text: qsTr("Live tv kijken")
+                        onClicked: root.openLiveTv()
+                        KeyNavigation.right: guideButton
+                        Keys.onUpPressed: tabList.forceActiveFocus()
+                        Keys.onDownPressed: root.focusSection(0, 0, false)
+                    }
+                    FocusButton {
+                        id: guideButton
+                        unit: root.unit
+                        text: qsTr("Tv-gids")
+                        onClicked: root.openTvGuide()
+                        KeyNavigation.left: liveButton
+                        Keys.onUpPressed: tabList.forceActiveFocus()
+                        Keys.onDownPressed: root.focusSection(0, 0, false)
+                    }
+                }
+            }
+        }
+}

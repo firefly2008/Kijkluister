@@ -38,6 +38,10 @@ qt_add_executable(bigscreen-host WIN32
     src/recorder.h
     src/streamrelay.cpp
     src/streamrelay.h
+    src/timeshift.cpp
+    src/timeshift.h
+    src/displaymode.cpp
+    src/displaymode.h
     src/artframe.cpp
     src/artframe.h
     src/iptvmodel.cpp
@@ -63,6 +67,10 @@ qt_add_executable(bigscreen-host WIN32
     src/remoteserver.cpp
     src/nowtvmodel.cpp
     src/nowtvmodel.h
+    src/recordingsmodel.cpp
+    src/recordingsmodel.h
+    src/podcastmodel.cpp
+    src/podcastmodel.h
     src/remoteserver.h
     src/thirdparty/qrcodegen.cpp
     src/thirdparty/qrcodegen.hpp
@@ -103,7 +111,7 @@ endif()
 
 # Zonder alias komt het bestand in de resources onder .../host/qml/Main.qml terecht
 set(BIGSCREEN_QML_FILES qml/Main.qml qml/BannerTile.qml qml/ThumbTile.qml
-    qml/KeysOverlay.qml qml/QuickTile.qml qml/MenuOverlay.qml qml/PlacesPicker.qml qml/SectionGrid.qml qml/AddTileOverlay.qml qml/LibraryScreen.qml qml/LibrarySetup.qml qml/FocusButton.qml qml/PosterTile.qml qml/IptvScreen.qml qml/IptvSources.qml qml/EpgPanel.qml qml/FrameScreen.qml qml/RecordPanel.qml qml/HintBar.qml qml/WelcomeOverlay.qml qml/RadioPlayer.qml qml/PinPad.qml qml/OnScreenKeyboard.qml qml/SearchPicker.qml qml/HomeButton.qml qml/ReleaseInfo.qml qml/ResumeScreen.qml qml/HelpOverlay.qml qml/GuideGrid.qml qml/RemoteOverlay.qml qml/SelfTests.qml qml/SettingsMenus.qml qml/VolumeOsd.qml)
+    qml/KeysOverlay.qml qml/QuickTile.qml qml/MenuOverlay.qml qml/PlacesPicker.qml qml/SectionGrid.qml qml/AddTileOverlay.qml qml/LibraryScreen.qml qml/LibrarySetup.qml qml/FocusButton.qml qml/PosterTile.qml qml/IptvScreen.qml qml/IptvSources.qml qml/EpgPanel.qml qml/FrameScreen.qml qml/RecordPanel.qml qml/HintBar.qml qml/WelcomeOverlay.qml qml/RadioPlayer.qml qml/PinPad.qml qml/OnScreenKeyboard.qml qml/SearchPicker.qml qml/HomeButton.qml qml/ReleaseInfo.qml qml/ResumeScreen.qml qml/HelpOverlay.qml qml/GuideGrid.qml qml/RemoteOverlay.qml qml/SelfTests.qml qml/SettingsMenus.qml qml/VolumeOsd.qml qml/HomeTabs.qml qml/PodcastScreen.qml qml/PhoneMedia.qml qml/WakeRadio.qml)
 foreach(qml_file IN LISTS BIGSCREEN_QML_FILES)
     get_filename_component(qml_name ${qml_file} NAME)
     set_source_files_properties(${qml_file} PROPERTIES QT_RESOURCE_ALIAS ${qml_name})

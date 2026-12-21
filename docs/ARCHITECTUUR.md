@@ -5,7 +5,9 @@ Windows-app in Qt 6.8 (Qt Quick/QML + C++), SDL3 voor gamepads, Inno Setup voor 
 ## Opbouw
 - `src/main.cpp`: start de app, maakt alle modellen aan en geeft ze als context-eigenschap aan QML (`appModel`, `iptv`, `recorder`, `library`, `parental`, `apiKeys`, `streamRelay`, `homeBridge`, ...).
 - `qml/Main.qml`: startpagina (klassiek en tabbladen-layout), zoeken, toasts en de bedrading.
-- `qml/SettingsMenus.qml` (4.23): alle menu's (`openSettings`, `handleMenuAction`); aanroepen via `settingsMenus.…`.
+- `qml/SettingsMenus.qml` (4.23): alle menu's (`openSettings`, `handleMenuAction`); aanroepen via `settingsMenus.…`. Sinds 4.24 is `handleMenuAction` een tabel: `menuActions` (exacte naam → functie) en `menuPrefixActions` (voorvoegsel zoals `skin-set:` → functie).
+- `qml/HomeTabs.qml` (4.24): tabbladen-layout (tabbalk, groot vlak, klein live beeld op TV & Gids); in Main.qml `homeTabs`, met `root.tabList`/`root.liveButton` als alias.
+- 4.24: `PodcastScreen` (afleveringen afspelen), `PhoneMedia` (foto/video van de telefoon), `WakeRadio` (wekradio, plant de wektimer).
 - `qml/SelfTests.qml`: de zelftests (`selfTest`).
 - Waakhond (4.23, `main.cpp`): Kijkluister start zichzelf als tweede proces en start dat opnieuw na een crash (niet bij zelftests; `KIJKLUISTER_NO_WATCHDOG=1` zet hem uit). Meldingen in `watchdog.log`.
 - Schermen: `IptvScreen` (live tv, speler, fout/retry), `GuideGrid`/`EpgPanel` (gids), `RecordPanel`, `LibraryScreen`/`LibrarySetup` (films en series), `RadioPlayer`, `FrameScreen` (schilderij), `KeysOverlay` (eigen sleutels), `MenuOverlay` (alle keuzemenu's).
@@ -23,6 +25,9 @@ Windows-app in Qt 6.8 (Qt Quick/QML + C++), SDL3 voor gamepads, Inno Setup voor 
 | homebridge, win32inputsystem, gamepadnavigator, cec | Home/Esc, toetsenbord en gamepad, tv-afstandsbediening |
 | remoteserver | telefoon als afstandsbediening (http op het thuisnetwerk) |
 | updater, systemtools, weather, artframe, photosearch | bijwerken, Windows-functies, weer, schilderij, foto's |
+| timeshift (4.24) | live tv pauzeren: ffmpeg knipt de zender in stukjes van 2 s, een webserver op 127.0.0.1 geeft ze als live HLS vanaf de gekozen plek |
+| displaymode (4.24) | beeldfrequentie aanpassen aan de video (ChangeDisplaySettingsEx, tijdelijk) en de wektimer voor de wekradio |
+| recordingsmodel, podcastmodel (4.24) | rijen Opnames en Mijn podcasts; podcasts zoeken via Apple Podcasts, RSS lezen, verder luisteren |
 
 ## Gegevens
 Alles in `%LOCALAPPDATA%\Kijkluister`: `settings.ini` (gevoelige waarden als `_dpapi`, versleuteld voor dit Windows-account), `kijkluister.log`, `images\`, opnames in de gekozen map.
@@ -36,8 +41,6 @@ Taal: Nederlands is de bron (`qsTr`); Engels via `i18n/kijkluister_en.ts/.qm` en
 5. Handtekening: de workflow ondertekent elke installer met geheim `UPDATE_SIGNING_KEY` (RSA-3072) tot `<installer>.sig`, verplicht op `release/*`. `kijkluister-update.ps1` en de updater in de app (vanaf 4.23.1) installeren niets zonder geldige `.sig`. Publieke sleutel: `installer/update-signing-public.pem` (staat ook in `updater.cpp` en `kijkluister-update.ps1`). Nieuwe sleutel = alle drie aanpassen; oude installaties moeten dan één keer met de hand bijgewerkt worden.
 
 ## Bekende ruwe randen (opruimlijst)
-- `Main.qml` (ca. 2070 regels): de tabbladen-layout kan nog naar een eigen bestand.
-- `handleMenuAction` is een lange if/else-keten; beter een tabel actie → functie.
 - `iptvmodel.cpp` (ca. 1450 regels) kan splitsen in bronnen, gids en herinneringen.
 - Zelftestcode staat tussen de gewone code (`Main.qml`, `IptvScreen.qml`).
 Dit gaat stap voor stap, met na elke stap alle rooktests.

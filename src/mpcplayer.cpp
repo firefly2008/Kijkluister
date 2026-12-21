@@ -13,6 +13,7 @@
 
 #include "appmodel.h" // mpcHcPath(): een eventueel zelf geïnstalleerde MPC-HC
 #include "components.h"
+#include "displaymode.h"
 
 #ifdef Q_OS_WIN
 #include <windows.h>
@@ -196,10 +197,17 @@ bool MpcPlayer::play(const QStringList &files, bool closeAtEnd)
     if (closeAtEnd) {
         args << QStringLiteral("/close");
     }
+    // 4.24: beeldfrequentie van het scherm laten passen bij de film (als dat aan staat)
+    if (DisplayMode *dm = DisplayMode::instance(); dm && dm->enabled()) {
+        dm->match(DisplayMode::probeFps(files.first()));
+    }
     delete m_process;
     m_process = new QProcess(this);
     connect(m_process, &QProcess::finished, this, [this](int code) {
         qInfo() << "MPC-HC: closed" << code;
+        if (DisplayMode *dm = DisplayMode::instance()) {
+            dm->restore();
+        }
         Q_EMIT runningChanged();
         Q_EMIT finished();
     });

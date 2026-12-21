@@ -6,6 +6,7 @@
 
 #include <QDateTime>
 #include <QDebug>
+#include <QDir>
 #include <QFile>
 #include <QFileInfo>
 #include <QImage>
@@ -61,6 +62,8 @@ input{flex:1;border:0;border-radius:14px;background:#22262e;color:#fff;font-size
 #s{min-height:20px;margin-top:10px;color:#8a8f98;font-size:14px;text-align:center;width:284px}
 #hint{display:none;width:284px;background:#1d2026;border:1px solid #3d6fb4;border-radius:14px;padding:12px 38px 12px 14px;margin-bottom:14px;font-size:14px;line-height:1.4;color:#d4d7dc;position:relative}
 #hint button{position:absolute;right:6px;top:6px;width:28px;height:28px;font-size:16px;background:none}
+.upl{display:flex;align-items:center;justify-content:center;width:284px;height:56px;margin-top:10px;border-radius:14px;background:#22262e;font-size:17px}
+.upl:active{background:#3d6fb4}
 </style></head><body>
 <header><img src="/icon-192.png" alt=""><b>Kijkluister</b><span id="dot" title=""></span><button id="fs" aria-label="Volledig scherm">⛶</button></header>
 <div id="hint"><span id="hintText">Zet Kijkluister als app op je telefoon: tik in Chrome op ⋮ en kies <b>Toevoegen aan startscherm</b>.</span><button id="hx" aria-label="Sluiten">✕</button></div>
@@ -73,6 +76,7 @@ input{flex:1;border:0;border-radius:14px;background:#22262e;color:#fff;font-size
 <div class="row"><button data-k="voldown">🔉</button><button data-k="playpause">⏯</button><button data-k="volup">🔊</button></div>
 <div class="row"><button data-k="mute">🔇</button><button data-k="search">🔍 Zoek</button><button data-k="backspace">⌫</button></div>
 <div class="type"><input id="t" placeholder="Typen…" autocomplete="off"><button id="send">Stuur</button></div>
+<label class="upl">📷 Foto of video op de tv<input id="f" type="file" accept="image/*,video/*" multiple hidden></label>
 <div id="s"></div>
 <script>
 // Code uit de link (QR-code) of eerder bewaard; zo blijft het werken als app op het beginscherm
@@ -105,6 +109,10 @@ if(['up','down','left','right','voldown','volup','backspace'].includes(k))t=setT
 ['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>{clearTimeout(t);t=null}))});
 const i=document.getElementById('t');function go(){if(i.value){send('/t',i.value);i.value=''}}
 document.getElementById('send').onclick=go;i.addEventListener('keydown',e=>{if(e.key==='Enter')go()});
+// Foto's en video's van de telefoon op de tv (een voor een versturen)
+const f=document.getElementById('f');f.onchange=async()=>{for(const file of f.files){s.textContent='Versturen: '+file.name+'…';
+try{const r=await fetch('/u?c='+encodeURIComponent(c)+'&n='+encodeURIComponent(file.name),{method:'POST',body:file});
+s.textContent=r.ok?'Op de tv: '+file.name:(r.status===403?T.wrong:'Lukt niet: '+(await r.text()))}catch(e){state(false,T.off)}}f.value=''};
 if('serviceWorker' in navigator&&window.isSecureContext)navigator.serviceWorker.register('/sw.js').catch(()=>{});
 </script></body></html>)HTML";
 
@@ -207,8 +215,12 @@ RemoteServer::RemoteServer(const QString &dataDir, QObject *parent)
             connect(socket, &QTcpSocket::readyRead, this, [this, socket] { handle(socket); });
             connect(socket, &QTcpSocket::disconnected, socket, &QObject::deleteLater);
             connect(socket, &QObject::destroyed, this, [this] { --m_open; });
-            // Trage of half-open verbindingen niet eindeloos openhouden
-            QTimer::singleShot(10000, socket, [socket] { socket->abort(); });
+            // Trage of half-open verbindingen niet eindeloos openhouden (een upload schuift dit steeds op)
+            auto *idle = new QTimer(socket);
+            idle->setObjectName(QStringLiteral("idle"));
+            idle->setSingleShot(true);
+            connect(idle, &QTimer::timeout, socket, [socket] { socket->abort(); });
+            idle->start(10000);
         }
     });
     if (settings.value(QStringLiteral("remote/enabled"), false).toBool()) {
@@ -351,25 +363,35 @@ void RemoteServer::respond(QTcpSocket *socket, int status, const QByteArray &typ
 
 void RemoteServer::handle(QTcpSocket *socket)
 {
-    QByteArray data = socket->property("buffer").toByteArray() + socket->readAll();
-    if (data.size() > 64 * 1024) {
-        socket->abort();
+    // 4.24: foto of video van de telefoon wordt binnengehaald
+    if (m_uploads.contains(socket)) {
+        continueUpload(socket, socket->readAll());
         return;
     }
+    QByteArray data = socket->property("buffer").toByteArray() + socket->readAll();
     const int headerEnd = data.indexOf("\r\n\r\n");
     if (headerEnd < 0) {
+        if (data.size() > 64 * 1024) {
+            socket->abort();
+            return;
+        }
         socket->setProperty("buffer", data);
         return;
     }
     const QList<QByteArray> lines = data.left(headerEnd).split('\n');
     const QList<QByteArray> request = lines.value(0).trimmed().split(' ');
-    int length = 0;
+    qint64 length = 0;
     for (const QByteArray &line : lines) {
         if (line.toLower().startsWith("content-length:")) {
-            length = line.mid(15).trimmed().toInt();
+            length = line.mid(15).trimmed().toLongLong();
         }
     }
-    if (data.size() < headerEnd + 4 + length) {
+    const bool isUpload = request.value(0) == "POST" && QUrl(QString::fromUtf8(request.value(1))).path() == QLatin1String("/u");
+    if (!isUpload && data.size() < headerEnd + 4 + length) {
+        if (data.size() > 64 * 1024) {
+            socket->abort();
+            return;
+        }
         socket->setProperty("buffer", data);
         return;
     }
@@ -425,6 +447,15 @@ void RemoteServer::handle(QTcpSocket *socket)
         }
     }
 
+    if (isUpload) {
+        if (!sameCode(code, m_code)) {
+            respond(socket, 403, "text/plain", "code klopt niet");
+            return;
+        }
+        startUpload(socket, QUrlQuery(url).queryItemValue(QStringLiteral("n"), QUrl::FullyDecoded), length, data.mid(headerEnd + 4));
+        return;
+    }
+
     const bool english = QSettings(appSettingsFile(), QSettings::IniFormat).value(QStringLiteral("global/language")).toString() == QLatin1String("en");
     if (method == "GET" && (path == QLatin1String("/") || path == QLatin1String("/index.html"))) {
         QByteArray html(page);
@@ -438,6 +469,8 @@ void RemoteServer::handle(QTcpSocket *socket)
                 {"Geen verbinding met Kijkluister. Staat de pc aan en zit je op dezelfde wifi?",
                  "No connection to Kijkluister. Is the PC on and are you on the same Wi-Fi?"},
                 {"on:'Verbonden'", "on:'Connected'"},
+                {"📷 Foto of video op de tv", "📷 Photo or video on the TV"}, {"'Versturen: '", "'Sending: '"},
+                {"'Op de tv: '", "'On the TV: '"}, {"'Lukt niet: '", "'Failed: '"},
                 {"Zet Kijkluister als app op je telefoon: tik in Chrome op ⋮ en kies <b>Toevoegen aan startscherm</b>.",
                  "Put Kijkluister on your phone as an app: tap ⋮ in Chrome and choose <b>Add to Home screen</b>."},
                 {"Zet Kijkluister als app op je telefoon: <b>tik hier</b>.", "Put Kijkluister on your phone as an app: <b>tap here</b>."}};
@@ -569,4 +602,86 @@ void RemoteServer::typeText(const QString &text)
     }
 #endif
     qInfo() << "Remote: typed" << text.size() << "characters";
+}
+
+// --- 4.24: foto's en video's van de telefoon op de tv ---
+// POST /u?c=<code>&n=<bestandsnaam> met het bestand als body. Opslag in %LOCALAPPDATA%\Kijkluister\telefoon
+// onder een eigen naam (alleen de extensie van de telefoon telt, en alleen foto- en videobestanden).
+QString RemoteServer::uploadDir() const
+{
+    return m_dataDir + QStringLiteral("/telefoon");
+}
+
+void RemoteServer::startUpload(QTcpSocket *socket, const QString &name, qint64 length, const QByteArray &first)
+{
+    static const QStringList photos{QStringLiteral("jpg"), QStringLiteral("jpeg"), QStringLiteral("png"), QStringLiteral("gif"), QStringLiteral("webp"), QStringLiteral("bmp")};
+    static const QStringList videos{QStringLiteral("mp4"), QStringLiteral("mov"), QStringLiteral("m4v"), QStringLiteral("3gp"), QStringLiteral("webm"), QStringLiteral("mkv")};
+    const QString ext = QFileInfo(name).suffix().toLower();
+    const bool video = videos.contains(ext);
+    if ((!video && !photos.contains(ext)) || length <= 0 || length > kMaxUpload) {
+        qInfo() << "Remote: upload refused" << ext << length;
+        respond(socket, 400, "text/plain", "alleen foto's en video's tot 2 GB");
+        return;
+    }
+    QDir().mkpath(uploadDir());
+    // Oude bestanden (ouder dan 7 dagen) opruimen
+    const QFileInfoList old = QDir(uploadDir()).entryInfoList(QDir::Files);
+    for (const QFileInfo &f : old) {
+        if (f.lastModified().daysTo(QDateTime::currentDateTime()) > 7) {
+            QFile::remove(f.absoluteFilePath());
+        }
+    }
+    const QString file = uploadDir() + QStringLiteral("/telefoon-%1-%2.%3")
+                             .arg(QDateTime::currentDateTime().toString(QStringLiteral("yyyyMMdd-HHmmss")))
+                             .arg(QRandomGenerator::global()->bounded(1000, 9999)).arg(ext);
+    auto *out = new QFile(file, socket);
+    if (!out->open(QIODevice::WriteOnly)) {
+        respond(socket, 400, "text/plain", "opslaan lukt niet");
+        return;
+    }
+    Upload up;
+    up.file = out;
+    up.remaining = length;
+    up.video = video;
+    m_uploads.insert(socket, up);
+    connect(socket, &QObject::destroyed, this, [this, socket] {
+        auto it = m_uploads.find(socket);
+        if (it != m_uploads.end()) {
+            // Afgebroken: half bestand weg
+            const QString path = it->file->fileName();
+            it->file->close();
+            QFile::remove(path);
+            m_uploads.erase(it);
+            qInfo() << "Remote: upload aborted";
+        }
+    });
+    qInfo() << "Remote: upload started" << (video ? "video" : "photo") << length << "bytes";
+    continueUpload(socket, first);
+}
+
+void RemoteServer::continueUpload(QTcpSocket *socket, const QByteArray &chunk)
+{
+    auto it = m_uploads.find(socket);
+    if (it == m_uploads.end()) {
+        return;
+    }
+    if (QTimer *idle = socket->findChild<QTimer *>(QStringLiteral("idle"))) {
+        idle->start(30000);
+    }
+    const QByteArray part = chunk.left(it->remaining);
+    if (it->file->write(part) != part.size()) {
+        socket->abort();
+        return;
+    }
+    it->remaining -= part.size();
+    if (it->remaining > 0) {
+        return;
+    }
+    const QString path = it->file->fileName();
+    const bool video = it->video;
+    it->file->close();
+    m_uploads.erase(it);
+    qInfo() << "Remote: upload done" << QFileInfo(path).size() << "bytes";
+    respond(socket, 200, "text/plain", "ok");
+    Q_EMIT mediaReceived(QUrl::fromLocalFile(path).toString(), video);
 }
