@@ -3,7 +3,10 @@
 
 #include <QDataStream>
 #include <QDebug>
+#include <QFile>
 #include <QIODevice>
+#include <QRegularExpression>
+#include <QSaveFile>
 
 #ifdef Q_OS_WIN
 #include <qt_windows.h>
@@ -13,6 +16,7 @@
 
 namespace {
 const QString suffix = QStringLiteral("_dpapi");
+const QByteArray fileMagic = QByteArrayLiteral("KLDPAPI1\n");
 
 QByteArray protect(const QByteArray &plain)
 {
@@ -126,4 +130,53 @@ int SecureStore::unprotectFile(const QString &iniFile)
     }
     file.sync();
     return n;
+}
+
+bool SecureStore::writeFile(const QString &path, const QByteArray &data)
+{
+    QByteArray blob = protect(data);
+    if (blob.isEmpty() && !data.isEmpty()) {
+        qWarning() << "SecureStore: protect failed, writing plain" << path;
+        blob = data;
+    } else {
+        blob.prepend(fileMagic);
+    }
+    QSaveFile file(path);
+    if (!file.open(QIODevice::WriteOnly)) {
+        return false;
+    }
+    file.write(blob);
+    return file.commit();
+}
+
+QByteArray SecureStore::readFile(const QString &path)
+{
+    QFile file(path);
+    if (!file.open(QIODevice::ReadOnly)) {
+        return {};
+    }
+    const QByteArray data = file.readAll();
+    if (!data.startsWith(fileMagic)) {
+        return data;   // oud bestand (onversleuteld): wordt bij de volgende keer opslaan versleuteld
+    }
+    const QByteArray plain = unprotect(data.mid(fileMagic.size()));
+    if (plain.isEmpty()) {
+        qWarning() << "SecureStore: cannot decrypt" << path;
+    }
+    return plain;
+}
+
+QString SecureStore::redact(QString text)
+{
+    static const QRegularExpression secrets(QStringLiteral(R"((password|passwd|pwd|username|user|token|api_key|apikey|key|access_token|auth)=[^&\s"']+)"),
+                                            QRegularExpression::CaseInsensitiveOption);
+    text.replace(secrets, QStringLiteral("\\1=***"));
+    // Xtream-adressen: gebruiker en wachtwoord staan in het pad
+    static const QRegularExpression xtream(QStringLiteral(R"((https?://[^/\s"']+)/((?:live|movie|series|timeshift)/)?[^/\s"']+/[^/\s"']+/(\d+(?:\.\w+)?))"),
+                                           QRegularExpression::CaseInsensitiveOption);
+    text.replace(xtream, QStringLiteral("\\1/\\2***/***/\\3"));
+    // http://gebruiker:wachtwoord@server
+    static const QRegularExpression userinfo(QStringLiteral(R"(://[^/\s"'@]+@)"));
+    text.replace(userinfo, QStringLiteral("://***@"));
+    return text;
 }

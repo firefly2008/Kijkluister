@@ -1,0 +1,7 @@
+# Houdt de vastgezette GitHub Actions (op commit-SHA) bij met een wekelijkse PR
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly

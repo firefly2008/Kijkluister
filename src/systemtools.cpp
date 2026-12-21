@@ -274,18 +274,12 @@ QString SystemTools::shareLog() const
     info += QStringLiteral("Tijd: %1\n\n").arg(QDateTime::currentDateTime().toString(Qt::ISODate));
     out.write(info.toUtf8());
     // Wachtwoorden en sleutels uit links halen (lijsten van aanbieders bevatten ze in de url)
-    static const QRegularExpression secrets(QStringLiteral(R"((password|passwd|pwd|username|user|token|api_key|apikey|key|access_token|auth)=[^&\s"']+)"),
-                                            QRegularExpression::CaseInsensitiveOption);
     for (const QString &name : {QStringLiteral("kijkluister-vorige.log"), QStringLiteral("kijkluister.log")}) {
         QFile log(appDataDir() + QLatin1Char('/') + name);
         if (log.open(QIODevice::ReadOnly)) {
             out.write(QStringLiteral("===== %1 =====\n").arg(name).toUtf8());
-            QString text = QString::fromUtf8(log.readAll());
-            text.replace(secrets, QStringLiteral("\\1=***"));
-            // Xtream-adressen: gebruiker en wachtwoord staan in het pad (ook in logs van oudere versies)
-            static const QRegularExpression xtream(QStringLiteral(R"((https?://[^/\s"']+)/((?:live|movie|series|timeshift)/)?[^/\s"']+/[^/\s"']+/(\d+(?:\.\w+)?))"),
-                                                   QRegularExpression::CaseInsensitiveOption);
-            text.replace(xtream, QStringLiteral("\\1/\\2***/***/\\3"));
+            // Ook voor logs van oudere versies, die links nog onbewerkt bewaarden
+            const QString text = SecureStore::redact(QString::fromUtf8(log.readAll()));
             out.write(text.toUtf8());
             out.write("\n");
         }
