@@ -11,6 +11,7 @@
 #include <QScreen>
 #include <QSettings>
 #include <QWindow>
+#include <algorithm>
 #include <cmath>
 
 #ifdef Q_OS_WIN

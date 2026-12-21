@@ -131,7 +131,7 @@ Item {
                 return nowTv.count > m && m >= 0 ? (nowTv.revision, nowTv.urlAt(m)) : ""
             }
             readonly property bool previewAllowed: tvTab && root.tabsMode && homeTabs.visible && previewUrl !== ""
-                && appModel.setting("livePreview", true) && !iptvScreen.visible && !recorder.recording
+                && (root.settingsRevision, appModel.setting("livePreview", true)) && !iptvScreen.visible && !recorder.recording
                 && Qt.application.state === Qt.ApplicationActive && homeTabs.previewOk(previewUrl, nowTv.nameAt(root.focusModel === nowTv ? root.focusRow : 0))
             onPreviewAllowedChanged: previewDelay.restart()
             onPreviewUrlChanged: previewDelay.restart()

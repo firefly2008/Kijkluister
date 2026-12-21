@@ -51,7 +51,11 @@ FocusScope {
                 return
             }
             const url = channel.url
+            let started = false
             const begin = () => {
+                if (started) return
+                started = true
+                tsGrabFallback.stop()
                 // Eerst de verbinding van de speler loslaten (veel aanbieders: één verbinding)
                 player.stop()
                 player.source = ""
@@ -63,11 +67,11 @@ FocusScope {
                 console.info("Timeshift: paused", channel.name)
                 showInfo()
             }
-            if (playerLoader.item && playerLoader.item.grabToImage) {
-                playerLoader.item.grabToImage((result) => { tsFrame = result.url; begin() })
-            } else {
-                begin()
-            }
+            // Eerst een stilstaand beeld van dit moment; lukt dat niet (snel genoeg), dan zonder
+            tsGrabFallback.done = false
+            tsGrabFallback.action = begin
+            tsGrabFallback.restart()
+            if (!(playerLoader.item && playerLoader.item.grabToImage((result) => { tsFrame = result.url; begin() }))) begin()
             return
         }
         if (tsPaused) {
@@ -79,6 +83,13 @@ FocusScope {
             tsPaused = true
         }
         showInfo()
+    }
+    Timer {
+        id: tsGrabFallback
+        property var action: null
+        property bool done: false
+        interval: 700
+        onTriggered: { const a = action; action = null; if (a) a(); done = true }
     }
     Timer {
         id: tsStartTimer
