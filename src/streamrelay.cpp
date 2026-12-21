@@ -35,6 +35,8 @@ QString StreamRelay::start(const QString &url)
         QStringLiteral("-reconnect"), QStringLiteral("1"), QStringLiteral("-reconnect_streamed"), QStringLiteral("1"),
         QStringLiteral("-reconnect_delay_max"), QStringLiteral("10"),
         QStringLiteral("-rw_timeout"), QStringLiteral("20000000"),
+        // Alleen netwerkstromen: een zenderlijst mag ffmpeg geen lokale bestanden laten lezen (file:, concat:, subfile:)
+        QStringLiteral("-protocol_whitelist"), QString::fromLatin1(Components::kStreamProtocols),
         QStringLiteral("-i"), url,
         QStringLiteral("-map"), QStringLiteral("0:v?"), QStringLiteral("-map"), QStringLiteral("0:a?"),
         QStringLiteral("-c"), QStringLiteral("copy"),

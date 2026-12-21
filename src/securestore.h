@@ -13,4 +13,10 @@ void setValue(QSettings &settings, const QString &key, const QVariant &value);
 void remove(QSettings &settings, const QString &key);
 // Voor de back-up (naar een andere pc): alle "_dpapi"-waarden in dit bestand weer leesbaar maken
 int unprotectFile(const QString &iniFile);
+// Hele bestanden (zenderlijst-cache, geplande opnames: daarin staan links met inloggegevens)
+// versleuteld schrijven en lezen. Oude, onversleutelde bestanden worden gewoon gelezen.
+bool writeFile(const QString &path, const QByteArray &data);
+QByteArray readFile(const QString &path);
+// Gebruikersnamen, wachtwoorden en sleutels uit links halen (voor logregels)
+QString redact(QString text);
 }

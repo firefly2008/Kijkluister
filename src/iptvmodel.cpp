@@ -658,19 +658,16 @@ void IptvModel::saveCache() const
         }
         array.append(QJsonArray{c.name, c.logo, c.group, c.url, c.epgId, c.xtreamSource, c.streamId});
     }
-    QFile file(m_dataDir + QStringLiteral("/iptv-channels.json"));
-    if (file.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
-        file.write(QJsonDocument(array).toJson(QJsonDocument::Compact));
-    }
+    // Versleuteld: de links bevatten bij Xtream en veel M3U-lijsten gebruikersnaam en wachtwoord
+    SecureStore::writeFile(m_dataDir + QStringLiteral("/iptv-channels.json"), QJsonDocument(array).toJson(QJsonDocument::Compact));
 }
 
 void IptvModel::loadCache()
 {
-    QFile file(m_dataDir + QStringLiteral("/iptv-channels.json"));
-    if (m_sources.isEmpty() || !file.open(QIODevice::ReadOnly)) {
+    if (m_sources.isEmpty()) {
         return;
     }
-    for (const QJsonValue &v : QJsonDocument::fromJson(file.readAll()).array()) {
+    for (const QJsonValue &v : QJsonDocument::fromJson(SecureStore::readFile(m_dataDir + QStringLiteral("/iptv-channels.json"))).array()) {
         const QJsonArray a = v.toArray();
         if (a.size() >= 4) {
             m_all.append({a.at(0).toString(), a.at(1).toString(), a.at(2).toString(), a.at(3).toString(),

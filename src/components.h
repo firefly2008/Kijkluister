@@ -33,6 +33,8 @@ public:
     // Gedeelde hulpjes voor alles wat ffmpeg start (opnemen, doorgifte): pad naar ffmpeg (leeg = niet aanwezig)
     // en een vrije UDP-poort op 127.0.0.1
     static QString ffmpegPath();
+    // Protocollen die ffmpeg voor tv-stromen mag gebruiken (geen file:, concat:, subfile: e.d.)
+    static constexpr const char *kStreamProtocols = "http,https,tcp,tls,udp,rtp,rtmp,rtmps,hls,crypto,httpproxy";
     static quint16 freeUdpPort();
 
     QString dir(Kind kind) const;

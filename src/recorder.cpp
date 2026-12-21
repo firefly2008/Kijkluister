@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "recorder.h"
+#include "securestore.h"
 
 #include <QCoreApplication>
 #include <QDesktopServices>
@@ -44,10 +45,8 @@ Recorder::Recorder(const QString &dataDir, QObject *parent)
     , m_dataDir(dataDir)
 {
     // Geplande opnames inlezen en elke 15 seconden kijken of er een moet beginnen
-    QFile file(m_dataDir + QStringLiteral("/recordings-schedule.json"));
-    if (file.open(QIODevice::ReadOnly)) {
-        m_schedule = QJsonDocument::fromJson(file.readAll()).array().toVariantList();
-    }
+    // Versleuteld bewaard: de zenderlinks kunnen inloggegevens bevatten
+    m_schedule = QJsonDocument::fromJson(SecureStore::readFile(m_dataDir + QStringLiteral("/recordings-schedule.json"))).array().toVariantList();
     m_scheduleTimer.setInterval(15000);
     connect(&m_scheduleTimer, &QTimer::timeout, this, &Recorder::checkSchedule);
     m_scheduleTimer.start();
@@ -323,6 +322,8 @@ void Recorder::launch()
         QStringLiteral("-reconnect"), QStringLiteral("1"), QStringLiteral("-reconnect_streamed"), QStringLiteral("1"),
         QStringLiteral("-reconnect_delay_max"), QStringLiteral("10"),
         QStringLiteral("-rw_timeout"), QStringLiteral("20000000"),
+        // Alleen netwerkstromen: een zenderlijst mag ffmpeg geen lokale bestanden laten lezen (file:, concat:, subfile:)
+        QStringLiteral("-protocol_whitelist"), QString::fromLatin1(Components::kStreamProtocols),
         QStringLiteral("-i"), m_url,
         // Eén keer ophalen, twee kanten op. 1: het bestand (MP4, niets hercoderen).
         QStringLiteral("-map"), QStringLiteral("0:v?"), QStringLiteral("-map"), QStringLiteral("0:a?"),
@@ -368,7 +369,8 @@ void Recorder::launch()
 void Recorder::onFinished(int code, QProcess::ExitStatus status)
 {
     Q_UNUSED(status)
-    const QString err = QString::fromUtf8(m_lastStderr).simplified().right(300);
+    // Foutmeldingen van ffmpeg noemen de link: inloggegevens eruit halen voor het log
+    const QString err = SecureStore::redact(QString::fromUtf8(m_lastStderr).simplified()).right(300);
     qInfo().noquote() << "Recorder: ffmpeg exited" << code << (err.isEmpty() ? QString() : QStringLiteral("stderr: ") + err);
     refresh();
     if (!m_active) {
@@ -507,10 +509,8 @@ void Recorder::keepAwake(bool on)
 
 void Recorder::saveSchedule()
 {
-    QFile file(m_dataDir + QStringLiteral("/recordings-schedule.json"));
-    if (file.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
-        file.write(QJsonDocument(QJsonArray::fromVariantList(m_schedule)).toJson(QJsonDocument::Indented));
-    }
+    SecureStore::writeFile(m_dataDir + QStringLiteral("/recordings-schedule.json"),
+                           QJsonDocument(QJsonArray::fromVariantList(m_schedule)).toJson(QJsonDocument::Indented));
     Q_EMIT scheduleChanged();
 }
 
