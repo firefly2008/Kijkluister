@@ -212,38 +212,15 @@ void Components::fetchRelease()
             }
         }
         m_expectedDigest = digests.value(chosen);
-        if (url.isEmpty() && kind != MpcHc) {
-            // GitHub-API geweigerd (bv. limiet bereikt): vaste downloadlink van de nieuwste master-bouw
-            chosen = QStringLiteral("ffmpeg-master-latest-win64-gpl.zip");
-            url = QStringLiteral("https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/") + chosen;
-            qInfo() << "Components: API unavailable, using direct ffmpeg link";
-        }
         const QString key = kind == MpcHc ? QStringLiteral("components/mpc-hc") : QStringLiteral("components/ffmpeg");
         const QString version = kind == MpcHc ? tag : chosen;
         qInfo().noquote() << "Components:" << name(kind) << "latest" << tag << chosen
                           << "(have" << m_settings.value(key).toString() << ")";
-        if (url.isEmpty() && kind == MpcHc) {
-            // GitHub-API geweigerd: de gewone pagina "nieuwste uitgave" stuurt door naar .../tag/<versie>;
-            // daarmee de downloadlink MPC-HC.<versie>.x64.zip maken
-            qInfo() << "Components: API unavailable, finding MPC-HC version via release page";
-            QNetworkReply *page = get(QUrl(QStringLiteral("https://github.com/clsid2/mpc-hc/releases/latest")));
-            connect(page, &QNetworkReply::finished, this, [this, page, key] {
-                page->deleteLater();
-                const QString latest = page->url().path().section(QLatin1Char('/'), -1);
-                if (page->error() != QNetworkReply::NoError || latest.isEmpty() || latest == QLatin1String("latest")) {
-                    qWarning() << "Components: no package found" << page->errorString();
-                    finish(false);
-                    return;
-                }
-                const QString version = latest.startsWith(QLatin1Char('v')) ? latest.mid(1) : latest;
-                if (!executable(MpcHc).isEmpty() && m_settings.value(key).toString() == latest) {
-                    finish(true);
-                    return;
-                }
-                setStatus(tr("%1 wordt opgehaald…").arg(name(MpcHc)), 0);
-                download(QStringLiteral("https://github.com/clsid2/mpc-hc/releases/download/%1/MPC-HC.%2.x64.zip").arg(latest, version), latest);
-            });
-            return;
+        // Zonder controlegetal van GitHub (API geweigerd, of oude uitgave zonder "digest") niets ophalen:
+        // een pakket dat we niet kunnen controleren, wordt niet uitgepakt of gestart. Later opnieuw.
+        if (!url.isEmpty() && !m_expectedDigest.startsWith(QLatin1String("sha256:"))) {
+            qWarning() << "Components: no checksum for" << chosen << "- not downloading";
+            url.clear();
         }
         if (url.isEmpty()) {
             qWarning() << "Components: no package found" << reply->errorString();
@@ -294,12 +271,13 @@ void Components::download(const QString &url, const QString &tag)
             finish(false);
             return;
         }
-        // Controlegetal van GitHub (als bekend): een beschadigd of vervalst pakket niet uitpakken
+        // Controlegetal van GitHub (verplicht): een beschadigd of vervalst pakket niet uitpakken
         const QString expected = std::exchange(m_expectedDigest, QString());
-        if (expected.startsWith(QLatin1String("sha256:"))) {
+        {
             QFile f(file);
             QCryptographicHash sha(QCryptographicHash::Sha256);
-            if (!f.open(QIODevice::ReadOnly) || !sha.addData(&f) || QString::fromLatin1(sha.result().toHex()) != expected.mid(7).toLower()) {
+            if (!expected.startsWith(QLatin1String("sha256:")) || !f.open(QIODevice::ReadOnly) || !sha.addData(&f)
+                || QString::fromLatin1(sha.result().toHex()) != expected.mid(7).toLower()) {
                 qWarning() << "Components: checksum mismatch" << file;
                 f.close();
                 QFile::remove(file);

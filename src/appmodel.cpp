@@ -282,6 +282,11 @@ bool AppModel::launchWeb(const QString &url)
         }
         // Nieuwssites: eigen profiel met grotere tekst (leesbaar vanaf de bank)
         const bool news = m_category == QLatin1String("nieuws");
+        // Sites met een aanpassing (bv. Netflix) krijgen DevTools op 127.0.0.1, zodat Kijkluister het script
+        // kan plaatsen. Dat gebeurt in een eigen profiel: via die poort kan elk programma op deze pc in het
+        // profiel meekijken, dus daar staan niet de inloggegevens van alle andere diensten in.
+        const bool tweak = !PageTweaks::scriptFor(url).isEmpty();
+        const QString profile = news ? QStringLiteral("/browser-nieuws") : tweak ? QStringLiteral("/browser-netflix") : QStringLiteral("/browser");
         QStringList args = {
             QStringLiteral("--app=") + url,
             // Pijltjes springen tussen links en knoppen (bediening met afstandsbediening/controller)
@@ -292,13 +297,11 @@ bool AppModel::launchWeb(const QString &url)
             QStringLiteral("--enable-features=OverlayScrollbar,msOverlayScrollbarWinStyle,msOverlayScrollbarWinStyleAnimation"),
             QStringLiteral("--no-first-run"),
             QStringLiteral("--no-default-browser-check"),
-            QStringLiteral("--user-data-dir=") + QDir::toNativeSeparators(dataDir() + (news ? QStringLiteral("/browser-nieuws") : QStringLiteral("/browser"))),
+            QStringLiteral("--user-data-dir=") + QDir::toNativeSeparators(dataDir() + profile),
         };
         if (news) {
             args << QStringLiteral("--force-device-scale-factor=1.5");
         }
-        // Sites met een aanpassing (bv. Netflix): DevTools alleen op 127.0.0.1, zodat Kijkluister het script kan plaatsen
-        const bool tweak = !PageTweaks::scriptFor(url).isEmpty();
         if (tweak) {
             args << QStringLiteral("--remote-debugging-address=127.0.0.1")
                  << QStringLiteral("--remote-debugging-port=%1").arg(PageTweaks::kPort);

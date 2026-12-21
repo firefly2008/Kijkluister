@@ -204,13 +204,16 @@ void Cec::install()
         QString digest;
         for (const QJsonValue &v : QJsonDocument::fromJson(reply->readAll()).object().value(QStringLiteral("assets")).toArray()) {
             const QString n = v.toObject().value(QStringLiteral("name")).toString();
-            if (n.endsWith(QLatin1String(".exe"), Qt::CaseInsensitive)) {
+            // Alleen de gewone 64-bits installer (libcec-x64-8.1.7.exe), niet x86 of de -dbg-versie
+            if (n.startsWith(QLatin1String("libcec-x64-"), Qt::CaseInsensitive) && n.endsWith(QLatin1String(".exe"), Qt::CaseInsensitive)
+                && !n.contains(QLatin1String("-dbg"), Qt::CaseInsensitive)) {
                 asset = QUrl(v.toObject().value(QStringLiteral("browser_download_url")).toString());
                 name = n;
                 digest = v.toObject().value(QStringLiteral("digest")).toString();
             }
         }
-        if (!asset.isValid()) {
+        // Zonder controlegetal niet met beheerdersrechten starten
+        if (!asset.isValid() || !digest.startsWith(QLatin1String("sha256:"))) {
             setStatus(tr("libCEC niet gevonden op GitHub. Installeer het via pulse-eight.com."));
             return;
         }
@@ -227,8 +230,7 @@ void Cec::install()
             }
             const QByteArray data = download->readAll();
             // Controlegetal van GitHub: een vervalste installer niet met beheerdersrechten starten
-            if (digest.startsWith(QLatin1String("sha256:"))
-                && QString::fromLatin1(QCryptographicHash::hash(data, QCryptographicHash::Sha256).toHex()) != digest.mid(7).toLower()) {
+            if (QString::fromLatin1(QCryptographicHash::hash(data, QCryptographicHash::Sha256).toHex()) != digest.mid(7).toLower()) {
                 qWarning() << "CEC: installer checksum mismatch";
                 setStatus(tr("Ophalen van libCEC lukte niet."));
                 return;
