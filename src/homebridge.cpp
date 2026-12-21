@@ -144,32 +144,45 @@ void tapKey(WORD vk)
 }
 
 // Volume van het standaard geluidsapparaat een stap omhoog/omlaag (zoals de volumetoetsen van Windows)
-void stepVolume(bool up)
+// step 0 = dempen aan/uit. Geeft het nieuwe niveau (0-100) of -1 zonder geluidsapparaat.
+int stepVolume(int step, bool *mutedOut)
 {
+    int result = -1;
     IMMDeviceEnumerator *enumerator = nullptr;
     if (FAILED(CoCreateInstance(__uuidof(MMDeviceEnumerator), nullptr, CLSCTX_ALL, __uuidof(IMMDeviceEnumerator),
                                 reinterpret_cast<void **>(&enumerator)))) {
         qWarning() << "Volume: no device enumerator";
-        return;
+        return -1;
     }
     IMMDevice *device = nullptr;
     if (SUCCEEDED(enumerator->GetDefaultAudioEndpoint(eRender, eConsole, &device))) {
         IAudioEndpointVolume *volume = nullptr;
         if (SUCCEEDED(device->Activate(__uuidof(IAudioEndpointVolume), CLSCTX_ALL, nullptr, reinterpret_cast<void **>(&volume)))) {
-            if (up) {
+            BOOL muted = FALSE;
+            volume->GetMute(&muted);
+            if (step > 0) {
                 volume->SetMute(FALSE, nullptr);
                 volume->VolumeStepUp(nullptr);
-            } else {
+                muted = FALSE;
+            } else if (step < 0) {
                 volume->VolumeStepDown(nullptr);
+            } else {
+                muted = !muted;
+                volume->SetMute(muted, nullptr);
             }
             float level = 0;
             volume->GetMasterVolumeLevelScalar(&level);
-            qInfo() << "Volume:" << (up ? "up" : "down") << qRound(level * 100);
+            result = qRound(level * 100);
+            if (mutedOut) {
+                *mutedOut = muted;
+            }
+            qInfo() << "Volume:" << (step > 0 ? "up" : step < 0 ? "down" : "mute") << result << "muted" << bool(muted);
             volume->Release();
         }
         device->Release();
     }
     enumerator->Release();
+    return result;
 }
 
 BOOL CALLBACK collectOwnBrowser(HWND hwnd, LPARAM param)
@@ -203,6 +216,19 @@ void RemoteDedupe::remoteKeySent(unsigned long vk)
     }
 }
 #endif
+
+void HomeBridge::changeVolume(int step)
+{
+#ifdef Q_OS_WIN
+    bool muted = false;
+    const int level = stepVolume(step, &muted);
+    if (level >= 0) {
+        Q_EMIT volumeChanged(level, muted);
+    }
+#else
+    Q_UNUSED(step)
+#endif
+}
 
 int HomeBridge::closeOwnBrowserWindows()
 {
@@ -321,13 +347,13 @@ void HomeBridge::keyEvent(unsigned long vk, bool down, bool &swallow)
         }
         return;
     }
-    if (vk == VK_VOLUME_UP || vk == VK_VOLUME_DOWN) {
+    if (vk == VK_VOLUME_UP || vk == VK_VOLUME_DOWN || vk == VK_VOLUME_MUTE) {
         // Volumetoetsen (bv. Google TV-afstandsbediening): zelf het pc-volume regelen. Windows doet dat
         // niet altijd als Kijkluister voorop staat, omdat Qt de toets dan niet doorgeeft.
         swallow = true;
         if (down) {
-            const bool up = vk == VK_VOLUME_UP;
-            QMetaObject::invokeMethod(this, [up] { stepVolume(up); }, Qt::QueuedConnection);
+            const int step = vk == VK_VOLUME_UP ? 1 : vk == VK_VOLUME_DOWN ? -1 : 0;
+            QMetaObject::invokeMethod(this, [this, step] { changeVolume(step); }, Qt::QueuedConnection);
         }
         return;
     }

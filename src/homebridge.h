@@ -43,6 +43,10 @@ public:
     static int closeOwnBrowserWindows();
     // Spraak: Windows-dicteren (Win+H) openen; de tekst komt in het veld met de focus
     Q_INVOKABLE void startDictation();
+    // 4.23: volume hoger/lager/dempen; daarna volumeChanged (balk in beeld, ook boven andere apps)
+    Q_INVOKABLE void changeVolume(int step);   // +1, -1 of 0 = dempen aan/uit
+    // Alleen voor de zelftest: de volumebalk tonen zonder het volume te veranderen
+    Q_INVOKABLE void testVolumeOsd(int level) { Q_EMIT volumeChanged(level, false); }
 
     // Voor de toetsenbord-hook (Windows)
     void keyEvent(unsigned long vk, bool down, bool &swallow);
@@ -50,6 +54,7 @@ public:
 Q_SIGNALS:
     void changed();
     void homeRequested();
+    void volumeChanged(int level, bool muted);   // level 0-100
 
 private:
     void poll();

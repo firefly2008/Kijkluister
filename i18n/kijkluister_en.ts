@@ -1703,7 +1703,7 @@ Leave Kijkluister running. You will find the recording under Live TV → Record.
         <location filename="../qml/Main.qml" line="634" />
         <location filename="../qml/Main.qml" line="767" />
         <location filename="../qml/Main.qml" line="1348" />
-        <location filename="../qml/SelfTests.qml" line="149" />
+        <location filename="../qml/SelfTests.qml" line="159" />
         <source>Zoeken</source>
         <translation>Search</translation>
     </message>
@@ -1715,7 +1715,7 @@ Leave Kijkluister running. You will find the recording under Live TV → Record.
     <message>
         <location filename="../qml/Main.qml" line="60" />
         <location filename="../qml/Main.qml" line="1395" />
-        <location filename="../qml/SelfTests.qml" line="304" />
+        <location filename="../qml/SelfTests.qml" line="314" />
         <source>Nu op tv</source>
         <translation>Now on TV</translation>
     </message>
@@ -1969,7 +1969,7 @@ Leave Kijkluister running. You will find the recording under Live TV → Record.
     </message>
     <message>
         <location filename="../qml/Main.qml" line="637" />
-        <location filename="../qml/SelfTests.qml" line="304" />
+        <location filename="../qml/SelfTests.qml" line="314" />
         <source>Instellingen</source>
         <translation>Settings</translation>
     </message>
@@ -1984,7 +1984,7 @@ Leave Kijkluister running. You will find the recording under Live TV → Record.
         <translation>Sleep timer</translation>
     </message>
     <message>
-        <location filename="../qml/SelfTests.qml" line="249" />
+        <location filename="../qml/SelfTests.qml" line="259" />
         <source>Gratis foto als achtergrond</source>
         <translation>Free photo as background</translation>
     </message>
@@ -1994,7 +1994,7 @@ Leave Kijkluister running. You will find the recording under Live TV → Record.
         <translation>Choose another profile</translation>
     </message>
     <message>
-        <location filename="../qml/SelfTests.qml" line="310" />
+        <location filename="../qml/SelfTests.qml" line="320" />
         <source>Naam van het nieuwe profiel</source>
         <translation>Name of the new profile</translation>
     </message>
@@ -2009,17 +2009,17 @@ Leave Kijkluister running. You will find the recording under Live TV → Record.
         <translation>  (%1 left)</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="2011" />
+        <location filename="../qml/Main.qml" line="2013" />
         <source>Terug</source>
         <translation>Back</translation>
     </message>
     <message>
-        <location filename="../qml/SelfTests.qml" line="401" />
+        <location filename="../qml/SelfTests.qml" line="411" />
         <source>Terugzetten: </source>
         <translation>Restore: </translation>
     </message>
     <message>
-        <location filename="../qml/SelfTests.qml" line="401" />
+        <location filename="../qml/SelfTests.qml" line="411" />
         <source>Back-up</source>
         <translation>Backup</translation>
     </message>
@@ -2039,12 +2039,12 @@ Leave Kijkluister running. You will find the recording under Live TV → Record.
         <translation>Tile added</translation>
     </message>
     <message>
-        <location filename="../qml/SelfTests.qml" line="310" />
+        <location filename="../qml/SelfTests.qml" line="320" />
         <source>Kees</source>
         <translation>Kees</translation>
     </message>
     <message>
-        <location filename="../qml/SelfTests.qml" line="401" />
+        <location filename="../qml/SelfTests.qml" line="411" />
         <source>Back-up maken</source>
         <translation>Make backup</translation>
     </message>
@@ -2386,7 +2386,7 @@ Leave Kijkluister running. You will find the recording under Live TV → Record.
     </message>
     <message>
         <location filename="../qml/Main.qml" line="1471" />
-        <location filename="../qml/Main.qml" line="1993" />
+        <location filename="../qml/Main.qml" line="1995" />
         <source>Later</source>
         <translation>Later</translation>
     </message>
@@ -2501,63 +2501,63 @@ Leave Kijkluister running. You will find the recording under Live TV → Record.
         <translation> is being installed and will restart shortly…</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="1989" />
         <location filename="../qml/Main.qml" line="1991" />
+        <location filename="../qml/Main.qml" line="1993" />
         <source>Kijkluister </source>
         <translation>Kijkluister </translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="1989" />
+        <location filename="../qml/Main.qml" line="1991" />
         <source> wordt op de achtergrond opgehaald en geïnstalleerd</source>
         <translation> is being downloaded and installed in the background</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="1991" />
+        <location filename="../qml/Main.qml" line="1993" />
         <source> is er</source>
         <translation> is available</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="1992" />
+        <location filename="../qml/Main.qml" line="1994" />
         <source>Nu bijwerken</source>
         <translation>Update now</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="1995" />
+        <location filename="../qml/Main.qml" line="1997" />
         <source>Je hebt nu </source>
         <translation>You now have </translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="1995" />
+        <location filename="../qml/Main.qml" line="1997" />
         <source>. Bijwerken duurt ongeveer een minuut; daarna start Kijkluister vanzelf weer.</source>
         <translation>. Updating takes about a minute; then Kijkluister starts again by itself.</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="2006" />
+        <location filename="../qml/Main.qml" line="2008" />
         <source>Er zijn geen eerdere versies te vinden</source>
         <translation>No earlier versions found</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="2006" />
+        <location filename="../qml/Main.qml" line="2008" />
         <source>Eerdere versies ophalen lukte niet. Is er internet?</source>
         <translation>Could not get the earlier versions. Is there internet?</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="2009" />
+        <location filename="../qml/Main.qml" line="2011" />
         <source>Vorige versie terugzetten</source>
         <translation>Go back to an earlier version</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="2010" />
+        <location filename="../qml/Main.qml" line="2012" />
         <source>Kijkluister %1</source>
         <translation>Kijkluister %1</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="2012" />
+        <location filename="../qml/Main.qml" line="2014" />
         <source>Handig als er na een update iets niet meer goed werkt. Nu geïnstalleerd: %1.</source>
         <translation>Handy if something stopped working after an update. Installed now: %1.</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="2023" />
+        <location filename="../qml/Main.qml" line="2025" />
         <source>📺 Tv-afstandsbediening verbonden</source>
         <translation>📺 TV remote connected</translation>
     </message>
@@ -4432,6 +4432,14 @@ As an app: in Chrome tap ⋮ → Add to Home screen. Kijkluister then sits among
         <location filename="../src/updater.cpp" line="392" />
         <source>De installer kon niet starten.</source>
         <translation>The installer could not start.</translation>
+    </message>
+</context>
+<context>
+    <name>VolumeOsd</name>
+    <message>
+        <location filename="../qml/VolumeOsd.qml" line="90" />
+        <source>Uit</source>
+        <translation>Off</translation>
     </message>
 </context>
 <context>

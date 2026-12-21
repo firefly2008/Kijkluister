@@ -113,6 +113,16 @@ QtObject {
                 console.info("Rollback menu ok", list.length > 0 && menu.visible, list.length, list.length > 0 ? list[0].version : "")
                 menu.close()
             })
+        } else if (selfTest === "volumeosd") {
+            // 4.23: volumebalk verschijnt (ook in een onderdeel, hier Films & Series) en verdwijnt weer
+            libraryScreen.open("movies", root.mediaGrid())
+            testStep.run(2000, () => {
+                homeBridge.testVolumeOsd(40)
+                testStep.run(600, () => {
+                    const shown = volumeOsd.visible && volumeOsd.level === 40
+                    testStep.run(3000, () => console.info("Volume osd ok", shown && !volumeOsd.visible))
+                })
+            })
         } else if (selfTest === "iptvfreeguide") {
             // Test: gratis zenders met de echte nachtelijke gids; NPO 1 met de balk vast in beeld
             iptv.addFreeSources()

@@ -1880,6 +1880,8 @@ Rectangle {
 
     // Zwevende Home-knop linksboven zolang een app of website voorop staat
     HomeButton {}
+    // Volumebalk bij volume hoger/lager (ook boven andere apps), zie VolumeOsd.qml
+    VolumeOsd { id: volumeOsd }
 
     // Home-toets, Home-knop, Esc lang ingedrukt of Guide op de controller: terug naar de tegels
     Connections {

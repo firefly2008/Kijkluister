@@ -4,6 +4,7 @@
     "date": "2026-12-21",
     "notes": [
       "Afstandsbediening: een pijltje stapt niet meer twee keer als de afstandsbediening dezelfde knop dubbel doorgeeft",
+      "Volume: bij volume hoger, lager of geluid uit verschijnt een volumebalk in beeld, op de startpagina, in live tv, radio, films en series, en ook boven Netflix, YouTube en andere apps",
       "Microfoonknop van de afstandsbediening opent Zoeken en start meteen Windows-dicteren (je spreekt in de microfoon van de pc of webcam)",
       "Nu op tv: zonder (genoeg) favoriete zenders vult de rij zich met zenders waar volgens de gids nu iets op is",
       "Onderhoud en hulp → Vorige versie terugzetten: kies een eerdere versie als er na een update iets niet goed werkt. Automatisch bijwerken wacht daarna tot er een nog nieuwere versie is",
@@ -13,6 +14,7 @@
     ],
     "notes_en": [
       "Remote: an arrow no longer moves twice when the remote reports the same button twice",
+      "Volume: pressing volume up, down or mute shows a volume bar on screen, on the home page, in live TV, radio, movies and series, and also on top of Netflix, YouTube and other apps",
       "The remote's microphone button opens Search and starts Windows dictation right away (you speak into the PC's or webcam's microphone)",
       "Now on TV: without (enough) favourite channels, the row fills up with channels that have something on according to the guide",
       "Maintenance and help → Go back to an earlier version: pick an earlier version if something doesn't work after an update. Automatic updates then wait until there is an even newer version",
