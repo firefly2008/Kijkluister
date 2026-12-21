@@ -1,5 +1,27 @@
 [
   {
+    "version": "4.23.0",
+    "date": "2026-12-21",
+    "notes": [
+      "Afstandsbediening: een pijltje stapt niet meer twee keer als de afstandsbediening dezelfde knop dubbel doorgeeft",
+      "Microfoonknop van de afstandsbediening opent Zoeken en start meteen Windows-dicteren (je spreekt in de microfoon van de pc of webcam)",
+      "Nu op tv: zonder (genoeg) favoriete zenders vult de rij zich met zenders waar volgens de gids nu iets op is",
+      "Onderhoud en hulp → Vorige versie terugzetten: kies een eerdere versie als er na een update iets niet goed werkt. Automatisch bijwerken wacht daarna tot er een nog nieuwere versie is",
+      "Waakhond: stopt Kijkluister onverwacht, dan start het vanzelf opnieuw (hooguit 3 keer binnen 10 minuten)",
+      "Uiterlijk → Logo doorzichtig: het logo en de naam linksboven kunnen 75, 50 of 25 procent zichtbaar zijn",
+      "Onder de motorkap: alle menu's in een eigen bestand (SettingsMenus.qml), opnemen wordt getest met een lokale stream"
+    ],
+    "notes_en": [
+      "Remote: an arrow no longer moves twice when the remote reports the same button twice",
+      "The remote's microphone button opens Search and starts Windows dictation right away (you speak into the PC's or webcam's microphone)",
+      "Now on TV: without (enough) favourite channels, the row fills up with channels that have something on according to the guide",
+      "Maintenance and help → Go back to an earlier version: pick an earlier version if something doesn't work after an update. Automatic updates then wait until there is an even newer version",
+      "Watchdog: if Kijkluister stops unexpectedly, it starts again by itself (at most 3 times within 10 minutes)",
+      "Appearance → Logo transparency: the logo and name at the top left can be 75, 50 or 25 percent visible",
+      "Under the hood: all menus in a file of their own (SettingsMenus.qml), recording is tested with a local stream"
+    ]
+  },
+  {
     "version": "4.22.4",
     "date": "2026-12-19",
     "notes": [

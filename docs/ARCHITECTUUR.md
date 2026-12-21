@@ -4,7 +4,10 @@ Windows-app in Qt 6.8 (Qt Quick/QML + C++), SDL3 voor gamepads, Inno Setup voor 
 
 ## Opbouw
 - `src/main.cpp`: start de app, maakt alle modellen aan en geeft ze als context-eigenschap aan QML (`appModel`, `iptv`, `recorder`, `library`, `parental`, `apiKeys`, `streamRelay`, `homeBridge`, ...).
-- `qml/Main.qml`: startpagina (klassiek en tabbladen-layout), alle menu's (`openSettings`, `handleMenuAction`), sleutel- en profielschermen, en de zelftests (`selfTest`).
+- `qml/Main.qml`: startpagina (klassiek en tabbladen-layout), zoeken, toasts en de bedrading.
+- `qml/SettingsMenus.qml` (4.23): alle menu's (`openSettings`, `handleMenuAction`); aanroepen via `settingsMenus.…`.
+- `qml/SelfTests.qml`: de zelftests (`selfTest`).
+- Waakhond (4.23, `main.cpp`): Kijkluister start zichzelf als tweede proces en start dat opnieuw na een crash (niet bij zelftests; `KIJKLUISTER_NO_WATCHDOG=1` zet hem uit). Meldingen in `watchdog.log`.
 - Schermen: `IptvScreen` (live tv, speler, fout/retry), `GuideGrid`/`EpgPanel` (gids), `RecordPanel`, `LibraryScreen`/`LibrarySetup` (films en series), `RadioPlayer`, `FrameScreen` (schilderij), `KeysOverlay` (eigen sleutels), `MenuOverlay` (alle keuzemenu's).
 
 ## C++-modules (src/)
@@ -32,7 +35,7 @@ Taal: Nederlands is de bron (`qsTr`); Engels via `i18n/kijkluister_en.ts/.qm` en
 4. Releasenotes: `releasenotes.json` (nieuwste bovenaan, `notes` en `notes_en`).
 
 ## Bekende ruwe randen (opruimlijst)
-- `Main.qml` (ca. 2900 regels) doet te veel: menu's, tabbladen en zelftests horen in eigen bestanden.
+- `Main.qml` (ca. 2070 regels): de tabbladen-layout kan nog naar een eigen bestand.
 - `handleMenuAction` is een lange if/else-keten; beter een tabel actie → functie.
 - `iptvmodel.cpp` (ca. 1450 regels) kan splitsen in bronnen, gids en herinneringen.
 - Zelftestcode staat tussen de gewone code (`Main.qml`, `IptvScreen.qml`).

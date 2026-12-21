@@ -18,7 +18,7 @@ QtObject {
             root.focusSection(0, 2, false)
             root.editModel = webVideo
             root.editRow = 2
-            Qt.callLater(() => root.handleMenuAction("move-down"))
+            Qt.callLater(() => settingsMenus.handleMenuAction("move-down"))
         } else if (selfTest === "library") {
             libraryScreen.open("shows", root.mediaGrid())
         } else if (selfTest === "librarymovies") {
@@ -94,7 +94,7 @@ QtObject {
         } else if (selfTest === "logoopacity") {
             // 4.23: logo doorzichtig (100 -> 75 %), daarna terug naar 100
             appModel.setSetting("logoOpacity", 100)
-            root.handleMenuAction("logo-opacity")
+            settingsMenus.handleMenuAction("logo-opacity")
             testStep.run(800, () => {
                 const ok = Math.abs(brandIcon.opacity - 0.75) < 0.01 && Math.abs(brand.opacity - 0.75) < 0.01
                 console.info("Logo opacity ok", ok, brandIcon.opacity, brand.opacity)
@@ -107,7 +107,7 @@ QtObject {
             testStep.run(1500, () => console.info("Voice search ok", picker.visible && root.pickerMode === "all"))
         } else if (selfTest === "rollback") {
             // 4.23: lijst met eerdere versies (GitHub) in een menu, niets installeren
-            root.handleMenuAction("rollback")
+            settingsMenus.handleMenuAction("rollback")
             testStep.run(15000, () => {
                 const list = updater.olderVersions
                 console.info("Rollback menu ok", list.length > 0 && menu.visible, list.length, list.length > 0 ? list[0].version : "")
@@ -259,12 +259,12 @@ QtObject {
             let n = 0
             const next = () => {
                 if (n >= groups.length) return
-                root.openSettings(groups[n++])
+                settingsMenus.openSettings(groups[n++])
                 testStep.run(1200, next)
             }
             Qt.callLater(next)
         } else if (selfTest === "settingsmenu") {
-            Qt.callLater(() => root.openPersonalizeMenu())
+            Qt.callLater(() => settingsMenus.openPersonalizeMenu())
         } else if (selfTest === "usage") {
             // Een paar keer iets openen: rij Vaak gebruikt verschijnt bovenaan
             usage.record("video", webVideo.pathAt(0)); usage.record("video", webVideo.pathAt(0))
@@ -279,7 +279,7 @@ QtObject {
         } else if (selfTest === "profiles") {
             const pid = profiles.add("Petra", false)
             console.info("Profiles count", profiles.count, profiles.nameOf(pid))
-            Qt.callLater(() => root.openProfileMenu())
+            Qt.callLater(() => settingsMenus.openProfileMenu())
         } else if (selfTest === "security") {
             // Inloggegevens mogen niet in het log komen (de test zoekt "geheimwachtwoord" in het logbestand)
             console.warn("Security test url http://voorbeeld.tv:8080/kees/geheimwachtwoord/1332 en get.php?username=kees&password=geheimwachtwoord")
@@ -302,7 +302,7 @@ QtObject {
             testStep.run(1500, next)
         } else if (selfTest === "english") {
             console.info("English check:", qsTranslate("Main", "Instellingen"), "/", qsTranslate("Main", "Nu op tv"), "/", appModel.nameAt(0))
-            Qt.callLater(() => root.openMoreMenu())
+            Qt.callLater(() => settingsMenus.openMoreMenu())
         } else if (selfTest === "libraryesc") {
             // Test: Films & Series openen; de test stuurt een echte Esc (terug naar het startscherm)
             libraryScreen.open("movies", root.mediaGrid())
@@ -358,7 +358,7 @@ QtObject {
         } else if (selfTest === "ambient") {
             Qt.callLater(() => root.focusSection(0, 0, false))
         } else if (selfTest === "audio") {
-            Qt.callLater(() => root.openAudioMenu(quickRow))
+            Qt.callLater(() => settingsMenus.openAudioMenu(quickRow))
         } else if (selfTest === "remote") {
             remote.enabled = true
             remoteOverlay.open(quickRow)
@@ -474,7 +474,7 @@ QtObject {
             quickRow.forceActiveFocus()
             quickRow.trigger(quit)
         } else if (mode === "u-personalize") {
-            root.openPersonalizeMenu()
+            settingsMenus.openPersonalizeMenu()
         } else if (mode === "u-welcome") {
             welcomeOverlay.open(root.mediaGrid())
         } else if (mode === "u-sources") {
