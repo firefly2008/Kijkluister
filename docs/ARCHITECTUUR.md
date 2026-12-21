@@ -33,6 +33,7 @@ Taal: Nederlands is de bron (`qsTr`); Engels via `i18n/kijkluister_en.ts/.qm` en
 2. `.github/workflows/windows-installer.yml` bouwt, draait de rooktest (elke `BIGSCREEN_SELFTEST`-modus start de app en zoekt een logregel uit `$checks`) en publiceert pas als alles groen is.
 3. Testsleutels (alleen voor de rooktest): `BIGSCREEN_TEST_UNSPLASH`, `BIGSCREEN_TEST_TMDB` uit GitHub-geheimen. Het programma zelf bevat geen sleutels.
 4. Releasenotes: `releasenotes.json` (nieuwste bovenaan, `notes` en `notes_en`).
+5. Handtekening: de workflow ondertekent elke installer met geheim `UPDATE_SIGNING_KEY` (RSA-3072) tot `<installer>.sig`, verplicht op `release/*`. `kijkluister-update.ps1` en de updater in de app (vanaf 4.23.1) installeren niets zonder geldige `.sig`. Publieke sleutel: `installer/update-signing-public.pem` (staat ook in `updater.cpp` en `kijkluister-update.ps1`). Nieuwe sleutel = alle drie aanpassen; oude installaties moeten dan één keer met de hand bijgewerkt worden.
 
 ## Bekende ruwe randen (opruimlijst)
 - `Main.qml` (ca. 2070 regels): de tabbladen-layout kan nog naar een eigen bestand.
