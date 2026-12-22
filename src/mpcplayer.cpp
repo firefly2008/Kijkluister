@@ -14,6 +14,7 @@
 #include "appmodel.h" // mpcHcPath(): een eventueel zelf geïnstalleerde MPC-HC
 #include "components.h"
 #include "displaymode.h"
+#include "introskip.h"
 
 #ifdef Q_OS_WIN
 #include <windows.h>
@@ -21,6 +22,40 @@
 
 namespace {
 MpcPlayer *s_instance = nullptr;
+
+// Stuurkanaal van MPC-HC (MpcApi.h): WM_COPYDATA met een opdracht en tekst
+constexpr unsigned long kApiConnect = 0x50000000;       // tekst: het venster van MPC-HC
+constexpr unsigned long kApiNowPlaying = 0x50000003;    // titel|maker|omschrijving|bestand|duur
+constexpr unsigned long kApiPosition = 0x50000007;      // seconden
+constexpr unsigned long kApiGetPosition = 0xA0003004;
+constexpr unsigned long kApiSetPosition = 0xA0002000;
+
+#ifdef Q_OS_WIN
+LRESULT CALLBACK apiWindowProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
+{
+    if (msg == WM_COPYDATA && s_instance) {
+        const auto *data = reinterpret_cast<const COPYDATASTRUCT *>(lParam);
+        QString text = QString::fromWCharArray(static_cast<const wchar_t *>(data->lpData), int(data->cbData / sizeof(wchar_t)));
+        text.truncate(text.indexOf(QChar(0)) >= 0 ? text.indexOf(QChar(0)) : text.size());
+        const quintptr sender = quintptr(wParam);
+        const unsigned long command = DWORD(data->dwData);
+        // Meteen teruggeven: MPC-HC wacht zolang wij hier bezig zijn
+        QMetaObject::invokeMethod(s_instance, [sender, command, text] { s_instance->apiMessage(sender, command, text); }, Qt::QueuedConnection);
+        return TRUE;
+    }
+    return DefWindowProcW(hwnd, msg, wParam, lParam);
+}
+
+HWND createApiWindow()
+{
+    WNDCLASSW wc = {};
+    wc.lpfnWndProc = apiWindowProc;
+    wc.hInstance = GetModuleHandleW(nullptr);
+    wc.lpszClassName = L"KijkluisterMpcApi";
+    RegisterClassW(&wc);
+    return CreateWindowExW(0, wc.lpszClassName, L"", 0, 0, 0, 0, 0, HWND_MESSAGE, nullptr, wc.hInstance, nullptr);
+}
+#endif
 
 // Zoek een ondertitelbestand bij een video. MPC-HC laadt gelijknamige subs in
 // dezelfde map zelf al; dit vindt ook afwijkend genoemde bestanden en veelgebruikte
@@ -96,10 +131,30 @@ MpcPlayer::MpcPlayer(const QString &dataDir, QObject *parent)
     , m_portableDir(dataDir + QStringLiteral("/mpc-hc"))
 {
     s_instance = this;
+#ifdef Q_OS_WIN
+    m_host = quintptr(createApiWindow());
+#endif
+    m_position.setInterval(500);
+    connect(&m_position, &QTimer::timeout, this, [this] { sendApi(kApiGetPosition); });
+    if (IntroSkip *intro = IntroSkip::instance()) {
+        connect(intro, &IntroSkip::seekRequested, this, &MpcPlayer::seek);
+        // Alleen naar de plek vragen als dat ergens voor nodig is
+        connect(intro, &IntroSkip::changed, this, [this, intro] {
+            const bool wanted = m_api && intro->introEnd() > 0;
+            if (wanted != m_position.isActive()) {
+                wanted ? m_position.start() : m_position.stop();
+            }
+        });
+    }
 }
 
 MpcPlayer::~MpcPlayer()
 {
+#ifdef Q_OS_WIN
+    if (m_host) {
+        DestroyWindow(HWND(m_host));
+    }
+#endif
     if (s_instance == this) {
         s_instance = nullptr;
     }
@@ -197,6 +252,11 @@ bool MpcPlayer::play(const QStringList &files, bool closeAtEnd)
     if (closeAtEnd) {
         args << QStringLiteral("/close");
     }
+    // 4.25: stuurkanaal, om te weten waar de aflevering is en de intro over te kunnen slaan
+    if (m_host) {
+        args << QStringLiteral("/slave") << QString::number(m_host);
+    }
+    m_api = 0;
     // 4.24: beeldfrequentie van het scherm laten passen bij de film (als dat aan staat)
     if (DisplayMode *dm = DisplayMode::instance(); dm && dm->enabled()) {
         dm->match(DisplayMode::probeFps(files.first()));
@@ -205,6 +265,11 @@ bool MpcPlayer::play(const QStringList &files, bool closeAtEnd)
     m_process = new QProcess(this);
     connect(m_process, &QProcess::finished, this, [this](int code) {
         qInfo() << "MPC-HC: closed" << code;
+        m_api = 0;
+        m_position.stop();
+        if (IntroSkip *intro = IntroSkip::instance()) {
+            intro->setFile({});
+        }
         if (DisplayMode *dm = DisplayMode::instance()) {
             dm->restore();
         }
@@ -224,6 +289,79 @@ bool MpcPlayer::play(const QStringList &files, bool closeAtEnd)
 #endif
     Q_EMIT runningChanged();
     return true;
+}
+
+bool MpcPlayer::inFront() const
+{
+#ifdef Q_OS_WIN
+    DWORD pid = 0;
+    GetWindowThreadProcessId(GetForegroundWindow(), &pid);
+    return running() && pid == DWORD(m_process->processId());
+#else
+    return running();
+#endif
+}
+
+void MpcPlayer::sendApi(unsigned long command, const QString &text)
+{
+#ifdef Q_OS_WIN
+    if (!m_api) {
+        return;
+    }
+    const std::wstring wide = text.toStdWString();
+    COPYDATASTRUCT data = {};
+    data.dwData = command;
+    data.cbData = DWORD((wide.size() + 1) * sizeof(wchar_t));
+    data.lpData = const_cast<wchar_t *>(wide.c_str());
+    DWORD_PTR result = 0;
+    SendMessageTimeoutW(HWND(m_api), WM_COPYDATA, WPARAM(m_host), LPARAM(&data), SMTO_ABORTIFHUNG, 300, &result);
+#else
+    Q_UNUSED(command) Q_UNUSED(text)
+#endif
+}
+
+void MpcPlayer::apiMessage(quintptr window, unsigned long command, const QString &text)
+{
+    if (!running()) {
+        return;
+    }
+    if (command == kApiConnect) {
+#ifdef Q_OS_WIN
+        // Alleen luisteren naar de MPC-HC die wij gestart hebben
+        DWORD pid = 0;
+        GetWindowThreadProcessId(HWND(window), &pid);
+        if (pid != DWORD(m_process->processId())) {
+            return;
+        }
+#endif
+        m_api = window;
+        qInfo() << "MPC-HC: connected";
+        return;
+    }
+    if (!m_api || window != m_api) {
+        return;
+    }
+    IntroSkip *intro = IntroSkip::instance();
+    if (command == kApiNowPlaying && intro) {
+        // Streepjes in namen staan er als \| in; de bestandsnaam is het voorlaatste veld
+        QString safe = text;
+        const QStringList fields = safe.replace(QStringLiteral("\\|"), QStringLiteral("\x01")).split(QLatin1Char('|'));
+        if (fields.size() >= 5) {
+            QString file = fields.at(fields.size() - 2);
+            intro->setFile(QDir::fromNativeSeparators(file.replace(QChar(1), QLatin1Char('|'))));
+        }
+    } else if (command == kApiPosition && intro) {
+        bool ok = false;
+        const double seconds = text.toDouble(&ok);
+        if (ok) {
+            intro->setPosition(seconds);
+        }
+    }
+}
+
+void MpcPlayer::seek(double seconds)
+{
+    sendApi(kApiSetPosition, QString::number(seconds, 'f', 2));
 }
 
 void MpcPlayer::sendVirtualKey(unsigned short vk, bool pressed, bool alt)
@@ -262,10 +400,21 @@ bool MpcPlayer::handleButton(int sdlButton, bool pressed)
         return false;
     }
     // Alleen als MPC-HC zelf voorop staat (anders bedient de controller iets anders)
-    DWORD pid = 0;
-    GetWindowThreadProcessId(GetForegroundWindow(), &pid);
-    if (pid != DWORD(m_process->processId())) {
+    if (!inFront()) {
         return false;
+    }
+    // 4.25: staat de knop "Intro overslaan" er, dan is A die knop
+    if (sdlButton == SDL_GAMEPAD_BUTTON_SOUTH) {
+        IntroSkip *intro = IntroSkip::instance();
+        if (pressed && intro && intro->showButton()) {
+            m_introPressed = true;
+            intro->skip();
+            return true;
+        }
+        if (!pressed && m_introPressed) {
+            m_introPressed = false;
+            return true;
+        }
     }
     switch (sdlButton) {
     case SDL_GAMEPAD_BUTTON_SOUTH: sendVirtualKey(VK_SPACE, pressed); return true;           // A: pauze/verder

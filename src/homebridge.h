@@ -2,7 +2,7 @@
 // - Home-toets van een (Bluetooth-)afstandsbediening of toetsenbord (VK_BROWSER_HOME), overal
 // - Terug-toets van de afstandsbediening (VK_BROWSER_BACK) vasthouden; kort = vorige pagina
 // - Esc een seconde ingedrukt houden (kort Esc blijft van de app: bv. volledig scherm verlaten)
-// - een Home-knop linksboven (ons eigen zwevende venster) zolang een app of website voorop staat,
+// - een Home-knop bovenaan in het midden (ons eigen zwevende venster) zolang een app of website voorop staat,
 //   in plaats van de grijze titelbalk van de browser
 // Een browservenster of MPC-HC wordt daarbij gesloten; een ander programma geminimaliseerd.
 // SPDX-License-Identifier: GPL-2.0-or-later
@@ -68,6 +68,7 @@ private:
     void escPressed();
     void backPressed();
     bool m_keyBackDown = false;
+    bool m_introKeyDown = false;
     QTimer m_backHold;
     bool m_backFired = false;
     bool m_external = false;

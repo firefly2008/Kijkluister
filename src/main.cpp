@@ -51,11 +51,16 @@
 #include "remoteserver.h"
 #include "nowtvmodel.h"
 #include "recordingsmodel.h"
+#include "recommendmodel.h"
+#include "watchlistmodel.h"
+#include "teletext.h"
+#include "devicestream.h"
 #include "podcastmodel.h"
 #include "photosearch.h"
 #include "profiles.h"
 #include "usagemodel.h"
 #include "resumemodel.h"
+#include "introskip.h"
 #include "mpcplayer.h"
 #include "iptvmodel.h"
 
@@ -405,8 +410,11 @@ int main(int argc, char *argv[])
     StreamRelay streamRelay;
     TimeShift timeShift(appDataDir());
     DisplayMode displayMode;
+    TeletextSubtitles teletext;
+    DeviceStream deviceStream(appDataDir());
     ApiKeys apiKeys(appDataDir());
     Components components(appDataDir());
+    IntroSkip introSkip(appDataDir());   // voor MpcPlayer: die luistert ernaar
     MpcPlayer mpc(appDataDir());
 
     auto inputSystem = createInputSystem();
@@ -438,8 +446,11 @@ int main(int argc, char *argv[])
     view.rootContext()->setContextProperty(QStringLiteral("streamRelay"), &streamRelay);
     view.rootContext()->setContextProperty(QStringLiteral("timeShift"), &timeShift);
     view.rootContext()->setContextProperty(QStringLiteral("displayMode"), &displayMode);
+    view.rootContext()->setContextProperty(QStringLiteral("teletext"), &teletext);
+    view.rootContext()->setContextProperty(QStringLiteral("deviceStream"), &deviceStream);
     view.rootContext()->setContextProperty(QStringLiteral("apiKeys"), &apiKeys);
     view.rootContext()->setContextProperty(QStringLiteral("mpc"), &mpc);
+    view.rootContext()->setContextProperty(QStringLiteral("introSkip"), &introSkip);
     view.rootContext()->setContextProperty(QStringLiteral("components"), &components);
     RadioModel radio(appDataDir());
     view.rootContext()->setContextProperty(QStringLiteral("radio"), &radio);
@@ -476,8 +487,10 @@ int main(int argc, char *argv[])
     view.rootContext()->setContextProperty(QStringLiteral("crashRestarts"), crashRestarts);
     view.rootContext()->setContextProperty(QStringLiteral("selfTestM3u"), qEnvironmentVariable("BIGSCREEN_TEST_M3U"));
     view.rootContext()->setContextProperty(QStringLiteral("selfTestM3uLocal"), qEnvironmentVariable("BIGSCREEN_TEST_M3U_LOCAL"));
+    view.rootContext()->setContextProperty(QStringLiteral("selfTestTv"), qEnvironmentVariable("BIGSCREEN_TEST_TV"));   // scripts/testtv.py
     view.rootContext()->setContextProperty(QStringLiteral("selfTestRecordDir"), qEnvironmentVariable("BIGSCREEN_TEST_RECORD_DIR"));
     view.rootContext()->setContextProperty(QStringLiteral("selfTestPodcastFeed"), qEnvironmentVariable("BIGSCREEN_TEST_PODCAST_FEED"));
+    view.rootContext()->setContextProperty(QStringLiteral("selfTestIntro"), qEnvironmentVariable("BIGSCREEN_TEST_INTRO"));   // scripts/testafleveringen.py
     // Gratis zenders klaarzetten (de tests gebruiken hun eigen lijst)
     const QString selfTestMode = qEnvironmentVariable("BIGSCREEN_SELFTEST");
     if (selfTestMode.isEmpty() || selfTestMode == QLatin1String("iptvfree")) {
@@ -495,6 +508,7 @@ int main(int argc, char *argv[])
     usage.addSource(QStringLiteral("radio"), &radio);
     view.rootContext()->setContextProperty(QStringLiteral("usage"), &usage);
     RemoteServer remote(appDataDir());
+    remote.setTv(&iptv, &recorder, &parental, &deviceStream);
     view.rootContext()->setContextProperty(QStringLiteral("remote"), &remote);
     // Serie opnemen: elke gevonden uitzending inplannen (dubbele slaat de recorder over)
     QObject::connect(&iptv, &IptvModel::seriesEpisode, &recorder,
@@ -505,6 +519,10 @@ int main(int argc, char *argv[])
                      });
     NowTvModel nowTv(&iptv);
     view.rootContext()->setContextProperty(QStringLiteral("nowTv"), &nowTv);
+    RecommendModel recommended(&iptv);
+    view.rootContext()->setContextProperty(QStringLiteral("recommended"), &recommended);
+    WatchlistModel watchlist(appDataDir(), &iptv, &library);
+    view.rootContext()->setContextProperty(QStringLiteral("watchlist"), &watchlist);
     RecordingsModel recordings(&recorder);
     view.rootContext()->setContextProperty(QStringLiteral("recordings"), &recordings);
     PodcastModel podcasts(appDataDir());

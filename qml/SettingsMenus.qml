@@ -37,7 +37,7 @@ QtObject {
                 { label: qsTr("Uiterlijk…"), action: "grp:look" },
                 { label: qsTr("Gezin en veiligheid…"), action: "grp:family" },
                 { label: qsTr("Geluid en apparaten…"), action: "grp:devices" },
-                { label: qsTr("Opnames en sleutels…"), action: "grp:tv" },
+                { label: qsTr("Tv, opnames en sleutels…"), action: "grp:tv" },
                 { label: qsTr("Onderhoud en hulp…"), action: "grp:system" },
                 { label: qsTr("Sluiten"), action: "" }
             ], root.menuFocus(), qsTr("Kies een onderwerp"))
@@ -82,14 +82,22 @@ QtObject {
                 { label: qsTr("Geluid via: ") + (systemTools.audioOutputName() || qsTr("standaard")), action: "audio" },
                 { label: qsTr("Tv-afstandsbediening (HDMI-CEC)…"), action: "cec" },
                 { label: qsTr("Telefoon als afstandsbediening: ") + onOff(remote.enabled), action: "remote" },
+                { label: qsTr("Tv kijken op telefoon of andere pc: ") + onOff(remote.watchEnabled), action: "watch-devices" },
                 { label: qsTr("Terug naar de startpagina met Esc: ") + escModeLabel(), action: "esc-mode" },
                 { label: qsTr("Beeldfrequentie aanpassen aan de video: ") + onOff(displayMode.enabled()), action: "match-rate" },
                 { label: qsTr("Windows: wifi, bluetooth, beeld en geluid…"), action: "windows" },
                 back
             ], root.menuFocus())
         } else if (group === "tv") {
-            menu.open(qsTr("Opnames en sleutels"), [
+            menu.open(qsTr("Tv, opnames en sleutels"), [
+                { label: qsTr("Infobalk tijdens het kijken: ") + infoSeconds + qsTr(" seconden"), action: "info-seconds" },
+                { label: qsTr("Intro overslaan bij series: ") + (introSkip.mode === "auto" ? qsTr("automatisch") : introSkip.mode === "off" ? qsTr("uit") : qsTr("knop")), action: "intro-skip" },
+                { label: qsTr("Opnemen: eerder beginnen: ") + recorder.marginBefore + qsTr(" min"), action: "margin-before" },
+                { label: qsTr("Opnemen: langer doorgaan: ") + recorder.marginAfter + qsTr(" min"), action: "margin-after" },
+                { label: qsTr("Series die worden opgenomen: ") + iptv.seriesRules.length, action: "series-list" },
                 { label: qsTr("Opnames opruimen…"), action: "cleanup-settings" },
+                { label: qsTr("Aanbevelingen op basis van wat je kijkt: ") + onOff(iptv.recommendEnabled), action: "recommend" },
+                { label: qsTr("Kijkgeschiedenis wissen"), action: "history-clear" },
                 { label: qsTr("Sleutels voor films en foto's (TMDB, Unsplash)…"), action: "keys" },
                 back
             ], root.menuFocus())
@@ -139,6 +147,8 @@ QtObject {
     // 4.23: logo (pictogram en naam linksboven) doorzichtig, instelbaar
     readonly property var logoOpacities: [100, 75, 50, 25]
     readonly property real logoOpacity: { root.settingsRevision; return Math.max(10, Math.min(100, Number(appModel.setting("logoOpacity", 100)))) / 100 }
+    // Hoe lang de infobalk blijft staan bij live tv (4.25)
+    readonly property int infoSeconds: { root.settingsRevision; return Math.max(2, Math.min(60, Number(appModel.setting("infoSeconds", 5)) || 5)) }
     function logoOpacityLabel() {
         const p = Math.round(logoOpacity * 100)
         return p >= 100 ? qsTr("niet doorzichtig") : qsTr("%1% zichtbaar").arg(p)
@@ -217,6 +227,21 @@ QtObject {
             { label: qsTr("Nu opruimen…"), action: "cleanup-now" },
             { label: qsTr("Sluiten"), action: "" }
         ], root.menuFocus(), recorder.diskText + qsTr(". Kijkluister vraagt het altijd eerst voordat er iets wordt gewist."))
+    }
+
+    // 4.25: extra minuten rond een geplande opname
+    function openMarginMenu(before) {
+        const now = before ? recorder.marginBefore : recorder.marginAfter
+        menu.open(before ? qsTr("Hoeveel minuten eerder beginnen?") : qsTr("Hoeveel minuten langer doorgaan?"),
+                  (before ? [0, 2, 5, 10, 15] : [0, 5, 10, 15, 30, 60]).map(m => ({ label: (m === now ? "✓  " : "") + m + qsTr(" min"), action: (before ? "margin-b:" : "margin-a:") + m })),
+                  root.menuFocus(), qsTr("Geldt voor alle geplande opnames en series: programma's beginnen en eindigen zelden precies op tijd."))
+    }
+    function openSeriesMenu() {
+        const rules = iptv.seriesRules
+        const entries = rules.map((r, i) => ({ label: r.title + "  ·  " + r.channel, action: "series-ask:" + i }))
+        entries.push({ label: qsTr("Terug"), action: "grp:tv" })
+        menu.open(qsTr("Series die worden opgenomen"), entries, root.menuFocus(),
+                  rules.length > 0 ? qsTr("Kies een serie om te stoppen met opnemen.") : qsTr("Nog geen series. Kies in de tv-gids bij een programma \"Serie opnemen\" (of druk op S)."))
     }
 
     function askCleanup(manual) {
@@ -471,12 +496,14 @@ QtObject {
             const m = root.editModel, r = root.editRow
             withPin(qsTr("Kinderslot van %1 halen").arg(m.nameAt(r)), () => { parental.setLocked(m.pathAt(r), false); root.showToast(m.nameAt(r) + qsTr(" is niet meer vergrendeld")) })
         },
+        "weather-week": function(action) { weatherOverlay.open(root.menuFocus()) },
+        "weather-settings": function(action) { handleMenuAction("weather") },
         "weather": function(action) {
-            menu.open(qsTr("Weer"), [
+            menu.open(qsTr("Weer"), (weather.available ? [{ label: qsTr("Weer deze week"), action: "weather-week" }] : []).concat([
                 { label: qsTr("Plaats kiezen…"), action: "weather-place" },
                 { label: weather.enabled ? qsTr("Weer niet tonen") : qsTr("Weer tonen"), action: "weather-toggle" },
                 { label: qsTr("Sluiten"), action: "" }
-            ], root.menuFocus(), weather.available ? weather.place + ": " + weather.summary + " (Open-Meteo)" : qsTr("Het weer staat naast de klok (Open-Meteo)."))
+            ]), root.menuFocus(), weather.available ? weather.place + ": " + weather.summary + " (Open-Meteo)" : qsTr("Het weer staat naast de klok (Open-Meteo)."))
         },
         "weather-place": function(action) {
             root.openPicker("place", qsTr("Plaats voor het weer"), root.menuFocus())
@@ -507,6 +534,76 @@ QtObject {
         "cec-install": function(action) {
             cec.install()
             root.showToast(qsTr("libCEC wordt opgehaald…"), 5000)
+        },
+        // --- 4.25 ---
+        "watch-devices": function(action) {
+            remote.watchEnabled = !remote.watchEnabled
+            if (remote.watchEnabled) {
+                // Zelfde adres en code als de afstandsbediening: die hoort dan ook aan te staan
+                if (!remote.enabled) remote.enabled = true
+                remoteOverlay.open(root.menuFocus())
+            } else {
+                openSettings("devices")
+            }
+        },
+        "info-seconds": function(action) {
+            menu.open(qsTr("Hoe lang blijft de infobalk staan?"),
+                      [2, 3, 5, 8, 10, 15, 30].map(s => ({ label: (s === infoSeconds ? "✓  " : "") + s + qsTr(" seconden"), action: "info-s:" + s })),
+                      root.menuFocus(), qsTr("De balk met zender en programma, bij live tv en terugkijken."))
+        },
+        "margin-before": function(action) { openMarginMenu(true) },
+        "margin-after": function(action) { openMarginMenu(false) },
+        "series-list": function(action) { openSeriesMenu() },
+        "recommend": function(action) {
+            iptv.recommendEnabled = !iptv.recommendEnabled
+            openSettings("tv")
+        },
+        "history-clear": function(action) {
+            menu.open(qsTr("Kijkgeschiedenis wissen?"), [
+                { label: qsTr("Ja, wissen"), action: "history-clear-yes" },
+                { label: qsTr("Annuleren"), action: "grp:tv" }
+            ], root.menuFocus(), qsTr("Kijkluister onthoudt alleen op deze pc welke zenders en programma's je kijkt, voor de rij Aanbevolen op tv."))
+        },
+        "history-clear-yes": function(action) {
+            iptv.clearHistory()
+            root.showToast(qsTr("Kijkgeschiedenis gewist"))
+        },
+        "tip-open": function(action) { root.launch(recommended, root.editRow) },
+        "tip-begin": function(action) {
+            const it = recommended.itemAt(root.editRow)
+            root.watchChannel(it.url, root.menuFocus(), it)
+        },
+        "tip-record": function(action) {
+            const it = recommended.itemAt(root.editRow)
+            recorder.toggleSchedule(it.channel, it.url, it.title, it.startSecs, it.stopSecs)
+            root.showToast((recorder.isScheduled(it.url, it.startSecs) ? qsTr("● Wordt opgenomen: ") : qsTr("Opname geannuleerd: ")) + it.title)
+        },
+        "tip-watchlist": function(action) {
+            const it = recommended.itemAt(root.editRow)
+            root.toggleWatchProgramme(it.title, it.channel, it.url, it.logo)
+        },
+        "watch-open": function(action) { root.launch(watchlist, root.editRow) },
+        "watch-begin": function(action) {
+            const it = watchlist.itemAt(root.editRow)
+            root.watchChannel(it.url, root.menuFocus(), it)
+        },
+        "watch-record": function(action) {
+            const it = watchlist.itemAt(root.editRow)
+            recorder.toggleSchedule(it.channel, it.url, it.title, it.startSecs, it.stopSecs)
+            root.showToast((recorder.isScheduled(it.url, it.startSecs) ? qsTr("● Wordt opgenomen: ") : qsTr("Opname geannuleerd: ")) + it.title)
+        },
+        "watch-remove": function(action) {
+            const name = watchlist.nameAt(root.editRow)
+            watchlist.remove(root.editRow)
+            root.showToast(root.watchText(false, name))
+        },
+        "intro-skip": function(action) {
+            menu.open(qsTr("Intro overslaan bij series"), [
+                { id: "button", label: qsTr("Knop laten zien (OK of A slaat over)") },
+                { id: "auto", label: qsTr("Automatisch overslaan") },
+                { id: "off", label: qsTr("Uit") }
+            ].map(m => ({ label: (m.id === introSkip.mode ? "✓  " : "") + m.label, action: "intro-m:" + m.id })),
+            root.menuFocus(), qsTr("Voor series in Films & Series. Kijkluister vergelijkt het geluid van de afleveringen in de map; de eerste keer duurt dat even."))
         },
         "cec-start": function(action) {
             cec.start()
@@ -741,6 +838,35 @@ QtObject {
         }],
         ["uri:", function(action) {
             appModel.openUri(action.substring(4))
+        }],
+        ["margin-b:", function(action) {
+            recorder.marginBefore = parseInt(action.substring(9))
+            openSettings("tv")
+        }],
+        ["info-s:", function(action) {
+            appModel.setSetting("infoSeconds", parseInt(action.substring(7)))
+            openSettings("tv")
+        }],
+        ["intro-m:", function(action) {
+            introSkip.mode = action.substring(8)
+            openSettings("tv")
+        }],
+        ["margin-a:", function(action) {
+            recorder.marginAfter = parseInt(action.substring(9))
+            openSettings("tv")
+        }],
+        ["series-ask:", function(action) {
+            const r = iptv.seriesRules[parseInt(action.substring(11))]
+            if (!r) return
+            menu.open(r.title, [
+                { label: qsTr("Niet meer opnemen"), action: "series-stop:" + action.substring(11) },
+                { label: qsTr("Terug"), action: "series-list" }
+            ], root.menuFocus(), r.channel)
+        }],
+        ["series-stop:", function(action) {
+            const r = iptv.seriesRules[parseInt(action.substring(12))]
+            if (r) iptv.toggleSeries(r.channel, r.url, r.title)
+            openSeriesMenu()
         }],
         ["cleanup-days-", function(action) {
             recorder.keepDays = parseInt(action.substring(13))

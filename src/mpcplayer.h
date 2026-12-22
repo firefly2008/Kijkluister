@@ -9,6 +9,7 @@
 #include <QObject>
 #include <QProcess>
 #include <QStringList>
+#include <QTimer>
 
 class MpcPlayer : public QObject
 {
@@ -33,6 +34,13 @@ public:
     // Zelftest (CI): maakt tijdelijke bestanden en controleert de ondertitelkeuze
     Q_INVOKABLE bool selfTestSubtitles() const;
 
+    // Is het voorste venster van onze MPC-HC?
+    bool inFront() const;
+    // Bericht van MPC-HC via zijn stuurkanaal (/slave, zie MpcApi.h van MPC-HC)
+    void apiMessage(quintptr window, unsigned long command, const QString &text);
+    // Spring naar deze plek in de video
+    void seek(double seconds);
+
     // Gamepad naar MPC-HC (alleen zolang die speelt en voorop staat)
     bool handleButton(int sdlButton, bool pressed);
 
@@ -42,9 +50,14 @@ Q_SIGNALS:
 
 private:
     static void configure(const QString &dir);
+    void sendApi(unsigned long command, const QString &text = {});
     void sendVirtualKey(unsigned short vk, bool pressed, bool alt = false);
 
     QString m_dataDir;
     QString m_portableDir;
     QProcess *m_process = nullptr;
+    quintptr m_host = 0;            // ons onzichtbare venster dat de berichten ontvangt
+    quintptr m_api = 0;             // venster van MPC-HC
+    QTimer m_position;
+    bool m_introPressed = false;    // A sloeg de intro over: het loslaten hoort er ook bij
 };

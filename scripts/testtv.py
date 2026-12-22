@@ -1,0 +1,241 @@
+#!/usr/bin/env python3
+"""Nagebootste tv-aanbieder voor de tests (4.25), alleen op 127.0.0.1.
+
+    python testtv.py <ffmpeg> <werkmap> [poort]
+
+/lijst.m3u   vier zenders met archief (catchup) en een gids
+/gids.xml    programma's van gisteren tot morgen
+/live/N.ts   beeld, geluid, twee audiotalen en teletekst 888, op ware snelheid
+/live/N.ts?utc=...   idem uit het archief (staat als "archief" in aanvragen.log)
+/player_api.php, /live/<g>/<w>/N.ts, /timeshift/...   dezelfde zenders als Xtream-account
+"""
+import datetime
+import http.server
+import json
+import os
+import re
+import struct
+import subprocess
+import sys
+import time
+
+HAMMING = [0x15, 0x02, 0x49, 0x5E, 0x64, 0x73, 0x38, 0x2F, 0xD0, 0xC7, 0x8C, 0x9B, 0xA1, 0xB6, 0xFD, 0xEA]
+SECONDS = 120
+
+
+def reverse(v):
+    return int(f"{v:08b}"[::-1], 2)
+
+
+def parity(c):
+    return c | 0x80 if bin(c).count("1") % 2 == 0 else c
+
+
+def hamming2418(d):
+    b = [0] * 25
+    for i, p in enumerate([3, 5, 6, 7, 9, 10, 11, 12, 13, 14, 15, 17, 18, 19, 20, 21, 22, 23]):
+        b[p] = d >> i & 1
+    for k in (1, 2, 4, 8, 16):
+        b[k] = 1 ^ (sum(b[p] for p in range(1, 24) if p & k and p != k) & 1)
+    b[24] = 1 ^ (sum(b[1:24]) & 1)
+    v = sum(b[i + 1] << i for i in range(24))
+    return bytes([v & 255, v >> 8 & 255, v >> 16])
+
+
+def packet(row, body):
+    raw = bytes([HAMMING[(row & 1) << 3], HAMMING[row >> 1]]) + body   # magazijn 8
+    return b"\x03\x2c\xe7\xe4" + bytes(reverse(x) for x in raw)
+
+
+def header(page):
+    h = [page & 15, page >> 4 & 15, 0, 8, 0, 8, 0, 1]
+    return packet(0, bytes(HAMMING[x] for x in h) + bytes(parity(0x20) for _ in range(32)))
+
+
+def line(row, text, colour=None):
+    b = (bytes([colour]) if colour else b"") + b"\x0d\x0b\x0b" + text + b"\x0a\x0a"
+    return packet(row, bytes(parity(x) for x in b.ljust(40)))
+
+
+def accents(triplets):
+    t = [a | m << 6 | d << 11 for a, m, d in triplets] + [63 | 0x1F << 6 | 7 << 11] * 13
+    return packet(26, bytes([HAMMING[0]]) + b"".join(hamming2418(x) for x in t[:13]))
+
+
+def crc(d):
+    c = 0xFFFFFFFF
+    for x in d:
+        c ^= x << 24
+        for _ in range(8):
+            c = (c << 1 ^ 0x04C11DB7 if c >> 31 else c << 1) & 0xFFFFFFFF
+    return struct.pack(">I", c)
+
+
+class Ts:
+    def __init__(self):
+        self.counters = {}
+
+    def packets(self, pid, payload, pcr=None):
+        out, first = b"", True
+        while payload:
+            c = self.counters.get(pid, 0)
+            self.counters[pid] = (c + 1) & 15
+            field = b""
+            if first and pcr is not None:
+                field = bytes([7, 0x10]) + struct.pack(">Q", (pcr << 15 | 0x7E00) & 0xFFFFFFFFFFFF)[2:]
+            room = 184 - len(field)
+            if len(payload) < room:
+                pad = room - len(payload)
+                if field:
+                    field = bytes([field[0] + pad]) + field[1:] + b"\xff" * pad
+                else:
+                    field = bytes([pad - 1]) + (b"\0" + b"\xff" * (pad - 2) if pad > 1 else b"")
+                room = len(payload)
+            out += bytes([0x47, (0x40 if first else 0) | pid >> 8, pid & 255, (0x30 if field else 0x10) | c]) + field + payload[:room]
+            payload, first = payload[room:], False
+        return out
+
+    def section(self, pid, table, body):
+        s = bytes([table]) + struct.pack(">H", 0xB000 | len(body) + 9) + struct.pack(">H", 1) + b"\xc1\0\0" + body
+        return self.packets(pid, b"\0" + s + crc(s))
+
+
+def teletext(path):
+    """Alleen teletekst: elke 8 seconden een ondertitel van 6 seconden."""
+    ts, data = Ts(), b""
+    descriptor = b"\x56\x05dut" + bytes([2 << 3, 0x88])
+    for n in range(SECONDS * 5):
+        t = n / 5
+        units = []
+        if n % 40 == 5:
+            # Een café: de é komt als los pakket (X/26), zoals bij de Nederlandse omroepen
+            units = [header(0x888), accents([(60, 4, 0), (3 + 7, 0x12, ord("e"))]), line(20, b"Een cafe in 888"),
+                     line(22, b"Regel twee", 3), header(0x8FF)]
+        elif n % 40 == 35:
+            units = [header(0x888), header(0x8FF)]
+        while len(units) % 4 != 3:
+            units.append(b"\xff\x2c" + b"\xff" * 44)
+        pts = int((t + 1) * 90000)
+        stamp = bytes([0x21 | (pts >> 30 & 7) << 1, pts >> 22 & 255, 1 | (pts >> 15 & 127) << 1, pts >> 7 & 255, 1 | (pts & 127) << 1])
+        pes = b"\x84\x80\x24" + stamp + b"\xff" * 31 + b"\x10" + b"".join(units)
+        data += ts.section(0, 0, struct.pack(">HH", 1, 0xF000))
+        data += ts.section(0x1000, 2, struct.pack(">HH", 0xE100, 0xF000) + b"\x06" + struct.pack(">HH", 0xE100, 0xF000 | len(descriptor)) + descriptor)
+        data += ts.packets(0x100, b"\0\0\1\xbd" + struct.pack(">H", len(pes)) + pes, pts - 20000)
+    with open(path, "wb") as f:
+        f.write(data)
+
+
+def make_channel(ffmpeg, folder):
+    text, out = os.path.join(folder, "888.ts"), os.path.join(folder, "zender.ts")
+    if not os.path.exists(out):
+        teletext(text)
+        subprocess.run([ffmpeg, "-v", "error", "-y", "-f", "lavfi", "-i", "testsrc2=size=640x360:rate=25", "-f", "lavfi", "-i", "sine=frequency=440",
+                        "-f", "lavfi", "-i", "sine=frequency=880", "-i", text, "-map", "0", "-map", "1", "-map", "2", "-map", "3", "-t", str(SECONDS),
+                        "-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p", "-g", "25", "-c:a", "aac", "-c:s", "copy",
+                        "-metadata:s:a:0", "language=dut", "-metadata:s:a:1", "language=eng", "-metadata:s:s:0", "language=dut",
+                        "-f", "mpegts", out], check=True)
+    with open(out, "rb") as f:
+        return f.read()
+
+
+TITLES = ["Journaal", "Het Weer", "Natuur in Nederland", "Koken met Kim", "De Avondshow", "Sportnieuws", "Filmavond"]
+
+
+def guide():
+    start = datetime.datetime.now(datetime.timezone.utc).replace(minute=0, second=0, microsecond=0) - datetime.timedelta(hours=26)
+    out = ['<?xml version="1.0" encoding="UTF-8"?>', "<tv>"]
+    for c in range(1, 5):
+        out.append(f'<channel id="t{c}"><display-name>Testzender {c}</display-name></channel>')
+        for k in range(100):
+            a = start + datetime.timedelta(minutes=30 * k)
+            b = a + datetime.timedelta(minutes=30)
+            out.append(f'<programme start="{a:%Y%m%d%H%M%S} +0000" stop="{b:%Y%m%d%H%M%S} +0000" channel="t{c}">'
+                       f"<title>{TITLES[(k + c) % len(TITLES)]}</title><desc>Testprogramma</desc><category>Informatief</category></programme>")
+    return "\n".join(out + ["</tv>"]).encode()
+
+
+class Handler(http.server.BaseHTTPRequestHandler):
+    data = b""
+    log = ""
+
+    def log_message(self, *args):
+        pass
+
+    def reply(self, body, kind):
+        self.send_response(200)
+        self.send_header("Content-Type", kind)
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def note(self, text):
+        with open(Handler.log, "a", encoding="utf-8") as f:
+            f.write(f"{time.strftime('%H:%M:%S')} {text}\n")
+
+    def do_GET(self):
+        base = f"http://127.0.0.1:{self.server.server_port}"
+        path, _, query = self.path.partition("?")
+        if path == "/lijst.m3u":
+            rows = [f'#EXTM3U url-tvg="{base}/gids.xml"']
+            for c in range(1, 5):
+                rows += [f'#EXTINF:-1 tvg-id="t{c}" group-title="Test" catchup="append" catchup-days="2" catchup-source="?utc={{utc}}&lutc={{lutc}}",Testzender {c}',
+                         f"{base}/live/{c}.ts"]
+            self.reply("\n".join(rows).encode(), "audio/x-mpegurl")
+        elif path == "/get.php":
+            # M3U-link van een Xtream-paneel: het archief staat dan niet in de lijst zelf
+            rows = [f'#EXTM3U url-tvg="{base}/gids.xml"']
+            for c in range(1, 5):
+                rows += [f'#EXTINF:-1 tvg-id="t{c}" group-title="Test",Testzender {c}', f"{base}/live/u/w/{c}.ts"]
+            self.reply("\n".join(rows).encode(), "audio/x-mpegurl")
+        elif path == "/gids.xml" or path == "/xmltv.php":
+            self.reply(guide(), "application/xml")
+        elif path == "/player_api.php":
+            action = re.search(r"action=(\w+)", query)
+            action = action.group(1) if action else ""
+            if action == "get_live_categories":
+                body = [{"category_id": "1", "category_name": "Test"}]
+            elif action == "get_live_streams":
+                body = [{"num": c, "name": f"Testzender {c}", "stream_id": c, "stream_icon": "", "epg_channel_id": f"t{c}", "category_id": "1",
+                         "tv_archive": 1, "tv_archive_duration": 3} for c in range(1, 5)]
+            elif action:
+                body = {"epg_listings": []}
+            else:
+                body = {"user_info": {"auth": 1, "status": "Active"}, "server_info": {"timezone": "Europe/London"}}
+            self.reply(json.dumps(body).encode(), "application/json")
+        elif re.match(r"^/(live|timeshift)/.*\.ts$", path):
+            archive = "utc=" in query or path.startswith("/timeshift/")
+            self.note(("archief " if archive else "live ") + self.path)
+            self.send_response(200)
+            self.send_header("Content-Type", "video/mp2t")
+            self.end_headers()
+            rate, sent, begin = len(Handler.data) / SECONDS, 0, time.time()
+            try:
+                while sent < len(Handler.data):
+                    # Drie seconden voorsprong, daarna op ware snelheid
+                    allowed = int((time.time() - begin + 3) * rate) // 188 * 188
+                    if allowed > sent:
+                        self.wfile.write(Handler.data[sent:allowed])
+                        sent = min(allowed, len(Handler.data))
+                    time.sleep(0.1)
+            except OSError:
+                pass
+            self.note("gesloten " + self.path)
+        else:
+            self.send_error(404)
+
+
+def main():
+    ffmpeg, folder = sys.argv[1], sys.argv[2]
+    port = int(sys.argv[3]) if len(sys.argv) > 3 else 18090
+    os.makedirs(folder, exist_ok=True)
+    Handler.data = make_channel(ffmpeg, folder)
+    Handler.log = os.path.join(folder, "aanvragen.log")
+    open(Handler.log, "w").close()
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", port), Handler)
+    server.daemon_threads = True
+    print("testtv klaar op poort", port, flush=True)
+    server.serve_forever()
+
+
+if __name__ == "__main__":
+    main()

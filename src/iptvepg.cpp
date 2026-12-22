@@ -11,6 +11,7 @@ using namespace iptvshared;
 void IptvModel::reloadEpg()
 {
     if (m_epgBusy) {
+        m_epgAgain = true;
         return;
     }
     m_shortEpgRequested.clear();
@@ -65,30 +66,43 @@ void IptvModel::finishEpgDownload()
 {
     // Alleen de zenders uit onze lijst bewaren: gidsen kunnen enorm zijn
     QSet<QString> wanted;
+    QHash<QString, int> archive;
     for (const Channel &c : std::as_const(m_all)) {
         if (!c.epgId.isEmpty()) {
             wanted.insert(c.epgId);
             wanted.insert(QStringLiteral("base:") + c.epgId.section(QLatin1Char('@'), 0, 0).toLower());
         }
         wanted.insert(QStringLiteral("name:") + guideName(c.name));
+        // Zenders met archief: de gids van de afgelopen dagen ook bewaren (hooguit een week)
+        if (c.catchupDays > 0) {
+            const int days = qMin(c.catchupDays, 7);
+            QStringList keys{QStringLiteral("name:") + guideName(c.name)};
+            if (!c.epgId.isEmpty()) {
+                keys << c.epgId << QStringLiteral("base:") + c.epgId.section(QLatin1Char('@'), 0, 0).toLower();
+            }
+            for (const QString &k : std::as_const(keys)) {
+                archive.insert(k, qMax(archive.value(k), days));
+            }
+        }
     }
     const QList<QByteArray> files = m_epgFiles;
     m_epgFiles.clear();
     // Uitpakken en lezen op de achtergrond, zodat het scherm blijft reageren
-    m_epgWatcher.setFuture(QtConcurrent::run([files, wanted] { return parseXmltv(files, wanted); }));
+    m_epgWatcher.setFuture(QtConcurrent::run([files, wanted, archive] { return parseXmltv(files, wanted, archive); }));
 }
 
-IptvModel::EpgData IptvModel::parseXmltv(const QList<QByteArray> &files, const QSet<QString> &wanted)
+IptvModel::EpgData IptvModel::parseXmltv(const QList<QByteArray> &files, const QSet<QString> &wanted, const QHash<QString, int> &archive)
 {
     EpgData data;
     const qint64 now = QDateTime::currentSecsSinceEpoch();
-    const qint64 from = now - 3 * 3600;
+    const qint64 recent = now - 3 * 3600;
     const qint64 until = now + 48 * 3600;
     for (const QByteArray &raw : files) {
         const QByteArray xml = gunzip(raw);
         QXmlStreamReader reader(xml);
         QString channelId;
         QSet<QString> matched;
+        QHash<QString, int> matchedDays;         // gids-id's die via hun naam bij een zender met archief horen
         QHash<QString, QStringList> candidates;   // naam -> alle gids-id's met die naam
         while (!reader.atEnd()) {
             reader.readNext();
@@ -105,6 +119,9 @@ IptvModel::EpgData IptvModel::parseXmltv(const QList<QByteArray> &files, const Q
                         ids << channelId;
                     }
                     matched.insert(channelId);
+                    if (const int days = archive.value(QStringLiteral("name:") + name)) {
+                        matchedDays.insert(channelId, days);
+                    }
                 }
             } else if (reader.name() == QLatin1String("programme")) {
                 const auto attrs = reader.attributes();
@@ -112,8 +129,11 @@ IptvModel::EpgData IptvModel::parseXmltv(const QList<QByteArray> &files, const Q
                 Programme p;
                 p.start = xmltvTime(attrs.value(QLatin1String("start")).toString());
                 p.stop = xmltvTime(attrs.value(QLatin1String("stop")).toString());
+                const QString base = QStringLiteral("base:") + channel.section(QLatin1Char('@'), 0, 0).toLower();
+                const int days = qMax(archive.value(channel), qMax(archive.value(base), matchedDays.value(channel)));
+                const qint64 from = days > 0 ? now - days * 86400LL : recent;
                 const bool keep = (wanted.contains(channel) || matched.contains(channel)
-                                   || wanted.contains(QStringLiteral("base:") + channel.section(QLatin1Char('@'), 0, 0).toLower()))
+                                   || wanted.contains(base))
                                   && p.stop > from && p.start < until;
                 while (!(reader.isEndElement() && reader.name() == QLatin1String("programme")) && !reader.atEnd()) {
                     reader.readNext();
@@ -261,6 +281,8 @@ QVariantMap IptvModel::nowNext(int row) const
             result[QStringLiteral("nowTime")] = fmt(p.start) + QStringLiteral(" – ") + fmt(p.stop);
             result[QStringLiteral("nowProgress")] = double(now - p.start) / qMax<qint64>(1, p.stop - p.start);
             result[QStringLiteral("nowDescription")] = p.description;
+            result[QStringLiteral("nowStart")] = double(p.start);
+            result[QStringLiteral("nowStop")] = double(p.stop);
             if (i + 1 < list->size()) {
                 result[QStringLiteral("nextTitle")] = list->at(i + 1).title;
                 result[QStringLiteral("nextTime")] = fmt(list->at(i + 1).start);
@@ -274,7 +296,7 @@ QVariantMap IptvModel::nowNext(int row) const
     return result;
 }
 
-QVariantList IptvModel::guide(int row) const
+QVariantList IptvModel::guide(int row, bool withPast) const
 {
     if (row < 0 || row >= m_visible.size()) {
         return {};
@@ -285,15 +307,18 @@ QVariantList IptvModel::guide(int row) const
     }
     const qint64 now = QDateTime::currentSecsSinceEpoch();
     const QDate today = QDate::currentDate();
+    const Channel &channel = m_all.at(m_visible.at(row));
     QVariantList result;
+    int upcoming = 0;
     for (const Programme &p : *list) {
-        if (p.stop <= now) {
+        const bool replay = canReplay(channel, p, now);
+        if (p.stop <= now && !(withPast && replay)) {
             continue;
         }
         const QDateTime start = QDateTime::fromSecsSinceEpoch(p.start).toLocalTime();
         const QDateTime stop = QDateTime::fromSecsSinceEpoch(p.stop).toLocalTime();
         const qint64 days = today.daysTo(start.date());
-        QString day = days == 0 ? tr("Vandaag") : days == 1 ? tr("Morgen") : QLocale().toString(start.date(), QStringLiteral("dddd d MMMM"));
+        QString day = days == 0 ? tr("Vandaag") : days == 1 ? tr("Morgen") : days == -1 ? tr("Gisteren") : QLocale().toString(start.date(), QStringLiteral("dddd d MMMM"));
         result.append(QVariantMap{
             {QStringLiteral("title"), p.title},
             {QStringLiteral("description"), p.description},
@@ -304,10 +329,12 @@ QVariantList IptvModel::guide(int row) const
             {QStringLiteral("duration"), int((p.stop - p.start) / 60)},
             {QStringLiteral("startSecs"), double(p.start)},
             {QStringLiteral("stopSecs"), double(p.stop)},
-            {QStringLiteral("isNow"), p.start <= now},
-            {QStringLiteral("progress"), p.start <= now ? double(now - p.start) / qMax<qint64>(1, p.stop - p.start) : 0.0},
+            {QStringLiteral("isNow"), p.start <= now && p.stop > now},
+            {QStringLiteral("isPast"), p.stop <= now},
+            {QStringLiteral("canReplay"), replay},
+            {QStringLiteral("progress"), p.start <= now ? qMin(1.0, double(now - p.start) / qMax<qint64>(1, p.stop - p.start)) : 0.0},
         });
-        if (result.size() >= 60) {
+        if (p.stop > now && ++upcoming >= 60) {
             break;
         }
     }
@@ -327,7 +354,10 @@ void IptvModel::requestEpg(int row)
     }
     const QList<Programme> *existing = programmesFor(c);
     const qint64 now = QDateTime::currentSecsSinceEpoch();
-    if (existing && !existing->isEmpty() && existing->last().stop > now + 3600) {
+    // Zender met archief: ook de afgelopen dagen moeten erin staan
+    const bool pastOk = c.catchupDays <= 0
+                        || (existing && !existing->isEmpty() && existing->first().start < now - qMin(c.catchupDays, 7) * 86400LL + 43200);
+    if (pastOk && existing && !existing->isEmpty() && existing->last().stop > now + 3600) {
         return; // al genoeg gids
     }
     m_shortEpgRequested.insert(c.streamId);
@@ -363,7 +393,25 @@ void IptvModel::requestEpg(int row)
             return;
         }
         std::sort(programmes.begin(), programmes.end(), [](const Programme &a, const Programme &b) { return a.start < b.start; });
-        m_epg.programmes.insert(QStringLiteral("xtream:") + c.streamId, programmes);
+        const QString own = QStringLiteral("xtream:") + c.streamId;
+        const QString key = epgKey(c);
+        if (key.isEmpty() || key == own || m_epg.programmes.value(key).isEmpty()) {
+            m_epg.programmes.insert(own, programmes);
+        } else {
+            // De zender heeft al een (volledige) gids: alleen aanvullen met wat eraan voorafging en erna komt
+            QList<Programme> &full = m_epg.programmes[key];
+            const qint64 first = full.first().start;
+            const qint64 last = full.last().stop;
+            QList<Programme> before;
+            for (const Programme &p : std::as_const(programmes)) {
+                if (p.stop <= first) {
+                    before.append(p);
+                } else if (p.start >= last) {
+                    full.append(p);
+                }
+            }
+            full = before + full;
+        }
         ++m_epgRevision;
         Q_EMIT epgChanged();
     });

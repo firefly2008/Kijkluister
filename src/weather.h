@@ -20,7 +20,11 @@ class Weather : public QObject
     Q_PROPERTY(QString text READ text NOTIFY changed)
     Q_PROPERTY(QString icon READ icon NOTIFY changed)
     Q_PROPERTY(QString summary READ summary NOTIFY changed)   // "8° bewolkt"
-    Q_PROPERTY(QVariantList days READ days NOTIFY changed)    // vandaag, morgen, overmorgen
+    Q_PROPERTY(QVariantList days READ days NOTIFY changed)    // vandaag en de zes dagen erna
+    // Regen voor de komende twee uur van Buienradar (4.25), per vijf minuten: {time, mm}; alleen Nederland en België
+    Q_PROPERTY(QVariantList rain READ rain NOTIFY rainChanged)
+    Q_PROPERTY(QString rainText READ rainText NOTIFY rainChanged)
+    Q_PROPERTY(bool rainArea READ rainArea NOTIFY changed)
     Q_PROPERTY(QVariantList places READ places NOTIFY placesChanged)
 
 public:
@@ -37,16 +41,26 @@ public:
     QVariantList days() const { return m_days; }
     QVariantList places() const { return m_places; }
 
+    QVariantList rain() const { return m_rain; }
+    QString rainText() const { return m_rainText; }
+    bool rainArea() const;
+
     Q_INVOKABLE void refresh();
+    Q_INVOKABLE void refreshRain();
     Q_INVOKABLE void searchPlaces(const QString &query);
     Q_INVOKABLE void choosePlace(int index);
 
     static QString describe(int code);
     static QString iconFor(int code, bool day);
+    static QVariantList parseRain(const QByteArray &data);
+    static QString describeRain(const QVariantList &rain);
+    static int beaufort(double kmh);
+    static QString windFrom(double degrees);
 
 Q_SIGNALS:
     void changed();
     void placesChanged();
+    void rainChanged();
 
 private:
     void locate();
@@ -60,5 +74,7 @@ private:
     QString m_text;
     QString m_icon;
     QVariantList m_days;
+    QVariantList m_rain;
+    QString m_rainText;
     QVariantList m_places;
 };

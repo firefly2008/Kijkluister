@@ -7,7 +7,12 @@
 #include <QJsonObject>
 #include <QLocale>
 #include <QNetworkReply>
+#include <QTime>
 #include <QUrlQuery>
+
+#include <algorithm>
+#include <cmath>
+#include <iterator>
 
 Weather::Weather(QObject *parent)
     : QObject(parent)
@@ -39,7 +44,7 @@ void Weather::refresh()
     if (!enabled()) {
         return;
     }
-    if (m_settings.contains(QStringLiteral("weather/lat"))) {
+    if (m_settings.contains(QStringLiteral("weather/lat")) || !qEnvironmentVariableIsEmpty("BIGSCREEN_TEST_WEATHER")) {
         fetch();
     } else {
         locate();
@@ -76,10 +81,14 @@ void Weather::fetch()
     q.addQueryItem(QStringLiteral("latitude"), QString::number(m_settings.value(QStringLiteral("weather/lat")).toDouble(), 'f', 3));
     q.addQueryItem(QStringLiteral("longitude"), QString::number(m_settings.value(QStringLiteral("weather/lon")).toDouble(), 'f', 3));
     q.addQueryItem(QStringLiteral("current"), QStringLiteral("temperature_2m,weather_code,is_day"));
-    q.addQueryItem(QStringLiteral("daily"), QStringLiteral("weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max"));
+    q.addQueryItem(QStringLiteral("daily"), QStringLiteral("weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum,wind_speed_10m_max,wind_direction_10m_dominant"));
     q.addQueryItem(QStringLiteral("timezone"), QStringLiteral("auto"));
-    q.addQueryItem(QStringLiteral("forecast_days"), QStringLiteral("3"));
+    q.addQueryItem(QStringLiteral("forecast_days"), QStringLiteral("7"));
     url.setQuery(q);
+    const QString test = qEnvironmentVariable("BIGSCREEN_TEST_WEATHER");   // zelftest zonder internet
+    if (!test.isEmpty()) {
+        url = QUrl(test);
+    }
     QNetworkRequest request(url);
     request.setTransferTimeout(8000);
     QNetworkReply *reply = m_network.get(request);
@@ -98,22 +107,107 @@ void Weather::fetch()
         m_days.clear();
         const QJsonObject daily = o.value(QStringLiteral("daily")).toObject();
         const QJsonArray dates = daily.value(QStringLiteral("time")).toArray();
+        const auto number = [&daily](const QString &key, int i) { return daily.value(key).toArray().at(i).toDouble(); };
         for (int i = 0; i < dates.size(); ++i) {
             const QDate date = QDate::fromString(dates.at(i).toString(), Qt::ISODate);
             const int dcode = daily.value(QStringLiteral("weather_code")).toArray().at(i).toInt();
             m_days.append(QVariantMap{
                 {QStringLiteral("day"), i == 0 ? tr("Vandaag") : i == 1 ? tr("Morgen") : QLocale().toString(date, QStringLiteral("dddd"))},
+                {QStringLiteral("date"), date.toString(QStringLiteral("dd-MM"))},
                 {QStringLiteral("icon"), iconFor(dcode, true)},
                 {QStringLiteral("text"), describe(dcode)},
                 {QStringLiteral("max"), qRound(daily.value(QStringLiteral("temperature_2m_max")).toArray().at(i).toDouble())},
                 {QStringLiteral("min"), qRound(daily.value(QStringLiteral("temperature_2m_min")).toArray().at(i).toDouble())},
                 {QStringLiteral("rain"), daily.value(QStringLiteral("precipitation_probability_max")).toArray().at(i).toInt()},
+                {QStringLiteral("millimeters"), QLocale().toString(number(QStringLiteral("precipitation_sum"), i), 'f', 1)},
+                {QStringLiteral("beaufort"), beaufort(number(QStringLiteral("wind_speed_10m_max"), i))},
+                {QStringLiteral("windFrom"), windFrom(number(QStringLiteral("wind_direction_10m_dominant"), i))},
             });
         }
         m_available = true;
         qInfo().noquote() << "Weather:" << place() << summary();
         Q_EMIT changed();
     });
+}
+
+bool Weather::rainArea() const
+{
+    // Zo ver reikt de regenverwachting van Buienradar ongeveer
+    const double lat = m_settings.value(QStringLiteral("weather/lat")).toDouble();
+    const double lon = m_settings.value(QStringLiteral("weather/lon")).toDouble();
+    return !qEnvironmentVariableIsEmpty("BIGSCREEN_TEST_RAIN") || (lat > 49.4 && lat < 54 && lon > 2 && lon < 7.6);
+}
+
+void Weather::refreshRain()
+{
+    if (!enabled() || !rainArea()) {
+        return;
+    }
+    QUrl url(QStringLiteral("https://gpsgadget.buienradar.nl/data/raintext"));
+    QUrlQuery q;
+    // Twee decimalen (ongeveer een kilometer): genoeg voor een bui, en niet preciezer dan nodig
+    q.addQueryItem(QStringLiteral("lat"), QString::number(m_settings.value(QStringLiteral("weather/lat")).toDouble(), 'f', 2));
+    q.addQueryItem(QStringLiteral("lon"), QString::number(m_settings.value(QStringLiteral("weather/lon")).toDouble(), 'f', 2));
+    url.setQuery(q);
+    const QString test = qEnvironmentVariable("BIGSCREEN_TEST_RAIN");   // zelftest zonder internet
+    QNetworkRequest request(test.isEmpty() ? url : QUrl(test));
+    request.setTransferTimeout(8000);
+    if (m_rain.isEmpty()) {
+        m_rainText = tr("Regen ophalen…");
+        Q_EMIT rainChanged();
+    }
+    QNetworkReply *reply = m_network.get(request);
+    connect(reply, &QNetworkReply::finished, this, [this, reply] {
+        reply->deleteLater();
+        const bool ok = reply->error() == QNetworkReply::NoError;
+        m_rain = ok ? parseRain(reply->readAll()) : QVariantList();
+        m_rainText = m_rain.isEmpty() ? tr("Buienradar is nu niet bereikbaar") : describeRain(m_rain);
+        qInfo().noquote() << "Rain:" << m_rain.size() << (ok ? m_rainText : reply->errorString());
+        Q_EMIT rainChanged();
+    });
+}
+
+// Regels als "077|10:05": millimeter per uur = 10^((waarde - 109) / 32); 0 is droog
+QVariantList Weather::parseRain(const QByteArray &data)
+{
+    QVariantList result;
+    for (const QByteArray &line : data.split('\n')) {
+        const QList<QByteArray> parts = line.trimmed().split('|');
+        bool ok = false;
+        const double value = QByteArray(parts.first()).replace(',', '.').toDouble(&ok);
+        if (parts.size() != 2 || !ok || !QTime::fromString(QString::fromLatin1(parts.at(1)), QStringLiteral("HH:mm")).isValid()) {
+            continue;
+        }
+        const double mm = value > 0 ? std::pow(10.0, (qMin(value, 255.0) - 109) / 32) : 0;
+        result.append(QVariantMap{{QStringLiteral("time"), QString::fromLatin1(parts.at(1))}, {QStringLiteral("mm"), mm}});
+    }
+    return result;
+}
+
+QString Weather::describeRain(const QVariantList &rain)
+{
+    const auto mm = [&rain](qsizetype i) { return rain.at(i).toMap().value(QStringLiteral("mm")).toDouble(); };
+    const auto time = [&rain](qsizetype i) { return rain.at(i).toMap().value(QStringLiteral("time")).toString(); };
+    const auto wet = [&](qsizetype i) { return mm(i) >= 0.1; };
+    qsizetype first = 0;
+    while (first < rain.size() && !wet(first)) {
+        ++first;
+    }
+    if (first == rain.size()) {
+        return tr("Het blijft de komende twee uur droog");
+    }
+    // Einde van de bui: minstens tien minuten droog
+    qsizetype end = first;
+    double heaviest = 0;
+    while (end < rain.size() && (wet(end) || (end + 1 < rain.size() && wet(end + 1)))) {
+        heaviest = qMax(heaviest, mm(end));
+        ++end;
+    }
+    const QString kind = heaviest < 1 ? tr("lichte regen") : heaviest < 5 ? tr("regen") : tr("zware regen");
+    if (first > 0) {
+        return end < rain.size() ? tr("Droog tot %1, daarna %2 tot %3").arg(time(first), kind, time(end)) : tr("Droog tot %1, daarna %2").arg(time(first), kind);
+    }
+    return end < rain.size() ? tr("Nu %1, droog vanaf %2").arg(kind, time(end)) : tr("Nu %1, dat blijft de komende twee uur zo").arg(kind);
 }
 
 void Weather::searchPlaces(const QString &query)
@@ -156,6 +250,9 @@ void Weather::choosePlace(int index)
     m_settings.setValue(QStringLiteral("weather/lon"), p.value(QStringLiteral("lon")));
     m_settings.setValue(QStringLiteral("weather/place"), p.value(QStringLiteral("name")));
     m_settings.setValue(QStringLiteral("weather/enabled"), true);
+    m_rain.clear();   // die was van de vorige plaats
+    m_rainText.clear();
+    Q_EMIT rainChanged();
     Q_EMIT changed();
     fetch();
 }
@@ -174,6 +271,18 @@ QString Weather::describe(int code)
     if (code == 85 || code == 86) return tr("sneeuwbuien");
     if (code >= 95) return tr("onweer");
     return {};
+}
+
+int Weather::beaufort(double kmh)
+{
+    static const double limits[] = {1, 6, 12, 20, 29, 39, 50, 62, 75, 89, 103, 118};   // vanaf windkracht 1, 2, …
+    return int(std::upper_bound(std::begin(limits), std::end(limits), kmh) - std::begin(limits));
+}
+
+QString Weather::windFrom(double degrees)
+{
+    const QStringList names{tr("N"), tr("NO"), tr("O"), tr("ZO"), tr("Z"), tr("ZW"), tr("W"), tr("NW")};
+    return names.at(qRound(degrees / 45) % 8);
 }
 
 QString Weather::iconFor(int code, bool day)

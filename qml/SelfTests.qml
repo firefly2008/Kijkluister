@@ -108,6 +108,18 @@ QtObject {
                     })
                 })
             })
+        } else if (["catchup", "zapbar", "teletext", "devices", "recommend", "reminderswitch", "margins", "watchlist"].indexOf(selfTest) >= 0) {
+            // 4.25: tegen de nagebootste aanbieder (scripts/testtv.py)
+            if (!iptv.sources.some(s => s.name === "Testaanbieder")) iptv.addSource("m3u-url", "Testaanbieder", selfTestTv + (selfTestTv.indexOf("get.php") > 0 ? "" : "/lijst.m3u"), "", "")
+            // Wachten tot de zenders en hun gids er zijn (in de rooktest staan er ook andere bronnen in)
+            const ready = (left) => testStep.run(1000, () => {
+                if (iptv.groups.indexOf("Test") >= 0) iptv.group = "Test"
+                const ok = iptv.group === "Test" && iptv.count === 4 && iptv.guide(0).length > 0
+                if (!ok && left > 0) { ready(left - 1); return }
+                console.info("Test provider channels", iptv.count, "guide", iptv.guide(0).length)
+                testTv(selfTest)
+            })
+            ready(60)
         } else if (selfTest === "recordingsrow") {
             // 4.24: rij Opnames op de startpagina (rooktest zet een opname klaar)
             recorder.folder = selfTestRecordDir
@@ -209,7 +221,17 @@ QtObject {
             sleepTimer.setSeconds(10)
         } else if (selfTest === "weather") {
             weather.refresh()
-            Qt.callLater(() => root.focusSection(0, 0, false))
+            // 4.25: weeroverzicht: via de bovenbalk (→ na de laatste knop, OK), zeven dagen; datum alleen in cijfers
+            const look = (left) => testStep.run(1000, () => {
+                if (!weather.available && left > 0) { look(left - 1); return }
+                weatherLabel.forceActiveFocus()
+                weatherLabel.openWeek()
+                testStep.run(2500, () => console.info("Rain ok", weather.rain.length === 24 && /18:20/.test(weather.rainText), weather.rainText))
+                const days = weather.days
+                console.info("Weather week ok", weatherOverlay.visible && days.length === 7 && days.every(d => d.text !== "" && d.max >= d.min && d.windFrom !== ""), JSON.stringify(days[6]))
+                console.info("Date ok", /^\d\d[-\/]\d\d[-\/]\d{4}$/.test(dateLabel.text), dateLabel.text)
+            })
+            look(10)
         } else if (selfTest === "update") {
             updater.check(true)
         } else if (selfTest === "cec") {
@@ -514,6 +536,41 @@ QtObject {
             libraryScreen.openSetup()
         } else if (selfTest === "subtitles") {
             console.info("Subtitle pick", mpc.selfTestSubtitles() ? "ok" : "fail")
+        } else if (selfTest === "trailer") {
+            console.info("Trailer pick ok", library.selfTestTrailer())
+            library.trailerReady.connect((title, url) => console.info("Trailer ok", title === "Testfilm" && url.indexOf("https://www.youtube.com/results?search_query=Testfilm") === 0))
+            library.findTrailer({ kind: "movie", title: "Testfilm", year: "1999" })
+        } else if (selfTest === "introskip") {
+            // Twee afleveringen met dezelfde intro: 20-50 s en 8-38 s (scripts/testafleveringen.py)
+            const near = (a, b) => Math.abs(a - b) <= 2.5
+            introSkip.mode = "button"
+            introSkip.setFile(selfTestIntro + "/Testserie.S01E01.mkv")
+            const wait = (left) => testStep.run(1000, () => {
+                if (introSkip.introEnd < 0 && left > 0) { wait(left - 1); return }
+                const first = near(introSkip.introStart, 20) && near(introSkip.introEnd, 50)
+                introSkip.setPosition(10)
+                const before = introSkip.showButton
+                introSkip.setPosition(25)
+                console.info("Intro found ok", first && !before && introSkip.showButton, introSkip.introStart, introSkip.introEnd)
+                testStep.run(3000, () => {
+                    introSkip.skip()
+                    const hidden = !introSkip.showButton
+                    introSkip.setFile("")
+                    introSkip.setFile(selfTestIntro + "/Testserie.S01E02.mkv")   // moet nu al bekend zijn
+                    console.info("Intro neighbour ok", hidden && near(introSkip.introStart, 8) && near(introSkip.introEnd, 38), introSkip.introStart, introSkip.introEnd)
+                    introSkip.setFile("")
+                    if (Qt.platform.os !== "windows") return
+                    // Echt in MPC-HC: de tweede aflevering springt zelf over de intro heen
+                    introSkip.mode = "auto"
+                    library.play(selfTestIntro + "/Testserie.S01E02.mkv")
+                    const look = (left2) => testStep.run(1000, () => {
+                        if (introSkip.position < 36 && left2 > 0) { look(left2 - 1); return }
+                        console.info("Intro skip in player ok", introSkip.position >= 36 && left2 > 0, introSkip.position)
+                    })
+                    look(28)   // korter dan de aflevering tot daar: alleen door te springen haalbaar
+                })
+            })
+            wait(60)
         } else if (selfTest === "libraryfilter") {
             const list = [
                 { title: "Zorro", year: "1998", rating: 6.1, added: 10, genres: "Avontuur" },
@@ -591,6 +648,161 @@ QtObject {
         } else if (mode === "u-libsetup") {
             libraryScreen.open("movies", root.mediaGrid())
             libraryScreen.openSetup()
+        }
+    }
+
+    // --- 4.25: de testzenders heten Testzender 1 t/m 4 en hebben archief, gids, twee audiotalen en 888 ---
+    function testTv(mode) {
+        const playing = () => iptvScreen.playing && iptvScreen.player !== null && iptvScreen.player.hasVideo && iptvScreen.errorText === ""
+        const openAndPlay = (row, wait, next) => {
+            iptvScreen.open(root.mediaGrid())
+            iptvScreen.play(row)
+            testStep.run(wait, next)
+        }
+        if (mode === "watchlist") {
+            // Film, programma van nu en een titel die niet in de gids staat; daarna kijken en weer weghalen
+            const now = iptv.guide(0).find(p => p.isNow)
+            const added = watchlist.toggleTitle({ path: "/films/test.mkv", kind: "movie", title: "Testfilm", year: "1999" })
+                          && watchlist.toggleProgramme("Bestaat Niet (afl. 2)", "Testzender 1", iptv.channelAt(0).url, "")
+                          && watchlist.toggleProgramme(now.title + " (afl. 12)", "Testzender 1", iptv.channelAt(0).url, "")
+            const tv = watchlist.itemAt(0)
+            console.info("Watchlist items", watchlist.count, [0, 1, 2].map(r => watchlist.nameAt(r) + " = " + watchlist.subtitleAt(r)).join(" / "))
+            const filled = added && watchlist.count === 3 && tv.isNow && tv.url === iptv.channelAt(0).url && watchlist.itemAt(1).found === false
+                           && watchlist.hasProgramme(now.title) && watchlist.hasTitle("/films/test.mkv")
+            testStep.run(1500, () => {
+                root.focusSection(root.sectionDefs.findIndex(d => d.model === watchlist), 0, false)
+                const row = root.sectionFor(watchlist) !== null
+                testStep.run(4000, () => {
+                    root.launch(watchlist, 0)
+                    testStep.run(6000, () => {
+                        const watched = playing()
+                        iptvScreen.close()
+                        watchlist.remove(1)
+                        console.info("Watchlist ok", filled && row && watched && watchlist.count === 2 && !watchlist.hasProgramme("Bestaat niet"), filled, row, watched, watchlist.count)
+                    })
+                })
+            })
+        } else if (mode === "catchup") {
+            console.info("Catch-up urls ok", iptv.selfTestCatchup())
+            openAndPlay(0, 5000, () => {
+                const past = iptv.guide(0, true).filter(p => p.isPast && p.canReplay)
+                console.info("Catch-up past programmes", past.length, "live", playing())
+                iptvScreen.startReplay(0, past[past.length - 4])
+                testStep.run(6000, () => {
+                    const before = iptvScreen.replayPos
+                    console.info("Catch-up replay ok", iptvScreen.replayMode && playing() && before > iptvScreen.replayBase, iptvScreen.clock(before))
+                    iptvScreen.seek(-1)
+                    testStep.run(4000, () => {
+                        console.info("Catch-up seek ok", iptvScreen.replayMode && playing() && iptvScreen.replayPos < before - 30)
+                        iptvScreen.goLive()
+                        testStep.run(4000, () => {
+                            console.info("Catch-up live ok", !iptvScreen.replayMode && playing())
+                            iptvScreen.replayFromStart()
+                            testStep.run(4000, () => {
+                                console.info("Catch-up from start ok", iptvScreen.replayMode && playing() && iptvScreen.replayProg.stopSecs > Date.now() / 1000)
+                                iptvScreen.showInfo()
+                            })
+                        })
+                    })
+                })
+            })
+        } else if (mode === "zapbar") {
+            appModel.setSetting("infoSeconds", 4)
+            openAndPlay(0, 4000, () => {
+                iptvScreen.zapPanel.open(0, 1)
+                testStep.run(600, () => {
+                    const shown = iptvScreen.zapPanel.visible && iptvScreen.zapPanel.rowsData.length === 4 && iptvScreen.playingRow === 0
+                    testStep.run(4000, () => {
+                        console.info("Zap bar ok", shown && !iptvScreen.zapPanel.visible && iptvScreen.playingRow === 1 && playing())
+                        // Eigen lijst: zender 4 op nummer 1, zender 2 op nummer 2
+                        for (const r of [1, 3]) if (!iptv.isFavorite(r)) iptv.toggleFavorite(r)
+                        iptv.moveFavorite(iptv.channelAt(3).url, 1)
+                        console.info("Channel numbers", iptv.nameForNumber(1), "/", iptv.nameForNumber(2), "/", iptv.nameForNumber(101))
+                        iptvScreen.digit("1")
+                        testStep.run(4500, () => {
+                            console.info("Channel number ok", iptvScreen.channel.name === "Testzender 4" && iptv.group === "Favorieten" && playing(), iptvScreen.channel.name)
+                            iptvScreen.showInfo()
+                            // Ingesteld op 4 seconden: na 3 staat de infobalk er nog, na 5,5 niet meer
+                            testStep.run(3000, () => {
+                                const stays = iptvScreen.infoShown
+                                testStep.run(2500, () => {
+                                    console.info("Info bar ok", stays && !iptvScreen.infoShown, settingsMenus.infoSeconds)
+                                    iptvScreen.zapPanel.open(iptvScreen.playingRow, 1)
+                                })
+                            })
+                        })
+                    })
+                })
+            })
+        } else if (mode === "teletext") {
+            openAndPlay(0, 5000, () => {
+                console.info("Teletext tracks ok", iptvScreen.player.audioTracks.length === 2)
+                iptvScreen.handleMenu("audio:1")
+                iptvScreen.setTeletext(true)
+                let seen = ""
+                const look = (left) => testStep.run(1000, () => {
+                    if (teletext.text !== "") seen = teletext.text
+                    if (left > 0 && seen === "") { look(left - 1); return }
+                    console.info("Teletext text", seen)
+                    console.info("Teletext ok", seen.indexOf("Een café in 888") >= 0 && playing() && iptvScreen.player.activeAudioTrack === 1)
+                })
+                look(25)
+            })
+        } else if (mode === "devices") {
+            recorder.folder = selfTestRecordDir
+            remote.enabled = true
+            remote.watchEnabled = true
+            remoteOverlay.open(quickRow)
+            const ask = (method, path, code, body, done) => {
+                const x = new XMLHttpRequest()
+                x.open(method, remote.address.replace(/\/\/[^:]+/, "//127.0.0.1") + path + (path.indexOf("?") >= 0 ? "&" : "?") + "c=" + code)
+                x.onreadystatechange = () => { if (x.readyState === XMLHttpRequest.DONE) done(x.status, x.responseText) }
+                x.send(body)
+            }
+            testStep.run(1500, () => ask("GET", "/api/info", "0000", "", (wrong) => {
+                console.info("Devices wrong code", wrong)
+                ask("GET", "/api/channels?q=Testzender", remote.code, "", (status, text) => {
+                    const list = JSON.parse(text).channels
+                    console.info("Devices channels", status, list.length, "address hidden", text.indexOf("/live/") < 0)
+                    ask("POST", "/api/watch", remote.code, JSON.stringify({ id: list[1].id }), (st, t) => {
+                        const url = JSON.parse(t).url
+                        testStep.run(9000, () => ask("GET", url, "", "", (s2, playlist) => {
+                            const segment = playlist.split("\n").find(l => l.indexOf("seg") === 0) || "geen"
+                            ask("GET", url.replace("live.m3u8", segment.trim()), "", "", (s3) => {
+                                console.info("Devices ok", wrong === 403 && s2 === 200 && s3 === 200 && deviceStream.active, st, s2, s3)
+                            })
+                        }))
+                    })
+                })
+            }))
+        } else if (mode === "recommend") {
+            iptv.recommendEnabled = true
+            iptv.clearHistory()
+            iptv.noteWatching(iptv.channelAt(0).url, 1800)
+            recommended.refresh()
+            const first = recommended.itemAt(0)
+            console.info("Recommend ok", recommended.count > 0 && first.reason !== "", recommended.count, recommended.nameAt(0), "-", recommended.subtitleAt(0))
+            Qt.callLater(() => root.focusSection(root.sectionDefs.findIndex(d => d.model === recommended), 0, false))
+        } else if (mode === "reminderswitch") {
+            openAndPlay(0, 4000, () => {
+                const ch = iptv.channelAt(2)
+                iptv.toggleReminder(ch.name, ch.url, "", "Testprogramma", Date.now() / 1000 + 8)
+                testStep.run(1500, () => {
+                    console.info("Reminder card", root.reminderData !== null)
+                    reminderAtStart.clicked()
+                    testStep.run(12000, () => console.info("Reminder switch ok", iptvScreen.channel.name === "Testzender 3" && playing() && iptvScreen.activeFocus, iptvScreen.channel.name))
+                })
+            })
+        } else if (mode === "margins") {
+            // Uitloop van het eerste programma wijkt voor het tweede; vijf minuten eerder beginnen
+            recorder.folder = selfTestRecordDir
+            recorder.marginBefore = 5
+            recorder.marginAfter = 10
+            const now = Date.now() / 1000
+            recorder.toggleSchedule("Testzender 1", iptv.channelAt(0).url, "Eerste", now - 60, now + 5)
+            console.info("Margins first", recorder.recording, recorder.channel)
+            recorder.toggleSchedule("Testzender 2", iptv.channelAt(1).url, "Tweede", now + 8, now + 1800)
+            testStep.run(33000, () => console.info("Margins ok", recorder.recording && recorder.channel === "Testzender 2", recorder.channel))
         }
     }
 }

@@ -11,6 +11,12 @@ Item {
     property alias tabList: tabList
     property alias liveButton: liveButton
     property alias guideButton: guideButton
+    function heroNumbers() { return [heroText.mapToItem(tabsHero, 0, 0).y, openButton.mapToItem(tabsHero, 0, openButton.height).y, tabsHero.height, heroText.implicitHeight, heroText.scale].map(n => n.toFixed(2)).join(" ") }
+    // Staat de knop Openen helemaal in het vlak? (zelftest)
+    function openButtonFits() {
+        return openButton.visible && openButton.mapToItem(tabsHero, 0, openButton.height).y <= tabsHero.height + 0.5
+                && heroText.mapToItem(tabsHero, 0, 0).y >= -0.5
+    }
     property alias previewActive: previewLoader.active
     visible: root.tabsMode
     height: root.tabsMode ? tabBar.height + tabsHero.anchors.topMargin + tabsHero.height : 0
@@ -229,11 +235,15 @@ Item {
             }
 
             Column {
+                id: heroText
                 anchors.left: parent.left
                 anchors.leftMargin: root.unit * 1.5
-                anchors.verticalCenter: parent.verticalCenter
+                y: (tabsHero.height - height * scale) / 2   // anchors rondt af op hele pixels: dan steekt de kolom net uit
                 width: parent.width * (heroCard.visible ? 0.5 : 0.8)
-                spacing: root.unit * 1.2
+                spacing: root.unit * 0.8
+                // Grote letters of een hoog lettertype: het geheel iets kleiner, zodat de knop nooit wordt afgesneden
+                transformOrigin: Item.TopLeft
+                scale: Math.min(1, tabsHero.height / Math.max(1, implicitHeight))
 
                 Text {
                     textFormat: Text.PlainText
@@ -263,9 +273,10 @@ Item {
                 }
                 // Op elk tabblad behalve TV & Gids: aanwijzing dat Enter de tegel opent
                 Rectangle {
+                    id: openButton
                     visible: !tabsHero.tvTab && tabsHero.heroName !== ""
-                    width: openLabel.implicitWidth + root.unit * 5
-                    height: root.unit * 5.4
+                    width: openLabel.implicitWidth + root.unit * 3.6
+                    height: root.unit * 4.2
                     radius: height / 2
                     color: "#3d6fb4"
                     Text {
@@ -273,7 +284,7 @@ Item {
                         textFormat: Text.PlainText
                         anchors.centerIn: parent
                         color: "white"
-                        font.pixelSize: (root.unit * 2.4) * appModel.fontScale
+                        font.pixelSize: (root.unit * 2.1) * appModel.fontScale
                         font.weight: Font.DemiBold
                         text: qsTr("Openen")
                     }

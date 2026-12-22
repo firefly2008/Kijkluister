@@ -62,16 +62,23 @@ public:
     Q_INVOKABLE bool play(const QString &path);
     Q_INVOKABLE bool playEpisodes(const QStringList &paths);
     Q_INVOKABLE QString localPath(const QUrl &url) const;
+    // Trailer van een film of serie zoeken (4.25); het YouTube-adres komt via trailerReady
+    Q_INVOKABLE void findTrailer(const QVariantMap &item);
+    Q_INVOKABLE static bool selfTestTrailer();
 
 Q_SIGNALS:
     void settingsChanged();
     void statusChanged();
     void itemsChanged();
+    void trailerReady(const QString &title, const QString &url);
 
 private:
     using JsonCallback = std::function<void(const QJsonDocument &, int httpStatus)>;
     void getJson(QNetworkRequest request, const JsonCallback &callback);
     void tmdb(const QString &path, const QList<QPair<QString, QString>> &query, const JsonCallback &callback);
+
+    static QString pickTrailer(const QJsonArray &videos);
+    static QString trailerSearch(const QString &title, const QString &year);
 
     void next();
     void finish(const QString &key, QJsonObject entry, const QString &source);

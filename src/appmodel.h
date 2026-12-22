@@ -112,6 +112,7 @@ public:
     Q_INVOKABLE void refresh();
     Q_INVOKABLE bool launch(int row);
     Q_INVOKABLE bool openUri(const QString &uri);
+    Q_INVOKABLE bool openWebsite(const QString &url) { return launchWeb(url); }   // schermvullend, zoals een web-tegel
     Q_INVOKABLE QString nameAt(int row) const;
     Q_INVOKABLE bool hasCustomIcon(int row) const;
     Q_INVOKABLE QString iconAt(int row) const;

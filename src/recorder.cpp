@@ -577,14 +577,26 @@ void Recorder::toggleSchedule(const QString &channel, const QString &url, const 
     addToSchedule(channel, url, title, start, stop);
 }
 
+void Recorder::setMarginBefore(int minutes)
+{
+    m_settings.setValue(QStringLiteral("recorder/marginBefore"), qBound(0, minutes, 60));
+    Q_EMIT marginsChanged();
+}
+
+void Recorder::setMarginAfter(int minutes)
+{
+    m_settings.setValue(QStringLiteral("recorder/marginAfter"), qBound(0, minutes, 120));
+    Q_EMIT marginsChanged();
+}
+
 void Recorder::checkSchedule()
 {
     const qint64 now = QDateTime::currentSecsSinceEpoch();
     bool changed = false;
     for (int i = m_schedule.size() - 1; i >= 0; --i) {
         QVariantMap m = m_schedule.at(i).toMap();
-        const qint64 begin = m.value(QStringLiteral("start")).toLongLong() - 120;   // 2 min eerder
-        const qint64 end = m.value(QStringLiteral("stop")).toLongLong() + 300;      // 5 min later
+        const qint64 begin = m.value(QStringLiteral("start")).toLongLong() - marginBefore() * 60;
+        const qint64 end = m.value(QStringLiteral("stop")).toLongLong() + marginAfter() * 60;
         const QString state = m.value(QStringLiteral("state")).toString();
         if (now >= end) {
             // Afgelopen (opgenomen of gemist): uit de planning
@@ -597,6 +609,18 @@ void Recorder::checkSchedule()
             continue;
         }
         if (m_active) {
+            // Loopt alleen nog de extra tijd van het vorige programma en begint dit nu echt: dan gaat dit voor
+            if (now >= m.value(QStringLiteral("start")).toLongLong() && !m_scheduledId.isEmpty() && !m_stopping) {
+                for (const QVariant &v : std::as_const(m_schedule)) {
+                    const QVariantMap running = v.toMap();
+                    if (running.value(QStringLiteral("id")).toString() == m_scheduledId && running.value(QStringLiteral("stop")).toLongLong() <= now) {
+                        qInfo().noquote() << "Recorder: margin cut short for" << m.value(QStringLiteral("title")).toString();
+                        stop();
+                        QTimer::singleShot(2000, this, &Recorder::checkSchedule);
+                        break;
+                    }
+                }
+            }
             if (state != QLatin1String("overlap")) {
                 m[QStringLiteral("state")] = QStringLiteral("overlap");
                 m_schedule[i] = m;

@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "homebridge.h"
+#include "introskip.h"
+#include "mpcplayer.h"
 
 #include <QCursor>
 #include <QDateTime>
@@ -385,6 +387,20 @@ void HomeBridge::keyEvent(unsigned long vk, bool down, bool &swallow)
                 m_backFired = false;
                 m_backHold.start();
             }, Qt::QueuedConnection);
+        }
+        return;
+    }
+    // 4.25: OK/Enter is de knop "Intro overslaan" zolang die in beeld is
+    if (vk == VK_RETURN) {
+        IntroSkip *intro = IntroSkip::instance();
+        MpcPlayer *mpc = MpcPlayer::instance();
+        if (down && !m_introKeyDown && intro && intro->showButton() && mpc && mpc->inFront()) {
+            m_introKeyDown = true;
+            QMetaObject::invokeMethod(intro, &IntroSkip::skip, Qt::QueuedConnection);
+        }
+        swallow = m_introKeyDown;
+        if (!down) {
+            m_introKeyDown = false;
         }
         return;
     }

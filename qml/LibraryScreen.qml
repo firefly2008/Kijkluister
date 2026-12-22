@@ -742,7 +742,7 @@ FocusScope {
                             lib.play(lib.detail.path)
                         }
                     }
-                    KeyNavigation.right: firstEpButton.visible ? firstEpButton : backButton
+                    KeyNavigation.right: firstEpButton.visible ? firstEpButton : trailerButton
                     KeyNavigation.down: episodeList.visible ? episodeList : null
                 }
                 FocusButton {
@@ -752,6 +752,31 @@ FocusScope {
                     text: qsTr("Eerste aflevering")
                     onClicked: lib.playFrom(0)
                     KeyNavigation.left: playButton
+                    KeyNavigation.right: trailerButton
+                    KeyNavigation.down: episodeList.visible ? episodeList : null
+                }
+                FocusButton {
+                    id: trailerButton
+                    unit: lib.unit
+                    text: qsTr("Trailer")
+                    onClicked: {
+                        message.text = qsTr("Trailer zoeken…")
+                        messageTimer.restart()
+                        library.findTrailer(lib.detail)
+                    }
+                    KeyNavigation.left: firstEpButton.visible ? firstEpButton : playButton
+                    KeyNavigation.right: watchButton
+                    KeyNavigation.down: episodeList.visible ? episodeList : null
+                }
+                FocusButton {
+                    id: watchButton
+                    unit: lib.unit
+                    text: lib.detail && (watchlist.revision, watchlist.hasTitle(lib.detail.path)) ? qsTr("✓  Kijklijst") : qsTr("＋  Kijklijst")
+                    onClicked: {
+                        message.text = watchlist.toggleTitle(lib.detail) ? qsTr("Op je kijklijst gezet") : qsTr("Van je kijklijst gehaald")
+                        messageTimer.restart()
+                    }
+                    KeyNavigation.left: trailerButton
                     KeyNavigation.right: backButton
                     KeyNavigation.down: episodeList.visible ? episodeList : null
                 }
@@ -760,7 +785,7 @@ FocusScope {
                     unit: lib.unit
                     text: qsTr("Terug")
                     onClicked: lib.hideDetail()
-                    KeyNavigation.left: firstEpButton.visible ? firstEpButton : playButton
+                    KeyNavigation.left: watchButton
                     KeyNavigation.down: episodeList.visible ? episodeList : null
                 }
             }

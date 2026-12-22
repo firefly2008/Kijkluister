@@ -1,5 +1,51 @@
 [
   {
+    "version": "4.25.0",
+    "date": "2026-12-22",
+    "notes": [
+      "Begin gemist: kijk een programma dat al bezig is vanaf het begin. Druk op B, of kies Vanaf het begin in het menu (☰) of de tv-gids. Werkt bij zenders die je tv-aanbieder bewaart",
+      "Terugkijken: in de tv-gids staan nu ook de afgelopen dagen (hooguit 7). Kies een programma met ↺ om het alsnog te zien. Met ← en → spring je een minuut, End brengt je terug naar live. NPO en RTL kijk je terug op hun eigen site",
+      "Opnemen met extra minuten: stel in hoeveel minuten eerder en later Kijkluister opneemt (Instellingen → Tv, opnames en sleutels). Daar staat ook de lijst met series die worden opgenomen",
+      "Herinnering met knoppen: Nu overschakelen, of Bij het begin: dan zet Kijkluister de zender vanzelf op",
+      "Zapbalk: ▲ en ▼ tonen tijdens het kijken de zenders eromheen met wat er nu en straks is. Even wachten of OK en je kijkt",
+      "Kanaalnummers: typ het nummer op je afstandsbediening. Je favorieten zijn nummer 1, 2, 3…; de volgorde kies je zelf met Menu op een zender",
+      "Ondertitels, audiotaal en teletekst 888: druk op Menu tijdens het kijken. Kijkluister onthoudt je keuze per zender",
+      "Nieuwe rij Aanbevolen op tv: programma's die passen bij wat je kijkt. Je kijkgeschiedenis blijft op deze pc; uitzetten of wissen kan bij Instellingen → Tv, opnames en sleutels",
+      "Tv kijken op je telefoon, tablet of andere pc in huis, ook je opnames. Aanzetten bij Instellingen → Geluid en apparaten → Tv kijken op telefoon of andere pc. Veel aanbieders staan één verbinding toe: met Overnemen van de tv kijk je verder op je telefoon",
+      "Kijklijst: bewaar films, series en tv-programma's voor later. Ze staan in een eigen rij op de startpagina; bij een programma zie je meteen wanneer het komt. Zet iets op de lijst met de knop ＋ Kijklijst bij Films & Series en in de tv-gids (of toets K)",
+      "Trailers: bij elke film en serie in Films & Series staat een knop Trailer. Die opent de trailer op YouTube",
+      "Intro overslaan: tijdens de intro van een serie verschijnt rechtsonder een knop. Druk op OK (of A op de controller) en je slaat hem over. Automatisch overslaan of uitzetten kan bij Instellingen → Tv, opnames en sleutels. Er moeten minstens twee afleveringen van het seizoen in de map staan",
+      "De zwevende knop Kijkluister boven websites staat nu bovenaan in het midden, zodat hij het logo en de terugknop van de website niet meer bedekt",
+      "Infobalk tijdens het kijken: blijft nu 5 seconden staan in plaats van 2. Zelf kiezen, van 2 tot 30 seconden, bij Instellingen → Tv, opnames en sleutels",
+      "Weer voor de hele week: klik op het weer naast de klok, of ga in de bovenbalk met → voorbij de laatste knop en druk op OK. Je ziet per dag temperatuur, regen en wind",
+      "Regen: het weeroverzicht laat bovenaan zien wanneer het de komende twee uur gaat regenen, met gegevens van Buienradar (Nederland en België)",
+      "De datum op de startpagina staat nu alleen in cijfers",
+      "Tabbladen-layout: de knop Openen is iets kleiner en wordt niet meer afgesneden, ook niet met grote letters",
+      "Opgelost: voegde je een zenderlijst toe terwijl de gids nog laadde, dan kwam de gids van die lijst niet binnen"
+    ],
+    "notes_en": [
+      "Start over: watch a programme that is already on from the start. Press B, or choose From the start in the menu (☰) or the TV guide. Works for channels your TV provider keeps",
+      "Catch-up: the TV guide now also shows the past days (7 at most). Choose a programme marked ↺ to watch it after all. ← and → jump one minute, End takes you back to live. NPO and RTL offer catch-up on their own websites",
+      "Recording with extra minutes: set how many minutes earlier and later Kijkluister records (Settings → TV, recordings and keys). The list of series being recorded is there too",
+      "Reminder with buttons: Switch now, or At the start: Kijkluister then changes the channel by itself",
+      "Channel bar: while watching, ▲ and ▼ show the channels around you with what's on now and next. Wait a moment or press OK to watch",
+      "Channel numbers: type the number on your remote. Your favourites are number 1, 2, 3…; choose the order yourself with Menu on a channel",
+      "Subtitles, audio language and teletext 888: press Menu while watching. Kijkluister remembers your choice per channel",
+      "New Recommended on TV row: programmes that match what you watch. Your watch history stays on this PC; turn it off or clear it in Settings → TV, recordings and keys",
+      "Watch TV on your phone, tablet or another PC at home, including your recordings. Turn on in Settings → Sound and devices → Watch TV on a phone or other PC. Many providers allow one connection: with Take over from the TV you continue on your phone",
+      "Watchlist: keep movies, series and TV programmes for later. They get their own row on the home page; for a programme you see right away when it is on. Add something with the ＋ Watchlist button in Movies & Series and in the TV guide (or press K)",
+      "Trailers: every movie and series in Movies & Series now has a Trailer button. It opens the trailer on YouTube",
+      "Skip intro: during the intro of a series a button appears at the bottom right. Press OK (or A on the controller) to skip it. Skip automatically or turn it off in Settings → TV, recordings and keys. The folder needs at least two episodes of the season",
+      "The floating Kijkluister button over websites is now at the top centre, so it no longer covers the website's logo and back button",
+      "Info bar while watching: now stays for 5 seconds instead of 2. Choose from 2 to 30 seconds in Settings → TV, recordings and keys",
+      "Weather for the whole week: click the weather next to the clock, or press → past the last button in the top bar and then OK. For each day you see temperature, rain and wind",
+      "Rain: the weather overview now shows at the top when it will rain in the next two hours, with data from Buienradar (Netherlands and Belgium)",
+      "The date on the home page is now shown in numbers only",
+      "Tabs layout: the Open button is slightly smaller and no longer cut off, not even with large text",
+      "Fixed: if you added a channel list while the guide was still loading, the guide for that list never arrived"
+    ]
+  },
+  {
     "version": "4.24.0",
     "date": "2026-12-21",
     "notes": [

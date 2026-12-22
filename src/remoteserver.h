@@ -11,6 +11,10 @@
 #include <QUrl>
 
 class QTcpSocket;
+class DeviceStream;
+class IptvModel;
+class Parental;
+class Recorder;
 
 class RemoteServer : public QObject
 {
@@ -20,6 +24,8 @@ class RemoteServer : public QObject
     Q_PROPERTY(QString address READ address NOTIFY changed)     // http://192.168.1.20:8642
     Q_PROPERTY(QString code READ code NOTIFY changed)
     Q_PROPERTY(QUrl qrImage READ qrImage NOTIFY changed)        // PNG met de QR-code (adres + code)
+    // 4.25: tv en opnames kijken op een telefoon, tablet of andere pc (zelfde adres en code, pagina /tv)
+    Q_PROPERTY(bool watchEnabled READ watchEnabled WRITE setWatchEnabled NOTIFY changed)
     Q_PROPERTY(int clients READ clients NOTIFY clientsChanged)  // telefoons die de laatste 2 minuten iets stuurden
 
 public:
@@ -34,6 +40,9 @@ public:
     int clients() const;
 
     Q_INVOKABLE void newCode();
+    bool watchEnabled() const { return m_watchEnabled; }
+    void setWatchEnabled(bool on);
+    void setTv(IptvModel *iptv, Recorder *recorder, Parental *parental, DeviceStream *stream);
 
     // Ook voor de rooktest: een opdracht uitvoeren zoals de telefoon hem stuurt
     Q_INVOKABLE bool command(const QString &key);
@@ -44,12 +53,18 @@ Q_SIGNALS:
     void clientsChanged();
     void commandReceived(const QString &key);
     // 4.24: foto (video=false) of video van de telefoon ontvangen (file:-adres)
+    // 4.25: een ander apparaat wil deze zender op de tv, of wil de verbinding met de aanbieder overnemen
+    void showOnTv(const QString &url);
+    void takeOver();
     void mediaReceived(const QString &url, bool video);
 
 private:
     void start();
     void handle(QTcpSocket *socket);
-    void respond(QTcpSocket *socket, int status, const QByteArray &type, const QByteArray &body);
+    void respond(QTcpSocket *socket, int status, const QByteArray &type, const QByteArray &body, bool webPictures = false);
+    void handleTv(QTcpSocket *socket, const QByteArray &method, const QUrl &url, const QByteArray &body, bool english);
+    void sendFile(QTcpSocket *socket, const QString &path, const QByteArray &range);
+    bool tvAllowed() const;
     void makeQr();
     QString uploadDir() const;
     void startUpload(QTcpSocket *socket, const QString &name, qint64 length, const QByteArray &first);
@@ -63,6 +78,11 @@ private:
     static constexpr qint64 kMaxUpload = 2LL * 1024 * 1024 * 1024;
 
     QString m_dataDir;
+    IptvModel *m_iptv = nullptr;
+    Recorder *m_recorder = nullptr;
+    Parental *m_parental = nullptr;
+    DeviceStream *m_stream = nullptr;
+    bool m_watchEnabled = false;
     QTcpServer m_server;
     bool m_enabled = false;
     QString m_code;
