@@ -20,6 +20,7 @@
 #include <QStringList>
 #include <QUrl>
 #include <QVariantList>
+#include <functional>
 
 class IptvModel : public QAbstractListModel
 {
@@ -40,6 +41,9 @@ class IptvModel : public QAbstractListModel
     // 4.4: herinneringen en series opnemen
     Q_PROPERTY(QVariantList reminders READ reminders NOTIFY remindersChanged)
     Q_PROPERTY(QVariantList seriesRules READ seriesRules NOTIFY seriesChanged)
+    // 4.25: eigen zenderlijst (Favorieten, in eigen volgorde en met eigen nummers) en aanbevelingen
+    Q_PROPERTY(int favoriteCount READ favoriteCount NOTIFY favoritesChanged)
+    Q_PROPERTY(bool recommendEnabled READ recommendEnabled WRITE setRecommendEnabled NOTIFY historyChanged)
 
 public:
     enum Roles { NameRole = Qt::UserRole + 1, IconRole, AccentRole, GroupRole, UrlRole, FavoriteRole, NumberRole };
@@ -87,7 +91,8 @@ public:
     int epgRevision() const { return m_epgRevision; }
     QString epgStatus() const { return m_epgStatus; }
     Q_INVOKABLE QVariantMap nowNext(int row) const;
-    Q_INVOKABLE QVariantList guide(int row) const;
+    // withPast: ook wat al geweest is, zover de aanbieder het bewaart (terugkijken)
+    Q_INVOKABLE QVariantList guide(int row, bool withPast = false) const;
     Q_INVOKABLE void requestEpg(int row);   // Xtream: gids van deze zender ophalen
     Q_INVOKABLE void reloadEpg();
     // Zoeken over alle zenders en de tv-gids (voor het zoekscherm)
@@ -119,6 +124,39 @@ public:
     Q_INVOKABLE void toggleSeries(const QString &channel, const QString &url, const QString &title);
     Q_INVOKABLE void planSeries();
 
+    // --- 4.25: begin gemist en terugkijken (iptvcatchup.cpp) ---
+    // Hoeveel dagen de aanbieder deze zender bewaart (0 = geen archief)
+    Q_INVOKABLE int archiveDays(const QString &url) const;
+    // Adres om een uitzending vanaf `from` af te spelen; variant 1 = tweede schrijfwijze (Xtream). Leeg = kan niet.
+    Q_INVOKABLE QString replayUrl(const QString &url, double from, double stop, int variant = 0) const;
+    // Stapgrootte van het archief in seconden (Xtream telt in hele minuten)
+    Q_INVOKABLE int replayStep(const QString &url) const;
+    // Sjabloon uit een M3U-lijst (catchup-source) invullen; los te testen
+    static QString fillCatchup(const QString &templ, qint64 start, qint64 stop, qint64 now);
+    Q_INVOKABLE static bool selfTestCatchup();
+
+    // --- 4.25: eigen zenderlijst met nummers ---
+    int favoriteCount() const { return int(m_favNumbers.size()); }
+    Q_INVOKABLE bool isFavoriteUrl(const QString &url) const { return m_favorites.contains(url); }
+    Q_INVOKABLE void moveFavorite(const QString &url, int number);   // 1 = vooraan
+    // Zender bij een getypt nummer: eigen lijst eerst, daarna de huidige lijst (vanaf numberOffset)
+    Q_INVOKABLE QString nameForNumber(int number) const;
+    Q_INVOKABLE int rowForNumber(int number);
+
+    // --- 4.25: aanbevelingen (iptvrecommend.cpp) ---
+    bool recommendEnabled() const;
+    void setRecommendEnabled(bool on);
+    Q_INVOKABLE void noteWatching(const QString &url, int seconds);
+    Q_INVOKABLE void clearHistory();
+    // [{ title, channel, url, logo, startSecs, stopSecs, isNow, time, reason }]
+    Q_INVOKABLE QVariantList recommendations(int limit = 12) const;
+
+    // --- 4.25: zenderlijst voor de telefoon of een andere pc (zonder adressen: die bevatten inloggegevens) ---
+    Q_INVOKABLE static QString channelId(const QString &url);
+    QVariantList channelList(const QString &query, const QString &group, int limit, bool hideAdult) const;
+    QString urlForId(const QString &id) const;
+    QString nameForUrl(const QString &url) const;
+
 Q_SIGNALS:
     void countChanged();
     void channelsChanged();
@@ -127,6 +165,8 @@ Q_SIGNALS:
     void statusChanged();
     void epgChanged();
     void remindersChanged();
+    void favoritesChanged();
+    void historyChanged();
     void seriesChanged();
     void reminderDue(const QVariantMap &reminder);
     void seriesEpisode(const QString &channel, const QString &url, const QString &title, qint64 start, qint64 stop);
@@ -140,6 +180,10 @@ private:
         QString epgId;       // tvg-id (M3U) of epg_channel_id (Xtream)
         int xtreamSource = -1;
         QString streamId;
+        // Terugkijken: soort (default, append, shift, flussonic, xc), sjabloon (xc: tijdzone van de server), dagen
+        QString catchup;
+        QString catchupSource;
+        int catchupDays = 0;
     };
     struct Programme {
         qint64 start = 0;    // seconden sinds 1970 (UTC)
@@ -159,7 +203,19 @@ private:
     void finishEpgDownload();
     void saveEpgCache() const;
     bool loadEpgCache();
-    static EpgData parseXmltv(const QList<QByteArray> &files, const QSet<QString> &wanted);
+    static EpgData parseXmltv(const QList<QByteArray> &files, const QSet<QString> &wanted, const QHash<QString, int> &archive);
+    void mergePastProgrammes(const EpgData &old);
+    static bool canReplay(const Channel &c, const Programme &p, qint64 now);
+    static void readCatchup(Channel &c, const QString &info, const QString &header);
+    void fetchXtreamInfo(const QUrl &server, const QString &user, const QString &password, std::function<void(const QString &timezone)> done);
+    void linkXtreamArchive(const QString &server, const QString &user, const QString &password, int from, std::function<void()> done);
+    void rebuildFavorites();
+    void saveFavorites();
+    int numberFor(int row) const;
+    int numberOffset() const;
+    QString historyFile() const;
+    void loadHistory();
+    void saveHistory() const;
     static void sortAndTrim(EpgData &data);
 
     void loadNext();
@@ -182,6 +238,9 @@ private:
     QList<int> m_visible;
     QStringList m_groups;
     QSet<QString> m_favorites;
+    QStringList m_favoriteOrder;            // eigen volgorde
+    QHash<QString, int> m_favNumbers;       // adres -> nummer (alleen zenders die er nu zijn)
+    QVariantMap m_history;                  // titels, soorten en zenders met kijktijd
     QSet<QString> m_badLogos;
     QString m_group;
     QString m_search;

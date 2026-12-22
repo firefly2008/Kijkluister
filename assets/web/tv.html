@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<!-- Tv kijken op dit apparaat (4.25): zenders en opnames van Kijkluister op een telefoon, tablet of andere pc.
+     SPDX-License-Identifier: GPL-2.0-or-later -->
+<html lang="__LANG__"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b0c0f"><title>Kijkluister</title>
+<link rel="icon" href="/icon-192.png">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+body{margin:0 auto;max-width:900px;background:#0b0c0f;color:#fff;font:16px system-ui,sans-serif;padding:env(safe-area-inset-top) 0 calc(env(safe-area-inset-bottom) + 20px)}
+header{display:flex;align-items:center;gap:10px;padding:12px 14px}
+header img{width:30px;height:30px;border-radius:8px}
+header b{font-size:19px;font-weight:600;flex:1}
+a{color:#9fc3ff;text-decoration:none}
+button,select,input{border:0;border-radius:14px;background:#22262e;color:#fff;font:inherit;padding:12px 16px;min-height:48px}
+button{cursor:pointer}button.on,button:active{background:#3d6fb4}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid #e8eaed;outline-offset:2px}
+#player{position:sticky;top:0;z-index:2;background:#0b0c0f;padding-bottom:10px}
+video{display:block;width:100%;aspect-ratio:16/9;background:#000}
+#title{padding:10px 14px 0;font-weight:600}
+#msg{padding:4px 14px 0;color:#b0b4bb;font-size:14px;min-height:22px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;padding:10px 14px 0}
+.find{display:flex;flex-wrap:wrap;gap:8px;padding:12px 14px}
+.find input{flex:2 1 180px;min-width:0}.find select{flex:1 1 140px;min-width:0}
+#list{padding:0 14px}
+.item{display:flex;align-items:center;gap:12px;width:100%;text-align:left;margin-bottom:8px;padding:10px 12px;background:#15181d}
+.item img,.item i{width:52px;height:36px;object-fit:contain;flex:none}
+.item i{display:grid;place-items:center;font-style:normal;color:#8a8f98}
+.item span{min-width:0;flex:1}
+.item b,.item small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.item b{font-weight:600}.item small{color:#b0b4bb;margin-top:2px}
+#empty{padding:20px 14px;color:#b0b4bb}
+</style></head><body>
+<header><img src="/icon-192.png" alt=""><b>Kijkluister</b><a id="remote" href="/"></a></header>
+<div id="player" hidden>
+<video id="v" controls playsinline autoplay></video>
+<div id="title"></div><div id="msg" role="status"></div>
+<div class="bar"><button id="again" hidden></button><button id="take" hidden></button><button id="small"></button><button id="totv"></button><button id="stop"></button></div>
+</div>
+<div class="bar"><button id="tabTv" class="on"></button><button id="tabRec"></button></div>
+<div class="find" id="find"><input id="q" type="search" autocomplete="off"><select id="g"></select></div>
+<div id="list"></div><div id="empty" hidden></div>
+<script src="/hls.js"></script>
+<script>
+const nl={remote:'Afstandsbediening',tv:'Zenders',rec:'Opnames',find:'Zender zoeken',group:'Groep',small:'Minder data',totv:'Op de tv',stop:'Stoppen',
+again:'Opnieuw',take:'Overnemen van de tv',starting:'Zender starten…',code:'Code klopt niet: open deze pagina via de afstandsbediening of scan de QR-code opnieuw.',
+block:'Te veel foute codes. Probeer het over 10 minuten opnieuw.',locked:'Live tv is vergrendeld met het kinderslot van Kijkluister.',off:'Zet in Kijkluister eerst "Kijken op andere apparaten" aan (Instellingen, Apparaten).',
+lost:'Geen verbinding met Kijkluister. Staat de pc aan en zit je op dezelfde wifi?',busy:'Deze zender lukt niet. Kijkt de tv ook? Veel aanbieders staan één verbinding toe.',
+wait:'Kijkluister haalt eerst een hulpprogramma op. Probeer het over een minuut opnieuw.',none:'Geen zenders gevonden',norec:'Nog geen opnames',sent:'Speelt nu op de tv',ended:'De zender is gestopt.',recfail:'Je browser kan deze opname niet afspelen.',fav:'Favorieten',all:'Alle zenders'};
+const en={remote:'Remote control',tv:'Channels',rec:'Recordings',find:'Search channel',group:'Group',small:'Use less data',totv:'On the TV',stop:'Stop',
+again:'Try again',take:'Take over from the TV',starting:'Starting channel…',code:'Wrong code: open this page from the remote control or scan the QR code again.',
+block:'Too many wrong codes. Try again in 10 minutes.',locked:'Live TV is locked with the parental lock in Kijkluister.',off:'First turn on "Watch on other devices" in Kijkluister (Settings, Devices).',
+lost:'No connection to Kijkluister. Is the PC on and are you on the same Wi-Fi?',busy:'This channel does not work. Is the TV watching too? Many providers allow one connection.',
+wait:'Kijkluister is fetching a helper program first. Try again in a minute.',none:'No channels found',norec:'No recordings yet',sent:'Now playing on the TV',ended:'The channel has stopped.',recfail:'Your browser cannot play this recording.',fav:'Favourites',all:'All channels'};
+const T=document.documentElement.lang==='en'?en:nl,$=id=>document.getElementById(id),v=$('v');
+let c=new URLSearchParams(location.search).get('c')||'';
+try{if(c)localStorage.setItem('kl-code',c);else c=localStorage.getItem('kl-code')||''}catch(e){}
+$('remote').textContent=T.remote;$('remote').href='/?c='+encodeURIComponent(c);
+$('tabTv').textContent=T.tv;$('tabRec').textContent=T.rec;$('q').placeholder=T.find;$('q').setAttribute('aria-label',T.find);$('g').setAttribute('aria-label',T.group);
+$('small').textContent=T.small;$('totv').textContent=T.totv;$('stop').textContent=T.stop;$('again').textContent=T.again;$('take').textContent=T.take;
+let hls=null,session='',current=null,small=false,run=0,recs=false,asked=0;
+const say=t=>{$('msg').textContent=t||''};
+const empty=t=>{$('empty').hidden=!t;$('empty').textContent=t||''};
+async function api(path,body){
+  const r=await fetch(path+(path.includes('?')?'&':'?')+'c='+encodeURIComponent(c),{cache:'no-store',...(body?{method:'POST',body:JSON.stringify(body)}:{})}).catch(()=>{throw T.lost});
+  if(r.ok)return r.json();
+  if(r.status===403){const t=await r.text();throw t==='kinderslot'?T.locked:t==='uit'?T.off:T.code}
+  throw r.status===429?T.block:r.status===503?T.wait:T.busy;
+}
+function row(title,sub,logo,go){
+  const b=document.createElement('button');b.className='item';
+  const none=()=>{const i=document.createElement('i');i.textContent='▶';return i};
+  if(logo){const i=document.createElement('img');i.src=logo;i.alt='';i.loading='lazy';i.onerror=()=>i.replaceWith(none());b.append(i)}else b.append(none());
+  const s=document.createElement('span'),n=document.createElement('b'),m=document.createElement('small');
+  n.textContent=title;m.textContent=sub||'';s.append(n,m);b.append(s);b.onclick=go;return b;
+}
+async function load(){
+  const me=++asked;empty('');
+  try{
+    if(recs){
+      const d=await api('/api/recordings');if(me!==asked)return;
+      $('list').replaceChildren(...d.recordings.map(r=>row(r.name,r.date,'',()=>playRecording(r))));
+      if(!d.recordings.length)empty(T.norec);
+    }else{
+      const d=await api('/api/channels?q='+encodeURIComponent($('q').value)+'&g='+encodeURIComponent($('g').value));if(me!==asked)return;
+      $('list').replaceChildren(...d.channels.map(x=>row(x.name,x.now,x.logo,()=>watch(x))));
+      if(!d.channels.length)empty(T.none);
+    }
+  }catch(e){if(me===asked){$('list').replaceChildren();empty(typeof e==='string'?e:T.lost)}}
+}
+function detach(){run++;if(hls){hls.destroy();hls=null}v.onerror=null;v.removeAttribute('src');v.load()}
+function halt(tell){detach();if(session&&tell)fetch('/api/stop?c='+encodeURIComponent(c),{method:'POST',body:JSON.stringify({session}),keepalive:true}).catch(()=>{});session=''}
+function fail(t){detach();say(t);$('again').hidden=false;$('take').hidden=recs||!current||current.url!==undefined}
+async function watch(ch,takeover){
+  halt(false);current=ch;const me=run;
+  $('player').hidden=false;$('again').hidden=true;$('take').hidden=true;$('small').hidden=false;$('totv').hidden=false;
+  $('title').textContent=ch.name;say(T.starting);
+  try{
+    const d=await api('/api/watch',{id:ch.id,small,takeover:!!takeover});if(me!==run)return;
+    session=d.url.split('/')[2];
+    // Wachten tot het eerste stukje er is
+    for(let n=0;;n++){
+      const r=await fetch(d.url,{cache:'no-store'}).catch(()=>null);if(me!==run)return;
+      if(r&&r.ok)break;
+      if(r&&r.status!==503||n>40){fail(T.busy);return}
+      await new Promise(f=>setTimeout(f,700));if(me!==run)return;
+    }
+    say('');
+    if(window.Hls&&Hls.isSupported()){
+      hls=new Hls({liveSyncDurationCount:2,enableWorker:false});
+      hls.on(Hls.Events.ERROR,(e,x)=>{if(x.fatal){if(x.type===Hls.ErrorTypes.MEDIA_ERROR&&!hls.tried){hls.tried=true;hls.recoverMediaError()}else fail(T.ended)}});
+      hls.loadSource(d.url);hls.attachMedia(v);
+    }else{v.onerror=()=>fail(T.ended);v.src=d.url}
+    v.play().catch(()=>{});
+  }catch(e){if(me===run)fail(typeof e==='string'?e:T.lost)}
+}
+function playRecording(r){
+  halt(true);current=r;
+  $('player').hidden=false;$('again').hidden=true;$('take').hidden=true;$('small').hidden=true;$('totv').hidden=true;
+  $('title').textContent=r.name;say('');
+  v.onerror=()=>fail(T.recfail);v.src=r.url;v.play().catch(()=>{});scrollTo({top:0});
+}
+const replay=take=>current&&(current.url?playRecording(current):watch(current,take));
+$('again').onclick=()=>replay(false);$('take').onclick=()=>replay(true);
+$('small').onclick=()=>{small=!small;$('small').classList.toggle('on',small);replay(false)};
+$('stop').onclick=()=>{halt(true);current=null;$('player').hidden=true};
+$('totv').onclick=async()=>{const ch=current;if(!ch)return;halt(true);try{await api('/api/totv',{id:ch.id});say(T.sent);$('again').hidden=false}catch(e){say(String(e))}};
+const tab=r=>{recs=r;$('tabRec').classList.toggle('on',r);$('tabTv').classList.toggle('on',!r);$('find').hidden=r;load()};
+$('tabTv').onclick=()=>tab(false);$('tabRec').onclick=()=>tab(true);
+let typing;$('q').oninput=()=>{clearTimeout(typing);typing=setTimeout(load,300)};$('g').onchange=()=>{$('q').value='';load()};
+addEventListener('pagehide',()=>halt(true));
+(async()=>{
+  try{
+    const d=await api('/api/info');
+    for(const g of d.groups){const o=document.createElement('option');o.value=g;o.textContent=g==='Favorieten'?T.fav:g==='Alle zenders'?T.all:g;$('g').append(o)}
+    $('g').value=d.favorites>0?'Favorieten':'Alle zenders';if($('g').selectedIndex<0)$('g').selectedIndex=0;
+    await load();
+  }catch(e){empty(typeof e==='string'?e:T.lost)}
+})();
+</script></body></html>

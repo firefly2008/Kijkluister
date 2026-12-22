@@ -10,11 +10,32 @@ IptvModel::IptvModel(const QString &dataDir, QObject *parent)
     , m_settings(dataDir + QStringLiteral("/settings.ini"), QSettings::IniFormat)
 {
     m_sources = SecureStore::value(m_settings, QStringLiteral("iptv/sources")).toList();
-    const QStringList favorites = m_settings.value(QStringLiteral("iptv/favorites")).toStringList();
-    m_favorites = QSet<QString>(favorites.begin(), favorites.end());
+    // Versleuteld: de adressen van zenders bevatten vaak gebruikersnaam en wachtwoord
+    m_favoriteOrder = SecureStore::value(m_settings, QStringLiteral("iptv/favorites")).toStringList();
+    m_favoriteOrder.removeDuplicates();
+    m_favorites = QSet<QString>(m_favoriteOrder.begin(), m_favoriteOrder.end());
     m_group = m_favorites.isEmpty() ? allGroup : favoritesGroup;
     loadCache();
     rebuildGroups();
+    // Tot 4.24 hadden favorieten geen eigen volgorde: eenmalig in de volgorde van de zenderlijst zetten
+    if (!m_settings.value(QStringLiteral("iptv/favoritesOrdered")).toBool()) {
+        m_settings.setValue(QStringLiteral("iptv/favoritesOrdered"), true);
+        QStringList ordered;
+        for (const Channel &c : std::as_const(m_all)) {
+            if (m_favorites.contains(c.url) && !ordered.contains(c.url)) {
+                ordered << c.url;
+            }
+        }
+        for (const QString &u : std::as_const(m_favoriteOrder)) {
+            if (!ordered.contains(u)) {
+                ordered << u;
+            }
+        }
+        m_favoriteOrder = ordered;
+        saveFavorites();
+    }
+    rebuildFavorites();
+    loadHistory();
     applyFilter();
     m_epgUrls = SecureStore::value(m_settings, QStringLiteral("iptv/epgUrls")).toStringList();
     m_extraEpgUrls = m_settings.value(QStringLiteral("iptv/extraEpg")).toStringList();
@@ -33,8 +54,8 @@ IptvModel::IptvModel(const QString &dataDir, QObject *parent)
     if (!m_epgUrls.contains(nlGuideUrl())) {
         m_epgUrls << nlGuideUrl();
     }
-    m_reminders = m_settings.value(QStringLiteral("iptv/reminders")).toList();
-    m_seriesRules = m_settings.value(QStringLiteral("iptv/series")).toList();
+    m_reminders = SecureStore::value(m_settings, QStringLiteral("iptv/reminders")).toList();
+    m_seriesRules = SecureStore::value(m_settings, QStringLiteral("iptv/series")).toList();
     // Herinneringen en series: elke halve minuut kijken
     auto *tick = new QTimer(this);
     tick->setInterval(30000);
@@ -60,8 +81,10 @@ IptvModel::IptvModel(const QString &dataDir, QObject *parent)
         }
     }
     connect(&m_epgWatcher, &QFutureWatcher<EpgData>::finished, this, [this] {
+        const EpgData old = m_epg;
         m_epg = m_epgWatcher.result();
         rebuildEpgIndex();
+        mergePastProgrammes(old);   // terugkijken: veel gidsen bevatten alleen vandaag en later
         m_epgBusy = false;
         saveEpgCache();
         ++m_epgRevision;
@@ -101,7 +124,7 @@ QVariant IptvModel::data(const QModelIndex &index, int role) const
     case FavoriteRole:
         return m_favorites.contains(c.url);
     case NumberRole:
-        return index.row() + 1;
+        return numberFor(index.row());
     }
     return {};
 }
@@ -145,13 +168,26 @@ void IptvModel::applyFilter()
                 continue;
             }
         } else if (m_group == favoritesGroup) {
-            if (!m_favorites.contains(c.url)) {
+            if (!m_favNumbers.contains(c.url)) {
                 continue;
             }
         } else if (m_group != allGroup && c.group != m_group) {
             continue;
         }
         visible.append(i);
+    }
+    if (needle.isEmpty() && m_group == favoritesGroup) {
+        // Eigen volgorde; staat een zender twee keer in de lijst, dan alleen de eerste
+        QSet<QString> seen;
+        visible.removeIf([&](int i) {
+            const QString &url = m_all.at(i).url;
+            const bool twice = seen.contains(url);
+            seen.insert(url);
+            return twice;
+        });
+        std::sort(visible.begin(), visible.end(), [this](int a, int b) {
+            return m_favNumbers.value(m_all.at(a).url) < m_favNumbers.value(m_all.at(b).url);
+        });
     }
     beginResetModel();
     m_visible = visible;
@@ -423,6 +459,11 @@ void IptvModel::loadNext()
             for (int i = before; !fixedGroup.isEmpty() && i < m_loading.size(); ++i) {
                 m_loading[i].group = fixedGroup;
             }
+            if (login.valid()) {
+                // Welke zenders bewaart de aanbieder (terugkijken)?
+                linkXtreamArchive(login.server, login.user, login.password, before, [this] { loadNext(); });
+                return;
+            }
         }
         loadNext();
     });
@@ -475,7 +516,9 @@ void IptvModel::parseM3u(const QByteArray &data)
             group = extGroup.isEmpty() ? otherGroup : extGroup;
         }
         if (!name.isEmpty()) {
-            m_loading.append({name, capture(logoAttr, info), group, line, capture(idAttr, info)});
+            Channel channel{name, capture(logoAttr, info), group, line, capture(idAttr, info)};
+            readCatchup(channel, info, head);
+            m_loading.append(channel);
         }
         info.clear();
     }
@@ -513,6 +556,7 @@ void IptvModel::loadXtream(const QVariantMap &source)
             categoryNames.insert(o.value(QStringLiteral("category_id")).toVariant().toString(),
                                  o.value(QStringLiteral("category_name")).toString());
         }
+        fetchXtreamInfo(QUrl(server), user, password, [=, this](const QString &timezone) {
         QNetworkReply *streams = m_network.get(request(apiUrl(QStringLiteral("get_live_streams"))));
         connect(streams, &QNetworkReply::finished, this, [=, this] {
             streams->deleteLater();
@@ -539,6 +583,12 @@ void IptvModel::loadXtream(const QVariantMap &source)
                     m_loadIndex,
                     id,
                 });
+                if (o.value(QStringLiteral("tv_archive")).toVariant().toInt() > 0) {
+                    Channel &c = m_loading.last();
+                    c.catchup = QStringLiteral("xc");
+                    c.catchupSource = timezone;
+                    c.catchupDays = qMax(1, o.value(QStringLiteral("tv_archive_duration")).toVariant().toInt());
+                }
             }
             qInfo() << "IPTV: Xtream gave" << list.array().size() << "channels";
             // Volledige gids van de server (XMLTV); per zender ook nog op aanvraag
@@ -549,6 +599,7 @@ void IptvModel::loadXtream(const QVariantMap &source)
             xmltv.setQuery(q);
             m_loadingEpgUrls << xmltv.toString();
             loadNext();
+        });
         });
     });
 }
@@ -566,6 +617,7 @@ void IptvModel::finishLoading()
     }
     m_loading.clear();
     rebuildGroups();
+    rebuildFavorites();
     applyFilter();
     Q_EMIT channelsChanged();
     Q_EMIT filterChanged();
@@ -584,14 +636,18 @@ void IptvModel::toggleFavorite(int row)
     const QString url = m_all.at(m_visible.at(row)).url;
     if (m_favorites.contains(url)) {
         m_favorites.remove(url);
+        m_favoriteOrder.removeAll(url);
     } else {
         m_favorites.insert(url);
+        m_favoriteOrder.append(url);
     }
-    m_settings.setValue(QStringLiteral("iptv/favorites"), QStringList(m_favorites.begin(), m_favorites.end()));
+    saveFavorites();
+    rebuildFavorites();
     if (m_group == favoritesGroup && m_search.isEmpty()) {
         applyFilter();
     } else {
-        Q_EMIT dataChanged(index(row), index(row), {NameRole, FavoriteRole});
+        // Ook de nummers van de andere zenders kunnen opschuiven
+        Q_EMIT dataChanged(index(0), index(int(m_visible.size()) - 1), {NameRole, FavoriteRole, NumberRole});
     }
 }
 
@@ -607,7 +663,8 @@ QVariantMap IptvModel::channelAt(int row) const
     }
     const Channel &c = m_all.at(m_visible.at(row));
     return {{QStringLiteral("name"), c.name}, {QStringLiteral("logo"), c.logo}, {QStringLiteral("group"), c.group},
-            {QStringLiteral("url"), c.url}, {QStringLiteral("number"), row + 1}};
+            {QStringLiteral("url"), c.url}, {QStringLiteral("number"), numberFor(row)},
+            {QStringLiteral("favorite"), m_favorites.contains(c.url)}, {QStringLiteral("archiveDays"), c.catchupDays}};
 }
 
 QString IptvModel::nlGuideUrl()
@@ -656,7 +713,8 @@ void IptvModel::saveCache() const
         if (c.group == regionalGroup || c.group == nlGroup) {
             continue;
         }
-        array.append(QJsonArray{c.name, c.logo, c.group, c.url, c.epgId, c.xtreamSource, c.streamId});
+        array.append(QJsonArray{c.name, c.logo, c.group, c.url, c.epgId, c.xtreamSource, c.streamId,
+                                c.catchup, c.catchupSource, c.catchupDays});
     }
     // Versleuteld: de links bevatten bij Xtream en veel M3U-lijsten gebruikersnaam en wachtwoord
     SecureStore::writeFile(m_dataDir + QStringLiteral("/iptv-channels.json"), QJsonDocument(array).toJson(QJsonDocument::Compact));
@@ -671,7 +729,8 @@ void IptvModel::loadCache()
         const QJsonArray a = v.toArray();
         if (a.size() >= 4) {
             m_all.append({a.at(0).toString(), a.at(1).toString(), a.at(2).toString(), a.at(3).toString(),
-                          a.at(4).toString(), a.size() > 5 ? a.at(5).toInt(-1) : -1, a.at(6).toString()});
+                          a.at(4).toString(), a.size() > 5 ? a.at(5).toInt(-1) : -1, a.at(6).toString(),
+                          a.at(7).toString(), a.at(8).toString(), a.at(9).toInt()});
         }
     }
 }
@@ -681,4 +740,80 @@ void IptvModel::setStatus(const QString &status, bool busy)
     m_status = status;
     m_busy = busy;
     Q_EMIT statusChanged();
+}
+
+// ---------------------------------------------------------------- 4.25: eigen zenderlijst met nummers
+
+void IptvModel::saveFavorites()
+{
+    SecureStore::setValue(m_settings, QStringLiteral("iptv/favorites"), m_favoriteOrder);
+}
+
+// Nummers 1, 2, 3… voor de favorieten die er nu echt zijn (een zender die de aanbieder
+// heeft weggehaald, laat geen gat achter maar blijft wel bewaard)
+void IptvModel::rebuildFavorites()
+{
+    QSet<QString> present;
+    for (const Channel &c : std::as_const(m_all)) {
+        if (m_favorites.contains(c.url)) {
+            present.insert(c.url);
+        }
+    }
+    m_favNumbers.clear();
+    int n = 0;
+    for (const QString &url : std::as_const(m_favoriteOrder)) {
+        if (present.contains(url)) {
+            m_favNumbers.insert(url, ++n);
+        }
+    }
+    Q_EMIT favoritesChanged();
+}
+
+void IptvModel::moveFavorite(const QString &url, int number)
+{
+    if (!m_favNumbers.contains(url) || number < 1 || number > m_favNumbers.size()) {
+        return;
+    }
+    // Plaats in de volledige lijst: die van de zender die dit nummer nu heeft
+    const QString target = m_favNumbers.key(number);
+    m_favoriteOrder.move(m_favoriteOrder.indexOf(url), m_favoriteOrder.indexOf(target));
+    saveFavorites();
+    rebuildFavorites();
+    applyFilter();
+}
+
+// Met een eigen lijst beginnen de andere zenders bij het volgende honderdtal, zodat een getypt
+// nummer altijd maar één zender betekent. Zonder eigen lijst: gewoon de plaats in de lijst.
+int IptvModel::numberOffset() const
+{
+    return m_favNumbers.isEmpty() ? 0 : int(m_favNumbers.size() / 100 + 1) * 100;
+}
+
+int IptvModel::numberFor(int row) const
+{
+    const int own = m_favNumbers.value(m_all.at(m_visible.at(row)).url);
+    return own > 0 ? own : numberOffset() + row + 1;
+}
+
+QString IptvModel::nameForNumber(int number) const
+{
+    if (number >= 1 && number <= m_favNumbers.size()) {
+        const Channel *c = channelByUrl(m_favNumbers.key(number));
+        return c ? c->name : QString();
+    }
+    const int row = number - numberOffset() - 1;
+    return row >= 0 && row < m_visible.size() ? m_all.at(m_visible.at(row)).name : QString();
+}
+
+int IptvModel::rowForNumber(int number)
+{
+    if (number >= 1 && number <= m_favNumbers.size()) {
+        // Eigen zender: ook de eigen lijst kiezen, zodat zappen daarin verdergaat
+        const QString url = m_favNumbers.key(number);
+        setSearch(QString());
+        setGroup(favoritesGroup);
+        return rowOf(url);
+    }
+    const int row = number - numberOffset() - 1;
+    return row >= 0 && row < m_visible.size() ? row : -1;
 }

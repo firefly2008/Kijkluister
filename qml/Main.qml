@@ -1803,7 +1803,7 @@ Rectangle {
         }
     }
 
-    // Zwevende Home-knop linksboven zolang een app of website voorop staat
+    // Zwevende Home-knop bovenaan in het midden zolang een app of website voorop staat
     HomeButton {}
 
     // --- 4.24 ---

@@ -51,6 +51,9 @@
 #include "remoteserver.h"
 #include "nowtvmodel.h"
 #include "recordingsmodel.h"
+#include "recommendmodel.h"
+#include "teletext.h"
+#include "devicestream.h"
 #include "podcastmodel.h"
 #include "photosearch.h"
 #include "profiles.h"
@@ -405,6 +408,8 @@ int main(int argc, char *argv[])
     StreamRelay streamRelay;
     TimeShift timeShift(appDataDir());
     DisplayMode displayMode;
+    TeletextSubtitles teletext;
+    DeviceStream deviceStream(appDataDir());
     ApiKeys apiKeys(appDataDir());
     Components components(appDataDir());
     MpcPlayer mpc(appDataDir());
@@ -438,6 +443,8 @@ int main(int argc, char *argv[])
     view.rootContext()->setContextProperty(QStringLiteral("streamRelay"), &streamRelay);
     view.rootContext()->setContextProperty(QStringLiteral("timeShift"), &timeShift);
     view.rootContext()->setContextProperty(QStringLiteral("displayMode"), &displayMode);
+    view.rootContext()->setContextProperty(QStringLiteral("teletext"), &teletext);
+    view.rootContext()->setContextProperty(QStringLiteral("deviceStream"), &deviceStream);
     view.rootContext()->setContextProperty(QStringLiteral("apiKeys"), &apiKeys);
     view.rootContext()->setContextProperty(QStringLiteral("mpc"), &mpc);
     view.rootContext()->setContextProperty(QStringLiteral("components"), &components);
@@ -495,6 +502,7 @@ int main(int argc, char *argv[])
     usage.addSource(QStringLiteral("radio"), &radio);
     view.rootContext()->setContextProperty(QStringLiteral("usage"), &usage);
     RemoteServer remote(appDataDir());
+    remote.setTv(&iptv, &recorder, &parental, &deviceStream);
     view.rootContext()->setContextProperty(QStringLiteral("remote"), &remote);
     // Serie opnemen: elke gevonden uitzending inplannen (dubbele slaat de recorder over)
     QObject::connect(&iptv, &IptvModel::seriesEpisode, &recorder,
@@ -505,6 +513,8 @@ int main(int argc, char *argv[])
                      });
     NowTvModel nowTv(&iptv);
     view.rootContext()->setContextProperty(QStringLiteral("nowTv"), &nowTv);
+    RecommendModel recommended(&iptv);
+    view.rootContext()->setContextProperty(QStringLiteral("recommended"), &recommended);
     RecordingsModel recordings(&recorder);
     view.rootContext()->setContextProperty(QStringLiteral("recordings"), &recordings);
     PodcastModel podcasts(appDataDir());

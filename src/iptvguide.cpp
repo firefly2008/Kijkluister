@@ -104,11 +104,14 @@ QVariantList IptvModel::guideGrid(int first, int count, double from, double unti
                     {QStringLiteral("start"), fmt(p.start)},
                     {QStringLiteral("stop"), fmt(p.stop)},
                     {QStringLiteral("isNow"), p.start <= now && p.stop > now},
+                    {QStringLiteral("canReplay"), canReplay(c, p, now)},
                 });
             }
         }
         rows.append(QVariantMap{{QStringLiteral("row"), row}, {QStringLiteral("name"), c.name}, {QStringLiteral("logo"), c.logo},
-                                {QStringLiteral("url"), c.url}, {QStringLiteral("programmes"), programmes}});
+                                {QStringLiteral("url"), c.url}, {QStringLiteral("programmes"), programmes},
+                                {QStringLiteral("number"), numberFor(row)}, {QStringLiteral("archiveDays"), c.catchupDays},
+                                {QStringLiteral("web"), c.url.startsWith(webPrefix)}});
     }
     return rows;
 }
@@ -134,12 +137,18 @@ QVariantList IptvModel::favoritesNow(int limit) const
         return item;
     };
     QSet<QString> used;
-    for (const Channel &c : m_all) {
-        if (!m_favorites.contains(c.url) || used.contains(c.url)) {
+    QHash<QString, int> favoriteAt;
+    for (int i = 0; i < m_all.size(); ++i) {
+        if (m_favorites.contains(m_all.at(i).url) && !favoriteAt.contains(m_all.at(i).url)) {
+            favoriteAt.insert(m_all.at(i).url, i);
+        }
+    }
+    for (const QString &url : m_favoriteOrder) {   // eigen volgorde
+        if (!favoriteAt.contains(url)) {
             continue;
         }
-        used.insert(c.url);
-        result.append(itemFor(c));
+        used.insert(url);
+        result.append(itemFor(m_all.at(favoriteAt.value(url))));
         if (result.size() >= limit) {
             return result;
         }
@@ -183,7 +192,7 @@ void IptvModel::toggleReminder(const QString &channel, const QString &url, const
         const QVariantMap r = m_reminders.at(i).toMap();
         if (r.value(QStringLiteral("url")).toString() == url && qint64(r.value(QStringLiteral("start")).toDouble()) == qint64(start)) {
             m_reminders.removeAt(i);
-            m_settings.setValue(QStringLiteral("iptv/reminders"), m_reminders);
+            SecureStore::setValue(m_settings, QStringLiteral("iptv/reminders"), m_reminders);
             qInfo() << "Reminder removed" << title;
             Q_EMIT remindersChanged();
             return;
@@ -191,7 +200,7 @@ void IptvModel::toggleReminder(const QString &channel, const QString &url, const
     }
     m_reminders.append(QVariantMap{{QStringLiteral("channel"), channel}, {QStringLiteral("url"), url}, {QStringLiteral("logo"), logo},
                                    {QStringLiteral("title"), title}, {QStringLiteral("start"), start}});
-    m_settings.setValue(QStringLiteral("iptv/reminders"), m_reminders);
+    SecureStore::setValue(m_settings, QStringLiteral("iptv/reminders"), m_reminders);
     qInfo() << "Reminder set" << title << QDateTime::fromSecsSinceEpoch(qint64(start)).toString(Qt::ISODate);
     Q_EMIT remindersChanged();
     checkReminders();
@@ -216,7 +225,7 @@ void IptvModel::checkReminders()
         }
     }
     if (changed) {
-        m_settings.setValue(QStringLiteral("iptv/reminders"), m_reminders);
+        SecureStore::setValue(m_settings, QStringLiteral("iptv/reminders"), m_reminders);
         Q_EMIT remindersChanged();
     }
 }
@@ -240,14 +249,14 @@ void IptvModel::toggleSeries(const QString &channel, const QString &url, const Q
         if (r.value(QStringLiteral("url")).toString() == url
             && r.value(QStringLiteral("title")).toString().compare(title, Qt::CaseInsensitive) == 0) {
             m_seriesRules.removeAt(i);
-            m_settings.setValue(QStringLiteral("iptv/series"), m_seriesRules);
+            SecureStore::setValue(m_settings, QStringLiteral("iptv/series"), m_seriesRules);
             qInfo() << "Series removed" << title;
             Q_EMIT seriesChanged();
             return;
         }
     }
     m_seriesRules.append(QVariantMap{{QStringLiteral("channel"), channel}, {QStringLiteral("url"), url}, {QStringLiteral("title"), title}});
-    m_settings.setValue(QStringLiteral("iptv/series"), m_seriesRules);
+    SecureStore::setValue(m_settings, QStringLiteral("iptv/series"), m_seriesRules);
     qInfo() << "Series added" << title << channel;
     Q_EMIT seriesChanged();
     planSeries();
@@ -287,4 +296,72 @@ int IptvModel::rowOf(const QString &url) const
         }
     }
     return -1;
+}
+
+// ---------------------------------------------------------------- 4.25: zenderlijst voor telefoon of andere pc
+
+// Kort kenmerk van een zender; het adres zelf (met inloggegevens) verlaat de pc nooit
+QString IptvModel::channelId(const QString &url)
+{
+    return QString::fromLatin1(QCryptographicHash::hash(url.toUtf8(), QCryptographicHash::Sha256).toHex().left(20));
+}
+
+QVariantList IptvModel::channelList(const QString &query, const QString &group, int limit, bool hideAdult) const
+{
+    static const QRegularExpression adult(QStringLiteral("(?<!\\w)(xxx|adult|adults|18\\+|porn|erotic|erotiek|playboy|hustler|brazzers|private tv)(?!\\w)"),
+                                          QRegularExpression::CaseInsensitiveOption);
+    const qint64 now = QDateTime::currentSecsSinceEpoch();
+    QList<const Channel *> found;
+    QSet<QString> seen;
+    for (const Channel &c : m_all) {
+        if (c.url.startsWith(webPrefix) || seen.contains(c.url)) {
+            continue;   // NPO en RTL: alleen op hun eigen site
+        }
+        const bool match = !query.isEmpty() ? c.name.contains(query, Qt::CaseInsensitive)
+                         : group == favoritesGroup ? m_favNumbers.contains(c.url)
+                         : group.isEmpty() || group == allGroup || c.group == group;
+        if (!match || (hideAdult && (adult.match(c.group).hasMatch() || adult.match(c.name).hasMatch()))) {
+            continue;
+        }
+        seen.insert(c.url);
+        found.append(&c);
+        if (found.size() >= limit) {
+            break;
+        }
+    }
+    if (query.isEmpty() && group == favoritesGroup) {
+        std::sort(found.begin(), found.end(), [this](const Channel *a, const Channel *b) { return m_favNumbers.value(a->url) < m_favNumbers.value(b->url); });
+    }
+    QVariantList result;
+    for (const Channel *c : std::as_const(found)) {
+        QString title;
+        if (const QList<Programme> *list = programmesFor(*c)) {
+            for (const Programme &p : *list) {
+                if (p.start <= now && p.stop > now) {
+                    title = p.title;
+                    break;
+                }
+            }
+        }
+        result.append(QVariantMap{{QStringLiteral("id"), channelId(c->url)}, {QStringLiteral("name"), c->name},
+                                  {QStringLiteral("logo"), c->logo.startsWith(QLatin1String("http")) ? c->logo : QString()},
+                                  {QStringLiteral("now"), title}});
+    }
+    return result;
+}
+
+QString IptvModel::urlForId(const QString &id) const
+{
+    for (const Channel &c : m_all) {
+        if (!c.url.startsWith(webPrefix) && channelId(c.url) == id) {
+            return c.url;
+        }
+    }
+    return {};
+}
+
+QString IptvModel::nameForUrl(const QString &url) const
+{
+    const Channel *c = channelByUrl(url);
+    return c ? c->name : QString();
 }

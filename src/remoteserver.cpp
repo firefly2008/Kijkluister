@@ -1,5 +1,9 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "remoteserver.h"
+#include "devicestream.h"
+#include "iptvmodel.h"
+#include "parental.h"
+#include "recorder.h"
 #include "homebridge.h"
 #include "paths.h"
 #include "thirdparty/qrcodegen.hpp"
@@ -10,6 +14,10 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QImage>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QRegularExpression>
 #include <QNetworkInterface>
 #include <QPainter>
 #include <QRandomGenerator>
@@ -63,6 +71,7 @@ input{flex:1;border:0;border-radius:14px;background:#22262e;color:#fff;font-size
 #hint{display:none;width:284px;background:#1d2026;border:1px solid #3d6fb4;border-radius:14px;padding:12px 38px 12px 14px;margin-bottom:14px;font-size:14px;line-height:1.4;color:#d4d7dc;position:relative}
 #hint button{position:absolute;right:6px;top:6px;width:28px;height:28px;font-size:16px;background:none}
 .upl{display:flex;align-items:center;justify-content:center;width:284px;height:56px;margin-top:10px;border-radius:14px;background:#22262e;font-size:17px}
+.upl{color:#fff;text-decoration:none}.upl[hidden]{display:none}
 .upl:active{background:#3d6fb4}
 </style></head><body>
 <header><img src="/icon-192.png" alt=""><b>Kijkluister</b><span id="dot" title=""></span><button id="fs" aria-label="Volledig scherm">⛶</button></header>
@@ -76,6 +85,7 @@ input{flex:1;border:0;border-radius:14px;background:#22262e;color:#fff;font-size
 <div class="row"><button data-k="voldown">🔉</button><button data-k="playpause">⏯</button><button data-k="volup">🔊</button></div>
 <div class="row"><button data-k="mute">🔇</button><button data-k="search">🔍 Zoek</button><button data-k="backspace">⌫</button></div>
 <div class="type"><input id="t" placeholder="Typen…" autocomplete="off"><button id="send">Stuur</button></div>
+<a class="upl" id="tv" href="/tv" hidden>📺 Tv kijken op dit apparaat</a>
 <label class="upl">📷 Foto of video op de tv<input id="f" type="file" accept="image/*,video/*" multiple hidden></label>
 <div id="s"></div>
 <script>
@@ -88,6 +98,8 @@ function state(ok,msg){dot.className=ok?'on':'off';dot.title=ok?T.on:T.off;s.tex
 function send(path,body){fetch(path+'?c='+encodeURIComponent(c),{method:'POST',body:body||''})
 .then(r=>state(r.status!==403,r.status===403?T.wrong:'')).catch(()=>state(false,T.off))}
 function ping(){fetch('/ping?c='+encodeURIComponent(c),{cache:'no-store'}).then(r=>state(r.ok,r.status===403?T.wrong:'')).catch(()=>state(false,T.off))}
+// Tv kijken op dit apparaat (alleen als dat in Kijkluister aan staat)
+fetch('/api/info?c='+encodeURIComponent(c),{cache:'no-store'}).then(r=>{if(r.ok){const a=document.getElementById('tv');a.href='/tv?c='+encodeURIComponent(c);a.hidden=false}}).catch(()=>{});
 ping();setInterval(()=>{if(!document.hidden)ping()},5000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)ping()});
 const standalone=matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches||navigator.standalone;
 // Volledig scherm: knop ⛶, en bij de eerste tik (niet als app, die is al schermvullend)
@@ -223,6 +235,7 @@ RemoteServer::RemoteServer(const QString &dataDir, QObject *parent)
             idle->start(10000);
         }
     });
+    m_watchEnabled = settings.value(QStringLiteral("remote/watch"), false).toBool();
     if (settings.value(QStringLiteral("remote/enabled"), false).toBool()) {
         setEnabled(true);
     }
@@ -347,15 +360,16 @@ void RemoteServer::makeQr()
     m_qr = QUrl::fromLocalFile(file);
 }
 
-void RemoteServer::respond(QTcpSocket *socket, int status, const QByteArray &type, const QByteArray &body)
+void RemoteServer::respond(QTcpSocket *socket, int status, const QByteArray &type, const QByteArray &body, bool webPictures)
 {
     const QByteArray reason = status == 200 ? "OK" : status == 403 ? "Forbidden" : status == 404 ? "Not Found"
-                              : status == 429 ? "Too Many Requests" : "Bad Request";
+                              : status == 429 ? "Too Many Requests" : status == 409 ? "Conflict" : status == 503 ? "Service Unavailable" : "Bad Request";
     QByteArray head = "HTTP/1.1 " + QByteArray::number(status) + ' ' + reason + "\r\n";
-    head += "Content-Type: " + type + "\r\nContent-Length: " + QByteArray::number(body.size())
+    head += "Content-Type: video/mp4\r\nContent-Length: " + QByteArray::number(body.size())
             + "\r\nCache-Control: no-store\r\nConnection: close"
             "\r\nX-Content-Type-Options: nosniff\r\nX-Frame-Options: DENY\r\nReferrer-Policy: no-referrer"
-            "\r\nContent-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self'; frame-ancestors 'none'"
+            "\r\nContent-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self'"
+            + QByteArray(webPictures ? " https: http:; media-src 'self' blob:; worker-src 'self' blob:; connect-src 'self'" : "") + "; frame-ancestors 'none'"
             "\r\n\r\n";
     socket->write(head + body);
     socket->disconnectFromHost();
@@ -429,7 +443,7 @@ void RemoteServer::handle(QTcpSocket *socket)
     }
 
     // Na 5 foute codes binnen 10 minuten: dit apparaat 10 minuten geblokkeerd (raden onmogelijk maken)
-    const bool needsCode = method == "POST" || path == QLatin1String("/ping");
+    const bool needsCode = method == "POST" || path == QLatin1String("/ping") || path.startsWith(QLatin1String("/api/"));
     if (needsCode && m_blockedUntil.value(ip) > now) {
         respond(socket, 429, "text/plain", "te veel pogingen, probeer het later");
         return;
@@ -469,6 +483,7 @@ void RemoteServer::handle(QTcpSocket *socket)
                 {"Geen verbinding met Kijkluister. Staat de pc aan en zit je op dezelfde wifi?",
                  "No connection to Kijkluister. Is the PC on and are you on the same Wi-Fi?"},
                 {"on:'Verbonden'", "on:'Connected'"},
+                {"📺 Tv kijken op dit apparaat", "📺 Watch TV on this device"},
                 {"📷 Foto of video op de tv", "📷 Photo or video on the TV"}, {"'Versturen: '", "'Sending: '"},
                 {"'Op de tv: '", "'On the TV: '"}, {"'Lukt niet: '", "'Failed: '"},
                 {"Zet Kijkluister als app op je telefoon: tik in Chrome op ⋮ en kies <b>Toevoegen aan startscherm</b>.",
@@ -525,6 +540,28 @@ void RemoteServer::handle(QTcpSocket *socket)
     if (method == "GET" && path == QLatin1String("/ping")) {
         const bool ok = sameCode(code, m_code);
         respond(socket, ok ? 200 : 403, "application/json", ok ? "{\"ok\":true}" : "{\"ok\":false}");
+        return;
+    }
+    // 4.25: tv kijken op dit apparaat
+    if (path == QLatin1String("/tv") || path == QLatin1String("/hls.js") || path.startsWith(QLatin1String("/api/"))
+        || path.startsWith(QLatin1String("/s/")) || path.startsWith(QLatin1String("/rec/"))) {
+        // Voor /tv en /hls.js is geen code nodig (daar staat niets persoonlijks in); /s/ en /rec/ hebben
+        // een eigen, niet te raden kenmerk dat alleen met de code te krijgen is
+        if (path.startsWith(QLatin1String("/api/"))) {
+            if (!sameCode(code, m_code)) {
+                respond(socket, 403, "text/plain", "code klopt niet");
+                return;
+            }
+            m_failures.remove(ip);
+        }
+        QByteArray range;
+        for (const QByteArray &line : lines) {
+            if (line.toLower().startsWith("range:")) {
+                range = line.mid(6).trimmed();
+            }
+        }
+        socket->setProperty("range", range);
+        handleTv(socket, method, url, body, english);
         return;
     }
     if (method != "POST" || (path != QLatin1String("/k") && path != QLatin1String("/t"))) {
@@ -684,4 +721,209 @@ void RemoteServer::continueUpload(QTcpSocket *socket, const QByteArray &chunk)
     qInfo() << "Remote: upload done" << QFileInfo(path).size() << "bytes";
     respond(socket, 200, "text/plain", "ok");
     Q_EMIT mediaReceived(QUrl::fromLocalFile(path).toString(), video);
+}
+
+// --- 4.25: tv en opnames kijken op een telefoon, tablet of andere pc ---
+
+void RemoteServer::setTv(IptvModel *iptv, Recorder *recorder, Parental *parental, DeviceStream *stream)
+{
+    m_iptv = iptv;
+    m_recorder = recorder;
+    m_parental = parental;
+    m_stream = stream;
+}
+
+void RemoteServer::setWatchEnabled(bool on)
+{
+    if (on == m_watchEnabled) {
+        return;
+    }
+    m_watchEnabled = on;
+    QSettings(appSettingsFile(), QSettings::IniFormat).setValue(QStringLiteral("remote/watch"), on);
+    if (!on && m_stream) {
+        m_stream->stop();
+    }
+    qInfo() << "Remote: watching on other devices" << on;
+    Q_EMIT changed();
+}
+
+// Staat Live tv achter het kinderslot, dan ook hier niets (zolang het niet ontgrendeld is)
+bool RemoteServer::tvAllowed() const
+{
+    return m_watchEnabled && m_iptv && m_recorder && m_stream && m_parental && !m_parental->needsPin(QStringLiteral("bigscreen:iptv"));
+}
+
+void RemoteServer::handleTv(QTcpSocket *socket, const QByteArray &method, const QUrl &url, const QByteArray &body, bool english)
+{
+    const QString path = url.path();
+    auto json = [this, socket](const QJsonObject &o, int status = 200) {
+        respond(socket, status, "application/json", QJsonDocument(o).toJson(QJsonDocument::Compact));
+    };
+    auto resource = [](const QString &name) {
+        QFile f(name);
+        return f.open(QIODevice::ReadOnly) ? f.readAll() : QByteArray();
+    };
+    if (method == "GET" && path == QLatin1String("/tv")) {
+        QByteArray html = resource(QStringLiteral(":/assets/web/tv.html"));
+        html.replace("__LANG__", english ? "en" : "nl");
+        respond(socket, html.isEmpty() ? 404 : 200, "text/html; charset=utf-8", html, true);
+        return;
+    }
+    if (method == "GET" && path == QLatin1String("/hls.js")) {
+        respond(socket, 200, "text/javascript", resource(QStringLiteral(":/assets/web/hls.light.min.js")));
+        return;
+    }
+    if (!tvAllowed()) {
+        respond(socket, 403, "text/plain", m_watchEnabled ? "kinderslot" : "uit");
+        return;
+    }
+    const bool hideAdult = m_parental->enabled();
+    const QUrlQuery query(url);
+    if (method == "GET" && path == QLatin1String("/api/info")) {
+        json({{QStringLiteral("groups"), QJsonArray::fromStringList(m_iptv->groups())},
+              {QStringLiteral("favorites"), m_iptv->favoriteCount()}});
+        return;
+    }
+    if (method == "GET" && path == QLatin1String("/api/channels")) {
+        const QVariantList list = m_iptv->channelList(query.queryItemValue(QStringLiteral("q"), QUrl::FullyDecoded).trimmed(),
+                                                      query.queryItemValue(QStringLiteral("g"), QUrl::FullyDecoded), 300, hideAdult);
+        json({{QStringLiteral("channels"), QJsonArray::fromVariantList(list)}});
+        return;
+    }
+    if (method == "GET" && path == QLatin1String("/api/recordings")) {
+        QJsonArray list;
+        for (const QVariant &v : m_recorder->recordings()) {
+            const QVariantMap r = v.toMap();
+            // Browsers spelen alleen MP4 af (zo neemt Kijkluister op); andere bestanden in de map overslaan
+            if (r.value(QStringLiteral("busy")).toBool() || !r.value(QStringLiteral("path")).toString().endsWith(QLatin1String(".mp4"), Qt::CaseInsensitive)) {
+                continue;
+            }
+            list.append(QJsonObject{{QStringLiteral("name"), r.value(QStringLiteral("name")).toString()},
+                                    {QStringLiteral("date"), r.value(QStringLiteral("date")).toString()},
+                                    {QStringLiteral("url"), QStringLiteral("/rec/%1/%2").arg(m_stream->secret(),
+                                                                IptvModel::channelId(r.value(QStringLiteral("path")).toString()))}});
+        }
+        json({{QStringLiteral("recordings"), list}});
+        return;
+    }
+    if (method == "POST" && path == QLatin1String("/api/watch")) {
+        const QJsonObject ask = QJsonDocument::fromJson(body).object();
+        const QString channel = m_iptv->urlForId(ask.value(QStringLiteral("id")).toString());
+        const QString name = m_iptv->nameForUrl(channel);
+        // Een zender die niet in de lijst mag staan, mag ook niet via zijn kenmerk
+        bool allowed = !channel.isEmpty();
+        if (allowed && hideAdult) {
+            const QVariantList same = m_iptv->channelList(name, {}, 1000, true);
+            allowed = std::any_of(same.begin(), same.end(), [&ask](const QVariant &v) {
+                return v.toMap().value(QStringLiteral("id")) == ask.value(QStringLiteral("id")).toString();
+            });
+        }
+        if (!allowed) {
+            respond(socket, 404, "text/plain", "zender niet gevonden");
+            return;
+        }
+        if (ask.value(QStringLiteral("takeover")).toBool()) {
+            Q_EMIT takeOver();   // de tv laat de zender los (veel aanbieders staan één verbinding toe)
+        }
+        const QString session = m_stream->start(channel, name, ask.value(QStringLiteral("small")).toBool());
+        if (session.isEmpty()) {
+            respond(socket, 503, "text/plain", "ffmpeg");
+            return;
+        }
+        json({{QStringLiteral("url"), QStringLiteral("/s/%1/live.m3u8").arg(session)}, {QStringLiteral("name"), name}});
+        return;
+    }
+    if (method == "POST" && path == QLatin1String("/api/stop")) {
+        m_stream->stop(QJsonDocument::fromJson(body).object().value(QStringLiteral("session")).toString());
+        json({});
+        return;
+    }
+    if (method == "POST" && path == QLatin1String("/api/totv")) {
+        const QString channel = m_iptv->urlForId(QJsonDocument::fromJson(body).object().value(QStringLiteral("id")).toString());
+        if (channel.isEmpty()) {
+            respond(socket, 404, "text/plain", "zender niet gevonden");
+            return;
+        }
+        Q_EMIT showOnTv(channel);
+        json({});
+        return;
+    }
+    const QStringList parts = path.split(QLatin1Char('/'), Qt::SkipEmptyParts);
+    if (method == "GET" && parts.size() == 3 && parts.at(0) == QLatin1String("s")) {
+        QByteArray type;
+        QByteArray data;
+        const int status = m_stream->serve(parts.at(1), parts.at(2), &type, &data);
+        respond(socket, status, type, data);
+        return;
+    }
+    if (method == "GET" && parts.size() == 3 && parts.at(0) == QLatin1String("rec") && sameCode(parts.at(1), m_stream->secret())) {
+        for (const QVariant &v : m_recorder->recordings()) {
+            const QString file = v.toMap().value(QStringLiteral("path")).toString();
+            if (IptvModel::channelId(file) == parts.at(2)) {
+                sendFile(socket, file, socket->property("range").toByteArray());
+                return;
+            }
+        }
+    }
+    respond(socket, 404, "text/plain", "niet gevonden");
+}
+
+// Opname versturen, met "Range" zodat vooruit- en terugspoelen werkt; in stukken, zodat een film niet in het geheugen hoeft
+void RemoteServer::sendFile(QTcpSocket *socket, const QString &path, const QByteArray &range)
+{
+    auto *file = new QFile(path, socket);
+    if (!file->open(QIODevice::ReadOnly)) {
+        respond(socket, 404, "text/plain", "niet gevonden");
+        return;
+    }
+    const qint64 size = file->size();
+    qint64 first = 0;
+    qint64 last = size - 1;
+    static const QRegularExpression re(QStringLiteral("^bytes=(\\d*)-(\\d*)$"));
+    const QRegularExpressionMatch m = re.match(QString::fromLatin1(range));
+    const bool partial = m.hasMatch() && !(m.captured(1).isEmpty() && m.captured(2).isEmpty());
+    if (partial) {
+        if (m.captured(1).isEmpty()) {
+            first = qMax<qint64>(0, size - m.captured(2).toLongLong());
+        } else {
+            first = m.captured(1).toLongLong();
+            if (!m.captured(2).isEmpty()) {
+                last = qMin(last, m.captured(2).toLongLong());
+            }
+        }
+    }
+    if (size == 0 || first > last) {
+        socket->write("HTTP/1.1 416 Range Not Satisfiable\r\nContent-Range: bytes */" + QByteArray::number(size) + "\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
+        socket->disconnectFromHost();
+        return;
+    }
+    QByteArray head = partial ? "HTTP/1.1 206 Partial Content\r\nContent-Range: bytes " + QByteArray::number(first) + '-' + QByteArray::number(last)
+                                    + '/' + QByteArray::number(size) + "\r\n"
+                              : QByteArray("HTTP/1.1 200 OK\r\n");
+    head += "Content-Type: video/mp4\r\nContent-Length: " + QByteArray::number(last - first + 1)
+            + "\r\nAccept-Ranges: bytes\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\nConnection: close\r\n\r\n";
+    socket->write(head);
+    file->seek(first);
+    auto left = std::make_shared<qint64>(last - first + 1);
+    auto pump = [socket, file, left] {
+        while (*left > 0 && socket->bytesToWrite() < 1024 * 1024) {
+            const QByteArray part = file->read(qMin<qint64>(*left, 256 * 1024));
+            if (part.isEmpty()) {
+                socket->abort();
+                return;
+            }
+            *left -= part.size();
+            socket->write(part);
+        }
+        // Zolang er iets doorgaat is de verbinding niet "stil" (gepauzeerd kijken mag een uur duren)
+        if (QTimer *idle = socket->findChild<QTimer *>(QStringLiteral("idle"))) {
+            idle->start(60 * 60 * 1000);
+        }
+        if (*left == 0) {
+            *left = -1;
+            socket->disconnectFromHost();
+        }
+    };
+    connect(socket, &QTcpSocket::bytesWritten, socket, pump);
+    pump();
 }

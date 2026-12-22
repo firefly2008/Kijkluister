@@ -34,6 +34,9 @@ class Recorder : public QObject
     // minFreeGb vrij is op de schijf. Er wordt altijd eerst gevraagd (cleanupSuggested).
     Q_PROPERTY(int keepDays READ keepDays WRITE setKeepDays NOTIFY cleanupSettingsChanged)
     Q_PROPERTY(int minFreeGb READ minFreeGb WRITE setMinFreeGb NOTIFY cleanupSettingsChanged)
+    // 4.25: geplande opnames beginnen zoveel minuten eerder en stoppen zoveel minuten later dan de gids zegt
+    Q_PROPERTY(int marginBefore READ marginBefore WRITE setMarginBefore NOTIFY marginsChanged)
+    Q_PROPERTY(int marginAfter READ marginAfter WRITE setMarginAfter NOTIFY marginsChanged)
     Q_PROPERTY(QString diskText READ diskText NOTIFY recordingsChanged)
 
 public:
@@ -58,7 +61,7 @@ public:
     // Opname starten: duur in minuten (0 = tot je zelf stopt)
     Q_INVOKABLE bool start(const QString &channel, const QString &url, int minutes, const QString &title = {});
     QVariantList schedule() const { return m_schedule; }
-    // Programma uit de gids inplannen (tijden in seconden sinds 1970). Begint 2 min eerder, stopt 5 min later.
+    // Programma uit de gids inplannen (tijden in seconden sinds 1970). Begint marginBefore eerder, stopt marginAfter later.
     Q_INVOKABLE bool addToSchedule(const QString &channel, const QString &url, const QString &title, qint64 start, qint64 stop);
     Q_INVOKABLE void removeFromSchedule(const QString &id);
     Q_INVOKABLE bool isScheduled(const QString &url, qint64 start) const;
@@ -75,6 +78,10 @@ public:
     int minFreeGb() const { return m_settings.value(QStringLiteral("recorder/minFreeGb"), 10).toInt(); }
     void setMinFreeGb(int gb);
     QString diskText() const;
+    int marginBefore() const { return qBound(0, m_settings.value(QStringLiteral("recorder/marginBefore"), 2).toInt(), 60); }
+    void setMarginBefore(int minutes);
+    int marginAfter() const { return qBound(0, m_settings.value(QStringLiteral("recorder/marginAfter"), 5).toInt(), 120); }
+    void setMarginAfter(int minutes);
     // Welke opnames weg mogen volgens de regels (oudste eerst): [{path, name, reason, size}]
     Q_INVOKABLE QVariantList cleanupCandidates() const;
     Q_INVOKABLE int cleanup(const QStringList &paths);
@@ -88,6 +95,7 @@ Q_SIGNALS:
     void finished(const QString &file, bool ok);
     void scheduleChanged();
     void cleanupSettingsChanged();
+    void marginsChanged();
     void cleanupSuggested(int count, const QString &reason);
 
 private:

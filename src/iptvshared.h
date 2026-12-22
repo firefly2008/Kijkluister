@@ -8,6 +8,7 @@
 #include "securestore.h"
 #include "appmodel.h"
 
+#include <QCryptographicHash>
 #include <QDebug>
 #include <QDesktopServices>
 #include <QDir>
@@ -62,6 +63,11 @@ inline const QRegularExpression nameAttr(QStringLiteral(R"re(tvg-name="([^"]*)")
 inline const QRegularExpression idAttr(QStringLiteral(R"re(tvg-id="([^"]*)")re"));
 inline const QRegularExpression logoAttr(QStringLiteral(R"re(tvg-logo="([^"]*)")re"));
 inline const QRegularExpression groupAttr(QStringLiteral(R"re(group-title="([^"]*)")re"));
+// Terugkijken (catch-up), dezelfde kenmerken als Kodi: catchup, catchup-days, catchup-source, tvg-rec, timeshift
+inline const QRegularExpression catchupAttr(QStringLiteral(R"re((?:^|\s)catchup(?:-type)?="([^"]*)")re"));
+inline const QRegularExpression catchupDaysAttr(QStringLiteral(R"re(catchup-days="([^"]*)")re"));
+inline const QRegularExpression catchupSourceAttr(QStringLiteral(R"re(catchup-source="([^"]*)")re"));
+inline const QRegularExpression recDaysAttr(QStringLiteral(R"re((?:^|\s)(?:tvg-rec|timeshift)="([^"]*)")re"));
 // Verwijzing naar de gids in de kop van de lijst: #EXTM3U url-tvg="..." of x-tvg-url="..."
 inline const QRegularExpression epgHeader(QStringLiteral(R"re((?:url-tvg|x-tvg-url)="([^"]*)")re"));
 
