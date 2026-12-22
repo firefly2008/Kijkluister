@@ -22,6 +22,7 @@ FocusScope {
         { what: qsTr("Tv-gids: herinnering / serie opnemen"), pad: "—", remote: "—", key: qsTr("H / S") },
         { what: qsTr("Live tv: zapbalk / kanaalnummer"), pad: "▲ ▼", remote: qsTr("▲ ▼ / cijfers"), key: qsTr("▲ ▼ / cijfers") },
         { what: qsTr("Live tv: 888, ondertitels, audiotaal"), pad: "☰", remote: "Menu", key: "Menu" },
+        { what: qsTr("Live tv: NOS Teletekst / pagina kiezen"), pad: "☰", remote: qsTr("Menu / cijfers"), key: qsTr("T / cijfers") },
         { what: qsTr("Programma op de kijklijst"), pad: qsTr("Tv-gids"), remote: qsTr("Tv-gids"), key: "K" },
         { what: qsTr("Vanaf het begin / terugkijken"), pad: qsTr("Tv-gids"), remote: qsTr("Tv-gids of Menu"), key: "B" },
         { what: qsTr("Live tv: pauzeren / stoppen"), pad: "—", remote: qsTr("⏯ / ⏹"), key: "—" },

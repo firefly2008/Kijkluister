@@ -1,5 +1,21 @@
 [
   {
+    "version": "4.26.0",
+    "date": "2026-12-22",
+    "notes": [
+      "NOS Teletekst: nieuwe tegel Teletekst op de startpagina. Typ een paginanummer, of kies met ▲ en ▼ een nummer op de pagina en druk op OK. Met ◀ en ▶ blader je",
+      "Geen cijfertoetsen op je afstandsbediening? Rechts naast de pagina staan cijfers en de vier kleurknoppen (Nieuws, Sport…)",
+      "Teletekst tijdens tv kijken: druk op T, of kies NOS Teletekst in het menu (☰). De zender speelt door; met Doorzichtig zie je het beeld achter de tekst",
+      "De pagina die je bekijkt ververst zichzelf elke minuut, handig bij uitslagen"
+    ],
+    "notes_en": [
+      "NOS Teletext: new Teletext tile on the home page. Type a page number, or pick a number on the page with ▲ and ▼ and press OK. Use ◀ and ▶ to browse",
+      "No number keys on your remote? Next to the page there are digits and the four colour buttons (News, Sport…)",
+      "Teletext while watching TV: press T, or choose NOS Teletext in the menu (☰). The channel keeps playing; See-through shows the picture behind the text",
+      "The page you are viewing refreshes itself every minute, handy for scores"
+    ]
+  },
+  {
     "version": "4.25.0",
     "date": "2026-12-22",
     "notes": [
