@@ -111,11 +111,15 @@ QtObject {
         } else if (["catchup", "zapbar", "teletext", "devices", "recommend", "reminderswitch", "margins"].indexOf(selfTest) >= 0) {
             // 4.25: tegen de nagebootste aanbieder (scripts/testtv.py)
             if (!iptv.sources.some(s => s.name === "Testaanbieder")) iptv.addSource("m3u-url", "Testaanbieder", selfTestTv + (selfTestTv.indexOf("get.php") > 0 ? "" : "/lijst.m3u"), "", "")
-            testStep.run(5000, () => {
-                iptv.group = "Test"
-                console.info("Test provider channels", iptv.count)
+            // Wachten tot de zenders en hun gids er zijn (in de rooktest staan er ook andere bronnen in)
+            const ready = (left) => testStep.run(1000, () => {
+                if (iptv.groups.indexOf("Test") >= 0) iptv.group = "Test"
+                const ok = iptv.group === "Test" && iptv.count === 4 && iptv.guide(0).length > 0
+                if (!ok && left > 0) { ready(left - 1); return }
+                console.info("Test provider channels", iptv.count, "guide", iptv.guide(0).length)
                 testTv(selfTest)
             })
+            ready(25)
         } else if (selfTest === "recordingsrow") {
             // 4.24: rij Opnames op de startpagina (rooktest zet een opname klaar)
             recorder.folder = selfTestRecordDir

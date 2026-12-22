@@ -29,6 +29,9 @@ FocusScope {
         { what: qsTr("Slaaptimer"), pad: qsTr("Y in de radio"), remote: qsTr("Menu → Slaaptimer"), key: qsTr("T in de radio") }
     ]
 
+    // Alle regels moeten op het scherm passen
+    readonly property real rowHeight: unit * Math.min(5.4, 77 / rows.length - 0.5)
+
     anchors.fill: parent
     visible: false
     z: 120
@@ -63,7 +66,7 @@ FocusScope {
         x: help.unit * 6
         y: help.unit * 5
         width: parent.width - help.unit * 12
-        spacing: help.unit * 1.2
+        spacing: help.unit * 0.5
 
         Text {
             textFormat: Text.PlainText   // geen HTML uit zenderlijsten/gidsen uitvoeren
@@ -97,7 +100,7 @@ FocusScope {
                 required property var modelData
                 required property int index
                 width: parent.width
-                height: help.unit * 5.4
+                height: help.rowHeight
                 radius: help.unit * 0.8
                 color: index % 2 === 0 ? "#161a21" : "transparent"
                 Row {
@@ -115,7 +118,7 @@ FocusScope {
                             elide: Text.ElideRight
                             text: modelData
                             color: index === 0 ? "white" : "#e6e8eb"
-                            font.pixelSize: help.unit * 2.2 * appModel.fontScale
+                            font.pixelSize: Math.min(help.unit * 2.2, help.rowHeight * 0.55) * appModel.fontScale
                         }
                     }
                 }
