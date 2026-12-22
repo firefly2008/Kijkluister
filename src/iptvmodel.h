@@ -22,6 +22,8 @@
 #include <QVariantList>
 #include <functional>
 
+class Ratings;
+
 class IptvModel : public QAbstractListModel
 {
     Q_OBJECT
@@ -151,6 +153,8 @@ public:
     Q_INVOKABLE void clearHistory();
     // [{ title, channel, url, logo, startSecs, stopSecs, isNow, time, reason }]
     Q_INVOKABLE QVariantList recommendations(int limit = 12) const;
+    // Duimen bij films en series tellen mee (4.26, zie ratings.h)
+    void setRatings(const Ratings *ratings) { m_ratings = ratings; }
     // Kijklijst (4.25): titel zonder afleveringsnummer, en per titel de beste uitzending (titel -> zender)
     static QString titleKey(const QString &title);
     QHash<QString, QVariantMap> airings(const QHash<QString, QString> &wanted) const;
@@ -244,6 +248,7 @@ private:
     QSet<QString> m_favorites;
     QStringList m_favoriteOrder;            // eigen volgorde
     QHash<QString, int> m_favNumbers;       // adres -> nummer (alleen zenders die er nu zijn)
+    const Ratings *m_ratings = nullptr;
     QVariantMap m_history;                  // titels, soorten en zenders met kijktijd
     QSet<QString> m_badLogos;
     QString m_group;

@@ -11,6 +11,7 @@ Item {
     property alias tabList: tabList
     property alias liveButton: liveButton
     property alias guideButton: guideButton
+    property alias teletextButton: teletextButton
     function heroNumbers() { return [heroText.mapToItem(tabsHero, 0, 0).y, openButton.mapToItem(tabsHero, 0, openButton.height).y, tabsHero.height, heroText.implicitHeight, heroText.scale].map(n => n.toFixed(2)).join(" ") }
     // Staat de knop Openen helemaal in het vlak? (zelftest)
     function openButtonFits() {
@@ -308,6 +309,16 @@ Item {
                         text: qsTr("Tv-gids")
                         onClicked: root.openTvGuide()
                         KeyNavigation.left: liveButton
+                        KeyNavigation.right: teletextButton
+                        Keys.onUpPressed: tabList.forceActiveFocus()
+                        Keys.onDownPressed: root.focusSection(0, 0, false)
+                    }
+                    FocusButton {
+                        id: teletextButton
+                        unit: root.unit
+                        text: qsTr("Teletekst")
+                        onClicked: root.openTeletext(teletextButton)
+                        KeyNavigation.left: guideButton
                         Keys.onUpPressed: tabList.forceActiveFocus()
                         Keys.onDownPressed: root.focusSection(0, 0, false)
                     }

@@ -1,4 +1,4 @@
-// Eigen sleutels voor gratis diensten (TMDB: films en series, Unsplash: achtergrondfoto's).
+// Eigen sleutels voor gratis diensten (TMDB: films en series, OpenSubtitles: ondertitels, Unsplash: achtergrondfoto's).
 // Per dienst: waar je de sleutel aanmaakt (adres + QR-code voor de telefoon), een invoerveld en een testknop.
 // SPDX-License-Identifier: GPL-2.0-or-later
 import QtQuick
@@ -17,6 +17,8 @@ FocusScope {
         returnFocusTo = focusItem
         tmdbBlock.field.text = library.apiKey
         unsplashBlock.field.text = apiKeys.unsplashKey
+        subtitlesBlock.field.text = apiKeys.openSubtitlesKey
+        subtitlesBlock.result = ""
         tmdbBlock.result = ""
         unsplashBlock.result = ""
         visible = true
@@ -29,6 +31,7 @@ FocusScope {
     function save() {
         library.setApiKey(tmdbBlock.field.text)
         apiKeys.setUnsplashKey(unsplashBlock.field.text)
+        apiKeys.setOpenSubtitlesKey(subtitlesBlock.field.text)
         close()
     }
 
@@ -37,7 +40,7 @@ FocusScope {
     Connections {
         target: apiKeys
         function onTested(kind, ok, message) {
-            const b = kind === "tmdb" ? tmdbBlock : unsplashBlock
+            const b = kind === "tmdb" ? tmdbBlock : kind === "opensubtitles" ? subtitlesBlock : unsplashBlock
             b.result = message
             b.ok = ok
         }
@@ -92,62 +95,63 @@ FocusScope {
                 font.pixelSize: (overlay.unit * 2) * appModel.fontScale
                 text: block.purpose
             }
+            // Na het testen staat de uitslag op de plek van het adres: zo passen drie diensten op één scherm
             Text {
                 textFormat: Text.PlainText
                 width: parent.width
                 wrapMode: Text.WrapAnywhere
-                color: "#c4c7cc"
+                color: block.result === "" ? "#c4c7cc" : block.ok ? "#7ee2a8" : "#ffb4a8"
                 font.pixelSize: (overlay.unit * 2) * appModel.fontScale
-                text: qsTr("Sleutel aanmaken: ") + apiKeys.signupUrl(block.kind)
+                text: block.result !== "" ? block.result : qsTr("Sleutel aanmaken: ") + apiKeys.signupUrl(block.kind)
             }
-            Rectangle {
+            Item {
                 width: parent.width
-                height: overlay.unit * 6
-                radius: overlay.unit
-                color: "#0f1826"
-                border.width: input.activeFocus ? 3 : 1
-                border.color: input.activeFocus ? "#5b9bff" : "#44ffffff"
-                TextInput {
-                    id: input
-                    anchors.fill: parent
-                    anchors.margins: overlay.unit * 1.5
-                    verticalAlignment: TextInput.AlignVCenter
-                    color: "white"
-                    font.pixelSize: (overlay.unit * 2.3) * appModel.fontScale
-                    clip: true
-                    selectByMouse: true
-                    echoMode: TextInput.PasswordEchoOnEdit
-                    KeyNavigation.down: testButton
-                    KeyNavigation.up: block.upTarget
-                    onAccepted: testButton.forceActiveFocus()
-                    onTextChanged: block.result = ""
+                height: Math.max(overlay.unit * 6, testButton.height)
+                Rectangle {
+                    anchors.left: parent.left
+                    anchors.right: testButton.left
+                    anchors.rightMargin: overlay.unit * 1.5
+                    anchors.verticalCenter: parent.verticalCenter
+                    height: overlay.unit * 6
+                    radius: overlay.unit
+                    color: "#0f1826"
+                    border.width: input.activeFocus ? 3 : 1
+                    border.color: input.activeFocus ? "#5b9bff" : "#44ffffff"
+                    TextInput {
+                        id: input
+                        anchors.fill: parent
+                        anchors.margins: overlay.unit * 1.5
+                        verticalAlignment: TextInput.AlignVCenter
+                        color: "white"
+                        font.pixelSize: (overlay.unit * 2.3) * appModel.fontScale
+                        clip: true
+                        selectByMouse: true
+                        echoMode: TextInput.PasswordEchoOnEdit
+                        KeyNavigation.down: testButton
+                        KeyNavigation.up: block.upTarget
+                        onAccepted: testButton.forceActiveFocus()
+                        onTextChanged: block.result = ""
+                    }
+                    Text {
+                        textFormat: Text.PlainText
+                        anchors.fill: input
+                        verticalAlignment: Text.AlignVCenter
+                        visible: input.text === "" && !input.activeFocus
+                        color: "#a8acb3"
+                        font.pixelSize: (overlay.unit * 2.2) * appModel.fontScale
+                        text: qsTr("Plak hier je sleutel of token")
+                    }
                 }
-                Text {
-                    textFormat: Text.PlainText
-                    anchors.fill: input
-                    verticalAlignment: Text.AlignVCenter
-                    visible: input.text === "" && !input.activeFocus
-                    color: "#a8acb3"
-                    font.pixelSize: (overlay.unit * 2.2) * appModel.fontScale
-                    text: qsTr("Plak hier je sleutel of token")
-                }
-            }
-            Row {
-                spacing: overlay.unit * 2
                 FocusButton {
                     id: testButton
+                    anchors.right: parent.right
+                    anchors.verticalCenter: parent.verticalCenter
                     unit: overlay.unit
                     text: qsTr("Testen")
                     onClicked: { block.result = qsTr("Testen…"); block.ok = false; apiKeys.test(block.kind, input.text) }
                     KeyNavigation.up: input
+                    KeyNavigation.left: input
                     KeyNavigation.down: block.downTarget
-                }
-                Text {
-                    textFormat: Text.PlainText
-                    anchors.verticalCenter: parent.verticalCenter
-                    color: block.ok ? "#7ee2a8" : "#ffb4a8"
-                    font.pixelSize: (overlay.unit * 2.2) * appModel.fontScale
-                    text: block.result
                 }
             }
         }
@@ -158,6 +162,7 @@ FocusScope {
         anchors.centerIn: parent
         width: Math.min(overlay.width * 0.9, overlay.unit * 110)
         height: content.height + overlay.unit * 6
+        scale: Math.min(1, overlay.height * 0.97 / height)   // ook met grote letters helemaal in beeld
         radius: overlay.unit * 2
         color: "#1d2a40"
         border.color: "#44ffffff"
@@ -190,6 +195,14 @@ FocusScope {
                 kind: "tmdb"
                 title: qsTr("TMDB: posters en gegevens bij films en series")
                 purpose: qsTr("Zonder sleutel komen series van TVmaze en tonen films alleen hun titel.")
+                downTarget: subtitlesBlock.field
+            }
+            KeyBlock {
+                id: subtitlesBlock
+                kind: "opensubtitles"
+                title: qsTr("OpenSubtitles: ontbrekende Nederlandse ondertitels")
+                purpose: qsTr("Met een sleutel haalt Kijkluister ondertitels vanzelf op zodra je een film of serie start die ze nog niet heeft.")
+                upTarget: tmdbBlock.field
                 downTarget: unsplashBlock.field
             }
             KeyBlock {
@@ -197,7 +210,7 @@ FocusScope {
                 kind: "unsplash"
                 title: qsTr("Unsplash: natuurfoto's voor achtergrond en schilderij")
                 purpose: qsTr("Zonder sleutel zoekt Achtergrond → Gratis foto via Openverse, en is de bron Unsplash in Schilderij niet beschikbaar.")
-                upTarget: tmdbBlock.field
+                upTarget: subtitlesBlock.field
                 downTarget: saveButton
             }
             Row {

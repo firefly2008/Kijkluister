@@ -1,5 +1,31 @@
 [
   {
+    "version": "4.26.0",
+    "date": "2026-12-22",
+    "notes": [
+      "Afsluiten met Alt+F4 is weer gewoon afsluiten: geen melding over een storing meer en Kijkluister start niet opnieuw op",
+      "Teletekst is makkelijker te vinden: op het tabblad TV & Gids staat een knop Teletekst, en bij Tegel toevoegen kies je hem (en de andere tegels van Kijkluister) nu uit een rijtje",
+      "Nederlandse ondertitels vanzelf ophalen: start je een film of aflevering zonder Nederlandse ondertitels, dan zoekt Kijkluister ze bij OpenSubtitles en bewaart ze bij de video. Je hebt eenmalig een gratis eigen sleutel nodig (Instellingen → Tv, opnames en sleutels → Sleutels)",
+      "Reclame overslaan in opnames: Kijkluister zoekt na het opnemen waar de reclameblokken zitten. Tijdens zo'n blok verschijnt een knop: druk op OK (of A op de controller). Automatisch overslaan kan ook. Niet elke zender is goed te herkennen; ⏭ (RB op de controller) springt daarom altijd een minuut vooruit",
+      "Gelijk volume: harde reclame en harde stukken gaan zachter, zodat stille stemmen beter te verstaan zijn. Werkt bij live tv, radio, podcasts, films, series en opnames. Uitzetten kan",
+      "Ondertitels naar je smaak: kies grootte, kleur en achtergrond. Je ziet meteen een voorbeeld. Geldt voor films, series, opnames en teletekst 888",
+      "Duim omhoog of omlaag bij films en series. Aanbevolen houdt er rekening mee en toont nu ook films en series die je zelf hebt en die bij je smaak passen. Je duimen blijven op deze pc",
+      "Opnames en podcasts sneller of langzamer, van 0,8 tot 2 keer, zonder rare stemmen. In een opname wissel je met de Menu-toets (☰ op de controller), bij podcasts met S (Y op de controller)",
+      "Nieuw in Instellingen: Afspelen en ondertitels. Daar staan al deze keuzes bij elkaar, ook Intro overslaan"
+    ],
+    "notes_en": [
+      "Closing with Alt+F4 simply closes the app again: no more message about a crash, and Kijkluister does not restart",
+      "Teletext is easier to find: the TV & Guide tab has a Teletext button, and in Add tile you can now pick it (and Kijkluister's other tiles) from a row",
+      "Fetch Dutch subtitles automatically: start a film or episode without Dutch subtitles and Kijkluister looks them up on OpenSubtitles and saves them next to the video. You need your own free key once (Settings → TV, recordings and keys → Keys)",
+      "Skip ads in recordings: after recording, Kijkluister looks for the ad breaks. During a break a button appears: press OK (or A on the controller). Skipping automatically is possible too. Not every channel is easy to recognise, so ⏭ (RB on the controller) always jumps ahead one minute",
+      "Even volume: loud ads and loud parts are turned down, so quiet voices are easier to follow. Works for live TV, radio, podcasts, films, series and recordings. You can turn it off",
+      "Subtitles your way: choose size, colour and background, with an instant preview. Applies to films, series, recordings and teletext 888",
+      "Thumbs up or down for films and series. Recommended takes them into account and now also shows films and series you own that match your taste. Your thumbs stay on this PC",
+      "Play recordings and podcasts faster or slower, from 0.8 to 2 times, without odd voices. In a recording switch with the Menu key (☰ on the controller), in podcasts with S (Y on the controller)",
+      "New in Settings: Playback and subtitles. All these choices are together there, including Skip intro"
+    ]
+  },
+  {
     "version": "4.25.0",
     "date": "2026-12-22",
     "notes": [

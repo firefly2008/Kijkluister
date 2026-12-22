@@ -397,6 +397,17 @@ QHash<int, QByteArray> AppModel::roleNames() const
     return {{NameRole, "name"}, {PathRole, "path"}, {IconRole, "iconSource"}, {CustomIconRole, "customIcon"}, {AccentRole, "accent"}};
 }
 
+QList<QPair<QString, QString>> AppModel::builtinNames()
+{
+    return {
+        {tr("Films & Series"), QStringLiteral("bigscreen:movies")},
+        {tr("Live tv"), QStringLiteral("bigscreen:iptv")},
+        {tr("Regionale tv"), QStringLiteral("bigscreen:regional")},
+        {tr("Schilderij"), QStringLiteral("bigscreen:frame")},
+        {tr("Teletekst"), QStringLiteral("bigscreen:teletext")},
+    };
+}
+
 void AppModel::refresh()
 {
     if (m_kind == Web) {
@@ -422,13 +433,10 @@ void AppModel::refresh()
     // Media-rij: Films, Series, Live tv en programma's die de gebruiker zelf heeft
     // toegevoegd. (Versie 3.0-3.5 had hier ook Muziek, Video's, Afbeeldingen en
     // MPC-HC; tot en met versie 2 alle programma's uit het Startmenu.)
-    QList<App> apps = {
-        {tr("Films & Series"), QStringLiteral("bigscreen:movies"), false},
-        {tr("Live tv"), QStringLiteral("bigscreen:iptv"), false},
-        {tr("Regionale tv"), QStringLiteral("bigscreen:regional"), false},
-        {tr("Schilderij"), QStringLiteral("bigscreen:frame"), false},
-        {tr("Teletekst"), QStringLiteral("bigscreen:teletext"), false},
-    };
+    QList<App> apps;
+    for (const auto &[name, path] : builtinNames()) {
+        apps.append({name, path, false});
+    }
     // Verder kijken: tegel naast Schilderij zolang er iets verder te kijken is
     if (m_resumeCount > 0) {
         apps.append({tr("Verder kijken"), QStringLiteral("bigscreen:resume"), false});
@@ -639,6 +647,34 @@ bool AppModel::addTile(const QString &name, const QString &target)
     refresh();
     qInfo() << "Tile added" << cleanName << cleanTarget;
     return true;
+}
+
+// Tegels van Kijkluister zelf, voor de keuze in "Tegel toevoegen"
+QVariantList AppModel::builtinTiles() const
+{
+    QVariantList list;
+    for (const auto &[name, path] : builtinNames()) {
+        list.append(QVariantMap{{QStringLiteral("name"), name}, {QStringLiteral("path"), path}});
+    }
+    return list;
+}
+
+// Vooraan in de rij Media zetten (en terugzetten als hij was verwijderd)
+bool AppModel::showBuiltin(const QString &path)
+{
+    if (m_hidden.removeAll(path) > 0) {
+        m_settings.setValue(key("hiddenApps"), m_hidden);
+        refresh();
+    }
+    for (int i = 0; i < m_apps.size(); ++i) {
+        if (m_apps.at(i).path == path) {
+            const int first = m_apps.first().path == QLatin1String("bigscreen:radio-now") ? 1 : 0;
+            move(i, qMin(first, i));
+            qInfo() << "Builtin tile first" << path;
+            return true;
+        }
+    }
+    return false;
 }
 
 // Zet de tegels in de volgorde die de gebruiker heeft gesleept; nieuwe tegels achteraan.

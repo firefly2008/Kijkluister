@@ -62,6 +62,12 @@
 #include "usagemodel.h"
 #include "resumemodel.h"
 #include "introskip.h"
+#include "adskip.h"
+#include "loudness.h"
+#include "playback.h"
+#include "ratings.h"
+#include "subtitlefinder.h"
+#include "tempo.h"
 #include "mpcplayer.h"
 #include "iptvmodel.h"
 
@@ -242,6 +248,7 @@ std::unique_ptr<InputSystem> createInputSystem()
 namespace {
 constexpr wchar_t kWatchedEnv[] = L"KIJKLUISTER_WATCHED";
 constexpr wchar_t kRestartsEnv[] = L"KIJKLUISTER_RESTARTS";
+constexpr wchar_t kClosingEnv[] = L"KIJKLUISTER_CLOSING";   // naam van het sein "ik word gewoon afgesloten"
 
 void watchdogLog(const std::wstring &line)
 {
@@ -280,11 +287,19 @@ int runWatchdog()
         return -1;
     }
     SetEnvironmentVariableW(kWatchedEnv, L"1");
+    // Sein van Kijkluister zelf: Alt+F4 of Afsluiten gekozen. Gaat er daarna bij het opruimen nog iets mis,
+    // dan is dat geen storing waar een herstart bij hoort.
+    const std::wstring closingName = L"Local\\KijkluisterClosing-" + std::to_wstring(GetCurrentProcessId());
+    HANDLE closing = CreateEventW(nullptr, TRUE, FALSE, closingName.c_str());
+    SetEnvironmentVariableW(kClosingEnv, closing ? closingName.c_str() : nullptr);
     int restarts = 0;
     ULONGLONG windowStart = GetTickCount64();
     for (;;) {
         const std::wstring count = std::to_wstring(restarts);
         SetEnvironmentVariableW(kRestartsEnv, restarts > 0 ? count.c_str() : nullptr);
+        if (closing) {
+            ResetEvent(closing);
+        }
         std::wstring cmd = GetCommandLineW();
         STARTUPINFOW si = {};
         si.cb = sizeof(si);
@@ -292,6 +307,7 @@ int runWatchdog()
         if (!CreateProcessW(nullptr, cmd.data(), nullptr, nullptr, FALSE, 0, nullptr, nullptr, &si, &pi)) {
             watchdogLog(L"start mislukt, zonder waakhond verder");
             SetEnvironmentVariableW(kWatchedEnv, nullptr);
+            SetEnvironmentVariableW(kClosingEnv, nullptr);
             return -1;   // dan maar zonder waakhond in dit proces
         }
         AllowSetForegroundWindow(pi.dwProcessId);
@@ -301,6 +317,12 @@ int runWatchdog()
         GetExitCodeProcess(pi.hProcess, &code);
         CloseHandle(pi.hThread);
         CloseHandle(pi.hProcess);
+        wchar_t msg[128];
+        if (closing && WaitForSingleObject(closing, 0) == WAIT_OBJECT_0) {
+            swprintf(msg, 128, L"gewoon afgesloten (code 0x%08X)", unsigned(code));
+            watchdogLog(msg);
+            return 0;
+        }
         if (!isCrashCode(code)) {
             return 0;
         }
@@ -309,7 +331,6 @@ int runWatchdog()
             restarts = 0;
             windowStart = now;
         }
-        wchar_t msg[128];
         if (restarts >= 3) {
             swprintf(msg, 128, L"gestopt met code 0x%08X; te vaak achter elkaar, niet opnieuw gestart", unsigned(code));
             watchdogLog(msg);
@@ -323,6 +344,48 @@ int runWatchdog()
 }
 }
 #endif
+
+namespace {
+// Alt+F4, Afsluiten en alles wat via quit() loopt: één weg naar buiten. Eerst het sein aan de waakhond, dan pas
+// (vanuit de event loop, dus niet midden in een toets of klik) stoppen. Het venster blijft bestaan tot de
+// QML-schermen zijn opgeruimd; sloot Windows het venster eerst, dan liep het opruimen vast (melding na Alt+F4).
+class ClosingGuard : public QObject
+{
+public:
+    using QObject::QObject;
+
+    void leave()
+    {
+        if (m_leaving) {
+            return;
+        }
+        m_leaving = true;
+        qInfo() << "Closing normally";
+#ifdef Q_OS_WIN
+        const std::wstring name = qEnvironmentVariable("KIJKLUISTER_CLOSING").toStdWString();
+        if (HANDLE closing = name.empty() ? nullptr : OpenEventW(EVENT_MODIFY_STATE, FALSE, name.c_str())) {
+            SetEvent(closing);
+            CloseHandle(closing);
+        }
+#endif
+        QTimer::singleShot(0, qApp, [] { QCoreApplication::exit(0); });
+    }
+
+protected:
+    bool eventFilter(QObject *watched, QEvent *event) override
+    {
+        if (event->type() == QEvent::Close) {
+            leave();
+            event->ignore();
+            return true;
+        }
+        return QObject::eventFilter(watched, event);
+    }
+
+private:
+    bool m_leaving = false;
+};
+}
 
 int main(int argc, char *argv[])
 {
@@ -418,6 +481,21 @@ int main(int argc, char *argv[])
     ApiKeys apiKeys(appDataDir());
     Components components(appDataDir());
     IntroSkip introSkip(appDataDir());   // voor MpcPlayer: die luistert ernaar
+    Playback playback(appDataDir());
+    AdSkip adSkip(appDataDir());
+    adSkip.setFolder(recorder.folder());
+    QObject::connect(&recorder, &Recorder::folderChanged, &adSkip, [&adSkip, &recorder] { adSkip.setFolder(recorder.folder()); });
+    QObject::connect(&recorder, &Recorder::finished, &adSkip, [&adSkip](const QString &file, bool ok) {
+        if (ok && qEnvironmentVariableIsEmpty("BIGSCREEN_SELFTEST")) {
+            adSkip.scan(file);   // reclame alvast opzoeken
+        }
+    });
+    SubtitleFinder subtitleFinder(appDataDir());
+    subtitleFinder.setInfoSource([&library](const QString &video) { return library.infoFor(video); });
+    Ratings ratings(appDataDir(), &library);
+    iptv.setRatings(&ratings);
+    Tempo tempo;
+    qmlRegisterType<LoudnessMeter>("Kijkluister.Audio", 1, 0, "LoudnessMeter");
     MpcPlayer mpc(appDataDir());
 
     auto inputSystem = createInputSystem();
@@ -435,7 +513,9 @@ int main(int argc, char *argv[])
     view.setScreen(targetScreen);
     view.setGeometry(targetScreen->geometry());
     view.setColor(Qt::black);
-    QObject::connect(view.engine(), &QQmlEngine::quit, &app, &QCoreApplication::quit);
+    ClosingGuard closingGuard;
+    view.installEventFilter(&closingGuard);
+    QObject::connect(view.engine(), &QQmlEngine::quit, &closingGuard, &ClosingGuard::leave);
     view.engine()->addImageProvider(QStringLiteral("appicon"), new AppIconProvider);
     view.rootContext()->setContextProperty(QStringLiteral("appModel"), &appModel);
     view.rootContext()->setContextProperty(QStringLiteral("webVideo"), &webVideo);
@@ -456,6 +536,11 @@ int main(int argc, char *argv[])
     view.rootContext()->setContextProperty(QStringLiteral("mpc"), &mpc);
     view.rootContext()->setContextProperty(QStringLiteral("introSkip"), &introSkip);
     view.rootContext()->setContextProperty(QStringLiteral("components"), &components);
+    view.rootContext()->setContextProperty(QStringLiteral("playback"), &playback);
+    view.rootContext()->setContextProperty(QStringLiteral("adSkip"), &adSkip);
+    view.rootContext()->setContextProperty(QStringLiteral("subtitleFinder"), &subtitleFinder);
+    view.rootContext()->setContextProperty(QStringLiteral("ratings"), &ratings);
+    view.rootContext()->setContextProperty(QStringLiteral("tempo"), &tempo);
     RadioModel radio(appDataDir());
     view.rootContext()->setContextProperty(QStringLiteral("radio"), &radio);
     ResumeModel resume(appDataDir(), &library);
@@ -495,6 +580,7 @@ int main(int argc, char *argv[])
     view.rootContext()->setContextProperty(QStringLiteral("selfTestRecordDir"), qEnvironmentVariable("BIGSCREEN_TEST_RECORD_DIR"));
     view.rootContext()->setContextProperty(QStringLiteral("selfTestPodcastFeed"), qEnvironmentVariable("BIGSCREEN_TEST_PODCAST_FEED"));
     view.rootContext()->setContextProperty(QStringLiteral("selfTestIntro"), qEnvironmentVariable("BIGSCREEN_TEST_INTRO"));   // scripts/testafleveringen.py
+    view.rootContext()->setContextProperty(QStringLiteral("selfTest426"), qEnvironmentVariable("BIGSCREEN_TEST_426"));   // scripts/test426.py
     // Gratis zenders klaarzetten (de tests gebruiken hun eigen lijst)
     const QString selfTestMode = qEnvironmentVariable("BIGSCREEN_SELFTEST");
     if (selfTestMode.isEmpty() || selfTestMode == QLatin1String("iptvfree")) {
@@ -523,7 +609,7 @@ int main(int argc, char *argv[])
                      });
     NowTvModel nowTv(&iptv);
     view.rootContext()->setContextProperty(QStringLiteral("nowTv"), &nowTv);
-    RecommendModel recommended(&iptv);
+    RecommendModel recommended(&iptv, &ratings);
     view.rootContext()->setContextProperty(QStringLiteral("recommended"), &recommended);
     WatchlistModel watchlist(appDataDir(), &iptv, &library);
     view.rootContext()->setContextProperty(QStringLiteral("watchlist"), &watchlist);
@@ -617,5 +703,7 @@ int main(int argc, char *argv[])
     // Bij afsluiten eerst de QML-schermen opruimen, dan pas de onderdelen waar ze naar kijken
     // (anders ~100 meldingen "Cannot read property … of null" en kans op een vastloper)
     QObject::connect(&app, &QCoreApplication::aboutToQuit, &view, [&view] { view.setSource(QUrl()); });
-    return app.exec();
+    const int code = app.exec();
+    qInfo() << "Closed" << code;
+    return code;
 }

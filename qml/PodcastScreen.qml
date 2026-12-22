@@ -1,9 +1,10 @@
 // Podcasts (4.24): afleveringen van een podcast uit "Mijn podcasts", afspelen in Kijkluister zelf.
 // ↑ ↓ aflevering kiezen, OK afspelen of pauze, ← → 15 s terug / 30 s vooruit tijdens het luisteren,
-// Menu of X: podcast verwijderen, Esc of Terug: sluiten (de plek wordt onthouden: verder luisteren).
+// S of Y: sneller of langzamer (4.26), Menu of X: podcast verwijderen, Esc of Terug: sluiten (de plek wordt onthouden: verder luisteren).
 // SPDX-License-Identifier: GPL-2.0-or-later
 import QtQuick
 import QtMultimedia
+import Kijkluister.Audio
 
 FocusScope {
     id: screen
@@ -14,8 +15,16 @@ FocusScope {
     property string playingUrl: ""
     property string playingTitle: ""
     readonly property bool playingNow: player.playbackState === MediaPlayer.PlayingState
-    readonly property real positionMs: player.position
     property real resumeAt: 0
+    // 4.26: op een andere snelheid rekent ffmpeg het geluid om (tempo.h); de speler telt dan vanaf nul, in zijn eigen tijd
+    property bool relayed: false
+    property real relayBase: 0
+    property real relayRate: 1
+    readonly property real positionMs: relayed ? relayBase + player.position * relayRate : player.position
+    readonly property real durationMs: relayed ? (tempo.duration > 0 ? tempo.duration * 1000 : knownDuration) : player.duration
+    property real knownDuration: 0
+    property real seekTarget: -1
+    readonly property real loudnessGain: loudness.gain
 
     anchors.fill: parent
     visible: false
@@ -33,8 +42,7 @@ FocusScope {
     }
     function close() {
         savePosition()
-        player.stop()
-        player.source = ""
+        stopPlayer()
         playingUrl = ""
         visible = false
         if (returnFocusTo) returnFocusTo.forceActiveFocus()
@@ -44,7 +52,7 @@ FocusScope {
         return (h > 0 ? h + ":" + String(m % 60).padStart(2, "0") : m) + ":" + String(s % 60).padStart(2, "0")
     }
     function savePosition() {
-        if (playingUrl !== "" && player.position > 0) podcasts.savePosition(playingUrl, player.position, player.duration)
+        if (playingUrl !== "" && positionMs > 0) podcasts.savePosition(playingUrl, positionMs, durationMs)
     }
     function playEpisode(i) {
         const e = podcasts.episodes[i]
@@ -56,20 +64,62 @@ FocusScope {
         savePosition()
         playingUrl = e.url
         playingTitle = e.title || ""
-        resumeAt = podcasts.position(e.url)
+        knownDuration = (e.duration || 0) * 1000
+        const from = podcasts.position(e.url)
+        console.info("Podcast play", playingTitle, "from", Math.round(from / 1000))
+        startAt(from)
+    }
+    function stopPlayer() {
+        seekTimer.stop()
+        seekTarget = -1
         player.stop()
-        player.source = e.url
+        player.source = ""
+        tempo.stop()
+        relayed = false
+    }
+    // Deze aflevering vanaf hier afspelen, op de gekozen snelheid
+    function startAt(ms) {
+        const rate = playback.podcastSpeed
+        const known = durationMs
+        stopPlayer()
+        if (known > 0) knownDuration = known
+        const url = Math.abs(rate - 1) > 0.01 ? tempo.start(playingUrl, ms / 1000, rate) : ""
+        relayed = url !== ""
+        relayBase = ms
+        relayRate = rate
+        resumeAt = relayed ? 0 : ms
+        // Zonder ffmpeg: de snelheid van de speler zelf (dan verandert de toonhoogte mee)
+        player.playbackRate = relayed ? 1 : rate
+        player.source = relayed ? url : playingUrl
         player.play()
-        console.info("Podcast play", playingTitle, "from", Math.round(resumeAt / 1000))
+    }
+    function changeSpeed() {
+        playback.podcastSpeed = playback.nextSpeed(playback.podcastSpeed)
+        message.text = qsTr("Snelheid %1").arg(playback.speedText(playback.podcastSpeed))
+        messageTimer.restart()
+        if (playingUrl !== "") {
+            savePosition()
+            startAt(positionMs)
+        }
     }
     function seek(deltaMs) {
-        if (playingUrl === "" || !player.seekable) return
+        if (playingUrl === "") return
+        if (relayed) {
+            // Een paar keer achter elkaar drukken: pas springen als je klaar bent
+            const from = seekTarget >= 0 ? seekTarget : positionMs
+            seekTarget = Math.max(0, durationMs > 0 ? Math.min(durationMs - 1000, from + deltaMs) : from + deltaMs)
+            seekTimer.restart()
+            return
+        }
+        if (!player.seekable) return
         player.position = Math.max(0, Math.min(player.duration > 0 ? player.duration - 1000 : player.position + deltaMs, player.position + deltaMs))
     }
 
+    Timer { id: seekTimer; interval: 450; onTriggered: { const to = screen.seekTarget; screen.startAt(to) } }
+    LoudnessMeter { id: loudness; player: player; active: playback.loudness }
     MediaPlayer {
         id: player
-        audioOutput: AudioOutput { id: audio }
+        audioOutput: AudioOutput { id: audio; volume: loudness.gain }
         onMediaStatusChanged: {
             // Verder luisteren: pas zoeken als de aflevering geladen is
             if ((mediaStatus === MediaPlayer.LoadedMedia || mediaStatus === MediaPlayer.BufferedMedia) && screen.resumeAt > 0 && seekable) {
@@ -77,7 +127,14 @@ FocusScope {
                 screen.resumeAt = 0
             }
             if (mediaStatus === MediaPlayer.EndOfMedia) {
-                podcasts.savePosition(screen.playingUrl, duration, duration)
+                // Verbinding onderweg verbroken (bijvoorbeeld na een lange pauze): verder waar je was
+                if (screen.relayed && screen.durationMs - screen.positionMs > 15000 && position > 5000) {
+                    const at = screen.positionMs
+                    Qt.callLater(() => screen.startAt(at))
+                    return
+                }
+                const total = screen.durationMs > 0 ? screen.durationMs : screen.positionMs
+                podcasts.savePosition(screen.playingUrl, total, total)
                 screen.playingUrl = ""
             }
         }
@@ -112,7 +169,7 @@ FocusScope {
         width: screen.width * 0.28
         spacing: screen.unit * 2
         Rectangle {
-            width: parent.width
+            width: parent.width * 0.62
             height: width
             radius: screen.unit * 1.5
             color: "#22252b"
@@ -144,14 +201,20 @@ FocusScope {
             font.pixelSize: (screen.unit * 2.4) * appModel.fontScale
             text: screen.feedRow >= 0 ? (podcasts.revision, podcasts.subtitleAt(screen.feedRow)) : ""
         }
-        HintBar {
-            unit: screen.unit * 0.85
-            items: [
+        // Onder elkaar: naast elkaar liepen ze door de lijst heen
+        Repeater {
+            model: [
                 { pad: "A", key: qsTr("Enter"), label: qsTr("Afspelen / pauze") },
                 { pad: "", key: "← →", label: qsTr("15 s terug / 30 s vooruit") },
+                { pad: "Y", key: "S", label: qsTr("Snelheid %1").arg(playback.speedText(playback.podcastSpeed)) },
                 { pad: "X", key: qsTr("Menu"), label: qsTr("Verwijderen") },
                 { pad: "B", key: qsTr("Esc"), label: qsTr("Terug") }
             ]
+            HintBar {
+                required property var modelData
+                unit: screen.unit * 0.85
+                items: [modelData]
+            }
         }
     }
 
@@ -226,6 +289,9 @@ FocusScope {
             if (event.key === Qt.Key_MediaTogglePlayPause || event.key === Qt.Key_MediaPlay || event.key === Qt.Key_MediaPause) {
                 if (screen.playingUrl !== "") { if (screen.playingNow) player.pause(); else player.play() }
                 event.accepted = true
+            } else if (event.key === Qt.Key_S || event.key === Qt.Key_I) {
+                screen.changeSpeed()
+                event.accepted = true
             } else if (event.key === Qt.Key_X || event.key === Qt.Key_Delete) {
                 screen.askRemove()
                 event.accepted = true
@@ -272,7 +338,7 @@ FocusScope {
                 color: "white"
                 elide: Text.ElideRight
                 font.pixelSize: (screen.unit * 2.4) * appModel.fontScale
-                text: (screen.playingNow ? "▶  " : "⏸  ") + screen.playingTitle
+                text: (screen.playingNow ? "▶  " : "⏸  ") + screen.playingTitle + (Math.abs(playback.podcastSpeed - 1) > 0.01 ? "   ·   " + playback.speedText(playback.podcastSpeed) : "")
             }
             Row {
                 spacing: screen.unit * 2
@@ -280,7 +346,7 @@ FocusScope {
                     textFormat: Text.PlainText
                     color: "#c4c7cc"
                     font.pixelSize: (screen.unit * 2) * appModel.fontScale
-                    text: screen.fmt(player.position)
+                    text: screen.fmt(screen.seekTarget >= 0 ? screen.seekTarget : screen.positionMs)
                 }
                 Rectangle {
                     anchors.verticalCenter: parent.verticalCenter
@@ -289,7 +355,7 @@ FocusScope {
                     radius: height / 2
                     color: "#40ffffff"
                     Rectangle {
-                        width: player.duration > 0 ? parent.width * Math.min(1, player.position / player.duration) : 0
+                        width: screen.durationMs > 0 ? parent.width * Math.min(1, screen.positionMs / screen.durationMs) : 0
                         height: parent.height
                         radius: height / 2
                         color: "#b98cf0"
@@ -299,7 +365,7 @@ FocusScope {
                     textFormat: Text.PlainText
                     color: "#c4c7cc"
                     font.pixelSize: (screen.unit * 2) * appModel.fontScale
-                    text: player.duration > 0 ? screen.fmt(player.duration) : ""
+                    text: screen.durationMs > 0 ? screen.fmt(screen.durationMs) : ""
                 }
             }
         }

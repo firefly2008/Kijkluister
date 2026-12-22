@@ -1,4 +1,4 @@
-// Knop "Intro overslaan" (4.25), rechtsonder boven MPC-HC zolang de intro speelt.
+// Knop "Intro overslaan" (4.25) of "Reclame overslaan" (4.26, opnames), rechtsonder boven MPC-HC zolang die speelt.
 // Bedienen: A op de controller, OK of Enter, of klikken (zie MpcPlayer::handleButton en HomeBridge::keyEvent).
 // SPDX-License-Identifier: GPL-2.0-or-later
 import QtQuick
@@ -14,7 +14,7 @@ Window {
     y: Screen.virtualY + Screen.height - height - unit * 14
     width: pill.width
     height: pill.height
-    visible: introSkip.showButton
+    visible: introSkip.showButton || adSkip.showButton
 
     Rectangle {
         id: pill
@@ -30,7 +30,7 @@ Window {
             Text {
                 textFormat: Text.PlainText
                 anchors.verticalCenter: parent.verticalCenter
-                text: qsTr("Intro overslaan")
+                text: introSkip.showButton ? qsTr("Intro overslaan") : qsTr("Reclame overslaan")
                 font.pixelSize: introWindow.unit * 2.8
                 font.weight: Font.DemiBold
                 color: "#111318"
@@ -49,7 +49,7 @@ Window {
             anchors.fill: parent
             hoverEnabled: true
             cursorShape: Qt.PointingHandCursor
-            onClicked: introSkip.skip()
+            onClicked: introSkip.showButton ? introSkip.skip() : adSkip.skip()
         }
     }
 }

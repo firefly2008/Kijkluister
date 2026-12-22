@@ -10,6 +10,7 @@
 #include <QUrlQuery>
 
 #include "securestore.h"
+#include "subtitlefinder.h"
 #include "thirdparty/qrcodegen.hpp"
 
 namespace {
@@ -23,6 +24,7 @@ ApiKeys::ApiKeys(const QString &dataDir, QObject *parent)
 {
     g_instance = this;
     m_unsplash = SecureStore::value(m_settings, QStringLiteral("keys/unsplash")).toString().trimmed();
+    m_openSubtitles = SecureStore::value(m_settings, QStringLiteral("keys/opensubtitles")).toString().trimmed();
 }
 
 ApiKeys *ApiKeys::instance()
@@ -36,6 +38,19 @@ QString ApiKeys::unsplashKey() const
         return qEnvironmentVariable("BIGSCREEN_TEST_UNSPLASH").trimmed();
     }
     return m_unsplash;
+}
+
+QString ApiKeys::openSubtitlesKey() const
+{
+    return m_openSubtitles.isEmpty() ? qEnvironmentVariable("BIGSCREEN_TEST_OPENSUBTITLES").trimmed() : m_openSubtitles;
+}
+
+void ApiKeys::setOpenSubtitlesKey(const QString &key)
+{
+    m_openSubtitles = key.trimmed();
+    SecureStore::setValue(m_settings, QStringLiteral("keys/opensubtitles"), m_openSubtitles);
+    m_settings.sync();
+    Q_EMIT changed();
 }
 
 QString ApiKeys::testTmdbKey()
@@ -53,8 +68,9 @@ void ApiKeys::setUnsplashKey(const QString &key)
 
 QString ApiKeys::signupUrl(const QString &kind) const
 {
-    return kind == QLatin1String("tmdb") ? QStringLiteral("https://www.themoviedb.org/settings/api")
-                                         : QStringLiteral("https://unsplash.com/oauth/applications");
+    return kind == QLatin1String("tmdb")            ? QStringLiteral("https://www.themoviedb.org/settings/api")
+           : kind == QLatin1String("opensubtitles") ? QStringLiteral("https://www.opensubtitles.com/consumers")
+                                                    : QStringLiteral("https://unsplash.com/oauth/applications");
 }
 
 void ApiKeys::test(const QString &kind, const QString &rawKey)
@@ -75,6 +91,16 @@ void ApiKeys::test(const QString &kind, const QString &rawKey)
             url.setQuery(q);
         }
         request.setUrl(url);
+    } else if (kind == QLatin1String("opensubtitles")) {
+        QUrl url = SubtitleFinder::apiUrl(QStringLiteral("/subtitles"));
+        QUrlQuery q;
+        q.addQueryItem(QStringLiteral("languages"), QStringLiteral("nl"));
+        q.addQueryItem(QStringLiteral("query"), QStringLiteral("inception"));
+        url.setQuery(q);
+        request.setUrl(url);
+        request.setRawHeader("Api-Key", key.toUtf8());
+        request.setRawHeader("User-Agent", SubtitleFinder::userAgent());
+        request.setRawHeader("Accept", "application/json");
     } else {
         QUrl url(QStringLiteral("https://api.unsplash.com/search/photos"));
         QUrlQuery q;
@@ -104,7 +130,7 @@ void ApiKeys::test(const QString &kind, const QString &rawKey)
 
 QUrl ApiKeys::qrFor(const QString &kind)
 {
-    const QString file = m_dataDir + QStringLiteral("/keys-qr-%1.png").arg(kind == QLatin1String("tmdb") ? QStringLiteral("tmdb") : QStringLiteral("unsplash"));
+    const QString file = m_dataDir + QStringLiteral("/keys-qr-%1.png").arg(kind == QLatin1String("tmdb") || kind == QLatin1String("opensubtitles") ? kind : QStringLiteral("unsplash"));
     if (!QFile::exists(file)) {
         const qrcodegen::QrCode qr = qrcodegen::QrCode::encodeText(signupUrl(kind).toUtf8().constData(), qrcodegen::QrCode::Ecc::MEDIUM);
         const int border = 2;

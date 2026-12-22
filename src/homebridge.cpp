@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "homebridge.h"
+#include "adskip.h"
 #include "introskip.h"
 #include "mpcplayer.h"
 
@@ -390,13 +391,30 @@ void HomeBridge::keyEvent(unsigned long vk, bool down, bool &swallow)
         }
         return;
     }
+    // 4.26: bij een opname: ⏭ = reclame overslaan (of een minuut vooruit), Menu-toets = snelheid
+    if (vk == VK_MEDIA_NEXT_TRACK || vk == VK_APPS) {
+        AdSkip *ads = AdSkip::instance();
+        MpcPlayer *mpc = MpcPlayer::instance();
+        if (ads && ads->playing() && mpc && mpc->inFront()) {
+            swallow = true;
+            if (down && !m_adKeyDown) {
+                vk == VK_APPS ? QMetaObject::invokeMethod(mpc, &MpcPlayer::cycleSpeed, Qt::QueuedConnection)
+                              : QMetaObject::invokeMethod(ads, &AdSkip::jump, Qt::QueuedConnection);
+            }
+            m_adKeyDown = down;
+        }
+        return;
+    }
     // 4.25: OK/Enter is de knop "Intro overslaan" zolang die in beeld is
     if (vk == VK_RETURN) {
         IntroSkip *intro = IntroSkip::instance();
         MpcPlayer *mpc = MpcPlayer::instance();
-        if (down && !m_introKeyDown && intro && intro->showButton() && mpc && mpc->inFront()) {
+        AdSkip *ads = AdSkip::instance();
+        const bool introNow = intro && intro->showButton();
+        if (down && !m_introKeyDown && (introNow || (ads && ads->showButton())) && mpc && mpc->inFront()) {
             m_introKeyDown = true;
-            QMetaObject::invokeMethod(intro, &IntroSkip::skip, Qt::QueuedConnection);
+            introNow ? QMetaObject::invokeMethod(intro, &IntroSkip::skip, Qt::QueuedConnection)
+                     : QMetaObject::invokeMethod(ads, &AdSkip::skip, Qt::QueuedConnection);
         }
         swallow = m_introKeyDown;
         if (!down) {

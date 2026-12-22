@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "recommendmodel.h"
 #include "iptvmodel.h"
+#include "ratings.h"
 
-RecommendModel::RecommendModel(IptvModel *iptv, QObject *parent)
+RecommendModel::RecommendModel(IptvModel *iptv, Ratings *ratings, QObject *parent)
     : QAbstractListModel(parent)
     , m_iptv(iptv)
+    , m_ratings(ratings)
 {
     // Gids en kijkgeschiedenis veranderen vaak achter elkaar: even wachten, dan één keer rekenen
     m_soon.setSingleShot(true);
@@ -15,6 +17,7 @@ RecommendModel::RecommendModel(IptvModel *iptv, QObject *parent)
     connect(iptv, &IptvModel::channelsChanged, this, soon);
     connect(iptv, &IptvModel::favoritesChanged, this, soon);
     connect(iptv, &IptvModel::historyChanged, this, soon);
+    connect(ratings, &Ratings::changed, this, soon);
     m_timer.setInterval(5 * 60000);
     connect(&m_timer, &QTimer::timeout, this, &RecommendModel::refresh);
     m_timer.start();
@@ -23,7 +26,19 @@ RecommendModel::RecommendModel(IptvModel *iptv, QObject *parent)
 
 void RecommendModel::refresh()
 {
-    const QVariantList items = m_iptv->recommendations(12);
+    QVariantList items = m_iptv->recommendations(12);
+    // 4.26: ook films en series die je zelf hebt en die bij je duimen passen
+    if (m_iptv->recommendEnabled()) {
+        for (const QVariant &v : m_ratings->suggestions(6)) {
+            const QVariantMap m = v.toMap();
+            items.append(QVariantMap{
+                {QStringLiteral("title"), m.value(QStringLiteral("title"))}, {QStringLiteral("logo"), m.value(QStringLiteral("poster"))},
+                {QStringLiteral("backdrop"), m.value(QStringLiteral("backdrop"))}, {QStringLiteral("library"), m},
+                {QStringLiteral("time"), m.value(QStringLiteral("kind")).toString() == QLatin1String("show") ? tr("Eigen serie") : tr("Eigen film")},
+                {QStringLiteral("channel"), m.value(QStringLiteral("genres"))}, {QStringLiteral("reason"), tr("Past bij je duimen omhoog")},
+            });
+        }
+    }
     const bool resized = items.size() != m_items.size();
     if (resized) {
         beginResetModel();
@@ -68,7 +83,11 @@ QVariantMap RecommendModel::itemAt(int row) const
 
 QString RecommendModel::nameAt(int row) const { return itemAt(row).value(QStringLiteral("title")).toString(); }
 QString RecommendModel::iconAt(int row) const { return itemAt(row).value(QStringLiteral("logo")).toString(); }
-QString RecommendModel::pathAt(int row) const { return QStringLiteral("tip:") + itemAt(row).value(QStringLiteral("url")).toString(); }
+QString RecommendModel::pathAt(int row) const
+{
+    const QVariantMap m = itemAt(row);
+    return QStringLiteral("tip:") + (m.contains(QStringLiteral("library")) ? m.value(QStringLiteral("library")).toMap().value(QStringLiteral("path")) : m.value(QStringLiteral("url"))).toString();
+}
 
 QString RecommendModel::subtitleAt(int row) const
 {

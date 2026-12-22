@@ -3,6 +3,7 @@
 // versleuteld (watch-history*.json); er gaat niets naar een server.
 #include "iptvshared.h"
 #include "paths.h"
+#include "ratings.h"
 
 #include <cmath>
 
@@ -124,7 +125,8 @@ QVariantList IptvModel::recommendations(int limit) const
     for (const QVariant &v : categories) {
         categoryTotal += v.toDouble();
     }
-    if (!recommendEnabled() || total < 2 * minimumSeconds) {
+    const bool rated = m_ratings && m_ratings->any();
+    if (!recommendEnabled() || (total < 2 * minimumSeconds && !rated)) {
         return {};
     }
     // Kandidaten: zenders die je kijkt, je favorieten en zenders uit dezelfde groepen (genoeg, en snel)
@@ -150,7 +152,7 @@ QVariantList IptvModel::recommendations(int limit) const
     for (int round = 0; round < 2; ++round) {
         for (const Channel &c : m_all) {
             const bool own = ids.contains(c.url) || m_favorites.contains(c.url);
-            if (own != (round == 0) || (round == 1 && !groups.contains(c.group)) || looked >= 200
+            if (own != (round == 0) || (round == 1 && !groups.isEmpty() && !groups.contains(c.group)) || looked >= 200
                 || adultPattern().match(c.group).hasMatch() || adultPattern().match(c.name).hasMatch()) {
                 continue;
             }
@@ -161,7 +163,7 @@ QVariantList IptvModel::recommendations(int limit) const
             }
             guides.insert(key);
             ++looked;
-            const double channelScore = 1.5 * channels.value(ids.value(c.url)).toDouble() / total;
+            const double channelScore = total > 0 ? 1.5 * channels.value(ids.value(c.url)).toDouble() / total : 0;
             for (const Programme &p : *list) {
                 const bool isNow = p.start <= now;
                 // Bijna afgelopen of pas over een dag: niet handig om aan te raden
@@ -181,6 +183,20 @@ QVariantList IptvModel::recommendations(int limit) const
                     score += 2 * share;
                     if (reason.isEmpty() && share > 0.15) {
                         reason = tr("Omdat je graag %1 kijkt").arg(p.category.toLower());
+                    }
+                }
+                if (rated) {
+                    // Duim omlaag: nooit; duim omhoog of een genre dat vaak een duim omhoog kreeg: eerder
+                    const int thumb = m_ratings->titleRating(p.title);
+                    const double taste = m_ratings->taste(p.category);
+                    if (thumb < 0 || (taste < -0.7 && seen < minimumSeconds)) {
+                        continue;
+                    }
+                    score += 3 * thumb + 1.5 * taste;
+                    if (thumb > 0) {
+                        reason = tr("Je gaf dit een duim omhoog");
+                    } else if (reason.isEmpty() && taste > 0.3) {
+                        reason = tr("Past bij je duimen omhoog");
                     }
                 }
                 if (reason.isEmpty() && channelScore > 0.3) {

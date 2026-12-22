@@ -9,6 +9,8 @@
 
 class IptvModel;
 
+class Ratings;
+
 class RecommendModel : public QAbstractListModel
 {
     Q_OBJECT
@@ -17,7 +19,7 @@ class RecommendModel : public QAbstractListModel
 
 public:
     enum Roles { NameRole = Qt::UserRole + 1, IconRole, AccentRole, PathRole };
-    explicit RecommendModel(IptvModel *iptv, QObject *parent = nullptr);
+    explicit RecommendModel(IptvModel *iptv, Ratings *ratings, QObject *parent = nullptr);
 
     int rowCount(const QModelIndex &parent = {}) const override;
     QVariant data(const QModelIndex &index, int role) const override;
@@ -30,6 +32,7 @@ public:
     Q_INVOKABLE QString accentAt(int) const { return QStringLiteral("#3b2a5c"); }
     Q_INVOKABLE QString pathAt(int row) const;
     Q_INVOKABLE QString subtitleAt(int row) const;    // "Nu · NPO 1 · Je kijkt dit vaker"
+    Q_INVOKABLE QString backdropAt(int row) const { return itemAt(row).value(QStringLiteral("backdrop")).toString(); }
     Q_INVOKABLE double progressAt(int row) const;
     Q_INVOKABLE QVariantMap itemAt(int row) const;
     Q_INVOKABLE bool hasCustomIcon(int) const { return false; }
@@ -42,6 +45,7 @@ Q_SIGNALS:
 
 private:
     IptvModel *m_iptv;
+    Ratings *m_ratings;
     QVariantList m_items;
     QTimer m_timer;
     QTimer m_soon;

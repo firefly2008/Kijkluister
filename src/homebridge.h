@@ -69,6 +69,7 @@ private:
     void backPressed();
     bool m_keyBackDown = false;
     bool m_introKeyDown = false;
+    bool m_adKeyDown = false;
     QTimer m_backHold;
     bool m_backFired = false;
     bool m_external = false;

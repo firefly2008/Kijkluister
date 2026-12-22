@@ -1048,3 +1048,32 @@ void MediaLibrary::setApiKey(const QString &key)
         scan(false);
     }
 }
+
+QVariantMap MediaLibrary::infoFor(const QString &video) const
+{
+    const QString wanted = QDir::cleanPath(QDir::fromNativeSeparators(video));
+    const auto same = [&wanted](const QVariant &path) {
+        return QDir::cleanPath(QDir::fromNativeSeparators(path.toString())).compare(wanted, Qt::CaseInsensitive) == 0;
+    };
+    const auto info = [](const QVariantMap &item) {
+        return QVariantMap{{QStringLiteral("title"), item.value(QStringLiteral("searchTitle"), item.value(QStringLiteral("title")))},
+                           {QStringLiteral("year"), item.value(QStringLiteral("year"))}, {QStringLiteral("tmdbId"), item.value(QStringLiteral("tmdbId"))}};
+    };
+    for (const QVariant &v : m_movies) {
+        if (const QVariantMap movie = v.toMap(); same(movie.value(QStringLiteral("path")))) {
+            return info(movie);
+        }
+    }
+    for (const QVariant &v : m_shows) {
+        const QVariantMap show = v.toMap();
+        for (const QVariant &e : show.value(QStringLiteral("episodes")).toList()) {
+            if (const QVariantMap episode = e.toMap(); same(episode.value(QStringLiteral("path")))) {
+                QVariantMap result = info(show);
+                result[QStringLiteral("season")] = episode.value(QStringLiteral("season"));
+                result[QStringLiteral("episode")] = episode.value(QStringLiteral("episode"));
+                return result;
+            }
+        }
+    }
+    return {};
+}
