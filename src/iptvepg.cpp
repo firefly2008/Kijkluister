@@ -2,7 +2,18 @@
 // IPTV: tv-gids (XMLTV downloaden, inlezen, cache, nu/straks)
 #include "iptvshared.h"
 
+#include <atomic>
+
 using namespace iptvshared;
+
+namespace {
+std::atomic_bool s_stopParsing = false;
+}
+
+IptvModel::~IptvModel()
+{
+    s_stopParsing = true;
+}
 
 // =====================================================================
 // Gids (EPG)
@@ -105,6 +116,10 @@ IptvModel::EpgData IptvModel::parseXmltv(const QList<QByteArray> &files, const Q
         QHash<QString, int> matchedDays;         // gids-id's die via hun naam bij een zender met archief horen
         QHash<QString, QStringList> candidates;   // naam -> alle gids-id's met die naam
         while (!reader.atEnd()) {
+            // Kijkluister sluit af: Qt wacht dan op dit werk, en een grote gids duurt soms een minuut
+            if (s_stopParsing) {
+                return {};
+            }
             reader.readNext();
             if (!reader.isStartElement()) {
                 continue;

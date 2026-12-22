@@ -51,6 +51,7 @@ public:
     enum Roles { NameRole = Qt::UserRole + 1, IconRole, AccentRole, GroupRole, UrlRole, FavoriteRole, NumberRole };
 
     IptvModel(const QString &dataDir, QObject *parent = nullptr);
+    ~IptvModel() override;
 
     int rowCount(const QModelIndex &parent = {}) const override;
     QVariant data(const QModelIndex &index, int role) const override;

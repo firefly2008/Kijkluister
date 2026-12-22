@@ -74,22 +74,30 @@ public class Disp {
   New-Item -ItemType Directory -Force shots | Out-Null
 }
 # 4.26: echt Alt+F4 en sluiten via Windows, met de waakhond erbij. Geen herstart, geen crash bij het opruimen, alles weg.
-# Vooraan, want dit is snel klaar; in een eigen lege gegevensmap.
-if (-not $manual) {
-  Add-Type -Namespace Sluit -Name Win -MemberDefinition '[DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h); [DllImport("user32.dll")] public static extern void keybd_event(byte vk, byte scan, uint flags, UIntPtr extra);'
-  $localAppDataEerst = $env:LOCALAPPDATA
-  $env:LOCALAPPDATA = "$env:RUNNER_TEMP\sluiten"; New-Item -ItemType Directory -Force "$env:LOCALAPPDATA\BigscreenHost" | Out-Null
-  Copy-Item "$localAppDataEerst\BigscreenHost\settings.ini" "$env:LOCALAPPDATA\BigscreenHost\settings.ini"   # films en series
+# Vooraan in een eigen lege gegevensmap (is snel klaar), en aan het eind nog eens met alles wat de tests hebben achtergelaten.
+function Test-Sluiten($folder) {
+  Add-Type -Namespace Sluit -Name Win -ErrorAction SilentlyContinue -MemberDefinition '[DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h); [DllImport("user32.dll")] public static extern void keybd_event(byte vk, byte scan, uint flags, UIntPtr extra);'
   $cdb = "${env:ProgramFiles(x86)}\Windows Kits\10\Debuggers\x64\cdb.exe"
   $symbols = "`"$PWD\build;srv*$env:RUNNER_TEMP\sym*https://msdl.microsoft.com/download/symbols`""
-  $wlog = "$env:LOCALAPPDATA\Kijkluister\watchdog.log"; $clog = "$env:LOCALAPPDATA\Kijkluister\kijkluister.log"
-  $closeFailed = @()
-  foreach ($how in 'Alt+F4', 'sluiten', 'sluiten met alles erop en eraan') {
-    if ($how -like '*alles*') { for ($w = 0; $w -lt 150 -and -not (Test-Path "$env:LOCALAPPDATA\Kijkluister\ffmpeg\ffmpeg.exe"); $w++) { if ($w -eq 0) { $p = Start-Process dist\Kijkluister.exe -ArgumentList '--profile-chosen' -PassThru }; Start-Sleep 1 }
-      Start-Sleep 5; Get-Process Kijkluister -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Sleep 1 }
+  $wlog = "$folder\Kijkluister\watchdog.log"; $clog = "$folder\Kijkluister\kijkluister.log"
+  # Crasht hij, dan bewaart Windows het geheugen, om te laten zien waar
+  $dumps = "$env:RUNNER_TEMP\dumps"; New-Item -ItemType Directory -Force $dumps | Out-Null
+  $wer = 'HKLM:\SOFTWARE\Microsoft\Windows\Windows Error Reporting\LocalDumps\Kijkluister.exe'
+  New-Item -Force $wer | Out-Null
+  New-ItemProperty -Force $wer -Name DumpFolder -PropertyType ExpandString -Value $dumps | Out-Null
+  New-ItemProperty -Force $wer -Name DumpType -PropertyType DWord -Value 2 | Out-Null
+  function Show-Cdb($title, $arguments) {
+    if (-not (Test-Path $cdb)) { return }
+    $trace = "$env:RUNNER_TEMP\cdb.txt"
+    $d = Start-Process $cdb -PassThru -RedirectStandardOutput $trace -ArgumentList (@('-lines', '-y', $symbols) + $arguments)
+    $d | Wait-Process -Timeout 120 -ErrorAction SilentlyContinue; if (-not $d.HasExited) { Stop-Process -Id $d.Id -Force }
+    "--- $title ---"; Get-Content $trace -ErrorAction SilentlyContinue | Where-Object { $_ -notmatch '^ModLoad|NatVis' } | Select-Object -Last 400
+  }
+  $wrong = @()
+  foreach ($how in 'Alt+F4', 'sluiten') {
     Remove-Item $wlog -ErrorAction SilentlyContinue
     $p = Start-Process dist\Kijkluister.exe -ArgumentList '--profile-chosen' -PassThru
-    Start-Sleep 25
+    Start-Sleep 21
     $app = Get-Process Kijkluister -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne 0 } | Select-Object -First 1
     if ($how -eq 'Alt+F4') {
       # Losse Alt-tik: anders laat Windows een ander programma het venster niet naar voren halen
@@ -101,40 +109,46 @@ if (-not $manual) {
     Start-Sleep 12
     $left = @(Get-Process Kijkluister -ErrorAction SilentlyContinue).Count
     "--- $how ---"; if (Test-Path $wlog) { Get-Content $wlog }
-    Get-Content $clog | Select-Object -Last 30
+    Get-Content $clog | Select-Object -Last 25
     # Blijft hij hangen, dan laat de debugger zien waarop
-    if ($left -ne 0 -and (Test-Path $cdb)) {
-      $trace = "$env:RUNNER_TEMP\cdb-hang.txt"
-      $d = Start-Process $cdb -PassThru -RedirectStandardOutput $trace -ArgumentList '-p', $app.Id, '-lines', '-y', $symbols, '-c', '"~*kn 40; qd"'
-      $d | Wait-Process -Timeout 90 -ErrorAction SilentlyContinue; if (-not $d.HasExited) { Stop-Process -Id $d.Id -Force }
-      "--- hangt op ---"; Get-Content $trace -ErrorAction SilentlyContinue | Where-Object { $_ -notmatch '^ModLoad|NatVis' } | Select-Object -Last 400
-    }
+    if ($left -ne 0) { Show-Cdb 'hangt op' @('-p', $app.Id, '-c', '"~*kn 40; qd"') }
     Get-Process Kijkluister -ErrorAction SilentlyContinue | Stop-Process -Force
-    if ($left -ne 0) { $closeFailed += "na $how draait Kijkluister nog of weer ($left processen)" }
-    elseif (-not (Select-String -Path $wlog -Pattern 'gewoon afgesloten (code 0x00000000)' -SimpleMatch -Quiet -ErrorAction SilentlyContinue)) { $closeFailed += "$how wordt niet als gewoon afsluiten gezien, of het opruimen liep vast" }
-  }
-  if ($closeFailed) {
-    # Nog eens onder de debugger, met strenge geheugencontrole: dan stopt hij op de regel die het geheugen beschadigt
-    if (Test-Path $cdb) {
-      $ifeo = 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\Kijkluister.exe'
-      New-Item -Force $ifeo | Out-Null
-      New-ItemProperty -Force $ifeo -Name GlobalFlag -PropertyType DWord -Value 0x02000000 | Out-Null
-      New-ItemProperty -Force $ifeo -Name PageHeapFlags -PropertyType DWord -Value 3 | Out-Null
-      Remove-Item $clog -ErrorAction SilentlyContinue
-      $env:KIJKLUISTER_WATCHED = '1'   # geen aparte waakhond, anders hangt de debugger aan het verkeerde proces
-      $trace = "$env:RUNNER_TEMP\cdb.txt"
-      $d = Start-Process $cdb -PassThru -RedirectStandardOutput $trace -ArgumentList '-lines', '-y', $symbols, '-c', '"g; .echo STAPEL; .lastevent; .exr -1; kn 60; .echo HEAP; !heap -p -a @rcx; .echo DRADEN; ~*kn 25; q"', 'dist\Kijkluister.exe', '--profile-chosen'
-      for ($w = 0; $w -lt 90 -and -not (Select-String -Path $clog -Pattern 'Window shown' -SimpleMatch -Quiet -ErrorAction SilentlyContinue); $w++) { Start-Sleep 1 }
-      Start-Sleep 15
-      Get-Process Kijkluister -ErrorAction SilentlyContinue | ForEach-Object { $_.CloseMainWindow() | Out-Null }
-      $d | Wait-Process -Timeout 150 -ErrorAction SilentlyContinue
-      if (-not $d.HasExited) { Stop-Process -Id $d.Id -Force; Get-Process Kijkluister -ErrorAction SilentlyContinue | Stop-Process -Force }
-      Remove-Item Env:KIJKLUISTER_WATCHED; Remove-Item -Recurse -Force $ifeo
-      "--- debugger ---"; Get-Content $trace | Where-Object { $_ -notmatch '^ModLoad' } | Select-Object -Last 500
+    foreach ($dump in Get-ChildItem $dumps -Filter *.dmp) {
+      Show-Cdb "crash $($dump.Name)" @('-z', $dump.FullName, '-c', '".ecxr; kn 60; ~*kn 30; q"'); Remove-Item $dump.FullName
     }
-    throw "Rooktest mislukt: $($closeFailed -join '; ')"
+    if ($left -ne 0) { $wrong += "na $how draait Kijkluister nog of weer ($left processen)" }
+    elseif (-not (Select-String -Path $wlog -Pattern 'gewoon afgesloten (code 0x00000000)' -SimpleMatch -Quiet -ErrorAction SilentlyContinue)) { $wrong += "$how wordt niet als gewoon afsluiten gezien, of het opruimen liep vast" }
   }
+  if ($wrong -and (Test-Path $cdb)) {
+    # Nog eens met strenge geheugencontrole: dan stopt hij op de regel die het geheugen beschadigt
+    $ifeo = 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\Kijkluister.exe'
+    New-Item -Force $ifeo | Out-Null
+    New-ItemProperty -Force $ifeo -Name GlobalFlag -PropertyType DWord -Value 0x02000000 | Out-Null
+    New-ItemProperty -Force $ifeo -Name PageHeapFlags -PropertyType DWord -Value 3 | Out-Null
+    $env:KIJKLUISTER_WATCHED = '1'   # zonder waakhond
+    Remove-Item $clog -ErrorAction SilentlyContinue
+    Start-Process dist\Kijkluister.exe -ArgumentList '--profile-chosen'
+    for ($w = 0; $w -lt 90 -and -not (Select-String -Path $clog -Pattern 'Window shown' -SimpleMatch -Quiet -ErrorAction SilentlyContinue); $w++) { Start-Sleep 1 }
+    Start-Sleep 20
+    Get-Process Kijkluister -ErrorAction SilentlyContinue | ForEach-Object { $_.CloseMainWindow() | Out-Null }
+    Start-Sleep 25
+    Get-Process Kijkluister -ErrorAction SilentlyContinue | Stop-Process -Force
+    foreach ($dump in Get-ChildItem $dumps -Filter *.dmp) {
+      Show-Cdb 'crash met geheugencontrole' @('-z', $dump.FullName, '-c', '".ecxr; kn 60; !heap -p -a @rcx; !heap -p -a @rax; ~*kn 30; q"'); Remove-Item $dump.FullName
+    }
+    Remove-Item Env:KIJKLUISTER_WATCHED; Remove-Item -Recurse -Force $ifeo
+  }
+  Remove-Item -Recurse -Force $wer
+  $script:closeFailed += $wrong
+}
+$closeFailed = @()
+if (-not $manual) {
+  $localAppDataEerst = $env:LOCALAPPDATA
+  $env:LOCALAPPDATA = "$env:RUNNER_TEMP\sluiten"; New-Item -ItemType Directory -Force "$env:LOCALAPPDATA\BigscreenHost" | Out-Null
+  Copy-Item "$localAppDataEerst\BigscreenHost\settings.ini" "$env:LOCALAPPDATA\BigscreenHost\settings.ini"   # films en series
+  Test-Sluiten $env:LOCALAPPDATA
   $env:LOCALAPPDATA = $localAppDataEerst
+  if ($closeFailed) { throw "Rooktest mislukt: $($closeFailed -join '; ')" }
 }
 
 $failed425 = @()
@@ -442,6 +456,9 @@ if (-not $manual) {
   if (-not (Test-Path $wlog) -or -not (Select-String -Path $wlog -Pattern "opnieuw starten (1)" -SimpleMatch -Quiet)) { throw "Rooktest mislukt: waakhond start Kijkluister niet opnieuw" }
   if (-not (Select-String -Path $log -Pattern "restarts 1" -SimpleMatch -Quiet)) { throw "Rooktest mislukt: herstart na storing niet in het log" }
   if ($alive -lt 2) { throw "Rooktest mislukt: na de herstart draait Kijkluister niet (waakhond + app)" }
+
+  Test-Sluiten $env:LOCALAPPDATA
+  if ($closeFailed) { throw "Rooktest mislukt: $($closeFailed -join '; ')" }
 }
 
 if ($failed425) { throw "Rooktest mislukt: $($failed425 -join '; ')" }
