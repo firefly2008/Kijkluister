@@ -9,7 +9,7 @@ FocusScope {
 
     readonly property real unit: height / 100
     property Item returnFocusTo: null
-    signal teletextRequested(Item focusItem)   // NOS Teletekst over het beeld (4.26)
+    signal teletextRequested(Item focusItem)   // NOS Teletekst over het beeld (4.25)
     property bool autoPlay: false          // alleen voor de geautomatiseerde test
     property bool playing: false
     property int playingRow: -1

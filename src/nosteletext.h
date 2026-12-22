@@ -1,4 +1,4 @@
-// NOS Teletekst als volledige pagina's (4.26). Los van teletext.h: dat zijn de ondertitels (888) uit een tv-zender.
+// NOS Teletekst als volledige pagina's (4.25). Los van teletext.h: dat zijn de ondertitels (888) uit een tv-zender.
 //
 // NOS geeft elke pagina als JSON met een stukje HTML: regels van 40 tekens, kleuren als class ("yellow bg-blue")
 // en blokjes (mozaïek) als tekens U+F020 t/m U+F07F. NosTeletext haalt op en leest; TeletextPage tekent.

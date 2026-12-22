@@ -1,4 +1,4 @@
-// NOS Teletekst (4.26): schermvullend vanaf de startpagina, of over het beeld tijdens live tv.
+// NOS Teletekst (4.25): schermvullend vanaf de startpagina, of over het beeld tijdens live tv.
 // Links de pagina (TeletextPage tekent), rechts cijfers en knoppen voor wie geen cijfertoetsen heeft.
 // SPDX-License-Identifier: GPL-2.0-or-later
 import QtQuick

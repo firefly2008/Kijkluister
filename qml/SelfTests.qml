@@ -735,7 +735,7 @@ QtObject {
                 })
             })
         } else if (mode === "nosteletext") {
-            // 4.26: eerst vanaf de startpagina (nagemaakte pagina's), daarna over live tv
+            // 4.25: eerst vanaf de startpagina (nagemaakte pagina's), daarna over live tv
             for (let r = 0; r < appModel.count; ++r) if (appModel.pathAt(r) === "bigscreen:teletext") root.launch(appModel, r)
             testStep.run(1200, () => {
                 const t = nosTeletext, find = (p) => t.links.findIndex(l => l.page === p)

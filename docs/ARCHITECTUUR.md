@@ -32,7 +32,7 @@ Windows-app in Qt 6.8 (Qt Quick/QML + C++), SDL3 voor gamepads, Inno Setup voor 
 | iptvcatchup (4.25) | terugkijken: adres uit het archief van de aanbieder (M3U catchup-kenmerken, Xtream timeshift), oude programma's in de gids bewaren |
 | iptvrecommend, recommendmodel (4.25) | kijkgeschiedenis (alleen op deze pc, versleuteld, per profiel) en de rij Aanbevolen op tv |
 | teletext, streamprobe (4.25) | 888: ffmpeg geeft beeld door naar de speler en teletekst aan `TeletextDecoder`; streamprobe vraagt ffmpeg wat er in een zender zit |
-| nosteletext (4.26) | NOS Teletekst: pagina als JSON ophalen (`teletekst-data.nos.nl/json/<pagina>`), HTML en blokjes lezen en tekenen (`TeletextPage`); scherm in `TeletextScreen.qml`, testpagina's uit `scripts/testteletekst.py` |
+| nosteletext (4.25) | NOS Teletekst: pagina als JSON ophalen (`teletekst-data.nos.nl/json/<pagina>`), HTML en blokjes lezen en tekenen (`TeletextPage`); scherm in `TeletextScreen.qml`, testpagina's uit `scripts/testteletekst.py` |
 | devicestream (4.25) | zender als HLS voor telefoon of andere pc; `remoteserver` geeft pagina `/tv` (assets/web/tv.html, hls.js), `/api/…`, `/s/<sessie>/…` en opnames `/rec/…` door |
 | watchlistmodel (4.25) | Kijklijst per profiel (versleuteld); zoekt met `IptvModel::airings` de beste uitzending van een bewaard programma |
 | introskip (4.25) | intro van een serie vinden (hoofdstukken, anders geluid van twee afleveringen vergelijken met chromaprint) en overslaan; `mpcplayer` praat met MPC-HC via `/slave` en WM_COPYDATA, knop in `IntroButton.qml` |

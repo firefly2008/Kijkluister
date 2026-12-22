@@ -141,7 +141,7 @@ foreach ($mode in $modes) {
     } catch { "::warning::Buienradar niet bereikbaar vanaf de bouwmachine: $_" }
   }
   if ($mode -eq 'nosteletext') {
-    # 4.26: nagemaakte pagina's; de echte dienst alleen als waarschuwing (met een stukje van het antwoord, voor als de vorm wijzigt)
+    # 4.25: nagemaakte pagina's; de echte dienst alleen als waarschuwing (met een stukje van het antwoord, voor als de vorm wijzigt)
     python scripts\testteletekst.py "$env:RUNNER_TEMP\teletekst"
     $env:BIGSCREEN_TEST_TELETEXT = [Uri]::new("$env:RUNNER_TEMP\teletekst").AbsoluteUri
     try {
