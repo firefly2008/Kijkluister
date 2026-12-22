@@ -119,7 +119,7 @@ QtObject {
                 console.info("Test provider channels", iptv.count, "guide", iptv.guide(0).length)
                 testTv(selfTest)
             })
-            ready(25)
+            ready(60)
         } else if (selfTest === "recordingsrow") {
             // 4.24: rij Opnames op de startpagina (rooktest zet een opname klaar)
             recorder.folder = selfTestRecordDir

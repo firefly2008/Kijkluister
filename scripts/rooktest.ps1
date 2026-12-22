@@ -73,6 +73,7 @@ public class Disp {
   "Resolutie: " + [Disp]::Set(1920, 1080)
   New-Item -ItemType Directory -Force shots | Out-Null
 }
+$failed425 = @()
 foreach ($mode in $modes) {
   $env:BIGSCREEN_SELFTEST = $mode
   if ($mode -eq 'english') { $env:BIGSCREEN_LANGUAGE = 'en' } else { Remove-Item Env:BIGSCREEN_LANGUAGE -ErrorAction SilentlyContinue }
@@ -125,10 +126,23 @@ foreach ($mode in $modes) {
     $env:BIGSCREEN_TEST_TV = 'http://127.0.0.1:18090'
     for ($w = 0; $w -lt 40; $w++) { try { Invoke-WebRequest -UseBasicParsing "$env:BIGSCREEN_TEST_TV/lijst.m3u" -TimeoutSec 2 | Out-Null; break } catch { Start-Sleep 1 } }
     "Nagebootste aanbieder klaar na $w s"
+    # Schone instellingen: de zenderlijsten van eerdere tests gebruiken dezelfde groepsnaam en hun gidsen
+    # laden duurt op de runner een minuut. ffmpeg gaat mee, zodat hij niet opnieuw opgehaald wordt
+    $localAppData = $env:LOCALAPPDATA
+    $env:LOCALAPPDATA = "$env:RUNNER_TEMP\schoon"
+    New-Item -ItemType Directory -Force "$env:LOCALAPPDATA\Kijkluister" | Out-Null
+    Copy-Item -Recurse "$localAppData\Kijkluister\ffmpeg" "$env:LOCALAPPDATA\Kijkluister\ffmpeg"
+    $log = "$env:LOCALAPPDATA\Kijkluister\kijkluister.log"
   }
   if ($mode -eq 'english') { $p = Start-Process dist\Kijkluister.exe -ArgumentList '--autostart', '--profile-chosen' -PassThru }
   else { $p = Start-Process dist\Kijkluister.exe -PassThru }
-  Start-Sleep $(if ($mode -eq 'u-guiderecord') { 13 } elseif ($mode -eq 'u-library') { 30 } elseif ($manual -or $mode -like 'frame*') { 20 } elseif ($mode -eq 'record' -or $mode -eq 'recordlocal') { 75 } elseif ($mode -eq 'timeshift') { 55 } elseif ($mode -eq 'catchup' -or $mode -eq 'teletext' -or $mode -eq 'margins') { 65 } elseif ($mode -eq 'zapbar' -or $mode -eq 'devices' -or $mode -eq 'reminderswitch') { 48 } elseif ($mode -eq 'recommend') { 30 } elseif ($mode -eq 'podcastfeed') { 25 } elseif ($mode -eq 'iptvfreeguide' -or $mode -eq 'mpcplay' -or $mode -eq 'nlchannels' -or $mode -eq 'libraryepisodes') { 45 } elseif ($mode -eq 'epgrecord') { 30 } elseif ($mode -eq 'radio') { 75 } elseif ($mode -eq 'radioadd' -or $mode -eq 'sleep') { 22 } elseif ($mode -eq 'weather' -or $mode -eq 'search') { 16 } elseif ($mode -eq 'regional') { 25 } elseif ($mode -eq 'photo') { 18 } elseif ($mode -like 'tabs*') { 28 } else { 14 })
+  Start-Sleep $(if ($mode -eq 'u-guiderecord') { 13 } elseif ($mode -eq 'u-library') { 30 } elseif ($manual -or $mode -like 'frame*') { 20 } elseif ($mode -eq 'record' -or $mode -eq 'recordlocal') { 75 } elseif ($mode -eq 'timeshift') { 55 } elseif ($tv425 -contains $mode) { 5 } elseif ($mode -eq 'podcastfeed') { 25 } elseif ($mode -eq 'iptvfreeguide' -or $mode -eq 'mpcplay' -or $mode -eq 'nlchannels' -or $mode -eq 'libraryepisodes') { 45 } elseif ($mode -eq 'epgrecord') { 30 } elseif ($mode -eq 'radio') { 75 } elseif ($mode -eq 'radioadd' -or $mode -eq 'sleep') { 22 } elseif ($mode -eq 'weather' -or $mode -eq 'search') { 16 } elseif ($mode -eq 'regional') { 25 } elseif ($mode -eq 'photo') { 18 } elseif ($mode -like 'tabs*') { 28 } else { 14 })
+  if ($tv425 -contains $mode) {
+    # Wachten op de laatste regel van de test in plaats van een vaste tijd
+    $last = @{ 'catchup' = 'Catch-up from start ok'; 'zapbar' = 'Channel number ok'; 'teletext' = 'Teletext ok'; 'devices' = 'Devices ok'; 'recommend' = 'Recommend ok'; 'reminderswitch' = 'Reminder switch ok'; 'margins' = 'Margins ok' }[$mode]
+    for ($w = 0; $w -lt 120 -and -not (Select-String -Path $log -Pattern $last -SimpleMatch -Quiet -ErrorAction SilentlyContinue); $w++) { Start-Sleep 1 }
+    Start-Sleep 2
+  }
   if ($mode -like 'frame*esc' -or $mode -eq 'libraryesc') {
     Add-Type -ErrorAction SilentlyContinue @"
 using System; using System.Runtime.InteropServices;
@@ -179,12 +193,15 @@ public class Inp {
   }
   if ($checks.ContainsKey($mode)) {
     Select-String -Path $log -Pattern "Search|Radio|Sleep|Weather|Update|CEC|Cleanup|Parental|Regional|IPTV play|Media first|Section order|Home|Usage|Help|Night|Collapsed|Profile|Library|Now tv|Guide|Reminder|Series|Previous|Ambient|Audio|Remote|Backup|Autostart|Kids|Keyboard|Who is|English|Translator|Security|SecureStore|blocked|Tabs|Timeshift|TimeShift|Podcast|Phone|Voice|Wake|Refresh|DisplayMode|Recordings|Catch-up|Replay|Zap|Channel|Teletext|Device|Recommend|Margins|Recorder|TypeError|ReferenceError" | ForEach-Object { $_.Line }
-    if (-not (Select-String -Path $log -Pattern $checks[$mode] -SimpleMatch -Quiet)) { throw "Rooktest mislukt: $mode ($($checks[$mode]) niet in het log)" }
+    if (-not (Select-String -Path $log -Pattern $checks[$mode] -SimpleMatch -Quiet)) {
+      # De tests van 4.25 lopen allemaal door, zodat een run meteen alle fouten laat zien
+      if ($tv425 -contains $mode) { $failed425 += "$mode ($($checks[$mode]))" } else { throw "Rooktest mislukt: $mode ($($checks[$mode]) niet in het log)" }
+    }
     $more = @{ 'catchup' = 'Catch-up urls ok true', 'Catch-up seek ok true', 'Catch-up live ok true', 'Catch-up from start ok true'
                'zapbar' = @('Channel number ok true'); 'teletext' = @('Teletext tracks ok true'); 'devices' = @('Devices wrong code 403', 'address hidden true')
                'margins' = @('Recorder: margin cut short') }
     foreach ($line in $more[$mode]) {
-      if ($line -and -not (Select-String -Path $log -Pattern $line -SimpleMatch -Quiet)) { throw "Rooktest mislukt: $mode ($line niet in het log)" }
+      if ($line -and -not (Select-String -Path $log -Pattern $line -SimpleMatch -Quiet)) { $failed425 += "$mode ($line)" }
     }
     if ($mode -eq 'releaseinfo' -and (Select-String -Path $log -Pattern "Release info: 0 versions" -SimpleMatch -Quiet)) { throw "Rooktest mislukt: Release-info is leeg" }
     if ($mode -like 'tabs*' -and (Select-String -Path $log -Pattern "Tabs focus .* ok false" -Quiet)) { throw "Rooktest mislukt: focus op een onzichtbaar item in de tabbladen-layout ($mode)" }
@@ -262,7 +279,12 @@ public class Inp {
   }
 }
 
-if ($testtv -and -not $testtv.HasExited) { Stop-Process -Id $testtv.Id -Force }
+if ($testtv) {
+  if (-not $testtv.HasExited) { Stop-Process -Id $testtv.Id -Force }
+  $env:LOCALAPPDATA = $localAppData
+  $log = "$env:LOCALAPPDATA\Kijkluister\kijkluister.log"
+  if ($failed425) { throw "Rooktest mislukt: $($failed425 -join '; ')" }
+}
 
 # 4.23: waakhond. Zonder zelftest start Kijkluister zichzelf bewaakt; het eerste proces "crasht"
 # na 8 s (KIJKLUISTER_TEST_CRASH) en de waakhond moet het opnieuw starten.

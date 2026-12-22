@@ -302,6 +302,21 @@ void TeletextSubtitles::show(const QString &text)
 void TeletextSubtitles::start(const QString &url)
 {
     stop();
+    if (Components::ffmpegPath().isEmpty() && !url.isEmpty() && Components::instance()) {
+        // Eerst ffmpeg ophalen (eenmalig); intussen naar een andere zender: dan niet meer beginnen
+        const int run = m_run;
+        Components::instance()->ensure(Components::Ffmpeg, [this, run, url](bool ok) {
+            if (run != m_run) {
+                return;
+            }
+            if (ok && !Components::ffmpegPath().isEmpty()) {
+                start(url);
+            } else {
+                Q_EMIT unavailable(url, QStringLiteral("error"));
+            }
+        });
+        return;
+    }
     if (Components::ffmpegPath().isEmpty() || url.isEmpty()) {
         Q_EMIT unavailable(url, QStringLiteral("error"));
         return;
