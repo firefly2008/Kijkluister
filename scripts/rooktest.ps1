@@ -126,6 +126,8 @@ foreach ($mode in $modes) {
     Remove-Item "$env:LOCALAPPDATA\Kijkluister\mpc-hc\mpc-hc64.ini" -ErrorAction SilentlyContinue
     $env:BIGSCREEN_TEST_INTRO = "$env:RUNNER_TEMP\intro" -replace '\\', '/'
   }
+  # Idem na tabs-teletext: met een ini zonder UpdaterAutoCheck=0 blijft MPC-HC op zijn updatevraag staan
+  if ($mode -eq 'adskip') { Remove-Item "$env:LOCALAPPDATA\Kijkluister\mpc-hc\mpc-hc64.ini" -ErrorAction SilentlyContinue }
   if (('subfind', 'podcastspeed', 'adskip') -contains $mode -and -not $test426) {
     # 4.26: opname met reclame, een podcast en een nagemaakte ondertiteldienst op 127.0.0.1
     $test426 = Start-Process python -ArgumentList 'scripts\test426.py', 'build\ffmpeg\ffmpeg.exe', "`"$env:RUNNER_TEMP\test426`"" -PassThru -WindowStyle Hidden
@@ -186,7 +188,17 @@ foreach ($mode in $modes) {
   if ($tv425 -contains $mode -or $new426 -contains $mode -or $mode -eq 'introskip') {
     # Wachten op de laatste regel van de test in plaats van een vaste tijd
     $last = @{ 'catchup' = 'Catch-up from start ok'; 'zapbar' = 'Info bar ok'; 'teletext' = 'Teletext ok'; 'devices' = 'Devices ok'; 'recommend' = 'Recommend ok'; 'reminderswitch' = 'Reminder switch ok'; 'margins' = 'Margins ok'; 'watchlist' = 'Watchlist ok'; 'nosteletext' = 'NOS teletext over tv ok'; 'introskip' = 'Intro skip in player ok'; 'playback' = 'Subtitle look ok'; 'tabs-teletext' = 'Teletext tile ok'; 'subfind' = 'Subtitles once ok'; 'podcastspeed' = 'Podcast slow ok'; 'adskip' = 'Ads skip in player ok' }[$mode]
-    for ($w = 0; $w -lt 120 -and -not (Select-String -Path $log -Pattern $last -SimpleMatch -Quiet -ErrorAction SilentlyContinue); $w++) { Start-Sleep 1 }
+    for ($w = 0; $w -lt 120 -and -not (Select-String -Path $log -Pattern $last -SimpleMatch -Quiet -ErrorAction SilentlyContinue); $w++) {
+      Start-Sleep 1
+      if ($mode -eq 'adskip' -and $w -eq 10) {
+        # Beeld terwijl MPC-HC speelt (het beeld aan het eind is van na het sluiten)
+        $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+        $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+        [System.Drawing.Graphics]::FromImage($bmp).CopyFromScreen(0, 0, 0, 0, $bmp.Size)
+        $bmp.Save("$env:RUNNER_TEMP\shot.jpg", [System.Drawing.Imaging.ImageFormat]::Jpeg)
+        "SHOT-BEGIN-adskip-speler"; [Convert]::ToBase64String([IO.File]::ReadAllBytes("$env:RUNNER_TEMP\shot.jpg"), 'InsertLineBreaks'); "SHOT-END"
+      }
+    }
     Start-Sleep 2
   }
   if ($mode -like 'frame*esc' -or $mode -eq 'libraryesc') {
@@ -344,7 +356,8 @@ if ($testtv) {
   if (-not $testtv.HasExited) { Stop-Process -Id $testtv.Id -Force }
   $env:LOCALAPPDATA = $localAppData
   $log = "$env:LOCALAPPDATA\Kijkluister\kijkluister.log"
-  if ($failed425) { throw "Rooktest mislukt: $($failed425 -join '; ')" }
+  # Pas aan het eind stoppen, zodat ook de waakhond en het afsluiten hieronder altijd getest zijn
+  if ($failed425) { "::error::Rooktest mislukt: $($failed425 -join '; ')" }
 }
 
 # 4.23: waakhond. Zonder zelftest start Kijkluister zichzelf bewaakt; het eerste proces "crasht"
@@ -389,3 +402,5 @@ if (-not $manual) {
     if (-not (Select-String -Path $wlog -Pattern 'gewoon afgesloten (code 0x00000000)' -SimpleMatch -Quiet -ErrorAction SilentlyContinue)) { throw "Rooktest mislukt: $how wordt niet als gewoon afsluiten gezien, of het opruimen liep vast" }
   }
 }
+
+if ($failed425) { throw "Rooktest mislukt: $($failed425 -join '; ')" }
