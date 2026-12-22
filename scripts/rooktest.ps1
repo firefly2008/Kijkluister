@@ -78,10 +78,15 @@ public class Disp {
 if (-not $manual) {
   Add-Type -Namespace Sluit -Name Win -MemberDefinition '[DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h); [DllImport("user32.dll")] public static extern void keybd_event(byte vk, byte scan, uint flags, UIntPtr extra);'
   $localAppDataEerst = $env:LOCALAPPDATA
-  $env:LOCALAPPDATA = "$env:RUNNER_TEMP\sluiten"; New-Item -ItemType Directory -Force $env:LOCALAPPDATA | Out-Null
+  $env:LOCALAPPDATA = "$env:RUNNER_TEMP\sluiten"; New-Item -ItemType Directory -Force "$env:LOCALAPPDATA\BigscreenHost" | Out-Null
+  Copy-Item "$localAppDataEerst\BigscreenHost\settings.ini" "$env:LOCALAPPDATA\BigscreenHost\settings.ini"   # films en series
+  $cdb = "${env:ProgramFiles(x86)}\Windows Kits\10\Debuggers\x64\cdb.exe"
+  $symbols = "`"$PWD\build;srv*$env:RUNNER_TEMP\sym*https://msdl.microsoft.com/download/symbols`""
   $wlog = "$env:LOCALAPPDATA\Kijkluister\watchdog.log"; $clog = "$env:LOCALAPPDATA\Kijkluister\kijkluister.log"
   $closeFailed = @()
-  foreach ($how in 'Alt+F4', 'sluiten') {
+  foreach ($how in 'Alt+F4', 'sluiten', 'sluiten met alles erop en eraan') {
+    if ($how -like '*alles*') { for ($w = 0; $w -lt 150 -and -not (Test-Path "$env:LOCALAPPDATA\Kijkluister\ffmpeg\ffmpeg.exe"); $w++) { if ($w -eq 0) { $p = Start-Process dist\Kijkluister.exe -ArgumentList '--profile-chosen' -PassThru }; Start-Sleep 1 }
+      Start-Sleep 5; Get-Process Kijkluister -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Sleep 1 }
     Remove-Item $wlog -ErrorAction SilentlyContinue
     $p = Start-Process dist\Kijkluister.exe -ArgumentList '--profile-chosen' -PassThru
     Start-Sleep 25
@@ -96,24 +101,31 @@ if (-not $manual) {
     Start-Sleep 12
     $left = @(Get-Process Kijkluister -ErrorAction SilentlyContinue).Count
     "--- $how ---"; if (Test-Path $wlog) { Get-Content $wlog }
-    Get-Content $clog -Tail 4
+    Get-Content $clog | Select-Object -Last 30
+    # Blijft hij hangen, dan laat de debugger zien waarop
+    if ($left -ne 0 -and (Test-Path $cdb)) {
+      $trace = "$env:RUNNER_TEMP\cdb-hang.txt"
+      $d = Start-Process $cdb -PassThru -RedirectStandardOutput $trace -ArgumentList '-p', $app.Id, '-lines', '-y', $symbols, '-c', '"~*kn 40; qd"'
+      $d | Wait-Process -Timeout 90 -ErrorAction SilentlyContinue; if (-not $d.HasExited) { Stop-Process -Id $d.Id -Force }
+      "--- hangt op ---"; Get-Content $trace -ErrorAction SilentlyContinue | Where-Object { $_ -notmatch '^ModLoad|NatVis' } | Select-Object -Last 400
+    }
     Get-Process Kijkluister -ErrorAction SilentlyContinue | Stop-Process -Force
     if ($left -ne 0) { $closeFailed += "na $how draait Kijkluister nog of weer ($left processen)" }
     elseif (-not (Select-String -Path $wlog -Pattern 'gewoon afgesloten (code 0x00000000)' -SimpleMatch -Quiet -ErrorAction SilentlyContinue)) { $closeFailed += "$how wordt niet als gewoon afsluiten gezien, of het opruimen liep vast" }
   }
   if ($closeFailed) {
     # Nog eens onder de debugger, met strenge geheugencontrole: dan stopt hij op de regel die het geheugen beschadigt
-    $cdb = "${env:ProgramFiles(x86)}\Windows Kits\10\Debuggers\x64\cdb.exe"
     if (Test-Path $cdb) {
       $ifeo = 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\Kijkluister.exe'
       New-Item -Force $ifeo | Out-Null
       New-ItemProperty -Force $ifeo -Name GlobalFlag -PropertyType DWord -Value 0x02000000 | Out-Null
       New-ItemProperty -Force $ifeo -Name PageHeapFlags -PropertyType DWord -Value 3 | Out-Null
+      Remove-Item $clog -ErrorAction SilentlyContinue
       $env:KIJKLUISTER_WATCHED = '1'   # geen aparte waakhond, anders hangt de debugger aan het verkeerde proces
       $trace = "$env:RUNNER_TEMP\cdb.txt"
-      $d = Start-Process $cdb -PassThru -RedirectStandardOutput $trace -ArgumentList '-lines', '-y', "`"$PWD\build;srv*$env:RUNNER_TEMP\sym*https://msdl.microsoft.com/download/symbols`"", '-c', '"g; .echo STAPEL; .lastevent; .exr -1; kn 60; .echo HEAP; !heap -p -a @rcx; .echo DRADEN; ~*kn 25; q"', 'dist\Kijkluister.exe', '--profile-chosen'
+      $d = Start-Process $cdb -PassThru -RedirectStandardOutput $trace -ArgumentList '-lines', '-y', $symbols, '-c', '"g; .echo STAPEL; .lastevent; .exr -1; kn 60; .echo HEAP; !heap -p -a @rcx; .echo DRADEN; ~*kn 25; q"', 'dist\Kijkluister.exe', '--profile-chosen'
       for ($w = 0; $w -lt 90 -and -not (Select-String -Path $clog -Pattern 'Window shown' -SimpleMatch -Quiet -ErrorAction SilentlyContinue); $w++) { Start-Sleep 1 }
-      Start-Sleep 30
+      Start-Sleep 15
       Get-Process Kijkluister -ErrorAction SilentlyContinue | ForEach-Object { $_.CloseMainWindow() | Out-Null }
       $d | Wait-Process -Timeout 150 -ErrorAction SilentlyContinue
       if (-not $d.HasExited) { Stop-Process -Id $d.Id -Force; Get-Process Kijkluister -ErrorAction SilentlyContinue | Stop-Process -Force }
