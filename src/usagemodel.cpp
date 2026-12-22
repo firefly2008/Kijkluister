@@ -4,6 +4,7 @@
 #include <QColor>
 #include <QDateTime>
 #include <QMetaMethod>
+#include <QQmlEngine>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -22,6 +23,9 @@ UsageModel::UsageModel(QObject *parent)
 
 void UsageModel::addSource(const QString &category, QObject *model)
 {
+    // sourceModel() geeft dit object aan QML. Zonder deze regel wordt QML de eigenaar en gooit het weg, terwijl
+    // het bij main() hoort: dat gaf een crash bij het afsluiten ("door een storing gestopt")
+    QQmlEngine::setObjectOwnership(model, QQmlEngine::CppOwnership);
     m_sources.insert(category, model);
     // Pictogrammen en namen komen uit de bron: bij wijzigingen opnieuw opbouwen
     auto *im = qobject_cast<QAbstractItemModel *>(model);
