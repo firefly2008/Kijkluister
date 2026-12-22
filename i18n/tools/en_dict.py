@@ -1031,4 +1031,5 @@ a(
 "Dicht","Solid",
 "Doorzichtig","See-through",
 "▲ ▼ nummer kiezen  ·  ◀ ▶ bladeren\nBron: NOS Teletekst","▲ ▼ choose a number  ·  ◀ ▶ browse\nSource: NOS Teletext",
+"888 is de ondertiteling van een zender. Zet die aan tijdens live tv: menu (☰), Teletekst 888.","888 is a channel's subtitles. Turn them on while watching live TV: menu (☰), Teletext 888.",
 )

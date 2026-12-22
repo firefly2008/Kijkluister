@@ -172,7 +172,8 @@ bool NosTeletext::parse(const QByteArray &json, Page &page)
     int linkRow = -1, linkColumn = 0;
     QString linkTarget;
     const auto endLink = [&] {
-        if (!linkTarget.isEmpty() && linkRow == row && column > linkColumn && row < rowCount) {
+        // (de kopregel noemt alleen het nummer van de pagina zelf)
+        if (!linkTarget.isEmpty() && linkRow == row && row > 0 && column > linkColumn && row < rowCount) {
             page.links.append(QVariantMap{{QStringLiteral("page"), linkTarget}, {QStringLiteral("row"), linkRow},
                                           {QStringLiteral("column"), linkColumn}, {QStringLiteral("length"), std::min(column, columns) - linkColumn}});
         }

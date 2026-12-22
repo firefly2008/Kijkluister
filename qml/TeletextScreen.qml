@@ -157,8 +157,8 @@ FocusScope {
             width: ttx.link ? ttx.link.length * page.cellWidth + ttx.unit : 0
             height: page.cellHeight + ttx.unit * 0.4
             radius: ttx.unit * 0.6
-            color: "#40ffffff"
-            border.color: "white"
+            color: "#30ff9100"
+            border.color: "#ff9100"   // te zien op zwart, wit en blauw
             border.width: Math.max(2, ttx.unit * 0.35)
         }
 
@@ -195,8 +195,9 @@ FocusScope {
             width: parent.width - ttx.unit * 6
             horizontalAlignment: Text.AlignHCenter
             wrapMode: Text.Wrap
-            text: nosTeletext.error === "missing" ? qsTr("Pagina %1 is er niet. Typ een ander nummer, of ga naar 100.").arg(nosTeletext.page)
-                                                   : qsTr("NOS Teletekst is nu niet bereikbaar. Kijkluister probeert het elke minuut opnieuw.")
+            text: nosTeletext.error === "missing" && nosTeletext.page === "888" ? qsTr("888 is de ondertiteling van een zender. Zet die aan tijdens live tv: menu (☰), Teletekst 888.")
+                  : nosTeletext.error === "missing" ? qsTr("Pagina %1 is er niet. Typ een ander nummer, of ga naar 100.").arg(nosTeletext.page)
+                  : qsTr("NOS Teletekst is nu niet bereikbaar. Kijkluister probeert het elke minuut opnieuw.")
             color: "white"
             font.pixelSize: ttx.unit * 3 * appModel.fontScale
         }

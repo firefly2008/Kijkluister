@@ -48,7 +48,7 @@ def main():
                      line("Laatste nieuws", "white", "bg-red"), item("Café geopend & drukbezocht", "101-1"), item("Uitslagen van vandaag", "601"),
                      item("Weer: morgen 8° en zon", "702-1"), line(), line("In 2026 waren er 250 pagina's", "magenta"),
                      line("Zwart op wit", "black", "bg-white"), line("Groen", "green"), line("Blauw", "blue")], nextPage="101-1"),
-        "101": page([line(" TEST Teletekst 101 1/2"), line(), line("Café geopend", "yellow"), line(), line("Eerste deel van het bericht.")],
+        "101": page([' TEST Teletekst <a class="yellow" href="#101">101</a> 1/2', line(), line("Café geopend", "yellow"), line(), line("Eerste deel van het bericht.")],
                     prevPage="100-1", nextPage="102-1", nextSubPage="101-2"),
         "101-2": page([line(" TEST Teletekst 101 2/2"), line(), line("Tweede deel van het bericht.")],
                       prevPage="100-1", nextPage="102-1", prevSubPage="101-1"),

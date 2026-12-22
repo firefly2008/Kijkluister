@@ -745,7 +745,7 @@ QtObject {
                 teletextScreen.moveLink(1)
                 teletextScreen.go(teletextScreen.link.page, true)
                 testStep.run(600, () => {
-                    const first = t.contentPage
+                    const first = t.links.length === 0 ? t.contentPage : ""   // het eigen nummer in de kopregel telt niet
                     teletextScreen.turn(true)
                     testStep.run(600, () => {
                         const second = t.contentPage === "101-2" && t.rowText(2).startsWith("Tweede deel")
