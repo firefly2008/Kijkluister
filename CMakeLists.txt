@@ -141,7 +141,7 @@ endif()
 
 # Zonder alias komt het bestand in de resources onder .../host/qml/Main.qml terecht
 set(BIGSCREEN_QML_FILES qml/Main.qml qml/BannerTile.qml qml/ThumbTile.qml
-    qml/IntroButton.qml qml/KeysOverlay.qml qml/QuickTile.qml qml/MenuOverlay.qml qml/PlacesPicker.qml qml/SectionGrid.qml qml/AddTileOverlay.qml qml/LibraryScreen.qml qml/LibrarySetup.qml qml/FocusButton.qml qml/PosterTile.qml qml/IptvScreen.qml qml/IptvSources.qml qml/EpgPanel.qml qml/FrameScreen.qml qml/RecordPanel.qml qml/HintBar.qml qml/WelcomeOverlay.qml qml/RadioPlayer.qml qml/PinPad.qml qml/OnScreenKeyboard.qml qml/SearchPicker.qml qml/HomeButton.qml qml/ReleaseInfo.qml qml/ResumeScreen.qml qml/HelpOverlay.qml qml/GuideGrid.qml qml/RemoteOverlay.qml qml/SelfTests.qml qml/SettingsMenus.qml qml/VolumeOsd.qml qml/HomeTabs.qml qml/PodcastScreen.qml qml/PhoneMedia.qml qml/WakeRadio.qml qml/ZapBar.qml qml/WeatherOverlay.qml qml/TeletextScreen.qml qml/PlayerToast.qml)
+    qml/IntroButton.qml qml/KeysOverlay.qml qml/QuickTile.qml qml/MenuOverlay.qml qml/PlacesPicker.qml qml/SectionGrid.qml qml/AddTileOverlay.qml qml/LibraryScreen.qml qml/LibrarySetup.qml qml/FocusButton.qml qml/PosterTile.qml qml/IptvScreen.qml qml/IptvSources.qml qml/EpgPanel.qml qml/FrameScreen.qml qml/RecordPanel.qml qml/HintBar.qml qml/WelcomeOverlay.qml qml/RadioPlayer.qml qml/PinPad.qml qml/OnScreenKeyboard.qml qml/SearchPicker.qml qml/HomeButton.qml qml/ReleaseInfo.qml qml/ResumeScreen.qml qml/HelpOverlay.qml qml/GuideGrid.qml qml/RemoteOverlay.qml qml/SelfTests.qml qml/SettingsMenus.qml qml/VolumeOsd.qml qml/HomeTabs.qml qml/PodcastScreen.qml qml/PhoneMedia.qml qml/WakeRadio.qml qml/ZapBar.qml qml/WeatherOverlay.qml qml/TeletextScreen.qml)
 foreach(qml_file IN LISTS BIGSCREEN_QML_FILES)
     get_filename_component(qml_name ${qml_file} NAME)
     set_source_files_properties(${qml_file} PROPERTIES QT_RESOURCE_ALIAS ${qml_name})
@@ -194,3 +194,9 @@ endif()
 #   libcec (optioneel terug toe te voegen), QCoro6, Qt6::DBus, Qt6::WebEngineCore/Quick,
 #   Qt6::Multimedia. Die laatste drie zijn wel kandidaten om in een volgende fase toe te voegen
 #   (webapp-viewer, uvcviewer, audio-device-chooser) -- zie het migratieplan voor de volgorde.
+
+# Symbolen (blijven op de bouwmachine): daarmee toont de rooktest bij een crash waar het misging
+if(MSVC)
+    target_compile_options(bigscreen-host PRIVATE /Zi)
+    target_link_options(bigscreen-host PRIVATE /DEBUG /OPT:REF /OPT:ICF)
+endif()

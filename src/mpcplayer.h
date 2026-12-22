@@ -55,7 +55,6 @@ public:
 Q_SIGNALS:
     void runningChanged();
     void finished();
-    void speedChanged(const QString &text);   // voor de melding in beeld
 
 private:
     static void configure(const QString &dir);
@@ -71,6 +70,7 @@ private:
     quintptr m_api = 0;             // venster van MPC-HC
     QTimer m_position;
     double m_lastPosition = 0;
+    QString m_speedFile;   // opname waarvoor de snelheid al is ingesteld
     int m_request = 0;              // telt keuzes: een nieuwe keuze tijdens het zoeken naar ondertitels gaat voor
     bool m_introPressed = false;    // A sloeg de intro over: het loslaten hoort er ook bij
 };

@@ -73,6 +73,58 @@ public class Disp {
   "Resolutie: " + [Disp]::Set(1920, 1080)
   New-Item -ItemType Directory -Force shots | Out-Null
 }
+# 4.26: echt Alt+F4 en sluiten via Windows, met de waakhond erbij. Geen herstart, geen crash bij het opruimen, alles weg.
+# Vooraan, want dit is snel klaar; in een eigen lege gegevensmap.
+if (-not $manual) {
+  Add-Type -Namespace Sluit -Name Win -MemberDefinition '[DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h); [DllImport("user32.dll")] public static extern void keybd_event(byte vk, byte scan, uint flags, UIntPtr extra);'
+  $localAppDataEerst = $env:LOCALAPPDATA
+  $env:LOCALAPPDATA = "$env:RUNNER_TEMP\sluiten"; New-Item -ItemType Directory -Force $env:LOCALAPPDATA | Out-Null
+  $wlog = "$env:LOCALAPPDATA\Kijkluister\watchdog.log"; $clog = "$env:LOCALAPPDATA\Kijkluister\kijkluister.log"
+  $closeFailed = @()
+  foreach ($how in 'Alt+F4', 'sluiten') {
+    Remove-Item $wlog -ErrorAction SilentlyContinue
+    $p = Start-Process dist\Kijkluister.exe -ArgumentList '--profile-chosen' -PassThru
+    Start-Sleep 25
+    $app = Get-Process Kijkluister -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne 0 } | Select-Object -First 1
+    if ($how -eq 'Alt+F4') {
+      # Losse Alt-tik: anders laat Windows een ander programma het venster niet naar voren halen
+      [Sluit.Win]::keybd_event(0x12, 0, 0, [UIntPtr]::Zero); [Sluit.Win]::SetForegroundWindow($app.MainWindowHandle) | Out-Null; [Sluit.Win]::keybd_event(0x12, 0, 2, [UIntPtr]::Zero)
+      Start-Sleep 1
+      [Sluit.Win]::keybd_event(0x12, 0, 0, [UIntPtr]::Zero); [Sluit.Win]::keybd_event(0x73, 0, 0, [UIntPtr]::Zero)
+      [Sluit.Win]::keybd_event(0x73, 0, 2, [UIntPtr]::Zero); [Sluit.Win]::keybd_event(0x12, 0, 2, [UIntPtr]::Zero)
+    } else { $app.CloseMainWindow() | Out-Null }
+    Start-Sleep 12
+    $left = @(Get-Process Kijkluister -ErrorAction SilentlyContinue).Count
+    "--- $how ---"; if (Test-Path $wlog) { Get-Content $wlog }
+    Get-Content $clog -Tail 4
+    Get-Process Kijkluister -ErrorAction SilentlyContinue | Stop-Process -Force
+    if ($left -ne 0) { $closeFailed += "na $how draait Kijkluister nog of weer ($left processen)" }
+    elseif (-not (Select-String -Path $wlog -Pattern 'gewoon afgesloten (code 0x00000000)' -SimpleMatch -Quiet -ErrorAction SilentlyContinue)) { $closeFailed += "$how wordt niet als gewoon afsluiten gezien, of het opruimen liep vast" }
+  }
+  if ($closeFailed) {
+    # Nog eens onder de debugger, met strenge geheugencontrole: dan stopt hij op de regel die het geheugen beschadigt
+    $cdb = "${env:ProgramFiles(x86)}\Windows Kits\10\Debuggers\x64\cdb.exe"
+    if (Test-Path $cdb) {
+      $ifeo = 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\Kijkluister.exe'
+      New-Item -Force $ifeo | Out-Null
+      New-ItemProperty -Force $ifeo -Name GlobalFlag -PropertyType DWord -Value 0x02000000 | Out-Null
+      New-ItemProperty -Force $ifeo -Name PageHeapFlags -PropertyType DWord -Value 3 | Out-Null
+      $env:KIJKLUISTER_WATCHED = '1'   # geen aparte waakhond, anders hangt de debugger aan het verkeerde proces
+      $trace = "$env:RUNNER_TEMP\cdb.txt"
+      $d = Start-Process $cdb -PassThru -RedirectStandardOutput $trace -ArgumentList '-lines', '-y', "`"$PWD\build;srv*$env:RUNNER_TEMP\sym*https://msdl.microsoft.com/download/symbols`"", '-c', '"g; .echo STAPEL; .lastevent; .exr -1; kn 60; .echo HEAP; !heap -p -a @rcx; .echo DRADEN; ~*kn 25; q"', 'dist\Kijkluister.exe', '--profile-chosen'
+      for ($w = 0; $w -lt 90 -and -not (Select-String -Path $clog -Pattern 'Window shown' -SimpleMatch -Quiet -ErrorAction SilentlyContinue); $w++) { Start-Sleep 1 }
+      Start-Sleep 30
+      Get-Process Kijkluister -ErrorAction SilentlyContinue | ForEach-Object { $_.CloseMainWindow() | Out-Null }
+      $d | Wait-Process -Timeout 150 -ErrorAction SilentlyContinue
+      if (-not $d.HasExited) { Stop-Process -Id $d.Id -Force; Get-Process Kijkluister -ErrorAction SilentlyContinue | Stop-Process -Force }
+      Remove-Item Env:KIJKLUISTER_WATCHED; Remove-Item -Recurse -Force $ifeo
+      "--- debugger ---"; Get-Content $trace | Where-Object { $_ -notmatch '^ModLoad' } | Select-Object -Last 500
+    }
+    throw "Rooktest mislukt: $($closeFailed -join '; ')"
+  }
+  $env:LOCALAPPDATA = $localAppDataEerst
+}
+
 $failed425 = @()
 foreach ($mode in $modes) {
   $env:BIGSCREEN_SELFTEST = $mode
@@ -356,7 +408,7 @@ if ($testtv) {
   if (-not $testtv.HasExited) { Stop-Process -Id $testtv.Id -Force }
   $env:LOCALAPPDATA = $localAppData
   $log = "$env:LOCALAPPDATA\Kijkluister\kijkluister.log"
-  # Pas aan het eind stoppen, zodat ook de waakhond en het afsluiten hieronder altijd getest zijn
+  # Pas aan het eind stoppen, zodat ook de waakhond hieronder altijd getest is
   if ($failed425) { "::error::Rooktest mislukt: $($failed425 -join '; ')" }
 }
 
@@ -378,29 +430,6 @@ if (-not $manual) {
   if (-not (Test-Path $wlog) -or -not (Select-String -Path $wlog -Pattern "opnieuw starten (1)" -SimpleMatch -Quiet)) { throw "Rooktest mislukt: waakhond start Kijkluister niet opnieuw" }
   if (-not (Select-String -Path $log -Pattern "restarts 1" -SimpleMatch -Quiet)) { throw "Rooktest mislukt: herstart na storing niet in het log" }
   if ($alive -lt 2) { throw "Rooktest mislukt: na de herstart draait Kijkluister niet (waakhond + app)" }
-
-  # 4.26: echt Alt+F4 met de waakhond erbij. Geen herstart, geen crash bij het opruimen, alles weg.
-  foreach ($how in 'Alt+F4', 'sluiten') {
-    Remove-Item $wlog -ErrorAction SilentlyContinue
-    $p = Start-Process dist\Kijkluister.exe -ArgumentList '--profile-chosen' -PassThru
-    Start-Sleep 20
-    $app = Get-Process Kijkluister -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne 0 } | Select-Object -First 1
-    if ($how -eq 'Alt+F4') {
-      # Losse Alt-tik: anders laat Windows een ander programma het venster niet naar voren halen
-      Add-Type -Namespace Sluit -Name Win -MemberDefinition '[DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h); [DllImport("user32.dll")] public static extern void keybd_event(byte vk, byte scan, uint flags, UIntPtr extra);'
-      [Sluit.Win]::keybd_event(0x12, 0, 0, [UIntPtr]::Zero); [Sluit.Win]::SetForegroundWindow($app.MainWindowHandle) | Out-Null; [Sluit.Win]::keybd_event(0x12, 0, 2, [UIntPtr]::Zero)
-      Start-Sleep 1
-      [Sluit.Win]::keybd_event(0x12, 0, 0, [UIntPtr]::Zero); [Sluit.Win]::keybd_event(0x73, 0, 0, [UIntPtr]::Zero)
-      [Sluit.Win]::keybd_event(0x73, 0, 2, [UIntPtr]::Zero); [Sluit.Win]::keybd_event(0x12, 0, 2, [UIntPtr]::Zero)
-    } else { $app.CloseMainWindow() | Out-Null }
-    Start-Sleep 12
-    $left = @(Get-Process Kijkluister -ErrorAction SilentlyContinue).Count
-    "--- $how ---"; if (Test-Path $wlog) { Get-Content $wlog }
-    Get-Content $log -Tail 4
-    Get-Process Kijkluister -ErrorAction SilentlyContinue | Stop-Process -Force
-    if ($left -ne 0) { throw "Rooktest mislukt: na $how draait Kijkluister nog of weer ($left processen)" }
-    if (-not (Select-String -Path $wlog -Pattern 'gewoon afgesloten (code 0x00000000)' -SimpleMatch -Quiet -ErrorAction SilentlyContinue)) { throw "Rooktest mislukt: $how wordt niet als gewoon afsluiten gezien, of het opruimen liep vast" }
-  }
 }
 
 if ($failed425) { throw "Rooktest mislukt: $($failed425 -join '; ')" }

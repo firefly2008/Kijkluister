@@ -1861,72 +1861,72 @@ Leave Kijkluister running. You will find the recording under Live TV → Record.
 <context>
     <name>KeysOverlay</name>
     <message>
-        <location filename="../qml/KeysOverlay.qml" line="104" />
+        <location filename="../qml/KeysOverlay.qml" line="105" />
         <source>Sleutel aanmaken: </source>
         <translation>Create a key: </translation>
     </message>
     <message>
-        <location filename="../qml/KeysOverlay.qml" line="135" />
+        <location filename="../qml/KeysOverlay.qml" line="142" />
         <source>Plak hier je sleutel of token</source>
         <translation>Paste your key or token here</translation>
     </message>
     <message>
-        <location filename="../qml/KeysOverlay.qml" line="143" />
+        <location filename="../qml/KeysOverlay.qml" line="150" />
         <source>Testen</source>
         <translation>Test</translation>
     </message>
     <message>
-        <location filename="../qml/KeysOverlay.qml" line="144" />
+        <location filename="../qml/KeysOverlay.qml" line="151" />
         <source>Testen…</source>
         <translation>Testing…</translation>
     </message>
     <message>
-        <location filename="../qml/KeysOverlay.qml" line="181" />
+        <location filename="../qml/KeysOverlay.qml" line="183" />
         <source>Sleutels</source>
         <translation>Keys</translation>
     </message>
     <message>
-        <location filename="../qml/KeysOverlay.qml" line="189" />
+        <location filename="../qml/KeysOverlay.qml" line="191" />
         <source>Kijkluister heeft geen eigen sleutels meer. Maak gratis een eigen sleutel aan (scan de QR-code met je telefoon). Ze worden versleuteld op deze pc bewaard.</source>
         <translation>Kijkluister no longer contains keys of its own. Create your own free key (scan the QR code with your phone). Keys are stored encrypted on this PC.</translation>
     </message>
     <message>
-        <location filename="../qml/KeysOverlay.qml" line="194" />
+        <location filename="../qml/KeysOverlay.qml" line="196" />
         <source>TMDB: posters en gegevens bij films en series</source>
         <translation>TMDB: posters and details for movies and series</translation>
     </message>
     <message>
-        <location filename="../qml/KeysOverlay.qml" line="195" />
+        <location filename="../qml/KeysOverlay.qml" line="197" />
         <source>Zonder sleutel komen series van TVmaze en tonen films alleen hun titel.</source>
         <translation>Without a key, series come from TVmaze and movies only show their title.</translation>
     </message>
     <message>
-        <location filename="../qml/KeysOverlay.qml" line="201" />
+        <location filename="../qml/KeysOverlay.qml" line="203" />
         <source>OpenSubtitles: ontbrekende Nederlandse ondertitels</source>
         <translation>OpenSubtitles: missing Dutch subtitles</translation>
     </message>
     <message>
-        <location filename="../qml/KeysOverlay.qml" line="202" />
+        <location filename="../qml/KeysOverlay.qml" line="204" />
         <source>Met een sleutel haalt Kijkluister ondertitels vanzelf op zodra je een film of serie start die ze nog niet heeft.</source>
         <translation>With a key, Kijkluister fetches subtitles automatically when you start a film or series that has none yet.</translation>
     </message>
     <message>
-        <location filename="../qml/KeysOverlay.qml" line="209" />
+        <location filename="../qml/KeysOverlay.qml" line="211" />
         <source>Unsplash: natuurfoto's voor achtergrond en schilderij</source>
         <translation>Unsplash: nature photos for background and art frame</translation>
     </message>
     <message>
-        <location filename="../qml/KeysOverlay.qml" line="210" />
+        <location filename="../qml/KeysOverlay.qml" line="212" />
         <source>Zonder sleutel zoekt Achtergrond → Gratis foto via Openverse, en is de bron Unsplash in Schilderij niet beschikbaar.</source>
         <translation>Without a key, Background → Free photo searches Openverse, and the Unsplash source in Art frame is unavailable.</translation>
     </message>
     <message>
-        <location filename="../qml/KeysOverlay.qml" line="219" />
+        <location filename="../qml/KeysOverlay.qml" line="221" />
         <source>Bewaren</source>
         <translation>Save</translation>
     </message>
     <message>
-        <location filename="../qml/KeysOverlay.qml" line="227" />
+        <location filename="../qml/KeysOverlay.qml" line="229" />
         <source>Terug</source>
         <translation>Back</translation>
     </message>
@@ -2582,7 +2582,7 @@ Leave Kijkluister running. You will find the recording under Live TV → Record.
         <translation>  (%1 left)</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="2203" />
+        <location filename="../qml/Main.qml" line="2207" />
         <source>Terug</source>
         <translation>Back</translation>
     </message>
@@ -3003,7 +3003,7 @@ Leave Kijkluister running. You will find the recording under Live TV → Record.
     </message>
     <message>
         <location filename="../qml/Main.qml" line="1554" />
-        <location filename="../qml/Main.qml" line="2185" />
+        <location filename="../qml/Main.qml" line="2189" />
         <source>Later</source>
         <translation>Later</translation>
     </message>
@@ -3253,73 +3253,73 @@ Leave Kijkluister running. You will find the recording under Live TV → Record.
         <translation> is being installed and will restart shortly…</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="2035" />
+        <location filename="../qml/Main.qml" line="2039" />
         <source>Zo zien de ondertitels eruit</source>
         <translation>This is what subtitles look like</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="2058" />
+        <location filename="../qml/Main.qml" line="2062" />
         <source>Een ander apparaat kijkt nu verder</source>
         <translation>Another device is watching now</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="2181" />
-        <location filename="../qml/Main.qml" line="2183" />
+        <location filename="../qml/Main.qml" line="2185" />
+        <location filename="../qml/Main.qml" line="2187" />
         <source>Kijkluister </source>
         <translation>Kijkluister </translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="2181" />
+        <location filename="../qml/Main.qml" line="2185" />
         <source> wordt op de achtergrond opgehaald en geïnstalleerd</source>
         <translation> is being downloaded and installed in the background</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="2183" />
+        <location filename="../qml/Main.qml" line="2187" />
         <source> is er</source>
         <translation> is available</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="2184" />
+        <location filename="../qml/Main.qml" line="2188" />
         <source>Nu bijwerken</source>
         <translation>Update now</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="2187" />
+        <location filename="../qml/Main.qml" line="2191" />
         <source>Je hebt nu </source>
         <translation>You now have </translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="2187" />
+        <location filename="../qml/Main.qml" line="2191" />
         <source>. Bijwerken duurt ongeveer een minuut; daarna start Kijkluister vanzelf weer.</source>
         <translation>. Updating takes about a minute; then Kijkluister starts again by itself.</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="2198" />
+        <location filename="../qml/Main.qml" line="2202" />
         <source>Er zijn geen eerdere versies te vinden</source>
         <translation>No earlier versions found</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="2198" />
+        <location filename="../qml/Main.qml" line="2202" />
         <source>Eerdere versies ophalen lukte niet. Is er internet?</source>
         <translation>Could not get the earlier versions. Is there internet?</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="2201" />
+        <location filename="../qml/Main.qml" line="2205" />
         <source>Vorige versie terugzetten</source>
         <translation>Go back to an earlier version</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="2202" />
+        <location filename="../qml/Main.qml" line="2206" />
         <source>Kijkluister %1</source>
         <translation>Kijkluister %1</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="2204" />
+        <location filename="../qml/Main.qml" line="2208" />
         <source>Handig als er na een update iets niet meer goed werkt. Nu geïnstalleerd: %1.</source>
         <translation>Handy if something stopped working after an update. Installed now: %1.</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="2215" />
+        <location filename="../qml/Main.qml" line="2219" />
         <source>📺 Tv-afstandsbediening verbonden</source>
         <translation>📺 TV remote connected</translation>
     </message>
@@ -3477,14 +3477,6 @@ Leave Kijkluister running. You will find the recording under Live TV → Record.
     </message>
 </context>
 <context>
-    <name>PlayerToast</name>
-    <message>
-        <location filename="../qml/PlayerToast.qml" line="20" />
-        <source>Snelheid %1</source>
-        <translation>Speed %1</translation>
-    </message>
-</context>
-<context>
     <name>PodcastModel</name>
     <message>
         <location filename="../src/podcastmodel.cpp" line="122" />
@@ -3556,32 +3548,32 @@ Leave Kijkluister running. You will find the recording under Live TV → Record.
         <translation>Back</translation>
     </message>
     <message>
-        <location filename="../qml/PodcastScreen.qml" line="266" />
+        <location filename="../qml/PodcastScreen.qml" line="271" />
         <source>✓ beluisterd</source>
         <translation>✓ played</translation>
     </message>
     <message>
-        <location filename="../qml/PodcastScreen.qml" line="266" />
+        <location filename="../qml/PodcastScreen.qml" line="271" />
         <source>verder bij %1</source>
         <translation>resume at %1</translation>
     </message>
     <message>
-        <location filename="../qml/PodcastScreen.qml" line="302" />
+        <location filename="../qml/PodcastScreen.qml" line="307" />
         <source>Afleveringen laden…</source>
         <translation>Loading episodes…</translation>
     </message>
     <message>
-        <location filename="../qml/PodcastScreen.qml" line="302" />
+        <location filename="../qml/PodcastScreen.qml" line="307" />
         <source>Geen afleveringen gevonden</source>
         <translation>No episodes found</translation>
     </message>
     <message>
-        <location filename="../qml/PodcastScreen.qml" line="309" />
+        <location filename="../qml/PodcastScreen.qml" line="314" />
         <source>Podcast verwijderen</source>
         <translation>Remove podcast</translation>
     </message>
     <message>
-        <location filename="../qml/PodcastScreen.qml" line="310" />
+        <location filename="../qml/PodcastScreen.qml" line="315" />
         <source>Annuleren</source>
         <translation>Cancel</translation>
     </message>
@@ -5776,12 +5768,12 @@ As an app: in Chrome tap ⋮ → Add to Home screen. Kijkluister then sits among
 <context>
     <name>SubtitleFinder</name>
     <message>
-        <location filename="../src/subtitlefinder.cpp" line="288" />
+        <location filename="../src/subtitlefinder.cpp" line="291" />
         <source>OpenSubtitles weigert de sleutel. Controleer hem bij Instellingen → Sleutels.</source>
         <translation>OpenSubtitles rejects the key. Check it in Settings → Keys.</translation>
     </message>
     <message>
-        <location filename="../src/subtitlefinder.cpp" line="321" />
+        <location filename="../src/subtitlefinder.cpp" line="324" />
         <source>Je hebt vandaag het aantal gratis ondertitels van OpenSubtitles gebruikt.</source>
         <translation>You have used today's free OpenSubtitles downloads.</translation>
     </message>

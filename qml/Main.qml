@@ -2008,7 +2008,6 @@ Rectangle {
     // Zwevende Home-knop bovenaan in het midden zolang een app of website voorop staat
     HomeButton {}
     IntroButton {}
-    PlayerToast {}
     // 4.26: voorbeeld terwijl je bij Instellingen het uiterlijk van ondertitels kiest
     Rectangle {
         id: subtitleSample

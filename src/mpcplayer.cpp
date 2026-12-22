@@ -302,6 +302,7 @@ bool MpcPlayer::play(const QStringList &files, bool closeAtEnd, bool subtitlesCh
     }
     m_api = 0;
     m_lastPosition = 0;
+    m_speedFile.clear();
     // 4.26: gelijk volume en uiterlijk van ondertitels (alleen in onze eigen MPC-HC)
     if (Playback *playback = Playback::instance(); playback && bundled()) {
         playback->applyToMpc(QFileInfo(exe).absolutePath() + QStringLiteral("/mpc-hc64.ini"));
@@ -421,7 +422,10 @@ void MpcPlayer::apiMessage(quintptr window, unsigned long command, const QString
             if (ads) {
                 ads->setFile(ads->isRecording(file) ? file : QString());
                 // Opname op de gekozen snelheid (even wachten: MPC-HC neemt dit pas aan als alles geladen is)
-                if (ads->playing() && Playback::instance() && Playback::instance()->recordingSpeed() != 1) {
+                // MPC-HC stuurt dit bericht na elke snelheidswissel opnieuw: één keer per bestand is genoeg
+                const bool fresh = m_speedFile != file;
+                m_speedFile = file;
+                if (fresh && ads->playing() && Playback::instance() && Playback::instance()->recordingSpeed() != 1) {
                     QTimer::singleShot(800, this, [this] { setSpeed(Playback::instance()->recordingSpeed()); });
                 }
             }
@@ -449,8 +453,7 @@ void MpcPlayer::seek(double seconds)
 void MpcPlayer::setSpeed(double speed)
 {
     qInfo() << "MPC-HC: speed" << speed;
-    sendApi(kApiSetSpeed, QString::number(speed, 'f', 2));
-    Q_EMIT speedChanged(Playback::speedText(speed));
+    sendApi(kApiSetSpeed, QString::number(speed, 'f', 2));   // MPC-HC toont de snelheid zelf even in beeld
 }
 
 void MpcPlayer::cycleSpeed()
