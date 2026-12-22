@@ -68,6 +68,7 @@ private:
     void escPressed();
     void backPressed();
     bool m_keyBackDown = false;
+    bool m_introKeyDown = false;
     QTimer m_backHold;
     bool m_backFired = false;
     bool m_external = false;

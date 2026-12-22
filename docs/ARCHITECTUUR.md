@@ -8,7 +8,7 @@ Windows-app in Qt 6.8 (Qt Quick/QML + C++), SDL3 voor gamepads, Inno Setup voor 
 - `qml/SettingsMenus.qml` (4.23): alle menu's (`openSettings`, `handleMenuAction`); aanroepen via `settingsMenus.…`. Sinds 4.24 is `handleMenuAction` een tabel: `menuActions` (exacte naam → functie) en `menuPrefixActions` (voorvoegsel zoals `skin-set:` → functie).
 - `qml/HomeTabs.qml` (4.24): tabbladen-layout (tabbalk, groot vlak, klein live beeld op TV & Gids); in Main.qml `homeTabs`, met `root.tabList`/`root.liveButton` als alias.
 - 4.24: `PodcastScreen` (afleveringen afspelen), `PhoneMedia` (foto/video van de telefoon), `WakeRadio` (wekradio, plant de wektimer).
-- 4.25: `ZapBar` (zapbalk), terugkijken/888/sporen/menu in `IptvScreen` (`replayMode`, `startLive`, `openPlayerMenu`), dagen in `GuideGrid` en `EpgPanel`.
+- 4.25: `ZapBar` (zapbalk), terugkijken/888/sporen/menu in `IptvScreen` (`replayMode`, `startLive`, `openPlayerMenu`), dagen in `GuideGrid` en `EpgPanel`; `WeatherOverlay` (regen van Buienradar en weer voor een week); trailers via `MediaLibrary::findTrailer`.
 - `qml/SelfTests.qml`: de zelftests (`selfTest`).
 - Waakhond (4.23, `main.cpp`): Kijkluister start zichzelf als tweede proces en start dat opnieuw na een crash (niet bij zelftests; `KIJKLUISTER_NO_WATCHDOG=1` zet hem uit). Meldingen in `watchdog.log`.
 - Schermen: `IptvScreen` (live tv, speler, fout/retry), `GuideGrid`/`EpgPanel` (gids), `RecordPanel`, `LibraryScreen`/`LibrarySetup` (films en series), `RadioPlayer`, `FrameScreen` (schilderij), `KeysOverlay` (eigen sleutels), `MenuOverlay` (alle keuzemenu's).
@@ -33,6 +33,8 @@ Windows-app in Qt 6.8 (Qt Quick/QML + C++), SDL3 voor gamepads, Inno Setup voor 
 | iptvrecommend, recommendmodel (4.25) | kijkgeschiedenis (alleen op deze pc, versleuteld, per profiel) en de rij Aanbevolen op tv |
 | teletext, streamprobe (4.25) | 888: ffmpeg geeft beeld door naar de speler en teletekst aan `TeletextDecoder`; streamprobe vraagt ffmpeg wat er in een zender zit |
 | devicestream (4.25) | zender als HLS voor telefoon of andere pc; `remoteserver` geeft pagina `/tv` (assets/web/tv.html, hls.js), `/api/…`, `/s/<sessie>/…` en opnames `/rec/…` door |
+| watchlistmodel (4.25) | Kijklijst per profiel (versleuteld); zoekt met `IptvModel::airings` de beste uitzending van een bewaard programma |
+| introskip (4.25) | intro van een serie vinden (hoofdstukken, anders geluid van twee afleveringen vergelijken met chromaprint) en overslaan; `mpcplayer` praat met MPC-HC via `/slave` en WM_COPYDATA, knop in `IntroButton.qml` |
 
 ## Gegevens
 Alles in `%LOCALAPPDATA%\Kijkluister`: `settings.ini` (gevoelige waarden als `_dpapi`, versleuteld voor dit Windows-account), `kijkluister.log`, `images\`, opnames in de gekozen map.

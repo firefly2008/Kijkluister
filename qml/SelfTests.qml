@@ -108,7 +108,7 @@ QtObject {
                     })
                 })
             })
-        } else if (["catchup", "zapbar", "teletext", "devices", "recommend", "reminderswitch", "margins"].indexOf(selfTest) >= 0) {
+        } else if (["catchup", "zapbar", "teletext", "devices", "recommend", "reminderswitch", "margins", "watchlist"].indexOf(selfTest) >= 0) {
             // 4.25: tegen de nagebootste aanbieder (scripts/testtv.py)
             if (!iptv.sources.some(s => s.name === "Testaanbieder")) iptv.addSource("m3u-url", "Testaanbieder", selfTestTv + (selfTestTv.indexOf("get.php") > 0 ? "" : "/lijst.m3u"), "", "")
             // Wachten tot de zenders en hun gids er zijn (in de rooktest staan er ook andere bronnen in)
@@ -226,6 +226,7 @@ QtObject {
                 if (!weather.available && left > 0) { look(left - 1); return }
                 weatherLabel.forceActiveFocus()
                 weatherLabel.openWeek()
+                testStep.run(2500, () => console.info("Rain ok", weather.rain.length === 24 && /18:20/.test(weather.rainText), weather.rainText))
                 const days = weather.days
                 console.info("Weather week ok", weatherOverlay.visible && days.length === 7 && days.every(d => d.text !== "" && d.max >= d.min && d.windFrom !== ""), JSON.stringify(days[6]))
                 console.info("Date ok", /^\d\d[-\/]\d\d[-\/]\d{4}$/.test(dateLabel.text), dateLabel.text)
@@ -535,6 +536,41 @@ QtObject {
             libraryScreen.openSetup()
         } else if (selfTest === "subtitles") {
             console.info("Subtitle pick", mpc.selfTestSubtitles() ? "ok" : "fail")
+        } else if (selfTest === "trailer") {
+            console.info("Trailer pick ok", library.selfTestTrailer())
+            library.trailerReady.connect((title, url) => console.info("Trailer ok", title === "Testfilm" && url.indexOf("https://www.youtube.com/results?search_query=Testfilm") === 0))
+            library.findTrailer({ kind: "movie", title: "Testfilm", year: "1999" })
+        } else if (selfTest === "introskip") {
+            // Twee afleveringen met dezelfde intro: 20-50 s en 8-38 s (scripts/testafleveringen.py)
+            const near = (a, b) => Math.abs(a - b) <= 2.5
+            introSkip.mode = "button"
+            introSkip.setFile(selfTestIntro + "/Testserie.S01E01.mkv")
+            const wait = (left) => testStep.run(1000, () => {
+                if (introSkip.introEnd < 0 && left > 0) { wait(left - 1); return }
+                const first = near(introSkip.introStart, 20) && near(introSkip.introEnd, 50)
+                introSkip.setPosition(10)
+                const before = introSkip.showButton
+                introSkip.setPosition(25)
+                console.info("Intro found ok", first && !before && introSkip.showButton, introSkip.introStart, introSkip.introEnd)
+                testStep.run(3000, () => {
+                    introSkip.skip()
+                    const hidden = !introSkip.showButton
+                    introSkip.setFile("")
+                    introSkip.setFile(selfTestIntro + "/Testserie.S01E02.mkv")   // moet nu al bekend zijn
+                    console.info("Intro neighbour ok", hidden && near(introSkip.introStart, 8) && near(introSkip.introEnd, 38), introSkip.introStart, introSkip.introEnd)
+                    introSkip.setFile("")
+                    if (Qt.platform.os !== "windows") return
+                    // Echt in MPC-HC: de tweede aflevering springt zelf over de intro heen
+                    introSkip.mode = "auto"
+                    library.play(selfTestIntro + "/Testserie.S01E02.mkv")
+                    const look = (left2) => testStep.run(1000, () => {
+                        if (introSkip.position < 36 && left2 > 0) { look(left2 - 1); return }
+                        console.info("Intro skip in player ok", introSkip.position >= 36 && left2 > 0, introSkip.position)
+                    })
+                    look(28)   // korter dan de aflevering tot daar: alleen door te springen haalbaar
+                })
+            })
+            wait(60)
         } else if (selfTest === "libraryfilter") {
             const list = [
                 { title: "Zorro", year: "1998", rating: 6.1, added: 10, genres: "Avontuur" },
@@ -623,7 +659,30 @@ QtObject {
             iptvScreen.play(row)
             testStep.run(wait, next)
         }
-        if (mode === "catchup") {
+        if (mode === "watchlist") {
+            // Film, programma van nu en een titel die niet in de gids staat; daarna kijken en weer weghalen
+            const now = iptv.guide(0).find(p => p.isNow)
+            const added = watchlist.toggleTitle({ path: "/films/test.mkv", kind: "movie", title: "Testfilm", year: "1999" })
+                          && watchlist.toggleProgramme("Bestaat Niet (afl. 2)", "Testzender 1", iptv.channelAt(0).url, "")
+                          && watchlist.toggleProgramme(now.title + " (afl. 12)", "Testzender 1", iptv.channelAt(0).url, "")
+            const tv = watchlist.itemAt(0)
+            console.info("Watchlist items", watchlist.count, [0, 1, 2].map(r => watchlist.nameAt(r) + " = " + watchlist.subtitleAt(r)).join(" / "))
+            const filled = added && watchlist.count === 3 && tv.isNow && tv.url === iptv.channelAt(0).url && watchlist.itemAt(1).found === false
+                           && watchlist.hasProgramme(now.title) && watchlist.hasTitle("/films/test.mkv")
+            testStep.run(1500, () => {
+                root.focusSection(root.sectionDefs.findIndex(d => d.model === watchlist), 0, false)
+                const row = root.sectionFor(watchlist) !== null
+                testStep.run(4000, () => {
+                    root.launch(watchlist, 0)
+                    testStep.run(6000, () => {
+                        const watched = playing()
+                        iptvScreen.close()
+                        watchlist.remove(1)
+                        console.info("Watchlist ok", filled && row && watched && watchlist.count === 2 && !watchlist.hasProgramme("Bestaat niet"), filled, row, watched, watchlist.count)
+                    })
+                })
+            })
+        } else if (mode === "catchup") {
             console.info("Catch-up urls ok", iptv.selfTestCatchup())
             openAndPlay(0, 5000, () => {
                 const past = iptv.guide(0, true).filter(p => p.isPast && p.canReplay)

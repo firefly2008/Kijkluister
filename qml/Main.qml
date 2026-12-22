@@ -59,6 +59,7 @@ Rectangle {
         { title: "Vaak gebruikt", label: qsTr("Vaak gebruikt"), model: usage },
         { title: "Nu op tv", label: qsTr("Nu op tv"), model: nowTv },
         { title: "Aanbevolen op tv", label: qsTr("Aanbevolen op tv"), model: recommended },
+        { title: "Kijklijst", label: qsTr("Kijklijst"), model: watchlist },
         { title: "Opnames", label: qsTr("Opnames"), model: recordings },
         { title: "Video", label: qsTr("Video"), model: webVideo },
         { title: "Muziek", label: qsTr("Muziek"), model: webMusic },
@@ -85,7 +86,7 @@ Rectangle {
         return n === "appletv" ? "Apple TV" : n === "googletv" ? "Google TV" : qsTr("Standaard")
     }
     readonly property var tabDefs: [
-        { id: "foryou", label: qsTr("Voor jou"), titles: ["Verder kijken", "Aanbevolen op tv", "Nu op tv", "Vaak gebruikt"] },
+        { id: "foryou", label: qsTr("Voor jou"), titles: ["Verder kijken", "Kijklijst", "Aanbevolen op tv", "Nu op tv", "Vaak gebruikt"] },
         { id: "tv", label: qsTr("TV & Gids"), titles: ["Nu op tv", "Aanbevolen op tv", "Opnames"] },
         { id: "apps", label: qsTr("Apps"), titles: ["Video", "Media"] },
         { id: "listen", label: qsTr("Luisteren"), titles: ["Radio", "Mijn podcasts", "Muziek", "Podcasts"] },
@@ -96,6 +97,7 @@ Rectangle {
         return d.model === usage ? usage.count >= 3 && (selfTest === "" || selfTest === "usage")
              : d.model === nowTv ? nowTv.count > 0 && (selfTest === "" || selfTest === "nowtv" || selfTest.indexOf("tabs") === 0)
              : d.model === recommended ? recommended.count > 0 && (selfTest === "" || selfTest === "recommend")
+             : d.model === watchlist ? watchlist.count > 0 && (selfTest === "" || selfTest === "watchlist")
              : d.model === recordings ? recordings.count > 0 && (selfTest === "" || selfTest === "recordingsrow")
              : d.model === podcasts ? selfTest === "" || selfTest === "podcastfeed"
              : d.model.count > 0
@@ -194,7 +196,7 @@ Rectangle {
         const manual = asList(appModel.setting("collapsed", []))
         const expanded = asList(appModel.setting("expanded", []))
         if (manual.indexOf(title) >= 0) return true
-        if (expanded.indexOf(title) >= 0 || model === usage || model === appModel || model === nowTv || model === recommended) return false
+        if (expanded.indexOf(title) >= 0 || model === usage || model === appModel || model === nowTv || model === recommended || model === watchlist) return false
         return appModel.setting("autoCollapse", true) && usage.daysUnused(categoryOf(model)) > 14
     }
     function toggleCollapsed(model) {
@@ -380,7 +382,7 @@ Rectangle {
         const wanted = String(name).toLowerCase()
         for (let i = 0; i < allSectionDefs.length; ++i) {
             const m = allSectionDefs[i].model
-            if (!m || m === usage || m === nowTv || m === recommended || !m.nameAt) continue
+            if (!m || m === usage || m === nowTv || m === recommended || m === watchlist || !m.nameAt) continue
             for (let r = 0; r < m.count; ++r) {
                 if (String(m.nameAt(r)).toLowerCase() === wanted) {
                     console.info("Service key:", name)
@@ -391,6 +393,66 @@ Rectangle {
         }
         showToast(qsTr("Geen tegel %1 gevonden").arg(name))
         return false
+    }
+
+    function launchWatchlist(row) {
+        const it = watchlist.itemAt(row)
+        const back = sectionFor(watchlist) ? sectionFor(watchlist).grid : quickRow
+        if (it.kind === "movie" || it.kind === "show") {
+            const found = (it.kind === "show" ? library.shows : library.movies).find(m => m.path === it.key)
+            if (found) openLibraryItem(found, back)
+            else showToast(it.title + qsTr(" staat niet meer in Films & Series"), 5000)
+        } else if (it.isNow) {
+            watchChannel(it.url, back)
+        } else if (it.found && it.canReplay) {
+            watchChannel(it.url, back, it)
+        } else if (it.found && it.startSecs > Date.now() / 1000) {
+            iptv.toggleReminder(it.channel, it.url, it.logo || "", it.title, it.startSecs)
+            showToast(iptv.isReminder(it.url, it.startSecs) ? qsTr("🔔 Herinnering: ") + it.title + "  ·  " + it.time : qsTr("Herinnering weg: ") + it.title, 5000)
+        } else {
+            showToast(it.title + qsTr(" staat nog niet in de tv-gids. Kijkluister blijft zoeken."), 5000)
+        }
+    }
+
+    function openLibraryItem(item, back) {
+        const open = () => {
+            libraryScreen.open(item.kind === "show" ? "shows" : "movies", back || mediaGrid())
+            libraryScreen.showDetail(item)
+        }
+        if (parental.needsPin("bigscreen:movies")) {
+            pinPad.ask(item.title + qsTr(" is vergrendeld"), qsTr("Vul de pincode van het kinderslot in."), (pin) => { if (!parental.check(pin)) return false; open(); return true }, back || quickRow)
+        } else {
+            open()
+        }
+    }
+
+    // Programma op de kijklijst zetten of eraf halen (tegelmenu's; de gids doet het zelf)
+    function toggleWatchProgramme(title, channel, url, logo) {
+        const on = watchlist.toggleProgramme(title, channel, url, logo || "")
+        showToast(watchText(on, title), 4000)
+    }
+    function watchText(on, title) {
+        return (on ? qsTr("Op je kijklijst: ") : qsTr("Van je kijklijst af: ")) + title
+    }
+
+    // Trailer (4.25) op YouTube, schermvullend zoals de YouTube-tegel; met hetzelfde kinderslot
+    function openTrailer(title, url) {
+        console.info("Trailer:", url)
+        if (selfTest !== "") return
+        const open = () => {
+            radioPlayer.stopPlayback()
+            if (appModel.openWebsite(url)) {
+                homeBridge.externalLaunched()
+                showToast(qsTr("Trailer van %1 wordt geopend…").arg(title), 12000)
+            } else {
+                showToast(qsTr("Trailer kon niet worden geopend"), 5000)
+            }
+        }
+        if (parental.needsPin("https://www.youtube.com")) {
+            pinPad.ask(qsTr("YouTube is vergrendeld"), qsTr("Vul de pincode van het kinderslot in."), (pin) => { if (!parental.check(pin)) return false; open(); return true }, libraryScreen)
+        } else {
+            open()
+        }
     }
 
     function launch(model, row, pinOk) {
@@ -421,6 +483,11 @@ Rectangle {
                 iptv.toggleReminder(it.channel, it.url, it.logo || "", it.title, it.startSecs)
                 showToast(iptv.isReminder(it.url, it.startSecs) ? qsTr("🔔 Herinnering: ") + it.title + "  ·  " + it.time : qsTr("Herinnering weg: ") + it.title, 5000)
             }
+            return
+        }
+        // 4.25: Kijklijst: film of serie in de bibliotheek; programma kijken, terugkijken of een herinnering
+        if (model === watchlist) {
+            launchWatchlist(row)
             return
         }
         // 4.24: Mijn podcasts: afleveringen in Kijkluister zelf, of een podcast zoeken
@@ -535,7 +602,20 @@ Rectangle {
             const entries = [{ label: it.isNow ? qsTr("Kijken") : iptv.isReminder(it.url, it.startSecs) ? qsTr("Herinnering weg") : qsTr("🔔  Herinner me"), action: "tip-open" }]
             if (it.isNow && iptv.archiveDays(it.url) > 0) entries.push({ label: qsTr("⏮  Vanaf het begin"), action: "tip-begin" })
             entries.push({ label: recorder.isScheduled(it.url, it.startSecs) ? qsTr("Opname annuleren") : qsTr("●  Dit programma opnemen"), action: "tip-record" })
+            entries.push({ label: watchlist.hasProgramme(it.title) ? qsTr("Van kijklijst halen") : qsTr("＋  Op kijklijst"), action: "tip-watchlist" })
             entries.push({ label: qsTr("Aanbevelingen instellen…"), action: "grp:tv" })
+            menu.open(it.title, entries.concat(sectionMoveEntries(model)).concat(commonMenuEntries()), focusItem)
+            return
+        }
+        if (model === watchlist) {
+            const it = watchlist.itemAt(row)
+            const later = it.kind === "tv" && it.found && !it.isNow && !it.canReplay
+            const entries = [{ label: it.kind !== "tv" ? qsTr("Openen") : it.isNow ? qsTr("Kijken") : it.found && it.canReplay ? qsTr("Terugkijken")
+                                      : later && iptv.isReminder(it.url, it.startSecs) ? qsTr("Herinnering weg") : qsTr("🔔  Herinner me"), action: "watch-open" }]
+            if (it.kind === "tv" && !it.found) entries.shift()
+            if (it.isNow && it.canReplay) entries.push({ label: qsTr("⏮  Vanaf het begin"), action: "watch-begin" })
+            if (it.isNow || later) entries.push({ label: recorder.isScheduled(it.url, it.startSecs) ? qsTr("Opname annuleren") : qsTr("●  Dit programma opnemen"), action: "watch-record" })
+            entries.push({ label: qsTr("Van kijklijst halen"), action: "watch-remove" })
             menu.open(it.title, entries.concat(sectionMoveEntries(model)).concat(commonMenuEntries()), focusItem)
             return
         }
@@ -762,7 +842,7 @@ Rectangle {
                 function openWeek() { weatherOverlay.open(weatherLabel) }
                 Keys.onReturnPressed: openWeek()
                 Keys.onEnterPressed: openWeek()
-                Keys.onLeftPressed: quickRow.forceActiveFocus()
+                Keys.onLeftPressed: { quickRow.currentIndex = quickRow.count - 1; quickRow.forceActiveFocus() }
                 Keys.onDownPressed: quickRow.goDown()
                 onVisibleChanged: if (!visible && activeFocus) quickRow.forceActiveFocus()
                 Rectangle {
@@ -1475,16 +1555,7 @@ Rectangle {
         } else if (it.kind === "radio") {
             radioPlayer.open(it.row, back || quickRow)
         } else if (it.kind === "library") {
-            const open = () => {
-                libraryScreen.open(it.item.kind === "show" ? "shows" : "movies", back || mediaGrid())
-                libraryScreen.showDetail(it.item)
-            }
-            const path = "bigscreen:movies"
-            if (parental.needsPin(path)) {
-                pinPad.ask(it.name + qsTr(" is vergrendeld"), qsTr("Vul de pincode van het kinderslot in."), (pin) => { if (!parental.check(pin)) return false; open(); return true }, back || quickRow)
-            } else {
-                open()
-            }
+            openLibraryItem(it.item, back)
         } else {
             const playChannel = () => {
                 radioPlayer.stopPlayback()
@@ -1901,6 +1972,7 @@ Rectangle {
 
     // Zwevende Home-knop bovenaan in het midden zolang een app of website voorop staat
     HomeButton {}
+    IntroButton {}
 
     // --- 4.24 ---
     PodcastScreen { id: podcastScreen }
@@ -2100,6 +2172,10 @@ Rectangle {
     // Films en Series: eigen scherm met de bibliotheek
     LibraryScreen {
         id: libraryScreen
+    }
+    Connections {
+        target: library
+        function onTrailerReady(title, url) { root.openTrailer(title, url) }
     }
 
     Connections {

@@ -151,6 +151,9 @@ public:
     Q_INVOKABLE void clearHistory();
     // [{ title, channel, url, logo, startSecs, stopSecs, isNow, time, reason }]
     Q_INVOKABLE QVariantList recommendations(int limit = 12) const;
+    // Kijklijst (4.25): titel zonder afleveringsnummer, en per titel de beste uitzending (titel -> zender)
+    static QString titleKey(const QString &title);
+    QHash<QString, QVariantMap> airings(const QHash<QString, QString> &wanted) const;
 
     // --- 4.25: zenderlijst voor de telefoon of een andere pc (zonder adressen: die bevatten inloggegevens) ---
     Q_INVOKABLE static QString channelId(const QString &url);

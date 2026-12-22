@@ -147,6 +147,14 @@ FocusScope {
                                                                : qsTr("Herinnering weg: ") + p.title
         toastTimer.restart()
     }
+    // Op de kijklijst zetten of eraf halen
+    function keep() {
+        const p = selected, ch = selectedChannel
+        if (!p || !ch) return
+        const on = watchlist.toggleProgramme(p.title, ch.name, ch.url, ch.logo || "")
+        toastText.text = (on ? qsTr("Op je kijklijst: ") : qsTr("Van je kijklijst af: ")) + p.title
+        toastTimer.restart()
+    }
     function record() {
         const p = selected, ch = selectedChannel
         if (!p || !ch || p.stopSecs <= nowSecs()) return
@@ -169,6 +177,7 @@ FocusScope {
         else if (event.key === Qt.Key_B) { replay(); event.accepted = true }
         else if (event.key === Qt.Key_D) { onDays = !onDays; event.accepted = true }
         else if (event.key === Qt.Key_H) { remind(); event.accepted = true }
+        else if (event.key === Qt.Key_K) { keep(); event.accepted = true }
         else if (event.key === Qt.Key_G) { close(); event.accepted = true }
         else if (event.key === Qt.Key_PageDown) { moveRow(rowsShown); event.accepted = true }
         else if (event.key === Qt.Key_PageUp) { moveRow(-rowsShown); event.accepted = true }
@@ -407,7 +416,7 @@ FocusScope {
         unit: gg.unit
         items: [{ pad: "✛", key: "↑ ↓ ← →", label: qsTr("Kiezen") }, { pad: "A", key: qsTr("Enter"), label: qsTr("Kijken / herinneren") },
                 { pad: "", key: "B", label: qsTr("Vanaf het begin") }, { pad: "", key: "D", label: qsTr("Dag") },
-                { pad: qsTr("RB"), key: "R", label: qsTr("Opnemen") }, { pad: "", key: "H", label: qsTr("Herinnering") }, { pad: "B", key: qsTr("Esc"), label: qsTr("Terug") }]
+                { pad: qsTr("RB"), key: "R", label: qsTr("Opnemen") }, { pad: "", key: "H", label: qsTr("Herinnering") }, { pad: "", key: "K", label: qsTr("Kijklijst") }, { pad: "B", key: qsTr("Esc"), label: qsTr("Terug") }]
     }
 
     Rectangle {

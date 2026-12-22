@@ -75,6 +75,9 @@ FocusScope {
         } else if (event.key === Qt.Key_S) {
             toggleSeries(list.currentIndex)
             event.accepted = true
+        } else if (event.key === Qt.Key_K) {
+            toggleWatchlist(list.currentIndex)
+            event.accepted = true
         }
     }
 
@@ -97,8 +100,12 @@ FocusScope {
         }
     }
     function focusButtons() {
-        const first = [watchButton, replayButton, recordButton].find(b => b.visible)
+        const first = [watchButton, replayButton, recordButton, seriesButton].find(b => b.visible)
         if (first) first.forceActiveFocus()
+    }
+    function focusAbove() {
+        const above = [recordButton, watchButton, replayButton].find(b => b.visible)
+        if (above) above.forceActiveFocus()
     }
 
     // Herinnering (2 minuten voor het begin een melding) en serie opnemen (elke uitzending met deze titel)
@@ -135,6 +142,15 @@ FocusScope {
         const on = iptv.isSeries(channel.url, p.title)
         recordToastTitle.text = on ? qsTr("● Serie wordt opgenomen: ") + p.title : qsTr("Serie-opname gestopt: ") + p.title
         recordToastText.text = on ? qsTr("Elke uitzending van \u201c") + p.title + qsTr("\u201d op ") + channel.name + qsTr(" wordt opgenomen.\nLaat Kijkluister aan staan.") : ""
+        recordToastTimer.restart()
+    }
+
+    function toggleWatchlist(index) {
+        const p = index >= 0 && index < programmes.length ? programmes[index] : null
+        if (!p || !channel.url) return
+        const on = watchlist.toggleProgramme(p.title, channel.name, channel.url, channel.logo || "")
+        recordToastTitle.text = (on ? qsTr("Op je kijklijst: ") : qsTr("Van je kijklijst af: ")) + p.title
+        recordToastText.text = on ? qsTr("Je vindt hem op de startpagina, met de eerstvolgende uitzending.") : ""
         recordToastTimer.restart()
     }
 
@@ -210,6 +226,7 @@ FocusScope {
                     { pad: qsTr("RB"), key: "R", label: qsTr("Opnemen") },
                     { pad: "", key: "H", label: qsTr("Herinnering") },
                     { pad: "", key: "S", label: qsTr("Serie") },
+                    { pad: "", key: "K", label: qsTr("Kijklijst") },
                     { pad: "B", key: qsTr("Esc"), label: qsTr("Sluiten") }
                 ].filter(it => it.label !== "")
             }
@@ -355,7 +372,7 @@ FocusScope {
                 spacing: panel.unit * 1.5
                 visible: !!details.p && (details.p.isNow || details.p.canReplay)
                 Keys.onLeftPressed: list.forceActiveFocus()
-                Keys.onDownPressed: if (recordButton.visible) recordButton.forceActiveFocus()
+                Keys.onDownPressed: (recordButton.visible ? recordButton : seriesButton).forceActiveFocus()
                 FocusButton {
                     id: watchButton
                     visible: !!details.p && details.p.isNow
@@ -380,6 +397,8 @@ FocusScope {
                     if (watchButton.visible) watchButton.forceActiveFocus()
                     else if (replayButton.visible) replayButton.forceActiveFocus()
                 }
+                Keys.onDownPressed: seriesButton.forceActiveFocus()
+                visible: !!details.p && !details.p.isPast
                 FocusButton {
                     id: recordButton
                     visible: !!details.p && !details.p.isPast
@@ -388,7 +407,7 @@ FocusScope {
                           ? (details.p.isNow ? qsTr("■  Opname stoppen") : qsTr("Opname annuleren"))
                           : qsTr("●  Dit programma opnemen")
                     onClicked: panel.toggleRecord(list.currentIndex)
-                    KeyNavigation.right: remindButton.visible ? remindButton : seriesButton
+                    KeyNavigation.right: remindButton.visible ? remindButton : null
                 }
                 FocusButton {
                     id: remindButton
@@ -397,16 +416,26 @@ FocusScope {
                     text: details.p && panel.hasReminder(details.p) ? qsTr("Herinnering weg") : qsTr("🔔  Herinner me")
                     onClicked: panel.toggleReminder(list.currentIndex)
                     KeyNavigation.left: recordButton
-                    KeyNavigation.right: seriesButton
                 }
+            }
+            Row {
+                spacing: panel.unit * 1.5
+                Keys.onLeftPressed: list.forceActiveFocus()
+                Keys.onUpPressed: panel.focusAbove()
                 FocusButton {
                     id: seriesButton
                     unit: panel.unit
                     text: details.p && panel.isSeries(details.p) ? qsTr("Serie-opname stoppen") : qsTr("Serie opnemen")
                     onClicked: panel.toggleSeries(list.currentIndex)
-                    KeyNavigation.left: remindButton.visible ? remindButton : recordButton.visible ? recordButton : null
+                    KeyNavigation.right: listButton
                 }
-
+                FocusButton {
+                    id: listButton
+                    unit: panel.unit
+                    text: details.p && (watchlist.revision, watchlist.hasProgramme(details.p.title)) ? qsTr("✓  Kijklijst") : qsTr("＋  Kijklijst")
+                    onClicked: panel.toggleWatchlist(list.currentIndex)
+                    KeyNavigation.left: seriesButton
+                }
             }
             Text {
                 textFormat: Text.PlainText   // geen HTML uit zenderlijsten/gidsen uitvoeren

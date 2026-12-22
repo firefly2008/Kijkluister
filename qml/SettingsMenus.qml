@@ -91,6 +91,7 @@ QtObject {
         } else if (group === "tv") {
             menu.open(qsTr("Tv, opnames en sleutels"), [
                 { label: qsTr("Infobalk tijdens het kijken: ") + infoSeconds + qsTr(" seconden"), action: "info-seconds" },
+                { label: qsTr("Intro overslaan bij series: ") + (introSkip.mode === "auto" ? qsTr("automatisch") : introSkip.mode === "off" ? qsTr("uit") : qsTr("knop")), action: "intro-skip" },
                 { label: qsTr("Opnemen: eerder beginnen: ") + recorder.marginBefore + qsTr(" min"), action: "margin-before" },
                 { label: qsTr("Opnemen: langer doorgaan: ") + recorder.marginAfter + qsTr(" min"), action: "margin-after" },
                 { label: qsTr("Series die worden opgenomen: ") + iptv.seriesRules.length, action: "series-list" },
@@ -577,6 +578,33 @@ QtObject {
             recorder.toggleSchedule(it.channel, it.url, it.title, it.startSecs, it.stopSecs)
             root.showToast((recorder.isScheduled(it.url, it.startSecs) ? qsTr("● Wordt opgenomen: ") : qsTr("Opname geannuleerd: ")) + it.title)
         },
+        "tip-watchlist": function(action) {
+            const it = recommended.itemAt(root.editRow)
+            root.toggleWatchProgramme(it.title, it.channel, it.url, it.logo)
+        },
+        "watch-open": function(action) { root.launch(watchlist, root.editRow) },
+        "watch-begin": function(action) {
+            const it = watchlist.itemAt(root.editRow)
+            root.watchChannel(it.url, root.menuFocus(), it)
+        },
+        "watch-record": function(action) {
+            const it = watchlist.itemAt(root.editRow)
+            recorder.toggleSchedule(it.channel, it.url, it.title, it.startSecs, it.stopSecs)
+            root.showToast((recorder.isScheduled(it.url, it.startSecs) ? qsTr("● Wordt opgenomen: ") : qsTr("Opname geannuleerd: ")) + it.title)
+        },
+        "watch-remove": function(action) {
+            const name = watchlist.nameAt(root.editRow)
+            watchlist.remove(root.editRow)
+            root.showToast(root.watchText(false, name))
+        },
+        "intro-skip": function(action) {
+            menu.open(qsTr("Intro overslaan bij series"), [
+                { id: "button", label: qsTr("Knop laten zien (OK of A slaat over)") },
+                { id: "auto", label: qsTr("Automatisch overslaan") },
+                { id: "off", label: qsTr("Uit") }
+            ].map(m => ({ label: (m.id === introSkip.mode ? "✓  " : "") + m.label, action: "intro-m:" + m.id })),
+            root.menuFocus(), qsTr("Voor series in Films & Series. Kijkluister vergelijkt het geluid van de afleveringen in de map; de eerste keer duurt dat even."))
+        },
         "cec-start": function(action) {
             cec.start()
         },
@@ -817,6 +845,10 @@ QtObject {
         }],
         ["info-s:", function(action) {
             appModel.setSetting("infoSeconds", parseInt(action.substring(7)))
+            openSettings("tv")
+        }],
+        ["intro-m:", function(action) {
+            introSkip.mode = action.substring(8)
             openSettings("tv")
         }],
         ["margin-a:", function(action) {

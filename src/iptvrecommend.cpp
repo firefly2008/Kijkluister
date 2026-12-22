@@ -9,16 +9,6 @@
 using namespace iptvshared;
 
 namespace {
-// "Flikken Maastricht (afl. 3)", "Flikken Maastricht S12E03" en "Flikken Maastricht" zijn dezelfde titel
-QString titleKey(const QString &title)
-{
-    static const QRegularExpression extra(QStringLiteral(R"(\s*(\([^)]*\)|\bS\d+\s*E\d+\b.*|\bafl(?:evering)?\.?\s*\d+.*|\bseizoen\s*\d+.*)\s*$)"),
-                                          QRegularExpression::CaseInsensitiveOption);
-    QString key = title;
-    key.remove(extra);
-    return key.trimmed().toLower();
-}
-
 const QRegularExpression &adultPattern()
 {
     static const QRegularExpression adult(QStringLiteral("(?<!\\w)(xxx|adult|adults|18\\+|porn|erotic|erotiek|playboy|hustler|brazzers|private tv)(?!\\w)"),
@@ -26,6 +16,16 @@ const QRegularExpression &adultPattern()
     return adult;
 }
 constexpr int minimumSeconds = 300;   // korter dan vijf minuten is zappen, geen kijken
+}
+
+// "Flikken Maastricht (afl. 3)", "Flikken Maastricht S12E03" en "Flikken Maastricht" zijn dezelfde titel
+QString IptvModel::titleKey(const QString &title)
+{
+    static const QRegularExpression extra(QStringLiteral(R"(\s*(\([^)]*\)|\bS\d+\s*E\d+\b.*|\bafl(?:evering)?\.?\s*\d+.*|\bseizoen\s*\d+.*)\s*$)"),
+                                          QRegularExpression::CaseInsensitiveOption);
+    QString key = title;
+    key.remove(extra);
+    return key.trimmed().toLower();
 }
 
 bool IptvModel::recommendEnabled() const
@@ -218,6 +218,73 @@ QVariantList IptvModel::recommendations(int limit) const
             {QStringLiteral("isNow"), isNow}, {QStringLiteral("reason"), h.reason},
             {QStringLiteral("time"), isNow ? tr("Nu") : day + start.toString(QStringLiteral("HH:mm"))},
             {QStringLiteral("progress"), isNow ? double(now - h.programme->start) / qMax<qint64>(1, h.programme->stop - h.programme->start) : 0.0},
+        });
+    }
+    return result;
+}
+
+// Kijklijst: per titel de beste uitzending. Nu op de zender waar je hem bewaarde, anders nu op een andere
+// zender, anders de eerstvolgende, anders de laatste die je nog kunt terugkijken.
+QHash<QString, QVariantMap> IptvModel::airings(const QHash<QString, QString> &wanted) const
+{
+    struct Hit {
+        const Channel *channel = nullptr;
+        const Programme *programme = nullptr;
+        int rank = 0;
+    };
+    QHash<QString, Hit> best;
+    QHash<QString, QVariantMap> result;
+    if (wanted.isEmpty()) {
+        return result;
+    }
+    const qint64 now = QDateTime::currentSecsSinceEpoch();
+    QSet<QString> guides;
+    const auto look = [&](const Channel &c) {
+        const QList<Programme> *list = programmesFor(c);
+        const QString guide = epgKey(c);
+        if (!list || guides.contains(guide)) {
+            return;   // zelfde zender in SD en HD: één keer
+        }
+        guides.insert(guide);
+        for (const Programme &p : *list) {
+            for (auto it = wanted.constBegin(); it != wanted.constEnd(); ++it) {
+                // Eerst grof (snel), dan precies
+                if (!p.title.startsWith(it.key(), Qt::CaseInsensitive) || titleKey(p.title) != it.key()) {
+                    continue;
+                }
+                const bool isNow = p.start <= now && p.stop > now;
+                const int rank = isNow ? (c.url == it.value() ? 4 : 3) : p.start > now ? 2 : canReplay(c, p, now) ? 1 : 0;
+                Hit &h = best[it.key()];
+                const bool closer = h.programme && rank == h.rank && (rank == 2 ? p.start < h.programme->start : p.start > h.programme->start);
+                if (rank > h.rank || (rank > 0 && closer)) {
+                    h = {&c, &p, rank};
+                }
+            }
+        }
+    };
+    for (const QString &url : wanted) {
+        if (const Channel *c = channelByUrl(url)) {
+            look(*c);   // de eigen zender eerst: die telt als er ook een SD- of HD-versie is
+        }
+    }
+    for (const Channel &c : m_all) {
+        look(c);
+    }
+    for (auto it = best.constBegin(); it != best.constEnd(); ++it) {
+        const Hit &h = it.value();
+        if (!h.programme) {
+            continue;
+        }
+        const QDateTime start = QDateTime::fromSecsSinceEpoch(h.programme->start).toLocalTime();
+        const qint64 days = QDate::currentDate().daysTo(start.date());
+        const QString day = days == 0 ? QString() : (days == 1 ? tr("Morgen") : days == -1 ? tr("Gisteren") : start.toString(QStringLiteral("dd-MM"))) + QLatin1Char(' ');
+        const QString time = day + start.toString(QStringLiteral("HH:mm"));
+        result.insert(it.key(), QVariantMap{
+            {QStringLiteral("channel"), h.channel->name}, {QStringLiteral("url"), h.channel->url}, {QStringLiteral("logo"), h.channel->logo},
+            {QStringLiteral("startSecs"), double(h.programme->start)}, {QStringLiteral("stopSecs"), double(h.programme->stop)},
+            {QStringLiteral("isNow"), h.rank >= 3}, {QStringLiteral("canReplay"), canReplay(*h.channel, *h.programme, now)},
+            {QStringLiteral("time"), h.rank >= 3 ? tr("Nu") : h.rank == 2 ? time : tr("Terugkijken: ") + time},
+            {QStringLiteral("progress"), h.rank >= 3 ? double(now - h.programme->start) / qMax<qint64>(1, h.programme->stop - h.programme->start) : 0.0},
         });
     }
     return result;

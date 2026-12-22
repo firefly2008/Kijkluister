@@ -569,6 +569,68 @@ void MediaLibrary::tmdb(const QString &path, const QList<QPair<QString, QString>
     getJson(request, callback);
 }
 
+// TMDB geeft trailers, teasers en fragmenten door elkaar: liefst een officiële trailer, liefst Nederlands
+QString MediaLibrary::pickTrailer(const QJsonArray &videos)
+{
+    static const QRegularExpression safeKey(QStringLiteral("^[A-Za-z0-9_-]{6,20}$"));
+    QString best;
+    int bestScore = 0;
+    for (const QJsonValue &v : videos) {
+        const QJsonObject o = v.toObject();
+        const QString key = o.value(QStringLiteral("key")).toString();
+        const QString type = o.value(QStringLiteral("type")).toString();
+        if (o.value(QStringLiteral("site")).toString() != QLatin1String("YouTube") || !safeKey.match(key).hasMatch()
+            || (type != QLatin1String("Trailer") && type != QLatin1String("Teaser"))) {
+            continue;
+        }
+        const QString language = o.value(QStringLiteral("iso_639_1")).toString();
+        const int score = 1 + (type == QLatin1String("Trailer") ? 8 : 0) + (language == QLatin1String("nl") ? 4 : language == QLatin1String("en") ? 2 : 0)
+                          + (o.value(QStringLiteral("official")).toBool() ? 1 : 0);
+        if (score > bestScore) {
+            bestScore = score;
+            best = key;
+        }
+    }
+    return best.isEmpty() ? QString() : QStringLiteral("https://www.youtube.com/watch?v=") + best;
+}
+
+QString MediaLibrary::trailerSearch(const QString &title, const QString &year)
+{
+    const QString words = QStringList{title, year, QStringLiteral("trailer")}.join(QLatin1Char(' ')).simplified();
+    return QStringLiteral("https://www.youtube.com/results?search_query=") + QString::fromLatin1(QUrl::toPercentEncoding(words));
+}
+
+void MediaLibrary::findTrailer(const QVariantMap &item)
+{
+    const QString title = item.value(QStringLiteral("title")).toString();
+    const QString search = trailerSearch(title, item.value(QStringLiteral("year")).toString());
+    const int id = item.value(QStringLiteral("tmdbId")).toInt();
+    if (id <= 0 || m_apiKey.isEmpty() || m_keyRejected) {
+        Q_EMIT trailerReady(title, search);   // zonder TMDB: zoeken op YouTube
+        return;
+    }
+    const bool show = item.value(QStringLiteral("kind")).toString() == QLatin1String("show");
+    tmdb(QStringLiteral("%1/%2/videos").arg(show ? QStringLiteral("tv") : QStringLiteral("movie")).arg(id),
+         {{QStringLiteral("include_video_language"), QStringLiteral("nl,en,null")}},
+         [this, title, search](const QJsonDocument &doc, int) {
+             const QString url = pickTrailer(doc.object().value(QStringLiteral("results")).toArray());
+             Q_EMIT trailerReady(title, url.isEmpty() ? search : url);
+         });
+}
+
+bool MediaLibrary::selfTestTrailer()
+{
+    const QJsonArray videos = QJsonDocument::fromJson(R"([
+        {"site":"YouTube","type":"Featurette","key":"featurette1","iso_639_1":"nl","official":true},
+        {"site":"YouTube","type":"Teaser","key":"teaser_nl_1","iso_639_1":"nl","official":true},
+        {"site":"Vimeo","type":"Trailer","key":"123456789","iso_639_1":"nl","official":true},
+        {"site":"YouTube","type":"Trailer","key":"bad&key=1","iso_639_1":"nl","official":true},
+        {"site":"YouTube","type":"Trailer","key":"fan_made_en","iso_639_1":"en","official":false},
+        {"site":"YouTube","type":"Trailer","key":"official_en","iso_639_1":"en","official":true}])").array();
+    return pickTrailer(videos) == QLatin1String("https://www.youtube.com/watch?v=official_en") && pickTrailer({}).isEmpty()
+           && trailerSearch(QStringLiteral("Amélie & co"), QStringLiteral("2001")) == QLatin1String("https://www.youtube.com/results?search_query=Am%C3%A9lie%20%26%20co%202001%20trailer");
+}
+
 void MediaLibrary::keyRejected()
 {
     if (!m_keyRejected) {

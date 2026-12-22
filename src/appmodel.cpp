@@ -299,6 +299,9 @@ bool AppModel::launchWeb(const QString &url)
             QStringLiteral("--no-default-browser-check"),
             QStringLiteral("--user-data-dir=") + QDir::toNativeSeparators(dataDir() + profile),
         };
+        if (url.startsWith(QLatin1String("https://www.youtube.com/watch"))) {
+            args << QStringLiteral("--autoplay-policy=no-user-gesture-required");   // trailer begint vanzelf
+        }
         if (news) {
             args << QStringLiteral("--force-device-scale-factor=1.5");
         }
