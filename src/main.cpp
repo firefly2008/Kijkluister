@@ -54,6 +54,7 @@
 #include "recommendmodel.h"
 #include "watchlistmodel.h"
 #include "teletext.h"
+#include "nosteletext.h"
 #include "devicestream.h"
 #include "podcastmodel.h"
 #include "photosearch.h"
@@ -411,6 +412,8 @@ int main(int argc, char *argv[])
     TimeShift timeShift(appDataDir());
     DisplayMode displayMode;
     TeletextSubtitles teletext;
+    NosTeletext nosTeletext;
+    qmlRegisterType<TeletextPage>("Kijkluister.Teletext", 1, 0, "TeletextPage");
     DeviceStream deviceStream(appDataDir());
     ApiKeys apiKeys(appDataDir());
     Components components(appDataDir());
@@ -447,6 +450,7 @@ int main(int argc, char *argv[])
     view.rootContext()->setContextProperty(QStringLiteral("timeShift"), &timeShift);
     view.rootContext()->setContextProperty(QStringLiteral("displayMode"), &displayMode);
     view.rootContext()->setContextProperty(QStringLiteral("teletext"), &teletext);
+    view.rootContext()->setContextProperty(QStringLiteral("nosTeletext"), &nosTeletext);
     view.rootContext()->setContextProperty(QStringLiteral("deviceStream"), &deviceStream);
     view.rootContext()->setContextProperty(QStringLiteral("apiKeys"), &apiKeys);
     view.rootContext()->setContextProperty(QStringLiteral("mpc"), &mpc);

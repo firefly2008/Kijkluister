@@ -371,6 +371,9 @@ QVariant AppModel::data(const QModelIndex &index, int role) const
         if (app.path == QLatin1String("bigscreen:regional")) {
             return QStringLiteral("glyph:") + QChar(0xE707);   // kaartspeld
         }
+        if (app.path == QLatin1String("bigscreen:teletext")) {
+            return QStringLiteral("glyph:") + QChar(0xE8A1);   // pagina met tekst
+        }
         if (app.path == QLatin1String("bigscreen:radio-now")) {
             return m_nowPlayingIcon.isEmpty() ? QStringLiteral("glyph:") + QChar(0xE8D6) : m_nowPlayingIcon;
         }
@@ -424,6 +427,7 @@ void AppModel::refresh()
         {tr("Live tv"), QStringLiteral("bigscreen:iptv"), false},
         {tr("Regionale tv"), QStringLiteral("bigscreen:regional"), false},
         {tr("Schilderij"), QStringLiteral("bigscreen:frame"), false},
+        {tr("Teletekst"), QStringLiteral("bigscreen:teletext"), false},
     };
     // Verder kijken: tegel naast Schilderij zolang er iets verder te kijken is
     if (m_resumeCount > 0) {
@@ -506,6 +510,9 @@ QColor AppModel::accentFor(const App &app) const
     }
     if (app.path == QLatin1String("bigscreen:frame")) {
         return QColor(QStringLiteral("#ef6c00"));   // oranje
+    }
+    if (app.path == QLatin1String("bigscreen:teletext")) {
+        return QColor(QStringLiteral("#c62828"));   // rood
     }
     if (app.path == QLatin1String("bigscreen:resume")) {
         return QColor(QStringLiteral("#2e7d32"));   // groen

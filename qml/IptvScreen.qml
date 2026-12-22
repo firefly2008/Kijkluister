@@ -9,6 +9,7 @@ FocusScope {
 
     readonly property real unit: height / 100
     property Item returnFocusTo: null
+    signal teletextRequested(Item focusItem)   // NOS Teletekst over het beeld (4.25)
     property bool autoPlay: false          // alleen voor de geautomatiseerde test
     property bool playing: false
     property int playingRow: -1
@@ -232,6 +233,7 @@ FocusScope {
         if (subs > 0) add(qsTr("Ondertitels: ") + (active >= 0 ? trackName(player.subtitleTracks[active], active) : qsTr("uit")), "subs")
         add(qsTr("Teletekst 888: ") + (ttxUrl !== "" ? qsTr("aan") : qsTr("uit")), "ttx")
         if (ttxUrl !== "") add(qsTr("888 eerder of later tonen: ") + (teletext.delayMs / 1000).toFixed(1).replace(".", Qt.locale().decimalPoint) + " s", "ttxdelay")
+        add(qsTr("NOS Teletekst"), "nosttx")
         if (player.audioTracks.length > 1) add(qsTr("Audiotaal: ") + trackName(player.audioTracks[player.activeAudioTrack], player.activeAudioTrack), "audio")
         add(iptv.isFavoriteUrl(channel.url) ? qsTr("Uit Favorieten halen") : qsTr("Toevoegen aan Favorieten"), "fav")
         add(qsTr("Opnemen"), "record")
@@ -266,6 +268,7 @@ FocusScope {
         else if (action === "fav") toggleFavorite(playingRow)
         else if (action === "record") openRecord(playingRow)
         else if (action === "external") { if (iptv.openExternal(playingRow)) stop() }
+        else if (action === "nosttx") teletextRequested(playerView)
         else if (action === "ttx") setTeletext(ttxUrl === "")
         else if (action === "ttxdelay") {
             tvMenu.open(qsTr("888 eerder of later tonen"), [0, 500, 900, 1500, 2000, 3000, 4000, 6000].map(ms => (
@@ -1613,6 +1616,9 @@ FocusScope {
             } else if (event.key === Qt.Key_End && (tv.tsMode || tv.replayMode)) {
                 tv.goLive()
                 tv.toast(qsTr("Live"))
+                event.accepted = true
+            } else if (event.key === Qt.Key_T) {
+                tv.teletextRequested(playerView)
                 event.accepted = true
             } else if (event.key === Qt.Key_B) {
                 tv.replayFromStart()

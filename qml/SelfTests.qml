@@ -108,7 +108,7 @@ QtObject {
                     })
                 })
             })
-        } else if (["catchup", "zapbar", "teletext", "devices", "recommend", "reminderswitch", "margins", "watchlist"].indexOf(selfTest) >= 0) {
+        } else if (["catchup", "zapbar", "teletext", "nosteletext", "devices", "recommend", "reminderswitch", "margins", "watchlist"].indexOf(selfTest) >= 0) {
             // 4.25: tegen de nagebootste aanbieder (scripts/testtv.py)
             if (!iptv.sources.some(s => s.name === "Testaanbieder")) iptv.addSource("m3u-url", "Testaanbieder", selfTestTv + (selfTestTv.indexOf("get.php") > 0 ? "" : "/lijst.m3u"), "", "")
             // Wachten tot de zenders en hun gids er zijn (in de rooktest staan er ook andere bronnen in)
@@ -728,6 +728,50 @@ QtObject {
                                 testStep.run(2500, () => {
                                     console.info("Info bar ok", stays && !iptvScreen.infoShown, settingsMenus.infoSeconds)
                                     iptvScreen.zapPanel.open(iptvScreen.playingRow, 1)
+                                })
+                            })
+                        })
+                    })
+                })
+            })
+        } else if (mode === "nosteletext") {
+            // 4.25: eerst vanaf de startpagina (nagemaakte pagina's), daarna over live tv
+            for (let r = 0; r < appModel.count; ++r) if (appModel.pathAt(r) === "bigscreen:teletext") root.launch(appModel, r)
+            testStep.run(1200, () => {
+                const t = nosTeletext, find = (p) => t.links.findIndex(l => l.page === p)
+                const cafe = t.links[find("101-1")]
+                console.info("NOS teletext parse ok", teletextScreen.visible && t.contentPage === "100" && t.links.length === 3 && cafe && cafe.row === 5 && cafe.column === 37
+                             && cafe.length === 3 && t.rowText(5).startsWith("Café geopend & drukbezocht") && t.rowText(1).trim() === "" && t.colourLinks[2].page === "702-1", t.rowText(5))
+                teletextScreen.moveLink(1)
+                teletextScreen.go(teletextScreen.link.page, true)
+                testStep.run(600, () => {
+                    const first = t.links.length === 0 ? t.contentPage : ""   // het eigen nummer in de kopregel telt niet
+                    teletextScreen.turn(true)
+                    testStep.run(600, () => {
+                        const second = t.contentPage === "101-2" && t.rowText(2).startsWith("Tweede deel")
+                        for (const d of ["7", "9", "9"]) teletextScreen.type(d)
+                        testStep.run(600, () => {
+                            const missing = t.error === "missing" && teletextScreen.stale
+                            for (const d of ["6", "0", "1"]) teletextScreen.type(d)
+                            testStep.run(600, () => {
+                                const plain = t.links.map(l => l.page).join() === "603"   // 1000 en 12.345 zijn geen pagina's
+                                teletextScreen.colour(2)
+                                testStep.run(600, () => {
+                                    const colour = t.contentPage === "702-1"
+                                    for (let i = 0; i < 3; ++i) teletextScreen.back()
+                                    testStep.run(600, () => {
+                                        const home = t.page === "100" && teletextScreen.visible
+                                        teletextScreen.back()
+                                        console.info("NOS teletext pages ok", first === "101-1" && second && missing && plain && colour && home && !teletextScreen.visible && !t.active,
+                                                     first, second, missing, plain, colour, home)
+                                        openAndPlay(0, 5000, () => {
+                                            iptvScreen.handleMenu("nosttx")
+                                            testStep.run(1500, () => {
+                                                console.info("NOS teletext over tv ok", teletextScreen.visible && teletextScreen.overTv && t.contentPage === "100" && playing())
+                                                teletextScreen.toggleSeeThrough()
+                                            })
+                                        })
+                                    })
                                 })
                             })
                         })

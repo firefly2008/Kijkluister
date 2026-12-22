@@ -28,7 +28,7 @@ Rectangle {
         }
         const overlayOpen = iptvScreen.visible || libraryScreen.visible || frameScreen.visible || radioPlayer.visible || menu.visible
                             || picker.visible || welcomeOverlay.visible || addOverlay.visible || pinPad.visible || placesPicker.visible
-                            || resumeScreen.visible || releaseInfo.visible || helpOverlay.visible || weatherOverlay.visible || remoteOverlay.visible || kidsLock.visible
+                            || resumeScreen.visible || releaseInfo.visible || helpOverlay.visible || weatherOverlay.visible || teletextScreen.visible || remoteOverlay.visible || kidsLock.visible
         // F3 (of Zoeken op de telefoon): zoekscherm
         if (!overlayOpen && (event.key === Qt.Key_F3 || event.key === Qt.Key_Search)) {
             root.openPicker("all", qsTr("Zoeken"), root.currentSection ? root.currentSection.grid : quickRow)
@@ -223,7 +223,7 @@ Rectangle {
     readonly property var webModels: [webVideo, webMusic, webPodcasts, webNews]
     // Rij "Verder kijken" verschijnt of verdwijnt: de rijen worden opnieuw gemaakt, focus terugzetten
     onSectionDefsChanged: Qt.callLater(() => {
-        if (!frameScreen.visible && !iptvScreen.visible && !libraryScreen.visible && !radioPlayer.visible && !weatherOverlay.visible && !weatherLabel.activeFocus && root.currentSection === null
+        if (!frameScreen.visible && !iptvScreen.visible && !libraryScreen.visible && !radioPlayer.visible && !weatherOverlay.visible && !teletextScreen.visible && !weatherLabel.activeFocus && root.currentSection === null
                 && !quickRow.activeFocus && !tabList.activeFocus && !liveButton.activeFocus && !guideButton.activeFocus
                 && !menu.visible && !welcomeOverlay.visible && !addOverlay.visible) {
             focusSection(0, 0, false)
@@ -242,7 +242,7 @@ Rectangle {
     function mouseActive() {
         // Muis boven een volledig scherm (schilderij, live tv, bibliotheek): de tegels
         // eronder mogen dan geen focus pakken, anders werken Esc/B niet meer
-        if (frameScreen.visible || iptvScreen.visible || libraryScreen.visible || radioPlayer.visible || weatherOverlay.visible) {
+        if (frameScreen.visible || iptvScreen.visible || libraryScreen.visible || radioPlayer.visible || weatherOverlay.visible || teletextScreen.visible) {
             return false
         }
         return Date.now() - lastMouseMove < 400
@@ -1158,6 +1158,7 @@ Rectangle {
         onPinRequired: (row) => pinPad.ask(iptv.channelAt(row).name + qsTr(" is vergrendeld"), qsTr("Zender voor volwassenen. Vul de pincode van het kinderslot in."),
                                            (pin) => { if (!parental.check(pin)) return false; iptvScreen.play(row); return true }, iptvScreen)
         id: iptvScreen
+        onTeletextRequested: (focusItem) => teletextScreen.open(focusItem, true)
     }
 
     // Schilderij: kunst of natuurfoto's
@@ -1832,6 +1833,10 @@ Rectangle {
         onSettingsRequested: settingsMenus.handleMenuAction("weather-settings")
     }
 
+    TeletextScreen {
+        id: teletextScreen
+    }
+
     // Nachtmodus: 22-7 uur (of altijd) gedimd en warmer beeld, radio zachter, slaaptimer in de bovenbalk
     property bool nightActive: false
     function updateNight() {
@@ -2075,6 +2080,7 @@ Rectangle {
         if (resumeScreen.visible) resumeScreen.close()
         if (releaseInfo.visible) releaseInfo.close()
         if (weatherOverlay.visible) weatherOverlay.close()
+        if (teletextScreen.visible) teletextScreen.close()
         Qt.callLater(() => focusSection(0, 0, false))
     }
 
@@ -2191,6 +2197,8 @@ Rectangle {
                 iptvScreen.open(mediaGrid())
             } else if (target === "bigscreen:frame") {
                 frameScreen.open(mediaGrid())
+            } else if (target === "bigscreen:teletext") {
+                teletextScreen.open(mediaGrid(), false)
             } else {
                 libraryScreen.open(target === "bigscreen:shows" ? "shows" : "movies", mediaGrid())
             }
