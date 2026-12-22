@@ -139,7 +139,7 @@ foreach ($mode in $modes) {
   Start-Sleep $(if ($mode -eq 'u-guiderecord') { 13 } elseif ($mode -eq 'u-library') { 30 } elseif ($manual -or $mode -like 'frame*') { 20 } elseif ($mode -eq 'record' -or $mode -eq 'recordlocal') { 75 } elseif ($mode -eq 'timeshift') { 55 } elseif ($tv425 -contains $mode) { 5 } elseif ($mode -eq 'podcastfeed') { 25 } elseif ($mode -eq 'iptvfreeguide' -or $mode -eq 'mpcplay' -or $mode -eq 'nlchannels' -or $mode -eq 'libraryepisodes') { 45 } elseif ($mode -eq 'epgrecord') { 30 } elseif ($mode -eq 'radio') { 75 } elseif ($mode -eq 'radioadd' -or $mode -eq 'sleep') { 22 } elseif ($mode -eq 'weather' -or $mode -eq 'search') { 16 } elseif ($mode -eq 'regional') { 25 } elseif ($mode -eq 'photo') { 18 } elseif ($mode -like 'tabs*') { 28 } else { 14 })
   if ($tv425 -contains $mode) {
     # Wachten op de laatste regel van de test in plaats van een vaste tijd
-    $last = @{ 'catchup' = 'Catch-up from start ok'; 'zapbar' = 'Channel number ok'; 'teletext' = 'Teletext ok'; 'devices' = 'Devices ok'; 'recommend' = 'Recommend ok'; 'reminderswitch' = 'Reminder switch ok'; 'margins' = 'Margins ok' }[$mode]
+    $last = @{ 'catchup' = 'Catch-up from start ok'; 'zapbar' = 'Info bar ok'; 'teletext' = 'Teletext ok'; 'devices' = 'Devices ok'; 'recommend' = 'Recommend ok'; 'reminderswitch' = 'Reminder switch ok'; 'margins' = 'Margins ok' }[$mode]
     for ($w = 0; $w -lt 120 -and -not (Select-String -Path $log -Pattern $last -SimpleMatch -Quiet -ErrorAction SilentlyContinue); $w++) { Start-Sleep 1 }
     Start-Sleep 2
   }
@@ -198,7 +198,7 @@ public class Inp {
       if ($tv425 -contains $mode) { $failed425 += "$mode ($($checks[$mode]))" } else { throw "Rooktest mislukt: $mode ($($checks[$mode]) niet in het log)" }
     }
     $more = @{ 'catchup' = 'Catch-up urls ok true', 'Catch-up seek ok true', 'Catch-up live ok true', 'Catch-up from start ok true'
-               'zapbar' = @('Channel number ok true'); 'teletext' = @('Teletext tracks ok true'); 'devices' = @('Devices wrong code 403', 'address hidden true')
+               'zapbar' = @('Channel number ok true', 'Info bar ok true'); 'weather' = @('Weather week ok true', 'Date ok true'); 'tabs' = @('Open button ok true'); 'teletext' = @('Teletext tracks ok true'); 'devices' = @('Devices wrong code 403', 'address hidden true')
                'margins' = @('Recorder: margin cut short') }
     foreach ($line in $more[$mode]) {
       if ($line -and -not (Select-String -Path $log -Pattern $line -SimpleMatch -Quiet)) { $failed425 += "$mode ($line)" }

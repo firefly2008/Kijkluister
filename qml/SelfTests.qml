@@ -221,7 +221,16 @@ QtObject {
             sleepTimer.setSeconds(10)
         } else if (selfTest === "weather") {
             weather.refresh()
-            Qt.callLater(() => root.focusSection(0, 0, false))
+            // 4.25: weeroverzicht: via de bovenbalk (→ na de laatste knop, OK), zeven dagen; datum alleen in cijfers
+            const look = (left) => testStep.run(1000, () => {
+                if (!weather.available && left > 0) { look(left - 1); return }
+                weatherLabel.forceActiveFocus()
+                weatherLabel.openWeek()
+                const days = weather.days
+                console.info("Weather week ok", weatherOverlay.visible && days.length === 7 && days.every(d => d.text !== "" && d.max >= d.min && d.windFrom !== ""), JSON.stringify(days[6]))
+                console.info("Date ok", /^\d\d[-\/]\d\d[-\/]\d{4}$/.test(dateLabel.text), dateLabel.text)
+            })
+            look(10)
         } else if (selfTest === "update") {
             updater.check(true)
         } else if (selfTest === "cec") {
@@ -639,6 +648,7 @@ QtObject {
                 })
             })
         } else if (mode === "zapbar") {
+            appModel.setSetting("infoSeconds", 4)
             openAndPlay(0, 4000, () => {
                 iptvScreen.zapPanel.open(0, 1)
                 testStep.run(600, () => {
@@ -652,7 +662,15 @@ QtObject {
                         iptvScreen.digit("1")
                         testStep.run(4500, () => {
                             console.info("Channel number ok", iptvScreen.channel.name === "Testzender 4" && iptv.group === "Favorieten" && playing(), iptvScreen.channel.name)
-                            iptvScreen.zapPanel.open(iptvScreen.playingRow, 1)
+                            iptvScreen.showInfo()
+                            // Ingesteld op 4 seconden: na 3 staat de infobalk er nog, na 5,5 niet meer
+                            testStep.run(3000, () => {
+                                const stays = iptvScreen.infoShown
+                                testStep.run(2500, () => {
+                                    console.info("Info bar ok", stays && !iptvScreen.infoShown, settingsMenus.infoSeconds)
+                                    iptvScreen.zapPanel.open(iptvScreen.playingRow, 1)
+                                })
+                            })
                         })
                     })
                 })

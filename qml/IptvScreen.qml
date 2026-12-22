@@ -842,6 +842,7 @@ FocusScope {
         }
     }
 
+    readonly property bool infoShown: infoTimer.running
     function showInfo() {
         infoTimer.restart()
     }
@@ -1567,7 +1568,7 @@ FocusScope {
                 }
             }
         }
-        Timer { id: infoTimer; interval: 2000 }
+        Timer { id: infoTimer; interval: settingsMenus.infoSeconds * 1000 }
 
         Keys.onEscapePressed: tv.stop()
         Keys.onBackPressed: tv.stop()

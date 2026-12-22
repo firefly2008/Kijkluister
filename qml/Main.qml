@@ -28,7 +28,7 @@ Rectangle {
         }
         const overlayOpen = iptvScreen.visible || libraryScreen.visible || frameScreen.visible || radioPlayer.visible || menu.visible
                             || picker.visible || welcomeOverlay.visible || addOverlay.visible || pinPad.visible || placesPicker.visible
-                            || resumeScreen.visible || releaseInfo.visible || helpOverlay.visible || remoteOverlay.visible || kidsLock.visible
+                            || resumeScreen.visible || releaseInfo.visible || helpOverlay.visible || weatherOverlay.visible || remoteOverlay.visible || kidsLock.visible
         // F3 (of Zoeken op de telefoon): zoekscherm
         if (!overlayOpen && (event.key === Qt.Key_F3 || event.key === Qt.Key_Search)) {
             root.openPicker("all", qsTr("Zoeken"), root.currentSection ? root.currentSection.grid : quickRow)
@@ -221,7 +221,7 @@ Rectangle {
     readonly property var webModels: [webVideo, webMusic, webPodcasts, webNews]
     // Rij "Verder kijken" verschijnt of verdwijnt: de rijen worden opnieuw gemaakt, focus terugzetten
     onSectionDefsChanged: Qt.callLater(() => {
-        if (!frameScreen.visible && !iptvScreen.visible && !libraryScreen.visible && !radioPlayer.visible && root.currentSection === null
+        if (!frameScreen.visible && !iptvScreen.visible && !libraryScreen.visible && !radioPlayer.visible && !weatherOverlay.visible && !weatherLabel.activeFocus && root.currentSection === null
                 && !quickRow.activeFocus && !tabList.activeFocus && !liveButton.activeFocus && !guideButton.activeFocus
                 && !menu.visible && !welcomeOverlay.visible && !addOverlay.visible) {
             focusSection(0, 0, false)
@@ -240,7 +240,7 @@ Rectangle {
     function mouseActive() {
         // Muis boven een volledig scherm (schilderij, live tv, bibliotheek): de tegels
         // eronder mogen dan geen focus pakken, anders werken Esc/B niet meer
-        if (frameScreen.visible || iptvScreen.visible || libraryScreen.visible || radioPlayer.visible) {
+        if (frameScreen.visible || iptvScreen.visible || libraryScreen.visible || radioPlayer.visible || weatherOverlay.visible) {
             return false
         }
         return Date.now() - lastMouseMove < 400
@@ -756,11 +756,28 @@ Rectangle {
                 visible: weather.available
                 anchors.verticalCenter: parent.verticalCenter
                 text: weather.icon + " " + weather.summary
-                color: "#c4c7cc"
+                color: activeFocus ? "#111318" : "#c4c7cc"
                 font.pixelSize: (root.unit * 2.4) * appModel.fontScale
-                MouseArea {
+                // Ook met de afstandsbediening: → na de laatste snelknop, dan OK
+                function openWeek() { weatherOverlay.open(weatherLabel) }
+                Keys.onReturnPressed: openWeek()
+                Keys.onEnterPressed: openWeek()
+                Keys.onLeftPressed: quickRow.forceActiveFocus()
+                Keys.onDownPressed: quickRow.goDown()
+                onVisibleChanged: if (!visible && activeFocus) quickRow.forceActiveFocus()
+                Rectangle {
+                    z: -1
                     anchors.fill: parent
-                    onClicked: settingsMenus.handleMenuAction("weather")
+                    anchors.margins: -root.unit * 0.8
+                    radius: height / 2
+                    color: weatherLabel.activeFocus ? "#e8eaed" : weatherMouse.containsMouse ? "#33ffffff" : "transparent"
+                }
+                MouseArea {
+                    id: weatherMouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: weatherOverlay.open(root.menuFocus())
                 }
             }
         }
@@ -771,7 +788,7 @@ Rectangle {
         onTriggered: {
             const now = new Date()
             clock.text = Qt.formatTime(now, qsTr("HH:mm"))
-            dateLabel.text = now.toLocaleDateString(Qt.locale(qsTr("nl_NL")), qsTr("dddd d MMMM"))
+            dateLabel.text = Qt.formatDate(now, qsTr("dd-MM-yyyy"))
         }
     }
 
@@ -836,7 +853,12 @@ Rectangle {
 
         Keys.onReturnPressed: trigger(currentIndex)
         Keys.onEnterPressed: trigger(currentIndex)
-        Keys.onDownPressed: { if (root.tabsMode) tabList.forceActiveFocus(); else root.focusSection(0, 0, false) }
+        function goDown() { if (root.tabsMode) tabList.forceActiveFocus(); else root.focusSection(0, 0, false) }
+        Keys.onDownPressed: goDown()
+        Keys.onRightPressed: (event) => {
+            if (currentIndex === count - 1 && weatherLabel.visible) weatherLabel.forceActiveFocus()
+            else event.accepted = false
+        }
     }
 
     // --- Tabbladen-layout: tabbalk en groot vlak (qml/HomeTabs.qml) ---
@@ -1734,6 +1756,11 @@ Rectangle {
         id: helpOverlay
     }
 
+    WeatherOverlay {
+        id: weatherOverlay
+        onSettingsRequested: settingsMenus.handleMenuAction("weather-settings")
+    }
+
     // Nachtmodus: 22-7 uur (of altijd) gedimd en warmer beeld, radio zachter, slaaptimer in de bovenbalk
     property bool nightActive: false
     function updateNight() {
@@ -1945,7 +1972,16 @@ Rectangle {
                                 settingsMenus.handleMenuAction("layout")
                                 testStep.run(1500, () => {
                                     focusSection(0, 0, false)
-                                    testStep.run(800, () => focusOk("tabs-again"))
+                                    testStep.run(800, () => {
+                                        focusOk("tabs-again")
+                                        // Knop Openen past in het vlak, ook met grote letters
+                                        const normal = homeTabs.openButtonFits()
+                                        appModel.fontScale = 1.25
+                                        testStep.run(700, () => {
+                                            console.info("Open button ok", normal && homeTabs.openButtonFits(), normal)
+                                            appModel.fontScale = 1.0
+                                        })
+                                    })
                                 })
                             })
                         })
@@ -1966,6 +2002,7 @@ Rectangle {
         if (frameScreen.visible) frameScreen.close()
         if (resumeScreen.visible) resumeScreen.close()
         if (releaseInfo.visible) releaseInfo.close()
+        if (weatherOverlay.visible) weatherOverlay.close()
         Qt.callLater(() => focusSection(0, 0, false))
     }
 

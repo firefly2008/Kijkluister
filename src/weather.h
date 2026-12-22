@@ -20,7 +20,7 @@ class Weather : public QObject
     Q_PROPERTY(QString text READ text NOTIFY changed)
     Q_PROPERTY(QString icon READ icon NOTIFY changed)
     Q_PROPERTY(QString summary READ summary NOTIFY changed)   // "8° bewolkt"
-    Q_PROPERTY(QVariantList days READ days NOTIFY changed)    // vandaag, morgen, overmorgen
+    Q_PROPERTY(QVariantList days READ days NOTIFY changed)    // vandaag en de zes dagen erna
     Q_PROPERTY(QVariantList places READ places NOTIFY placesChanged)
 
 public:
@@ -43,6 +43,8 @@ public:
 
     static QString describe(int code);
     static QString iconFor(int code, bool day);
+    static int beaufort(double kmh);
+    static QString windFrom(double degrees);
 
 Q_SIGNALS:
     void changed();

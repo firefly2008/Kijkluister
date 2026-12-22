@@ -13,6 +13,10 @@
       "Nieuwe rij Aanbevolen op tv: programma's die passen bij wat je kijkt. Je kijkgeschiedenis blijft op deze pc; uitzetten of wissen kan bij Instellingen → Tv, opnames en sleutels",
       "Tv kijken op je telefoon, tablet of andere pc in huis, ook je opnames. Aanzetten bij Instellingen → Geluid en apparaten → Tv kijken op telefoon of andere pc. Veel aanbieders staan één verbinding toe: met Overnemen van de tv kijk je verder op je telefoon",
       "De zwevende knop Kijkluister boven websites staat nu bovenaan in het midden, zodat hij het logo en de terugknop van de website niet meer bedekt",
+      "Infobalk tijdens het kijken: blijft nu 5 seconden staan in plaats van 2. Zelf kiezen, van 2 tot 30 seconden, bij Instellingen → Tv, opnames en sleutels",
+      "Weer voor de hele week: klik op het weer naast de klok, of ga in de bovenbalk met → voorbij de laatste knop en druk op OK. Je ziet per dag temperatuur, regen en wind",
+      "De datum op de startpagina staat nu alleen in cijfers",
+      "Tabbladen-layout: de knop Openen is iets kleiner en wordt niet meer afgesneden, ook niet met grote letters",
       "Opgelost: voegde je een zenderlijst toe terwijl de gids nog laadde, dan kwam de gids van die lijst niet binnen"
     ],
     "notes_en": [
@@ -26,6 +30,10 @@
       "New Recommended on TV row: programmes that match what you watch. Your watch history stays on this PC; turn it off or clear it in Settings → TV, recordings and keys",
       "Watch TV on your phone, tablet or another PC at home, including your recordings. Turn on in Settings → Sound and devices → Watch TV on a phone or other PC. Many providers allow one connection: with Take over from the TV you continue on your phone",
       "The floating Kijkluister button over websites is now at the top centre, so it no longer covers the website's logo and back button",
+      "Info bar while watching: now stays for 5 seconds instead of 2. Choose from 2 to 30 seconds in Settings → TV, recordings and keys",
+      "Weather for the whole week: click the weather next to the clock, or press → past the last button in the top bar and then OK. For each day you see temperature, rain and wind",
+      "The date on the home page is now shown in numbers only",
+      "Tabs layout: the Open button is slightly smaller and no longer cut off, not even with large text",
       "Fixed: if you added a channel list while the guide was still loading, the guide for that list never arrived"
     ]
   },

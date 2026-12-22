@@ -9,6 +9,9 @@
 #include <QNetworkReply>
 #include <QUrlQuery>
 
+#include <algorithm>
+#include <iterator>
+
 Weather::Weather(QObject *parent)
     : QObject(parent)
 {
@@ -39,7 +42,7 @@ void Weather::refresh()
     if (!enabled()) {
         return;
     }
-    if (m_settings.contains(QStringLiteral("weather/lat"))) {
+    if (m_settings.contains(QStringLiteral("weather/lat")) || !qEnvironmentVariableIsEmpty("BIGSCREEN_TEST_WEATHER")) {
         fetch();
     } else {
         locate();
@@ -76,10 +79,14 @@ void Weather::fetch()
     q.addQueryItem(QStringLiteral("latitude"), QString::number(m_settings.value(QStringLiteral("weather/lat")).toDouble(), 'f', 3));
     q.addQueryItem(QStringLiteral("longitude"), QString::number(m_settings.value(QStringLiteral("weather/lon")).toDouble(), 'f', 3));
     q.addQueryItem(QStringLiteral("current"), QStringLiteral("temperature_2m,weather_code,is_day"));
-    q.addQueryItem(QStringLiteral("daily"), QStringLiteral("weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max"));
+    q.addQueryItem(QStringLiteral("daily"), QStringLiteral("weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum,wind_speed_10m_max,wind_direction_10m_dominant"));
     q.addQueryItem(QStringLiteral("timezone"), QStringLiteral("auto"));
-    q.addQueryItem(QStringLiteral("forecast_days"), QStringLiteral("3"));
+    q.addQueryItem(QStringLiteral("forecast_days"), QStringLiteral("7"));
     url.setQuery(q);
+    const QString test = qEnvironmentVariable("BIGSCREEN_TEST_WEATHER");   // zelftest zonder internet
+    if (!test.isEmpty()) {
+        url = QUrl(test);
+    }
     QNetworkRequest request(url);
     request.setTransferTimeout(8000);
     QNetworkReply *reply = m_network.get(request);
@@ -98,16 +105,21 @@ void Weather::fetch()
         m_days.clear();
         const QJsonObject daily = o.value(QStringLiteral("daily")).toObject();
         const QJsonArray dates = daily.value(QStringLiteral("time")).toArray();
+        const auto number = [&daily](const QString &key, int i) { return daily.value(key).toArray().at(i).toDouble(); };
         for (int i = 0; i < dates.size(); ++i) {
             const QDate date = QDate::fromString(dates.at(i).toString(), Qt::ISODate);
             const int dcode = daily.value(QStringLiteral("weather_code")).toArray().at(i).toInt();
             m_days.append(QVariantMap{
                 {QStringLiteral("day"), i == 0 ? tr("Vandaag") : i == 1 ? tr("Morgen") : QLocale().toString(date, QStringLiteral("dddd"))},
+                {QStringLiteral("date"), date.toString(QStringLiteral("dd-MM"))},
                 {QStringLiteral("icon"), iconFor(dcode, true)},
                 {QStringLiteral("text"), describe(dcode)},
                 {QStringLiteral("max"), qRound(daily.value(QStringLiteral("temperature_2m_max")).toArray().at(i).toDouble())},
                 {QStringLiteral("min"), qRound(daily.value(QStringLiteral("temperature_2m_min")).toArray().at(i).toDouble())},
                 {QStringLiteral("rain"), daily.value(QStringLiteral("precipitation_probability_max")).toArray().at(i).toInt()},
+                {QStringLiteral("millimeters"), QLocale().toString(number(QStringLiteral("precipitation_sum"), i), 'f', 1)},
+                {QStringLiteral("beaufort"), beaufort(number(QStringLiteral("wind_speed_10m_max"), i))},
+                {QStringLiteral("windFrom"), windFrom(number(QStringLiteral("wind_direction_10m_dominant"), i))},
             });
         }
         m_available = true;
@@ -174,6 +186,18 @@ QString Weather::describe(int code)
     if (code == 85 || code == 86) return tr("sneeuwbuien");
     if (code >= 95) return tr("onweer");
     return {};
+}
+
+int Weather::beaufort(double kmh)
+{
+    static const double limits[] = {1, 6, 12, 20, 29, 39, 50, 62, 75, 89, 103, 118};   // vanaf windkracht 1, 2, …
+    return int(std::upper_bound(std::begin(limits), std::end(limits), kmh) - std::begin(limits));
+}
+
+QString Weather::windFrom(double degrees)
+{
+    const QStringList names{tr("N"), tr("NO"), tr("O"), tr("ZO"), tr("Z"), tr("ZW"), tr("W"), tr("NW")};
+    return names.at(qRound(degrees / 45) % 8);
 }
 
 QString Weather::iconFor(int code, bool day)

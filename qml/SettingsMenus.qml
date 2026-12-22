@@ -90,6 +90,7 @@ QtObject {
             ], root.menuFocus())
         } else if (group === "tv") {
             menu.open(qsTr("Tv, opnames en sleutels"), [
+                { label: qsTr("Infobalk tijdens het kijken: ") + infoSeconds + qsTr(" seconden"), action: "info-seconds" },
                 { label: qsTr("Opnemen: eerder beginnen: ") + recorder.marginBefore + qsTr(" min"), action: "margin-before" },
                 { label: qsTr("Opnemen: langer doorgaan: ") + recorder.marginAfter + qsTr(" min"), action: "margin-after" },
                 { label: qsTr("Series die worden opgenomen: ") + iptv.seriesRules.length, action: "series-list" },
@@ -145,6 +146,8 @@ QtObject {
     // 4.23: logo (pictogram en naam linksboven) doorzichtig, instelbaar
     readonly property var logoOpacities: [100, 75, 50, 25]
     readonly property real logoOpacity: { root.settingsRevision; return Math.max(10, Math.min(100, Number(appModel.setting("logoOpacity", 100)))) / 100 }
+    // Hoe lang de infobalk blijft staan bij live tv (4.25)
+    readonly property int infoSeconds: { root.settingsRevision; return Math.max(2, Math.min(60, Number(appModel.setting("infoSeconds", 5)) || 5)) }
     function logoOpacityLabel() {
         const p = Math.round(logoOpacity * 100)
         return p >= 100 ? qsTr("niet doorzichtig") : qsTr("%1% zichtbaar").arg(p)
@@ -492,12 +495,14 @@ QtObject {
             const m = root.editModel, r = root.editRow
             withPin(qsTr("Kinderslot van %1 halen").arg(m.nameAt(r)), () => { parental.setLocked(m.pathAt(r), false); root.showToast(m.nameAt(r) + qsTr(" is niet meer vergrendeld")) })
         },
+        "weather-week": function(action) { weatherOverlay.open(root.menuFocus()) },
+        "weather-settings": function(action) { handleMenuAction("weather") },
         "weather": function(action) {
-            menu.open(qsTr("Weer"), [
+            menu.open(qsTr("Weer"), (weather.available ? [{ label: qsTr("Weer deze week"), action: "weather-week" }] : []).concat([
                 { label: qsTr("Plaats kiezen…"), action: "weather-place" },
                 { label: weather.enabled ? qsTr("Weer niet tonen") : qsTr("Weer tonen"), action: "weather-toggle" },
                 { label: qsTr("Sluiten"), action: "" }
-            ], root.menuFocus(), weather.available ? weather.place + ": " + weather.summary + " (Open-Meteo)" : qsTr("Het weer staat naast de klok (Open-Meteo)."))
+            ]), root.menuFocus(), weather.available ? weather.place + ": " + weather.summary + " (Open-Meteo)" : qsTr("Het weer staat naast de klok (Open-Meteo)."))
         },
         "weather-place": function(action) {
             root.openPicker("place", qsTr("Plaats voor het weer"), root.menuFocus())
@@ -539,6 +544,11 @@ QtObject {
             } else {
                 openSettings("devices")
             }
+        },
+        "info-seconds": function(action) {
+            menu.open(qsTr("Hoe lang blijft de infobalk staan?"),
+                      [2, 3, 5, 8, 10, 15, 30].map(s => ({ label: (s === infoSeconds ? "✓  " : "") + s + qsTr(" seconden"), action: "info-s:" + s })),
+                      root.menuFocus(), qsTr("De balk met zender en programma, bij live tv en terugkijken."))
         },
         "margin-before": function(action) { openMarginMenu(true) },
         "margin-after": function(action) { openMarginMenu(false) },
@@ -803,6 +813,10 @@ QtObject {
         }],
         ["margin-b:", function(action) {
             recorder.marginBefore = parseInt(action.substring(9))
+            openSettings("tv")
+        }],
+        ["info-s:", function(action) {
+            appModel.setSetting("infoSeconds", parseInt(action.substring(7)))
             openSettings("tv")
         }],
         ["margin-a:", function(action) {
