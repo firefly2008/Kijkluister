@@ -238,12 +238,11 @@ Item {
                 id: heroText
                 anchors.left: parent.left
                 anchors.leftMargin: root.unit * 1.5
-                anchors.verticalCenter: parent.verticalCenter
-                anchors.alignWhenCentered: false   // niet op hele pixels afronden: dan steekt de verkleinde kolom net uit
+                y: (tabsHero.height - height * scale) / 2   // anchors rondt af op hele pixels: dan steekt de kolom net uit
                 width: parent.width * (heroCard.visible ? 0.5 : 0.8)
                 spacing: root.unit * 0.8
                 // Grote letters of een hoog lettertype: het geheel iets kleiner, zodat de knop nooit wordt afgesneden
-                transformOrigin: Item.Left
+                transformOrigin: Item.TopLeft
                 scale: Math.min(1, tabsHero.height / Math.max(1, implicitHeight))
 
                 Text {
