@@ -91,6 +91,10 @@ IptvModel::IptvModel(const QString &dataDir, QObject *parent)
         m_epgStatus = m_epg.programmes.isEmpty() ? tr("Geen gids gevonden") : tr("Gids: %1 zenders").arg(m_epg.programmes.size());
         qInfo() << "EPG ready:" << m_epg.programmes.size() << "channels";
         Q_EMIT epgChanged();
+        if (m_epgAgain) {
+            m_epgAgain = false;
+            reloadEpg();
+        }
     });
     // Gids uit het geheugen van de vorige keer; is die ouder dan 6 uur, opnieuw ophalen
     if (!loadEpgCache() && !m_all.isEmpty()) {

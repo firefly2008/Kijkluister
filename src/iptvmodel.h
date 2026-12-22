@@ -265,6 +265,7 @@ private:
     int m_epgRevision = 0;
     QString m_epgStatus;
     bool m_epgBusy = false;
+    bool m_epgAgain = false;      // tijdens het laden kwam er een andere zenderlijst: daarna nog een keer
     QVariantList m_reminders;
     QVariantList m_seriesRules;
     const Channel *channelByUrl(const QString &url) const;

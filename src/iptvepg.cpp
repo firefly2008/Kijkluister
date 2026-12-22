@@ -11,6 +11,7 @@ using namespace iptvshared;
 void IptvModel::reloadEpg()
 {
     if (m_epgBusy) {
+        m_epgAgain = true;
         return;
     }
     m_shortEpgRequested.clear();

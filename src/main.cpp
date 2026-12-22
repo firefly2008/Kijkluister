@@ -483,6 +483,7 @@ int main(int argc, char *argv[])
     view.rootContext()->setContextProperty(QStringLiteral("crashRestarts"), crashRestarts);
     view.rootContext()->setContextProperty(QStringLiteral("selfTestM3u"), qEnvironmentVariable("BIGSCREEN_TEST_M3U"));
     view.rootContext()->setContextProperty(QStringLiteral("selfTestM3uLocal"), qEnvironmentVariable("BIGSCREEN_TEST_M3U_LOCAL"));
+    view.rootContext()->setContextProperty(QStringLiteral("selfTestTv"), qEnvironmentVariable("BIGSCREEN_TEST_TV"));   // scripts/testtv.py
     view.rootContext()->setContextProperty(QStringLiteral("selfTestRecordDir"), qEnvironmentVariable("BIGSCREEN_TEST_RECORD_DIR"));
     view.rootContext()->setContextProperty(QStringLiteral("selfTestPodcastFeed"), qEnvironmentVariable("BIGSCREEN_TEST_PODCAST_FEED"));
     // Gratis zenders klaarzetten (de tests gebruiken hun eigen lijst)

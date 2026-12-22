@@ -65,13 +65,13 @@ button:active{background:#3d6fb4}
 .row{display:grid;grid-template-columns:repeat(3,88px);gap:10px;margin-bottom:10px}
 .row button{height:62px;font-size:17px}
 .type{display:flex;gap:8px;width:284px;margin-top:10px}
-input{flex:1;border:0;border-radius:14px;background:#22262e;color:#fff;font-size:18px;padding:14px;user-select:text;-webkit-user-select:text}
+input{flex:1;min-width:0;border:0;border-radius:14px;background:#22262e;color:#fff;font-size:18px;padding:14px;user-select:text;-webkit-user-select:text}
 .type button{font-size:16px;padding:0 16px;height:52px}
 #s{min-height:20px;margin-top:10px;color:#8a8f98;font-size:14px;text-align:center;width:284px}
 #hint{display:none;width:284px;background:#1d2026;border:1px solid #3d6fb4;border-radius:14px;padding:12px 38px 12px 14px;margin-bottom:14px;font-size:14px;line-height:1.4;color:#d4d7dc;position:relative}
 #hint button{position:absolute;right:6px;top:6px;width:28px;height:28px;font-size:16px;background:none}
 .upl{display:flex;align-items:center;justify-content:center;width:284px;height:56px;margin-top:10px;border-radius:14px;background:#22262e;font-size:17px}
-.upl{color:#fff;text-decoration:none}.upl[hidden]{display:none}
+.upl{color:#fff;text-decoration:none;flex:none}.upl[hidden]{display:none}
 .upl:active{background:#3d6fb4}
 </style></head><body>
 <header><img src="/icon-192.png" alt=""><b>Kijkluister</b><span id="dot" title=""></span><button id="fs" aria-label="Volledig scherm">⛶</button></header>
@@ -365,7 +365,7 @@ void RemoteServer::respond(QTcpSocket *socket, int status, const QByteArray &typ
     const QByteArray reason = status == 200 ? "OK" : status == 403 ? "Forbidden" : status == 404 ? "Not Found"
                               : status == 429 ? "Too Many Requests" : status == 409 ? "Conflict" : status == 503 ? "Service Unavailable" : "Bad Request";
     QByteArray head = "HTTP/1.1 " + QByteArray::number(status) + ' ' + reason + "\r\n";
-    head += "Content-Type: video/mp4\r\nContent-Length: " + QByteArray::number(body.size())
+    head += "Content-Type: " + type + "\r\nContent-Length: " + QByteArray::number(body.size())
             + "\r\nCache-Control: no-store\r\nConnection: close"
             "\r\nX-Content-Type-Options: nosniff\r\nX-Frame-Options: DENY\r\nReferrer-Policy: no-referrer"
             "\r\nContent-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self'"

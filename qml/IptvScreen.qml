@@ -25,6 +25,8 @@ FocusScope {
     property bool autoGuideRecord: false   // test: vanuit de gids opnemen
     property string autoRecord: ""         // test: "record" neemt op, "recordpanel" toont het venster
     property alias guideStart: guidePanel.startIndex
+    readonly property alias zapPanel: zapBar      // test
+    readonly property alias guide: guidePanel     // test
     // Gids van de zender die nu speelt; ververst als er nieuwe gidsgegevens zijn
     readonly property var nowNext: (iptv.epgRevision, epgClock.tick, playingRow >= 0 ? iptv.nowNext(playingRow) : ({}))
     // De speler bestaat alleen tijdens het kijken (snellere start, decoder weer vrij)
@@ -118,7 +120,8 @@ FocusScope {
         interval: 1000
         repeat: true
         running: tv.replayMode && !tv.replayPaused && !replaySeekTimer.running && tv.player !== null
-                 && tv.player.playbackState === MediaPlayer.PlayingState && tv.player.mediaStatus === MediaPlayer.BufferedMedia
+                 && tv.player.playbackState === MediaPlayer.PlayingState
+                 && (tv.player.mediaStatus === MediaPlayer.BufferedMedia || (tv.player.mediaStatus === MediaPlayer.BufferingMedia && tv.player.hasVideo))
         onTriggered: tv.replayPos += 1
     }
 
@@ -274,7 +277,8 @@ FocusScope {
             const list = trackNames(audio ? player.audioTracks : player.subtitleTracks)
                          .map((name, i) => ({ label: (i === current ? "✓  " : "") + name, action: action + ":" + i }))
             if (!audio) list.unshift({ label: (current < 0 ? "✓  " : "") + qsTr("Uit"), action: "subs:-1" })
-            tvMenu.open(audio ? qsTr("Audiotaal") : qsTr("Ondertitels"), list, playerView)
+            tvMenu.open(audio ? qsTr("Audiotaal") : qsTr("Ondertitels"), list, playerView,
+                        audio ? "" : qsTr("Zie je niets? Dan zendt deze zender ze uit als teletekst: zet 888 aan."))
         } else if (action.startsWith("subs:") && player) {
             const i = parseInt(action.slice(5))
             player.activeSubtitleTrack = i
@@ -1457,7 +1461,7 @@ FocusScope {
             anchors.bottom: parent.bottom
             height: tv.unit * 26
             opacity: infoTimer.running || tv.pinInfo || tv.errorText !== "" ? 1 : 0
-            visible: opacity > 0
+            visible: opacity > 0 && !zapBar.visible
             Behavior on opacity { NumberAnimation { duration: 250 } }
             gradient: Gradient {
                 GradientStop { position: 0.0; color: "#000b0c0f" }

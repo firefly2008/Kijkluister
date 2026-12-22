@@ -353,7 +353,7 @@ FocusScope {
             // Kijken (4.25)
             Row {
                 spacing: panel.unit * 1.5
-                visible: watchButton.visible || replayButton.visible
+                visible: !!details.p && (details.p.isNow || details.p.canReplay)
                 Keys.onLeftPressed: list.forceActiveFocus()
                 Keys.onDownPressed: if (recordButton.visible) recordButton.forceActiveFocus()
                 FocusButton {
