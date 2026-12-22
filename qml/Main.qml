@@ -58,6 +58,7 @@ Rectangle {
     readonly property var allSectionDefs: [
         { title: "Vaak gebruikt", label: qsTr("Vaak gebruikt"), model: usage },
         { title: "Nu op tv", label: qsTr("Nu op tv"), model: nowTv },
+        { title: "Aanbevolen op tv", label: qsTr("Aanbevolen op tv"), model: recommended },
         { title: "Opnames", label: qsTr("Opnames"), model: recordings },
         { title: "Video", label: qsTr("Video"), model: webVideo },
         { title: "Muziek", label: qsTr("Muziek"), model: webMusic },
@@ -84,8 +85,8 @@ Rectangle {
         return n === "appletv" ? "Apple TV" : n === "googletv" ? "Google TV" : qsTr("Standaard")
     }
     readonly property var tabDefs: [
-        { id: "foryou", label: qsTr("Voor jou"), titles: ["Verder kijken", "Nu op tv", "Vaak gebruikt"] },
-        { id: "tv", label: qsTr("TV & Gids"), titles: ["Nu op tv", "Opnames"] },
+        { id: "foryou", label: qsTr("Voor jou"), titles: ["Verder kijken", "Aanbevolen op tv", "Nu op tv", "Vaak gebruikt"] },
+        { id: "tv", label: qsTr("TV & Gids"), titles: ["Nu op tv", "Aanbevolen op tv", "Opnames"] },
         { id: "apps", label: qsTr("Apps"), titles: ["Video", "Media"] },
         { id: "listen", label: qsTr("Luisteren"), titles: ["Radio", "Mijn podcasts", "Muziek", "Podcasts"] },
         { id: "news", label: qsTr("Nieuws"), titles: ["Nieuws"] }
@@ -94,6 +95,7 @@ Rectangle {
     function sectionShown(d) {
         return d.model === usage ? usage.count >= 3 && (selfTest === "" || selfTest === "usage")
              : d.model === nowTv ? nowTv.count > 0 && (selfTest === "" || selfTest === "nowtv" || selfTest.indexOf("tabs") === 0)
+             : d.model === recommended ? recommended.count > 0 && (selfTest === "" || selfTest === "recommend")
              : d.model === recordings ? recordings.count > 0 && (selfTest === "" || selfTest === "recordingsrow")
              : d.model === podcasts ? selfTest === "" || selfTest === "podcastfeed"
              : d.model.count > 0
@@ -192,7 +194,7 @@ Rectangle {
         const manual = asList(appModel.setting("collapsed", []))
         const expanded = asList(appModel.setting("expanded", []))
         if (manual.indexOf(title) >= 0) return true
-        if (expanded.indexOf(title) >= 0 || model === usage || model === appModel || model === nowTv) return false
+        if (expanded.indexOf(title) >= 0 || model === usage || model === appModel || model === nowTv || model === recommended) return false
         return appModel.setting("autoCollapse", true) && usage.daysUnused(categoryOf(model)) > 14
     }
     function toggleCollapsed(model) {
@@ -322,13 +324,15 @@ Rectangle {
     }
 
     // Zender kijken vanuit Nu op tv, een herinnering of het zoekscherm (met kinderslot)
-    function watchChannel(url, back) {
+    // programme (4.25): die uitzending vanaf het begin in plaats van live
+    function watchChannel(url, back, programme) {
         const playChannel = () => {
             radioPlayer.stopPlayback()
             iptvScreen.open(back || mediaGrid())
             let row = iptv.rowOf(url)
             if (row < 0) row = iptv.showChannel(url)
-            if (row >= 0) iptvScreen.play(row)
+            if (row >= 0 && programme) iptvScreen.startReplay(row, programme)
+            else if (row >= 0) iptvScreen.play(row)
         }
         if (parental.needsPin("bigscreen:iptv")) {
             pinPad.ask(qsTr("Live tv is vergrendeld"), qsTr("Vul de pincode van het kinderslot in."), (pin) => { if (!parental.check(pin)) return false; playChannel(); return true }, back || quickRow)
@@ -376,7 +380,7 @@ Rectangle {
         const wanted = String(name).toLowerCase()
         for (let i = 0; i < allSectionDefs.length; ++i) {
             const m = allSectionDefs[i].model
-            if (!m || m === usage || m === nowTv || !m.nameAt) continue
+            if (!m || m === usage || m === nowTv || m === recommended || !m.nameAt) continue
             for (let r = 0; r < m.count; ++r) {
                 if (String(m.nameAt(r)).toLowerCase() === wanted) {
                     console.info("Service key:", name)
@@ -405,6 +409,18 @@ Rectangle {
         if (model === nowTv) {
             console.info("Now on tv:", nowTv.nameAt(row))
             watchChannel(nowTv.urlAt(row), sectionFor(nowTv) ? sectionFor(nowTv).grid : quickRow)
+            return
+        }
+        // 4.25: Aanbevolen op tv: nu bezig = kijken, later = herinnering
+        if (model === recommended) {
+            const it = recommended.itemAt(row)
+            if (!it.url) return
+            if (it.isNow) {
+                watchChannel(it.url, sectionFor(recommended) ? sectionFor(recommended).grid : quickRow)
+            } else {
+                iptv.toggleReminder(it.channel, it.url, it.logo || "", it.title, it.startSecs)
+                showToast(iptv.isReminder(it.url, it.startSecs) ? qsTr("🔔 Herinnering: ") + it.title + "  ·  " + it.time : qsTr("Herinnering weg: ") + it.title, 5000)
+            }
             return
         }
         // 4.24: Mijn podcasts: afleveringen in Kijkluister zelf, of een podcast zoeken
@@ -512,6 +528,15 @@ Rectangle {
                 { label: recordings.watchedAt(row) ? qsTr("Markeren als nieuw") : qsTr("Markeren als gezien"), action: "recording-watched" },
                 { label: qsTr("Opname wissen…"), action: "recording-remove" }
             ].concat(sectionMoveEntries(model)).concat(commonMenuEntries()), focusItem)
+            return
+        }
+        if (model === recommended) {
+            const it = recommended.itemAt(row)
+            const entries = [{ label: it.isNow ? qsTr("Kijken") : iptv.isReminder(it.url, it.startSecs) ? qsTr("Herinnering weg") : qsTr("🔔  Herinner me"), action: "tip-open" }]
+            if (it.isNow && iptv.archiveDays(it.url) > 0) entries.push({ label: qsTr("⏮  Vanaf het begin"), action: "tip-begin" })
+            entries.push({ label: recorder.isScheduled(it.url, it.startSecs) ? qsTr("Opname annuleren") : qsTr("●  Dit programma opnemen"), action: "tip-record" })
+            entries.push({ label: qsTr("Aanbevelingen instellen…"), action: "grp:tv" })
+            menu.open(it.title, entries.concat(sectionMoveEntries(model)).concat(commonMenuEntries()), focusItem)
             return
         }
         if (model === resume) {
@@ -1462,17 +1487,47 @@ Rectangle {
     }
 
     // --- Herinnering: melding 2 minuten voor een programma, ook als er iets anders voorop staat ---
+    // 4.25: "Bij het begin overschakelen" zet de tv vanzelf over zodra het programma begint
     property var reminderData: null
+    property Item reminderBack: null        // hier was de focus voor de melding
+    property var reminderSwitch: null       // melding waarvoor straks vanzelf wordt overgeschakeld
+    function closeReminder() {
+        reminderTimer.stop()
+        reminderData = null
+        const back = reminderBack && reminderBack.visible ? reminderBack : menuFocus()
+        reminderBack = null
+        if (back) back.forceActiveFocus()
+    }
+    function switchToReminder(r) {
+        console.info("Reminder: switching to", r.channel)
+        if (homeBridge.external) homeBridge.goHome()
+        watchChannel(r.url, menuFocus())
+    }
+    Timer {
+        interval: 1000
+        repeat: true
+        running: root.reminderSwitch !== null
+        onTriggered: {
+            const r = root.reminderSwitch
+            if (r && Date.now() / 1000 >= r.start) {
+                root.reminderSwitch = null
+                if (root.reminderData && root.reminderData.url === r.url) { reminderTimer.stop(); root.reminderData = null }
+                root.switchToReminder(r)
+            }
+        }
+    }
     Connections {
         target: iptv
         function onReminderDue(r) {
+            const w = root.Window.window
+            if (root.reminderData === null) root.reminderBack = w ? w.activeFocusItem : null
             root.reminderData = r
             reminderTimer.restart()
             homeBridge.raiseWindow()
             Qt.callLater(() => reminderWatch.forceActiveFocus())
         }
     }
-    Timer { id: reminderTimer; interval: 90000; onTriggered: root.reminderData = null }
+    Timer { id: reminderTimer; interval: 90000; onTriggered: root.closeReminder() }
     Rectangle {
         id: reminderCard
         visible: root.reminderData !== null
@@ -1480,7 +1535,7 @@ Rectangle {
         anchors.right: parent.right
         anchors.top: parent.top
         anchors.margins: root.unit * 3
-        width: root.unit * 62
+        width: Math.max(root.unit * 62, reminderButtons.implicitWidth + root.unit * 5)
         height: reminderColumn.implicitHeight + root.unit * 5
         radius: root.unit * 1.5
         color: "#f01d2026"
@@ -1509,19 +1564,33 @@ Rectangle {
                 text: root.reminderData ? root.reminderData.title : ""
             }
             Row {
+                id: reminderButtons
                 spacing: root.unit * 1.2
                 FocusButton {
                     id: reminderWatch
                     unit: root.unit
-                    text: qsTr("Kijken")
+                    text: qsTr("Nu overschakelen")
                     onClicked: {
                         const r = root.reminderData
-                        root.reminderData = null
+                        root.closeReminder()
+                        if (r) root.switchToReminder(r)
+                    }
+                    KeyNavigation.right: reminderAtStart
+                    Keys.onEscapePressed: reminderLater.clicked()
+                }
+                FocusButton {
+                    id: reminderAtStart
+                    unit: root.unit
+                    text: qsTr("Bij het begin")
+                    onClicked: {
+                        const r = root.reminderData
+                        root.closeReminder()
                         if (r) {
-                            if (homeBridge.external) homeBridge.goHome()
-                            root.watchChannel(r.url, root.menuFocus())
+                            root.reminderSwitch = r
+                            root.showToast(qsTr("Om %1 schakelt Kijkluister over naar %2").arg(r.time).arg(r.channel), 5000)
                         }
                     }
+                    KeyNavigation.left: reminderWatch
                     KeyNavigation.right: reminderLater
                     Keys.onEscapePressed: reminderLater.clicked()
                 }
@@ -1529,8 +1598,8 @@ Rectangle {
                     id: reminderLater
                     unit: root.unit
                     text: qsTr("Sluiten")
-                    onClicked: { root.reminderData = null; root.menuFocus().forceActiveFocus() }
-                    KeyNavigation.left: reminderWatch
+                    onClicked: root.closeReminder()
+                    KeyNavigation.left: reminderAtStart
                     Keys.onEscapePressed: clicked()
                 }
             }
@@ -1813,6 +1882,17 @@ Rectangle {
     Connections {
         target: remote
         function onMediaReceived(url, video) { phoneMedia.show(url, video) }
+        // 4.25: telefoon of andere pc: deze zender op de tv, of de tv laat de verbinding met de aanbieder los
+        function onShowOnTv(url) {
+            if (homeBridge.external) homeBridge.goHome()
+            root.watchChannel(url, root.menuFocus())
+        }
+        function onTakeOver() {
+            if (iptvScreen.playing) {
+                iptvScreen.stop()
+                root.showToast(qsTr("Een ander apparaat kijkt nu verder"))
+            }
+        }
     }
     // Volumebalk bij volume hoger/lager (ook boven andere apps), zie VolumeOsd.qml
     VolumeOsd { id: volumeOsd }

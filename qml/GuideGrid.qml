@@ -1,6 +1,7 @@
 // Gidsraster (4.4): alle zenders van de huidige lijst onder elkaar, programma's op een tijdlijn van 3 uur.
 // ↑↓ zender, ←→ programma (de tijdlijn schuift mee), Enter = kijken (nu) of herinnering (later),
-// R = opnemen, H = herinnering, Esc = terug.
+// R = opnemen, H = herinnering, Esc = terug. 4.25: terug naar vorige dagen voor zenders die de aanbieder bewaart
+// (Enter = terugkijken, B = vanaf het begin); ↑ op de bovenste zender: een andere dag kiezen.
 // SPDX-License-Identifier: GPL-2.0-or-later
 import QtQuick
 
@@ -18,6 +19,10 @@ FocusScope {
     property var rowsData: []
     property int revision: 0
     signal watchRequested(int row)
+    signal replayRequested(int row, var programme)
+    property bool onDays: false                    // de balk met dagen heeft de pijltjes
+    property int archiveDays: 0                    // zoveel dagen terug (langst bewaarde zichtbare zender, hooguit 7)
+    readonly property int dayShown: Math.round((dayStart(windowStart + span / 2) - dayStart(nowSecs())) / 86400)
 
     anchors.fill: parent
     visible: false
@@ -26,7 +31,30 @@ FocusScope {
     function halfHour(secs) { return Math.floor(secs / 1800) * 1800 }
     function nowSecs() { return Date.now() / 1000 }
 
+    function dayStart(secs) { const d = new Date(secs * 1000); d.setHours(0, 0, 0, 0); return d.getTime() / 1000 }
+    function dayName(offset) {
+        if (offset === 0) return qsTr("Vandaag")
+        if (offset === 1) return qsTr("Morgen")
+        if (offset === -1) return qsTr("Gisteren")
+        const d = new Date()
+        d.setDate(d.getDate() + offset)
+        return d.toLocaleDateString(Qt.locale(), "ddd d MMM")
+    }
+    // Andere dag, zelfde tijd; vandaag = nu
+    function goDay(offset) {
+        if (offset < -archiveDays || offset > 2) return
+        const d = new Date()
+        d.setDate(d.getDate() + offset)
+        selTime = offset === 0 ? nowSecs() : Math.max(earliest(), d.getTime() / 1000)
+        windowStart = halfHour(selTime)
+        refresh()
+    }
+    // Zo ver terug heeft zin: wat de aanbieder bewaart, anders een uur
+    function earliest() { return halfHour(nowSecs()) - Math.max(3600, archiveDays * 86400) }
+
     function open(row, focusItem) {
+        onDays = false
+        archiveDays = 0
         returnFocusTo = focusItem
         windowStart = halfHour(nowSecs())
         selTime = nowSecs()
@@ -43,6 +71,7 @@ FocusScope {
     }
     function refresh() {
         rowsData = iptv.guideGrid(firstRow, rowsShown, windowStart, windowStart + span)
+        for (const r of rowsData) archiveDays = Math.max(archiveDays, Math.min(7, r.archiveDays))
         // Xtream: gids van de zichtbare zenders ophalen
         for (let r = firstRow; r < firstRow + rowsShown && r < iptv.count; ++r) iptv.requestEpg(r)
     }
@@ -78,8 +107,7 @@ FocusScope {
         const t = Math.max(selTime, windowStart)
         if (delta > 0) selTime = p ? p.stopSecs : t + 1800
         else selTime = p ? p.startSecs - 1 : t - 1800
-        // Niet verder terug dan een uur geleden
-        selTime = Math.max(selTime, halfHour(nowSecs()) - 3600)
+        selTime = Math.max(selTime, earliest())
         let changed = false
         while (selTime >= windowStart + span - 1800) { windowStart += 1800; changed = true }
         while (selTime < windowStart) { windowStart -= 1800; changed = true }
@@ -87,14 +115,28 @@ FocusScope {
         else revision++
     }
     function activate() {
-        const p = selected
-        if (!selectedChannel) return
-        if (!p || p.isNow || p.startSecs <= nowSecs()) {
+        const p = selected, ch = selectedChannel
+        if (!ch) return
+        if (p && p.stopSecs <= nowSecs() && !ch.web) {
+            if (p.canReplay) {
+                replay()
+            } else {
+                toastText.text = qsTr("Je aanbieder bewaart dit programma niet")
+                toastTimer.restart()
+            }
+        } else if (!p || p.isNow || p.startSecs <= nowSecs()) {
             close()
             gg.watchRequested(selRow)
         } else {
             remind()
         }
+    }
+    // Vanaf het begin of terugkijken
+    function replay() {
+        const p = selected
+        if (!p || !p.canReplay) return
+        close()
+        gg.replayRequested(selRow, p)
     }
     function remind() {
         const p = selected, ch = selectedChannel
@@ -107,23 +149,25 @@ FocusScope {
     }
     function record() {
         const p = selected, ch = selectedChannel
-        if (!p || !ch) return
+        if (!p || !ch || p.stopSecs <= nowSecs()) return
         recorder.toggleSchedule(ch.name, ch.url, p.title, p.startSecs, p.stopSecs)
         revision++
         toastText.text = recorder.isScheduled(ch.url, p.startSecs) ? qsTr("● Wordt opgenomen: ") + p.title : qsTr("Opname geannuleerd: ") + p.title
         toastTimer.restart()
     }
 
-    Keys.onUpPressed: moveRow(-1)
-    Keys.onDownPressed: moveRow(1)
-    Keys.onLeftPressed: moveTime(-1)
-    Keys.onRightPressed: moveTime(1)
-    Keys.onReturnPressed: activate()
-    Keys.onEnterPressed: activate()
+    Keys.onUpPressed: if (!onDays) { if (selRow === 0) onDays = true; else moveRow(-1) }
+    Keys.onDownPressed: if (onDays) onDays = false; else moveRow(1)
+    Keys.onLeftPressed: if (onDays) goDay(dayShown - 1); else moveTime(-1)
+    Keys.onRightPressed: if (onDays) goDay(dayShown + 1); else moveTime(1)
+    Keys.onReturnPressed: if (onDays) onDays = false; else activate()
+    Keys.onEnterPressed: if (onDays) onDays = false; else activate()
     Keys.onEscapePressed: close()
     Keys.onBackPressed: close()
     Keys.onPressed: (event) => {
         if (event.key === Qt.Key_R || event.key === Qt.Key_MediaRecord) { record(); event.accepted = true }
+        else if (event.key === Qt.Key_B) { replay(); event.accepted = true }
+        else if (event.key === Qt.Key_D) { onDays = !onDays; event.accepted = true }
         else if (event.key === Qt.Key_H) { remind(); event.accepted = true }
         else if (event.key === Qt.Key_G) { close(); event.accepted = true }
         else if (event.key === Qt.Key_PageDown) { moveRow(rowsShown); event.accepted = true }
@@ -175,6 +219,38 @@ FocusScope {
             color: "#c9ccd1"
             font.pixelSize: gg.unit * 2 * appModel.fontScale
             text: gg.selected ? (gg.selected.description || "") : ""
+        }
+    }
+
+    // Dagen (rechtsboven)
+    Row {
+        id: days
+        anchors.right: parent.right
+        anchors.rightMargin: gg.unit * 5
+        y: gg.unit * 3
+        spacing: gg.unit * 0.8
+        z: 1
+        Repeater {
+            model: gg.archiveDays + 3
+            Rectangle {
+                id: dayItem
+                required property int index
+                readonly property int offset: index - gg.archiveDays
+                readonly property bool chosen: gg.dayShown === offset
+                width: dayText.implicitWidth + gg.unit * 2.4
+                height: gg.unit * 4.4
+                radius: height / 2
+                color: chosen && gg.onDays ? "#e8eaed" : chosen ? "#3d6fb4" : "#22262e"
+                Text {
+                    id: dayText
+                    textFormat: Text.PlainText
+                    anchors.centerIn: parent
+                    color: dayItem.chosen && gg.onDays ? "#111318" : "white"
+                    font.pixelSize: gg.unit * 1.8 * appModel.fontScale
+                    text: gg.dayName(dayItem.offset)
+                }
+                MouseArea { anchors.fill: parent; onClicked: gg.goDay(dayItem.offset) }
+            }
         }
     }
 
@@ -233,7 +309,7 @@ FocusScope {
                             anchors.verticalCenter: parent.verticalCenter
                             color: "#80848b"
                             font.pixelSize: gg.unit * 1.8 * appModel.fontScale
-                            text: rowItem.modelData.row + 1
+                            text: rowItem.modelData.number
                         }
                         Image {
                             anchors.verticalCenter: parent.verticalCenter
@@ -294,7 +370,8 @@ FocusScope {
                                 elide: Text.ElideRight
                                 color: prog.chosen ? "#111318" : "white"
                                 font.pixelSize: gg.unit * 2 * appModel.fontScale
-                                text: (gg.revision >= 0 && recorder.isScheduled(rowItem.modelData.url, prog.modelData.startSecs) ? "● " : "")
+                                text: (prog.modelData.canReplay && !prog.modelData.isNow ? "↺ " : "")
+                                      + (gg.revision >= 0 && recorder.isScheduled(rowItem.modelData.url, prog.modelData.startSecs) ? "● " : "")
                                       + (gg.revision >= 0 && iptv.isReminder(rowItem.modelData.url, prog.modelData.startSecs) ? "🔔 " : "")
                                       + prog.modelData.title
                             }
@@ -329,6 +406,7 @@ FocusScope {
         anchors.bottomMargin: gg.unit * 2.5
         unit: gg.unit
         items: [{ pad: "✛", key: "↑ ↓ ← →", label: qsTr("Kiezen") }, { pad: "A", key: qsTr("Enter"), label: qsTr("Kijken / herinneren") },
+                { pad: "", key: "B", label: qsTr("Vanaf het begin") }, { pad: "", key: "D", label: qsTr("Dag") },
                 { pad: qsTr("RB"), key: "R", label: qsTr("Opnemen") }, { pad: "", key: "H", label: qsTr("Herinnering") }, { pad: "B", key: qsTr("Esc"), label: qsTr("Terug") }]
     }
 

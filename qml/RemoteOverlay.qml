@@ -113,6 +113,7 @@ FocusScope {
                     text: remote.enabled ? qsTr("Uitzetten") : qsTr("Aanzetten")
                     onClicked: remote.enabled = !remote.enabled
                     KeyNavigation.right: codeButton.visible ? codeButton : closeButton
+                    KeyNavigation.down: watchButton.visible ? watchButton : null
                 }
                 FocusButton {
                     id: codeButton
@@ -130,6 +131,25 @@ FocusScope {
                     onClicked: ro.close()
                     KeyNavigation.left: codeButton.visible ? codeButton : toggleButton
                 }
+            }
+            // 4.25: tv en opnames kijken op een ander apparaat
+            FocusButton {
+                id: watchButton
+                visible: remote.listening
+                unit: ro.unit
+                text: qsTr("Tv kijken op telefoon of andere pc: ") + (remote.watchEnabled ? qsTr("aan") : qsTr("uit"))
+                onClicked: remote.watchEnabled = !remote.watchEnabled
+                KeyNavigation.up: toggleButton
+            }
+            Text {
+                textFormat: Text.PlainText   // geen HTML uit zenderlijsten/gidsen uitvoeren
+                visible: remote.listening && remote.watchEnabled
+                width: parent.width
+                wrapMode: Text.Wrap
+                color: "#c9ccd1"
+                font.pixelSize: ro.unit * 2 * appModel.fontScale
+                text: (deviceStream.active ? qsTr("Nu op een ander apparaat: ") + deviceStream.channel + "\n" : "")
+                      + qsTr("Op dat apparaat: %1/tv?c=%2 (of de knop op de afstandsbedieningspagina).").arg(remote.address).arg(remote.code)
             }
             Text {
                 textFormat: Text.PlainText   // geen HTML uit zenderlijsten/gidsen uitvoeren

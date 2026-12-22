@@ -1,4 +1,5 @@
 // Tv-gids van één zender: lijst met programma's links, uitgebreide info rechts.
+// Bewaart de aanbieder uitzendingen, dan staan ook de vorige dagen erin (omhoog; terugkijken, 4.25).
 // SPDX-License-Identifier: GPL-2.0-or-later
 import QtQuick
 
@@ -12,6 +13,10 @@ FocusScope {
     property var programmes: []
     property int startIndex: 0       // handleiding: ander programma voorselecteren
 
+    property int nowIndex: 0         // eerste programma dat nog niet voorbij is
+    signal replayRequested(int row, var programme)
+    signal watchRequested(int row)
+
     anchors.fill: parent
     visible: false
     z: 40
@@ -21,13 +26,15 @@ FocusScope {
         channel = ch
         returnFocusTo = focusItem
         refresh()
-        list.currentIndex = Math.min(startIndex, Math.max(0, programmes.length - 1))
+        list.currentIndex = Math.min(nowIndex + startIndex, Math.max(0, programmes.length - 1))
+        list.positionViewAtIndex(list.currentIndex, ListView.Center)
         visible = true
         list.forceActiveFocus()
     }
 
     function refresh() {
-        programmes = row >= 0 ? iptv.guide(row) : []
+        programmes = row >= 0 ? iptv.guide(row, true) : []
+        nowIndex = Math.max(0, programmes.findIndex(p => !p.isPast))
     }
 
     function close() {
@@ -41,9 +48,11 @@ FocusScope {
         target: iptv
         function onEpgChanged() {
             if (panel.visible) {
-                const keep = list.currentIndex
+                // Zelfde programma gekozen houden, ook als er dagen bij komen
+                const was = panel.programmes[list.currentIndex]
                 panel.refresh()
-                list.currentIndex = Math.min(Math.max(0, keep), panel.programmes.length - 1)
+                const same = was ? panel.programmes.findIndex(p => p.startSecs === was.startSecs) : -1
+                list.currentIndex = same >= 0 ? same : Math.min(panel.nowIndex, panel.programmes.length - 1)
             }
         }
     }
@@ -57,6 +66,9 @@ FocusScope {
         } else if (event.key === Qt.Key_R) {
             toggleRecord(list.currentIndex)
             event.accepted = true
+        } else if (event.key === Qt.Key_B) {
+            replay(list.currentIndex)
+            event.accepted = true
         } else if (event.key === Qt.Key_H) {
             toggleReminder(list.currentIndex)
             event.accepted = true
@@ -64,6 +76,29 @@ FocusScope {
             toggleSeries(list.currentIndex)
             event.accepted = true
         }
+    }
+
+    // Vanaf het begin (loopt nog) of terugkijken (voorbij)
+    function replay(index) {
+        const p = index >= 0 && index < programmes.length ? programmes[index] : null
+        if (!p || !p.canReplay) return
+        const r = row
+        close()
+        panel.replayRequested(r, p)
+    }
+    // OK op een programma: kijken, terugkijken of (later) naar de knoppen
+    function activate(index) {
+        const p = index >= 0 && index < programmes.length ? programmes[index] : null
+        if (!p) return
+        if (p.isPast) {
+            replay(index)
+        } else {
+            focusButtons()
+        }
+    }
+    function focusButtons() {
+        const first = [watchButton, replayButton, recordButton].find(b => b.visible)
+        if (first) first.forceActiveFocus()
     }
 
     // Herinnering (2 minuten voor het begin een melding) en serie opnemen (elke uitzending met deze titel)
@@ -81,7 +116,7 @@ FocusScope {
     }
     function toggleReminder(index) {
         const p = index >= 0 && index < programmes.length ? programmes[index] : null
-        if (!p || !channel.url || p.isNow) {
+        if (!p || !channel.url || p.isNow || p.isPast) {
             return
         }
         iptv.toggleReminder(channel.name, channel.url, channel.logo || "", p.title, p.startSecs)
@@ -115,6 +150,12 @@ FocusScope {
     function toggleRecord(index) {
         const p = index >= 0 && index < programmes.length ? programmes[index] : null
         if (!p || !channel.url) {
+            return
+        }
+        if (p.isPast) {
+            recordToastTitle.text = qsTr("Dit programma is al geweest")
+            recordToastText.text = p.canReplay ? qsTr("Je kunt het wel terugkijken: druk op Enter.") : ""
+            recordToastTimer.restart()
             return
         }
         const was = isPlanned(p)
@@ -164,11 +205,13 @@ FocusScope {
                 unit: panel.unit * 0.9
                 items: [
                     { pad: "✛", key: "↑ ↓", label: qsTr("Programma kiezen") },
+                    { pad: "→", key: "→", label: qsTr("Knoppen") },
+                    { pad: "", key: "B", label: panel.programmes.some(p => p.canReplay) ? qsTr("Vanaf het begin") : "" },
                     { pad: qsTr("RB"), key: "R", label: qsTr("Opnemen") },
                     { pad: "", key: "H", label: qsTr("Herinnering") },
                     { pad: "", key: "S", label: qsTr("Serie") },
                     { pad: "B", key: qsTr("Esc"), label: qsTr("Sluiten") }
-                ]
+                ].filter(it => it.label !== "")
             }
         }
     }
@@ -194,7 +237,9 @@ FocusScope {
         spacing: panel.unit * 0.6
         highlightMoveDuration: 120
         keyNavigationWraps: false
-        Keys.onReturnPressed: {}
+        Keys.onReturnPressed: panel.activate(currentIndex)
+        Keys.onEnterPressed: panel.activate(currentIndex)
+        Keys.onRightPressed: panel.focusButtons()
         delegate: Rectangle {
             id: item
             required property var modelData
@@ -209,6 +254,7 @@ FocusScope {
             MouseArea {
                 anchors.fill: parent
                 onClicked: { list.currentIndex = item.index; list.forceActiveFocus() }
+                onDoubleClicked: panel.activate(item.index)
             }
             Text {
                 textFormat: Text.PlainText   // geen HTML uit zenderlijsten/gidsen uitvoeren
@@ -235,10 +281,10 @@ FocusScope {
                     textFormat: Text.PlainText   // geen HTML uit zenderlijsten/gidsen uitvoeren
                     width: list.width - panel.unit * 17
                     elide: Text.ElideRight
-                    color: item.current ? "#202124" : "white"
+                    color: item.current ? "#202124" : item.modelData.isPast ? "#9a9ea6" : "white"
                     font.pixelSize: (panel.unit * 2.6) * appModel.fontScale
                     font.weight: item.modelData.isNow ? Font.DemiBold : Font.Normal
-                    text: (item.modelData.isNow ? "▶ " : "") + item.modelData.title
+                    text: (item.modelData.isNow ? "▶ " : item.modelData.isPast ? "↺ " : "") + item.modelData.title
                 }
                 Text {
                     textFormat: Text.PlainText   // geen HTML uit zenderlijsten/gidsen uitvoeren
@@ -304,20 +350,49 @@ FocusScope {
                     color: "#ffb74d"
                 }
             }
+            // Kijken (4.25)
             Row {
                 spacing: panel.unit * 1.5
+                visible: watchButton.visible || replayButton.visible
+                Keys.onLeftPressed: list.forceActiveFocus()
+                Keys.onDownPressed: if (recordButton.visible) recordButton.forceActiveFocus()
+                FocusButton {
+                    id: watchButton
+                    visible: !!details.p && details.p.isNow
+                    unit: panel.unit
+                    text: qsTr("▶  Kijken")
+                    onClicked: { const r = panel.row; panel.close(); panel.watchRequested(r) }
+                    Keys.onRightPressed: if (replayButton.visible) replayButton.forceActiveFocus()
+                }
+                FocusButton {
+                    id: replayButton
+                    visible: !!details.p && details.p.canReplay
+                    unit: panel.unit
+                    text: details.p && details.p.isPast ? qsTr("↺  Terugkijken") : qsTr("⏮  Vanaf het begin")
+                    onClicked: panel.replay(list.currentIndex)
+                    Keys.onLeftPressed: if (watchButton.visible) watchButton.forceActiveFocus(); else list.forceActiveFocus()
+                }
+            }
+            Row {
+                spacing: panel.unit * 1.5
+                Keys.onLeftPressed: list.forceActiveFocus()
+                Keys.onUpPressed: (event) => {
+                    if (watchButton.visible) watchButton.forceActiveFocus()
+                    else if (replayButton.visible) replayButton.forceActiveFocus()
+                }
                 FocusButton {
                     id: recordButton
+                    visible: !!details.p && !details.p.isPast
                     unit: panel.unit
                     text: details.p && panel.isPlanned(details.p)
                           ? (details.p.isNow ? qsTr("■  Opname stoppen") : qsTr("Opname annuleren"))
                           : qsTr("●  Dit programma opnemen")
                     onClicked: panel.toggleRecord(list.currentIndex)
-                    KeyNavigation.right: remindButton
+                    KeyNavigation.right: remindButton.visible ? remindButton : seriesButton
                 }
                 FocusButton {
                     id: remindButton
-                    visible: details.p && !details.p.isNow
+                    visible: !!details.p && !details.p.isNow && !details.p.isPast
                     unit: panel.unit
                     text: details.p && panel.hasReminder(details.p) ? qsTr("Herinnering weg") : qsTr("🔔  Herinner me")
                     onClicked: panel.toggleReminder(list.currentIndex)
@@ -329,7 +404,7 @@ FocusScope {
                     unit: panel.unit
                     text: details.p && panel.isSeries(details.p) ? qsTr("Serie-opname stoppen") : qsTr("Serie opnemen")
                     onClicked: panel.toggleSeries(list.currentIndex)
-                    KeyNavigation.left: remindButton.visible ? remindButton : recordButton
+                    KeyNavigation.left: remindButton.visible ? remindButton : recordButton.visible ? recordButton : null
                 }
 
             }

@@ -141,6 +141,7 @@ public:
     Q_INVOKABLE void moveFavorite(const QString &url, int number);   // 1 = vooraan
     // Zender bij een getypt nummer: eigen lijst eerst, daarna de huidige lijst (vanaf numberOffset)
     Q_INVOKABLE QString nameForNumber(int number) const;
+    Q_INVOKABLE QString urlForNumber(int number) const { return m_favNumbers.key(number); }   // alleen de eigen lijst
     Q_INVOKABLE int rowForNumber(int number);
 
     // --- 4.25: aanbevelingen (iptvrecommend.cpp) ---
