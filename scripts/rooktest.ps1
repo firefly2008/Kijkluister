@@ -168,6 +168,10 @@ foreach ($mode in $modes) {
   }
   if ($mode -eq 'english') { $p = Start-Process dist\Kijkluister.exe -ArgumentList '--autostart', '--profile-chosen' -PassThru }
   else { $p = Start-Process dist\Kijkluister.exe -PassThru }
+  # De allereerste start laadt Qt van een koude schijf: op een trage bouwmachine duurde dat meer dan 14 seconden
+  # (22-12-2026, versie 4.25.0 op main). Eerst op het venster wachten, daarna pas de tijd voor de test laten lopen.
+  for ($w = 0; $w -lt 60 -and -not (Select-String -Path $log -Pattern 'Window shown' -SimpleMatch -Quiet -ErrorAction SilentlyContinue); $w++) { Start-Sleep 1 }
+  if ($w -gt 5) { "Venster na $w s" }
   Start-Sleep $(if ($mode -eq 'u-guiderecord') { 13 } elseif ($mode -eq 'u-library') { 30 } elseif ($manual -or $mode -like 'frame*') { 20 } elseif ($mode -eq 'record' -or $mode -eq 'recordlocal') { 75 } elseif ($mode -eq 'timeshift') { 55 } elseif ($tv425 -contains $mode -or $mode -eq 'introskip') { 5 } elseif ($mode -eq 'podcastfeed') { 25 } elseif ($mode -eq 'iptvfreeguide' -or $mode -eq 'mpcplay' -or $mode -eq 'nlchannels' -or $mode -eq 'libraryepisodes') { 45 } elseif ($mode -eq 'epgrecord') { 30 } elseif ($mode -eq 'radio') { 75 } elseif ($mode -eq 'radioadd' -or $mode -eq 'sleep') { 22 } elseif ($mode -eq 'weather' -or $mode -eq 'search') { 16 } elseif ($mode -eq 'regional') { 25 } elseif ($mode -eq 'photo') { 18 } elseif ($mode -like 'tabs*') { 28 } else { 14 })
   if ($tv425 -contains $mode -or $mode -eq 'introskip') {
     # Wachten op de laatste regel van de test in plaats van een vaste tijd
