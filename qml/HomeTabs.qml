@@ -11,6 +11,7 @@ Item {
     property alias tabList: tabList
     property alias liveButton: liveButton
     property alias guideButton: guideButton
+    function heroNumbers() { return [heroText.mapToItem(tabsHero, 0, 0).y, openButton.mapToItem(tabsHero, 0, openButton.height).y, tabsHero.height, heroText.implicitHeight, heroText.scale].map(n => n.toFixed(2)).join(" ") }
     // Staat de knop Openen helemaal in het vlak? (zelftest)
     function openButtonFits() {
         return openButton.visible && openButton.mapToItem(tabsHero, 0, openButton.height).y <= tabsHero.height + 0.5
@@ -238,6 +239,7 @@ Item {
                 anchors.left: parent.left
                 anchors.leftMargin: root.unit * 1.5
                 anchors.verticalCenter: parent.verticalCenter
+                anchors.alignWhenCentered: false   // niet op hele pixels afronden: dan steekt de verkleinde kolom net uit
                 width: parent.width * (heroCard.visible ? 0.5 : 0.8)
                 spacing: root.unit * 0.8
                 // Grote letters of een hoog lettertype: het geheel iets kleiner, zodat de knop nooit wordt afgesneden

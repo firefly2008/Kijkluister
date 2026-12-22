@@ -2050,7 +2050,7 @@ Rectangle {
                                         const normal = homeTabs.openButtonFits()
                                         appModel.fontScale = 1.25
                                         testStep.run(700, () => {
-                                            console.info("Open button ok", normal && homeTabs.openButtonFits(), normal)
+                                            console.info("Open button ok", normal && homeTabs.openButtonFits(), normal, homeTabs.heroNumbers())
                                             appModel.fontScale = 1.0
                                         })
                                     })

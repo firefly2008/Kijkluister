@@ -122,6 +122,8 @@ foreach ($mode in $modes) {
   if ($mode -eq 'introskip') {
     # 4.25: twee afleveringen met dezelfde intro, in een eigen map (telt niet mee in de bibliotheek)
     python scripts\testafleveringen.py build\ffmpeg\ffmpeg.exe "$env:RUNNER_TEMP\intro"
+    # De tests tabs* en resume zetten een eigen ini neer; Kijkluister maakt zo de echte weer aan (zonder updatevraag)
+    Remove-Item "$env:LOCALAPPDATA\Kijkluister\mpc-hc\mpc-hc64.ini" -ErrorAction SilentlyContinue
     $env:BIGSCREEN_TEST_INTRO = "$env:RUNNER_TEMP\intro" -replace '\\', '/'
   }
   if ($mode -eq 'weather') {
