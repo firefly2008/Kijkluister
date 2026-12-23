@@ -33,6 +33,12 @@ Windows-app in Qt 6.8 (Qt Quick/QML + C++), SDL3 voor gamepads, Inno Setup voor 
 | iptvrecommend, recommendmodel (4.25) | kijkgeschiedenis (alleen op deze pc, versleuteld, per profiel) en de rij Aanbevolen op tv |
 | teletext, streamprobe (4.25) | 888: ffmpeg geeft beeld door naar de speler en teletekst aan `TeletextDecoder`; streamprobe vraagt ffmpeg wat er in een zender zit |
 | nosteletext (4.25) | NOS Teletekst: pagina als JSON ophalen (`teletekst-data.nos.nl/json/<pagina>`), HTML en blokjes lezen en tekenen (`TeletextPage`); scherm in `TeletextScreen.qml`, testpagina's uit `scripts/testteletekst.py` |
+| playback (4.26) | afspeelvoorkeuren: gelijk volume, uiterlijk van ondertitels, snelheden; zet ze ook in `mpc-hc64.ini` (alleen de eigen regels) |
+| loudness (4.26) | QML-type `LoudnessMeter`: meet het geluid (`QAudioBufferOutput`) en geeft de versterking voor `AudioOutput.volume` |
+| adskip (4.26) | reclameblokken in opnames: ffmpeg `blackdetect` + `silencedetect`, uitkomst in `adbreaks.json`; knop in `IntroButton.qml` |
+| subtitlefinder (4.26) | ontbrekende Nederlandse ondertitels bij OpenSubtitles.com, met de eigen sleutel van de gebruiker |
+| ratings (4.26) | duim omhoog/omlaag per profiel (`ratings*.json`, versleuteld); weegt mee in iptvrecommend en recommendmodel |
+| tempo (4.26) | podcast op andere snelheid: ffmpeg `atempo` via een adres op 127.0.0.1 |
 | devicestream (4.25) | zender als HLS voor telefoon of andere pc; `remoteserver` geeft pagina `/tv` (assets/web/tv.html, hls.js), `/api/…`, `/s/<sessie>/…` en opnames `/rec/…` door |
 | watchlistmodel (4.25) | Kijklijst per profiel (versleuteld); zoekt met `IptvModel::airings` de beste uitzending van een bewaard programma |
 | introskip (4.25) | intro van een serie vinden (hoofdstukken, anders geluid van twee afleveringen vergelijken met chromaprint) en overslaan; `mpcplayer` praat met MPC-HC via `/slave` en WM_COPYDATA, knop in `IntroButton.qml` |

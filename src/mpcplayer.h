@@ -27,12 +27,20 @@ public:
     bool bundled() const;
     QString executable();      // door Kijkluister opgehaalde MPC-HC, anders een geïnstalleerde
     // Speel één bestand, of een reeks (eerste = nu, rest = daarna). closeAtEnd: MPC-HC sluit na afloop.
-    bool play(const QStringList &files, bool closeAtEnd);
+    // subtitlesChecked: er is al naar ontbrekende Nederlandse ondertitels gezocht.
+    bool play(const QStringList &files, bool closeAtEnd, bool subtitlesChecked = false);
     // Slaaptimer: MPC-HC netjes sluiten (positie wordt onthouden)
     Q_INVOKABLE void stop();
 
     // Zelftest (CI): maakt tijdelijke bestanden en controleert de ondertitelkeuze
     Q_INVOKABLE bool selfTestSubtitles() const;
+
+    // Staat er al een Nederlandse ondertitel bij deze video?
+    static bool hasDutchSubtitle(const QString &video);
+    // Opname: sneller of langzamer (4.26). cycleSpeed: de volgende snelheid, en die onthouden
+    void setSpeed(double speed);
+    Q_INVOKABLE void cycleSpeed();
+    double lastPosition() const { return m_lastPosition; }
 
     // Is het voorste venster van onze MPC-HC?
     bool inFront() const;
@@ -50,6 +58,8 @@ Q_SIGNALS:
 
 private:
     static void configure(const QString &dir);
+    void updatePolling();
+    void prepareNext(const QStringList &files);
     void sendApi(unsigned long command, const QString &text = {});
     void sendVirtualKey(unsigned short vk, bool pressed, bool alt = false);
 
@@ -59,5 +69,8 @@ private:
     quintptr m_host = 0;            // ons onzichtbare venster dat de berichten ontvangt
     quintptr m_api = 0;             // venster van MPC-HC
     QTimer m_position;
+    double m_lastPosition = 0;
+    QString m_speedFile;   // opname waarvoor de snelheid al is ingesteld
+    int m_request = 0;              // telt keuzes: een nieuwe keuze tijdens het zoeken naar ondertitels gaat voor
     bool m_introPressed = false;    // A sloeg de intro over: het loslaten hoort er ook bij
 };

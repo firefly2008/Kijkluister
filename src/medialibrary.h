@@ -65,6 +65,8 @@ public:
     // Trailer van een film of serie zoeken (4.25); het YouTube-adres komt via trailerReady
     Q_INVOKABLE void findTrailer(const QVariantMap &item);
     Q_INVOKABLE static bool selfTestTrailer();
+    // Titel, jaar, seizoen, aflevering en TMDB-nummer bij een videobestand (voor het zoeken naar ondertitels)
+    QVariantMap infoFor(const QString &video) const;
 
 Q_SIGNALS:
     void settingsChanged();

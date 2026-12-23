@@ -8,7 +8,7 @@ QtObject {
     id: settingsMenus
     required property Item root
 
-    // --- Instellingen: één menu met zes groepen (zie docs/volgende-versie.md) ---
+    // --- Instellingen: één menu met zeven groepen (zie docs/volgende-versie.md) ---
     // Toestand altijd als "Naam:  waarde"; "Terug" gaat naar de groepenlijst, Esc sluit alles.
     property string settingsGroup: ""
 
@@ -37,6 +37,7 @@ QtObject {
                 { label: qsTr("Uiterlijk…"), action: "grp:look" },
                 { label: qsTr("Gezin en veiligheid…"), action: "grp:family" },
                 { label: qsTr("Geluid en apparaten…"), action: "grp:devices" },
+                { label: qsTr("Afspelen en ondertitels…"), action: "grp:play" },
                 { label: qsTr("Tv, opnames en sleutels…"), action: "grp:tv" },
                 { label: qsTr("Onderhoud en hulp…"), action: "grp:system" },
                 { label: qsTr("Sluiten"), action: "" }
@@ -88,17 +89,30 @@ QtObject {
                 { label: qsTr("Windows: wifi, bluetooth, beeld en geluid…"), action: "windows" },
                 back
             ], root.menuFocus())
+        } else if (group === "play") {
+            // 4.26
+            menu.open(qsTr("Afspelen en ondertitels"), [
+                { label: qsTr("Gelijk volume (harde reclame zachter): ") + onOff(playback.loudness), action: "loudness" },
+                { label: qsTr("Ondertitels, grootte: ") + subLabel("size", playback.subSize), action: "sub-size" },
+                { label: qsTr("Ondertitels, kleur: ") + subLabel("color", playback.subColor), action: "sub-color" },
+                { label: qsTr("Ondertitels, achtergrond: ") + subLabel("background", playback.subBackground), action: "sub-background" },
+                { label: qsTr("Nederlandse ondertitels ophalen: ") + (!subtitleFinder.enabled ? qsTr("uit") : apiKeys.openSubtitlesKey === "" ? qsTr("sleutel nodig") : qsTr("aan")), action: "sub-find" },
+                { label: qsTr("Reclame overslaan in opnames: ") + skipLabel(adSkip.mode), action: "ad-skip" },
+                { label: qsTr("Intro overslaan bij series: ") + skipLabel(introSkip.mode), action: "intro-skip" },
+                { label: qsTr("Snelheid van opnames: ") + playback.speedText(playback.recordingSpeed), action: "speed-recording" },
+                { label: qsTr("Snelheid van podcasts: ") + playback.speedText(playback.podcastSpeed), action: "speed-podcast" },
+                back
+            ], root.menuFocus())
         } else if (group === "tv") {
             menu.open(qsTr("Tv, opnames en sleutels"), [
                 { label: qsTr("Infobalk tijdens het kijken: ") + infoSeconds + qsTr(" seconden"), action: "info-seconds" },
-                { label: qsTr("Intro overslaan bij series: ") + (introSkip.mode === "auto" ? qsTr("automatisch") : introSkip.mode === "off" ? qsTr("uit") : qsTr("knop")), action: "intro-skip" },
                 { label: qsTr("Opnemen: eerder beginnen: ") + recorder.marginBefore + qsTr(" min"), action: "margin-before" },
                 { label: qsTr("Opnemen: langer doorgaan: ") + recorder.marginAfter + qsTr(" min"), action: "margin-after" },
                 { label: qsTr("Series die worden opgenomen: ") + iptv.seriesRules.length, action: "series-list" },
                 { label: qsTr("Opnames opruimen…"), action: "cleanup-settings" },
                 { label: qsTr("Aanbevelingen op basis van wat je kijkt: ") + onOff(iptv.recommendEnabled), action: "recommend" },
                 { label: qsTr("Kijkgeschiedenis wissen"), action: "history-clear" },
-                { label: qsTr("Sleutels voor films en foto's (TMDB, Unsplash)…"), action: "keys" },
+                { label: qsTr("Sleutels voor films en foto's (TMDB, OpenSubtitles, Unsplash)…"), action: "keys" },
                 back
             ], root.menuFocus())
         } else {
@@ -118,6 +132,34 @@ QtObject {
     // Opent de groep waar je net in zat (na een schakelaar blijft het menu zo open)
     function openMoreMenu() {
         openSettings(settingsGroup)
+    }
+
+    // 4.26: afspelen en ondertitels
+    readonly property var subChoices: ({
+        size: [["small", qsTr("klein")], ["normal", qsTr("normaal")], ["large", qsTr("groot")], ["xlarge", qsTr("extra groot")]],
+        color: [["white", qsTr("wit")], ["yellow", qsTr("geel")], ["green", qsTr("groen")], ["cyan", qsTr("lichtblauw")]],
+        background: [["none", qsTr("geen (zwarte rand)")], ["half", qsTr("half doorzichtig")], ["black", qsTr("zwart")]]
+    })
+    function subLabel(part, value) {
+        const c = subChoices[part].find(o => o[0] === value)
+        return c ? c[1] : value
+    }
+    function skipLabel(mode) {
+        return mode === "auto" ? qsTr("automatisch") : mode === "off" ? qsTr("uit") : qsTr("knop")
+    }
+    function nextSub(part, value) {
+        const list = subChoices[part].map(o => o[0])
+        playback.setSubtitle(part, list[(list.indexOf(value) + 1) % list.length])
+        subtitleSample.show()
+        openMoreMenu()
+    }
+    function openSpeedMenu(kind) {
+        const now = kind === "podcast" ? playback.podcastSpeed : playback.recordingSpeed
+        menu.open(kind === "podcast" ? qsTr("Snelheid van podcasts") : qsTr("Snelheid van opnames"), playback.speeds().map(s => ({
+            label: (Math.abs(s - now) < 0.01 ? "✓  " : "      ") + playback.speedText(s) + (s === 1 ? qsTr("  (gewoon)") : ""),
+            action: "speed-set:" + kind + ":" + s })).concat([{ label: qsTr("Terug"), action: "" }]), root.menuFocus(),
+            kind === "podcast" ? qsTr("In het podcastscherm wissel je met S (of Y op de controller).")
+                               : qsTr("Tijdens het kijken wissel je met de Menu-toets (of ☰ op de controller)."))
     }
 
     function ambientLabel() {
@@ -441,6 +483,35 @@ QtObject {
         "sleep-menu": function(action) {
             openSleepMenu(root.currentSection ? root.currentSection.grid : quickRow)
         },
+        "loudness": function(action) {
+            playback.loudness = !playback.loudness
+            openMoreMenu()
+        },
+        "sub-size": function(action) { nextSub("size", playback.subSize) },
+        "sub-color": function(action) { nextSub("color", playback.subColor) },
+        "sub-background": function(action) { nextSub("background", playback.subBackground) },
+        "sub-find": function(action) {
+            // Zonder sleutel werkt het niet: dan meteen naar het invullen
+            if (subtitleFinder.enabled && apiKeys.openSubtitlesKey === "") {
+                root.showToast(qsTr("Vul eenmalig een gratis sleutel van OpenSubtitles in"), 6000)
+                keysOverlay.open(root.menuFocus())
+                return
+            }
+            subtitleFinder.enabled = !subtitleFinder.enabled
+            openMoreMenu()
+        },
+        "ad-skip": function(action) {
+            const order = ["button", "auto", "off"]
+            adSkip.mode = order[(order.indexOf(adSkip.mode) + 1) % 3]
+            openMoreMenu()
+        },
+        "speed-recording": function(action) { openSpeedMenu("recording") },
+        "speed-podcast": function(action) { openSpeedMenu("podcast") },
+        "tip-dislike": function(action) {
+            const it = recommended.itemAt(root.editRow)
+            if (it.library) ratings.rate(it.library, -1)
+            root.showToast(qsTr("Je ziet hier minder van bij Aanbevolen"), 4000)
+        },
         "personalize-menu": function(action) {
             openSettings("")
         },
@@ -761,6 +832,11 @@ QtObject {
             : qsTr("Kijkluister zet op de gekozen tijd de radio aan, eerst zacht en daarna harder."))
     }
     readonly property var menuPrefixActions: [
+        ["speed-set:", function(action) {
+            const [, kind, speed] = action.split(":")
+            if (kind === "podcast") playback.podcastSpeed = Number(speed); else playback.recordingSpeed = Number(speed)
+            root.showToast((kind === "podcast" ? qsTr("Podcasts spelen voortaan op %1") : qsTr("Opnames spelen voortaan op %1")).arg(playback.speedText(Number(speed))), 4000)
+        }],
         ["podcast-remove:", function(action) {
             const row = parseInt(action.substring(15))
             const name = podcasts.nameAt(row)

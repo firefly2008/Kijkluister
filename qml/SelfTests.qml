@@ -3,10 +3,12 @@
 // (libraryScreen, iptvScreen, ...) en root.* voor de functies en eigenschappen van Main.
 // SPDX-License-Identifier: GPL-2.0-or-later
 import QtQuick
+import Kijkluister.Audio
 
 QtObject {
     id: selfTests
     required property Item root
+    readonly property LoudnessMeter loudnessTest: LoudnessMeter {}
 
     // Wordt aangeroepen vanuit Main.qml Component.onCompleted
     function start() {
@@ -409,7 +411,7 @@ QtObject {
                     testStep.run(3000, () => iptvScreen.previousChannel())
                 })
             }
-        } else if (selfTest.indexOf("tabs") === 0) {
+        } else if (selfTest.indexOf("tabs") === 0 && selfTest !== "tabs-teletext") {
             // Test: tabbladen-layout met favoriete zenders (Nu op tv) en Verder kijken
             iptv.group = "Alle zenders"
             if (iptv.sources.length === 0) iptv.addSource("m3u-file", "Gids-test", selfTestM3u, "", "")
@@ -571,6 +573,124 @@ QtObject {
                 })
             })
             wait(60)
+        } else if (selfTest === "playback") {
+            // 4.26: rekenwerk achter gelijk volume, ondertitelstijl, reclameblokken, ondertitels zoeken en duimen
+            console.info("Loudness ok", loudnessTest.selfTest())
+            console.info("Playback ok", playback.selfTest())
+            console.info("Ad blocks ok", adSkip.selfTest())
+            console.info("Subtitle finder ok", subtitleFinder.selfTest())
+            const film = { kind: "movie", title: "Testkomedie", year: "2020", genres: "Komedie / Misdaad" }
+            ratings.rate(film, 1)
+            const up = ratings.rating(film)
+            ratings.rate(film, -1)
+            const down = ratings.rating(film)
+            ratings.rate(film, -1)
+            console.info("Ratings ok", up === 1 && down === -1 && ratings.rating(film) === 0)
+            playback.setSubtitle("size", "large"); playback.setSubtitle("color", "yellow"); playback.setSubtitle("background", "black")
+            settingsMenus.openSettings("play")
+            subtitleSample.show()
+            console.info("Subtitle look ok", subtitleSample.visible && playback.subScale > 1 && Qt.colorEqual(subtitleSample.color, "black"))
+        } else if (selfTest === "tabs-teletext") {
+            // 4.26: Teletekst als knop op TV & Gids en als keuze bij Tegel toevoegen
+            root.selectTab(root.visibleTabs.findIndex(t => t.id === "tv"))
+            testStep.run(1000, () => {
+                root.teletextButton.forceActiveFocus()
+                const shown = root.teletextButton.activeFocus && root.teletextButton.visible
+                root.teletextButton.clicked()
+                const opened = teletextScreen.visible
+                teletextScreen.close()
+                console.info("Teletext button ok", shown && opened && root.teletextButton.activeFocus)
+                addOverlay.open(root.teletextButton)
+                const first = addOverlay.builtins.model[0]
+                testStep.run(1500, () => {
+                    addOverlay.builtins.choose()
+                    testStep.run(500, () => console.info("Teletext tile ok", first.path === "bigscreen:teletext" && appModel.pathAt(0) === first.path
+                                                         && root.tabId() === "apps" && root.currentSection !== null && root.currentSection.model === appModel))
+                })
+            })
+        } else if (selfTest === "subfind") {
+            // 4.26: ondertitels bij de nagemaakte dienst (scripts/test426.py)
+            const video = selfTest426 + "/film/Testfilm.2020.1080p.mkv"
+            const answers = []
+            subtitleFinder.tested.connect((answer) => {
+                answers.push(answer)
+                if (answers.length === 1) {
+                    console.info("Subtitles found ok", answer.endsWith("Testfilm.2020.1080p.nl.srt"))
+                    Qt.callLater(() => subtitleFinder.selfTestFind(video))
+                } else {
+                    console.info("Subtitles once ok", answer === "not wanted")
+                }
+            })
+            subtitleFinder.selfTestFind(video)
+        } else if (selfTest === "podcastspeed") {
+            // 4.26: podcast op dubbele snelheid; plek en duur in de tijd van de aflevering zelf
+            playback.podcastSpeed = 2
+            podcasts.addFeed("http://127.0.0.1:18091/podcast.xml", "", "")
+            testStep.run(3000, () => {
+                root.launch(podcasts, podcasts.count - 2)
+                testStep.run(3000, () => {
+                    podcastScreen.playEpisode(0)
+                    testStep.run(3000, () => {
+                        const from = podcastScreen.positionMs, t = Date.now()
+                        testStep.run(5000, () => {
+                            const rate = (podcastScreen.positionMs - from) / (Date.now() - t)
+                            console.info("Podcast speed ok", podcastScreen.relayed && Math.abs(rate - 2) < 0.4 && Math.abs(podcastScreen.durationMs - 120000) < 1500, rate, podcastScreen.durationMs)
+                            console.info("Podcast loudness", podcastScreen.loudnessGain)
+                            podcastScreen.seek(30000)
+                            podcastScreen.seek(30000)
+                            testStep.run(3000, () => {
+                                const at = podcastScreen.positionMs
+                                console.info("Podcast seek ok", podcastScreen.playingNow && at > 72000 && at < 95000, at)
+                                playback.podcastSpeed = 1.75
+                                podcastScreen.changeSpeed()   // 2×
+                                podcastScreen.changeSpeed()   // na de snelste weer de langzaamste
+                                console.info("Podcast slow ok", playback.podcastSpeed === 0.8 && Math.abs(podcastScreen.positionMs - at) < 3000)
+                                playback.podcastSpeed = 1
+                            })
+                        })
+                    })
+                })
+            })
+        } else if (selfTest === "adskip") {
+            // 4.26: reclame zoeken in een opname (blok van 40 tot 90 s); op Windows ook echt in MPC-HC, op dubbele snelheid
+            recorder.folder = selfTest426 + "/opnames"
+            const file = selfTest426 + "/opnames/Testopname.mkv"
+            adSkip.mode = "button"
+            adSkip.scanned.connect((path, count) => {
+                adSkip.setFile(file)
+                console.info("Ads found ok", count === 1 && Math.abs(adSkip.blockStart(0) - 40) < 1 && Math.abs(adSkip.blockEnd(0) - 90) < 1, count, adSkip.blockStart(0), adSkip.blockEnd(0))
+                adSkip.setPosition(20)
+                const before = adSkip.showButton
+                adSkip.setPosition(45)
+                const during = adSkip.showButton
+                testStep.run(3000, () => {
+                    adSkip.skip()
+                    const after = adSkip.position()
+                    adSkip.setPosition(10)
+                    adSkip.jump()
+                    console.info("Ads button ok", !before && during && !adSkip.showButton && Math.abs(after - 90) < 1 && Math.abs(adSkip.position() - 70) < 0.1)
+                    adSkip.setFile("")
+                    if (Qt.platform.os !== "windows") return
+                    adSkip.mode = "auto"
+                    playback.recordingSpeed = 2
+                    playback.setSubtitle("size", "large")
+                    recorder.play(file)
+                    const wait = (left, ready, then) => testStep.run(500, () => { if (!ready() && left > 0) wait(left - 1, ready, then); else then(left > 0) })
+                    wait(80, () => adSkip.position() > 4, () => {
+                        const from = adSkip.position(), t = Date.now()
+                        testStep.run(6000, () => {
+                            const rate = (adSkip.position() - from) / ((Date.now() - t) / 1000)
+                            console.info("Recording speed ok", Math.abs(rate - 2) < 0.35, rate)
+                            wait(50, () => adSkip.position() >= 88, (ok) => {
+                                console.info("Ads skip in player ok", ok && adSkip.position() < 110, adSkip.position())
+                                playback.recordingSpeed = 1
+                                mpc.stop()
+                            })
+                        })
+                    })
+                })
+            })
+            adSkip.scan(file)
         } else if (selfTest === "libraryfilter") {
             const list = [
                 { title: "Zorro", year: "1998", rating: 6.1, added: 10, genres: "Avontuur" },
@@ -826,6 +946,20 @@ QtObject {
             recommended.refresh()
             const first = recommended.itemAt(0)
             console.info("Recommend ok", recommended.count > 0 && first.reason !== "", recommended.count, recommended.nameAt(0), "-", recommended.subtitleAt(0))
+            // 4.26: een duim omhoog werkt ook zonder kijkgeschiedenis, een duim omlaag haalt de titel weg
+            const liked = { kind: "show", title: recommended.nameAt(0), year: "", genres: "" }
+            iptv.clearHistory()
+            ratings.rate(liked, 1)
+            recommended.refresh()
+            const thumbUp = recommended.count > 0 && recommended.nameAt(0) === liked.title
+            ratings.rate(liked, -1)
+            iptv.noteWatching(iptv.channelAt(0).url, 1800)
+            recommended.refresh()
+            let gone = true
+            for (let i = 0; i < recommended.count; ++i) gone = gone && recommended.nameAt(i) !== liked.title
+            ratings.rate(liked, -1)
+            recommended.refresh()
+            console.info("Recommend thumbs ok", thumbUp && gone && recommended.count > 0)
             Qt.callLater(() => root.focusSection(root.sectionDefs.findIndex(d => d.model === recommended), 0, false))
         } else if (mode === "reminderswitch") {
             openAndPlay(0, 4000, () => {

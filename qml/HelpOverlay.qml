@@ -26,6 +26,9 @@ FocusScope {
         { what: qsTr("Programma op de kijklijst"), pad: qsTr("Tv-gids"), remote: qsTr("Tv-gids"), key: "K" },
         { what: qsTr("Vanaf het begin / terugkijken"), pad: qsTr("Tv-gids"), remote: qsTr("Tv-gids of Menu"), key: "B" },
         { what: qsTr("Live tv: pauzeren / stoppen"), pad: "—", remote: qsTr("⏯ / ⏹"), key: "—" },
+        { what: qsTr("Opname: reclame overslaan of 1 minuut vooruit"), pad: "RB", remote: "⏭", key: "⏭" },
+        { what: qsTr("Opname: sneller of langzamer"), pad: "☰", remote: "Menu", key: "Menu" },
+        { what: qsTr("Podcast: sneller of langzamer"), pad: "Y", remote: "—", key: "S" },
         { what: qsTr("Zoeken"), pad: qsTr("Zoeken (bovenbalk)"), remote: qsTr("Typen of 🎤"), key: qsTr("Gewoon typen") },
         { what: qsTr("Radio: andere zender / volume"), pad: "◀ ▶ / ▲ ▼", remote: "◀ ▶ / ▲ ▼", key: "◀ ▶ / ▲ ▼" },
         { what: qsTr("Slaaptimer"), pad: qsTr("Y in de radio"), remote: qsTr("Menu → Slaaptimer"), key: qsTr("T in de radio") }

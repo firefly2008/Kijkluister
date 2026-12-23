@@ -4,6 +4,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 import QtQuick
 import QtMultimedia
+import Kijkluister.Audio
 
 FocusScope {
     id: radioPlayer
@@ -28,7 +29,7 @@ FocusScope {
     signal sleepRequested()
     // Nachtmodus: radio zachter
     property real maxVolume: 1.0
-    onMaxVolumeChanged: if (audio.volume > maxVolume) audio.volume = maxVolume
+    onMaxVolumeChanged: if (userVolume > maxVolume) userVolume = maxVolume
     property string sleepText: ""
     // Schermbeveiliging: na een minuut zonder bediening zweeft de tegel over het scherm
     // en de rest van het scherm wordt vaag (tegen inbranden en voor een rustig beeld)
@@ -125,16 +126,20 @@ FocusScope {
         }
     }
 
+    // Zelf gekozen volume; het echte volume gaat bij harde stukken vanzelf iets omlaag (4.26: gelijk volume)
+    property real userVolume: 0.8
+    LoudnessMeter { id: loudness; player: player; active: playback.loudness }
+
     // 4.24 wekradio: zacht beginnen en in een paar minuten naar het gewone volume
     function fadeIn(seconds) {
-        const target = Math.min(maxVolume, Math.max(0.3, audio.volume))
+        const target = Math.min(maxVolume, Math.max(0.3, userVolume))
         fadeAnimation.stop()
-        audio.volume = 0.08
+        userVolume = 0.08
         fadeAnimation.to = target
         fadeAnimation.duration = seconds * 1000
         fadeAnimation.start()
     }
-    NumberAnimation { id: fadeAnimation; target: audio; property: "volume" }
+    NumberAnimation { id: fadeAnimation; target: radioPlayer; property: "userVolume" }
 
     function stopPlayback() {
         fadeAnimation.stop()
@@ -194,7 +199,7 @@ FocusScope {
     }
 
     function changeVolume(delta) {
-        audio.volume = Math.max(0, Math.min(maxVolume, Math.round((audio.volume + delta) * 20) / 20))
+        userVolume = Math.max(0, Math.min(maxVolume, Math.round((userVolume + delta) * 20) / 20))
         volumeFlash.restart()
     }
 
@@ -202,7 +207,7 @@ FocusScope {
         id: player
         audioOutput: AudioOutput {
             id: audio
-            volume: 0.8
+            volume: radioPlayer.userVolume * loudness.gain
         }
         onErrorOccurred: (error, message) => radioPlayer.tryNext(message)
         onMediaStatusChanged: {
@@ -464,7 +469,7 @@ FocusScope {
             Rectangle {
                 anchors.bottom: parent.bottom
                 width: parent.width
-                height: parent.height * audio.volume
+                height: parent.height * userVolume
                 radius: width / 2
                 color: "#ffffff"
             }
@@ -474,7 +479,7 @@ FocusScope {
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.bottom: parent.bottom
             anchors.bottomMargin: radioPlayer.unit * 1.4
-            text: Math.round(audio.volume * 100) + "%"
+            text: Math.round(userVolume * 100) + "%"
             color: "#ffffff"
             font.pixelSize: radioPlayer.unit * 2 * appModel.fontScale
         }

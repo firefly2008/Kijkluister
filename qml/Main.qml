@@ -224,7 +224,7 @@ Rectangle {
     // Rij "Verder kijken" verschijnt of verdwijnt: de rijen worden opnieuw gemaakt, focus terugzetten
     onSectionDefsChanged: Qt.callLater(() => {
         if (!frameScreen.visible && !iptvScreen.visible && !libraryScreen.visible && !radioPlayer.visible && !weatherOverlay.visible && !teletextScreen.visible && !weatherLabel.activeFocus && root.currentSection === null
-                && !quickRow.activeFocus && !tabList.activeFocus && !liveButton.activeFocus && !guideButton.activeFocus
+                && !quickRow.activeFocus && !tabList.activeFocus && !liveButton.activeFocus && !guideButton.activeFocus && !teletextButton.activeFocus
                 && !menu.visible && !welcomeOverlay.visible && !addOverlay.visible) {
             focusSection(0, 0, false)
         }
@@ -476,6 +476,10 @@ Rectangle {
         // 4.25: Aanbevolen op tv: nu bezig = kijken, later = herinnering
         if (model === recommended) {
             const it = recommended.itemAt(row)
+            if (it.library) {
+                openLibraryItem(it.library, sectionFor(recommended) ? sectionFor(recommended).grid : quickRow)
+                return
+            }
             if (!it.url) return
             if (it.isNow) {
                 watchChannel(it.url, sectionFor(recommended) ? sectionFor(recommended).grid : quickRow)
@@ -592,6 +596,7 @@ Rectangle {
         if (model === recordings) {
             menu.open(model.nameAt(row), [
                 { label: qsTr("Afspelen"), action: "recording-play" },
+                { label: qsTr("Snelheid: ") + playback.speedText(playback.recordingSpeed), action: "speed-recording" },
                 { label: recordings.watchedAt(row) ? qsTr("Markeren als nieuw") : qsTr("Markeren als gezien"), action: "recording-watched" },
                 { label: qsTr("Opname wissen…"), action: "recording-remove" }
             ].concat(sectionMoveEntries(model)).concat(commonMenuEntries()), focusItem)
@@ -599,6 +604,14 @@ Rectangle {
         }
         if (model === recommended) {
             const it = recommended.itemAt(row)
+            if (it.library) {
+                menu.open(it.title, [
+                    { label: qsTr("Openen"), action: "tip-open" },
+                    { label: qsTr("👎  Niet voor mij"), action: "tip-dislike" },
+                    { label: qsTr("Aanbevelingen instellen…"), action: "grp:tv" }
+                ].concat(sectionMoveEntries(model)).concat(commonMenuEntries()), focusItem)
+                return
+            }
             const entries = [{ label: it.isNow ? qsTr("Kijken") : iptv.isReminder(it.url, it.startSecs) ? qsTr("Herinnering weg") : qsTr("🔔  Herinner me"), action: "tip-open" }]
             if (it.isNow && iptv.archiveDays(it.url) > 0) entries.push({ label: qsTr("⏮  Vanaf het begin"), action: "tip-begin" })
             entries.push({ label: recorder.isScheduled(it.url, it.startSecs) ? qsTr("Opname annuleren") : qsTr("●  Dit programma opnemen"), action: "tip-record" })
@@ -696,6 +709,21 @@ Rectangle {
     // Schermafbeeldingen van de verbeteringen (alleen via BIGSCREEN_SELFTEST=u-...)
     function runImprovementShot(mode) {
         selfTests.runImprovementShot(mode)
+    }
+
+    function openTeletext(focusItem) {
+        teletextScreen.open(focusItem, false)
+    }
+
+    // Een tegel van Kijkluister zelf: vooraan in de rij Media, en er meteen naartoe
+    function addBuiltin(name, path) {
+        if (!appModel.showBuiltin(path)) return
+        if (tabsMode) selectTab(visibleTabs.findIndex(t => t.id === "apps"))
+        showToast(tabsMode ? qsTr("%1 staat nu vooraan bij Apps, rij Media").arg(name) : qsTr("%1 staat nu vooraan in de rij Media").arg(name), 5000)
+        Qt.callLater(() => {
+            const i = sectionDefs.findIndex(d => d.model === appModel)
+            if (i >= 0) focusSection(i, 0, false)
+        })
     }
 
     function addTile(name, target) {
@@ -951,6 +979,7 @@ Rectangle {
     property alias tabList: homeTabs.tabList
     property alias liveButton: homeTabs.liveButton
     property alias guideButton: homeTabs.guideButton
+    property alias teletextButton: homeTabs.teletextButton
 
     // --- Groot tekstvlak: wat heeft nu focus ---
     Item {
@@ -1151,6 +1180,7 @@ Rectangle {
         id: addOverlay
         onAccepted: (name, target) => root.addTile(name, target)
         onBrowseRequested: programDialog.open()
+        onBuiltinChosen: (name, path) => root.addBuiltin(name, path)
     }
 
     // Live tv: zenderlijst en speler
@@ -1978,6 +2008,41 @@ Rectangle {
     // Zwevende Home-knop bovenaan in het midden zolang een app of website voorop staat
     HomeButton {}
     IntroButton {}
+    // 4.26: voorbeeld terwijl je bij Instellingen het uiterlijk van ondertitels kiest
+    Rectangle {
+        id: subtitleSample
+        function show() { sampleTimer.restart() }
+        visible: sampleTimer.running && menu.visible
+        z: 200
+        // Naast het menu, dat het midden van het scherm vult
+        anchors.left: parent.left
+        anchors.leftMargin: root.unit * 3
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: root.unit * 10
+        width: sampleText.width + root.unit * 3
+        height: sampleText.height + root.unit * 1.5
+        radius: root.unit * 0.6
+        color: playback.subBackgroundValue
+        Timer { id: sampleTimer; interval: 8000 }
+        Text {
+            id: sampleText
+            anchors.centerIn: parent
+            width: Math.min(implicitWidth, root.width * 0.24)
+            horizontalAlignment: Text.AlignHCenter
+            wrapMode: Text.Wrap
+            textFormat: Text.PlainText
+            color: playback.subColorValue
+            style: playback.subBackground === "none" ? Text.Outline : Text.Normal
+            styleColor: "black"
+            font.pixelSize: (root.unit * 4.4 * playback.subScale) * appModel.fontScale
+            font.weight: Font.Medium
+            text: qsTr("Zo zien de ondertitels eruit")
+        }
+    }
+    Connections {
+        target: subtitleFinder
+        function onMessage(text) { root.showToast(text, 6000) }
+    }
 
     // --- 4.24 ---
     PodcastScreen { id: podcastScreen }

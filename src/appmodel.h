@@ -122,6 +122,9 @@ public:
     // Tegels aanpassen
     Q_INVOKABLE void hide(int row);
     Q_INVOKABLE void move(int from, int to);
+    // Tegels van Kijkluister zelf (Teletekst, Live tv...): [{ name, path }], en zo'n tegel vooraan zetten
+    Q_INVOKABLE QVariantList builtinTiles() const;
+    Q_INVOKABLE bool showBuiltin(const QString &path);
     Q_INVOKABLE bool addTile(const QString &name, const QString &target);
     Q_INVOKABLE void restoreHidden();
     Q_INVOKABLE bool setCustomIcon(int row, const QUrl &imageFile);
@@ -143,6 +146,7 @@ Q_SIGNALS:
     void categoryChanged();
 
 private:
+    static QList<QPair<QString, QString>> builtinNames();
     struct App {
         QString name;
         QString path; // pad van snelkoppeling/programma, of URL bij een web-tegel

@@ -634,6 +634,21 @@ FocusScope {
         }
     }
 
+    // 4.26: duim omhoog of omlaag; telt mee bij Aanbevolen
+    component ThumbButton: FocusButton {
+        property int value: 1
+        unit: lib.unit
+        readonly property bool chosen: lib.detail !== null && (ratings.revision, ratings.rating(lib.detail)) === value
+        text: (chosen ? "✓  " : "") + (value > 0 ? "👍" : "👎")
+        Accessible.name: value > 0 ? qsTr("Duim omhoog") : qsTr("Duim omlaag")
+        onClicked: {
+            ratings.rate(lib.detail, value)
+            message.text = !chosen ? qsTr("Duim weggehaald") : value > 0 ? qsTr("Je ziet hier vaker iets van bij Aanbevolen") : qsTr("Je ziet hier minder van bij Aanbevolen")
+            messageTimer.restart()
+        }
+        KeyNavigation.down: episodeList.visible ? episodeList : null
+    }
+
     // =====================================================================
     // Detailscherm
     // =====================================================================
@@ -777,15 +792,28 @@ FocusScope {
                         messageTimer.restart()
                     }
                     KeyNavigation.left: trailerButton
-                    KeyNavigation.right: backButton
+                    KeyNavigation.right: likeButton
                     KeyNavigation.down: episodeList.visible ? episodeList : null
+                }
+                // 4.26: duim omhoog of omlaag
+                ThumbButton {
+                    id: likeButton
+                    value: 1
+                    KeyNavigation.left: watchButton
+                    KeyNavigation.right: dislikeButton
+                }
+                ThumbButton {
+                    id: dislikeButton
+                    value: -1
+                    KeyNavigation.left: likeButton
+                    KeyNavigation.right: backButton
                 }
                 FocusButton {
                     id: backButton
                     unit: lib.unit
                     text: qsTr("Terug")
                     onClicked: lib.hideDetail()
-                    KeyNavigation.left: watchButton
+                    KeyNavigation.left: dislikeButton
                     KeyNavigation.down: episodeList.visible ? episodeList : null
                 }
             }

@@ -94,6 +94,18 @@ qt_add_executable(bigscreen-host WIN32
     src/profiles.cpp
     src/profiles.h
     src/usagemodel.cpp
+    src/playback.cpp
+    src/playback.h
+    src/loudness.cpp
+    src/loudness.h
+    src/adskip.cpp
+    src/adskip.h
+    src/subtitlefinder.cpp
+    src/subtitlefinder.h
+    src/ratings.cpp
+    src/ratings.h
+    src/tempo.cpp
+    src/tempo.h
     src/usagemodel.h
     src/photosearch.h
 )
@@ -182,3 +194,9 @@ endif()
 #   libcec (optioneel terug toe te voegen), QCoro6, Qt6::DBus, Qt6::WebEngineCore/Quick,
 #   Qt6::Multimedia. Die laatste drie zijn wel kandidaten om in een volgende fase toe te voegen
 #   (webapp-viewer, uvcviewer, audio-device-chooser) -- zie het migratieplan voor de volgorde.
+
+# Symbolen (blijven op de bouwmachine): daarmee toont de rooktest bij een crash waar het misging
+if(MSVC)
+    target_compile_options(bigscreen-host PRIVATE /Zi)
+    target_link_options(bigscreen-host PRIVATE /DEBUG /OPT:REF /OPT:ICF)
+endif()

@@ -11,10 +11,13 @@
 
 #include <SDL3/SDL.h>
 
+#include "adskip.h"
 #include "appmodel.h" // mpcHcPath(): een eventueel zelf geïnstalleerde MPC-HC
 #include "components.h"
 #include "displaymode.h"
 #include "introskip.h"
+#include "playback.h"
+#include "subtitlefinder.h"
 
 #ifdef Q_OS_WIN
 #include <windows.h>
@@ -29,6 +32,7 @@ constexpr unsigned long kApiNowPlaying = 0x50000003;    // titel|maker|omschrijv
 constexpr unsigned long kApiPosition = 0x50000007;      // seconden
 constexpr unsigned long kApiGetPosition = 0xA0003004;
 constexpr unsigned long kApiSetPosition = 0xA0002000;
+constexpr unsigned long kApiSetSpeed = 0xA0004008;       // 1.0 = gewoon
 
 #ifdef Q_OS_WIN
 LRESULT CALLBACK apiWindowProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
@@ -60,7 +64,7 @@ HWND createApiWindow()
 // Zoek een ondertitelbestand bij een video. MPC-HC laadt gelijknamige subs in
 // dezelfde map zelf al; dit vindt ook afwijkend genoemde bestanden en veelgebruikte
 // submappen, met voorkeur voor Nederlands. Lege string = laat MPC-HC het zelf doen.
-QString findSubtitle(const QString &videoPath)
+QString findSubtitle(const QString &videoPath, bool *dutch = nullptr)
 {
     const QFileInfo vi(videoPath);
     const QString base = vi.completeBaseName(); // zonder extensie
@@ -120,9 +124,19 @@ QString findSubtitle(const QString &videoPath)
             }
         }
     }
+    if (dutch) {
+        *dutch = bestScore == 3;
+    }
     return best;
 }
 
+}
+
+bool MpcPlayer::hasDutchSubtitle(const QString &video)
+{
+    bool dutch = false;
+    findSubtitle(video, &dutch);
+    return dutch;
 }
 
 MpcPlayer::MpcPlayer(const QString &dataDir, QObject *parent)
@@ -138,13 +152,22 @@ MpcPlayer::MpcPlayer(const QString &dataDir, QObject *parent)
     connect(&m_position, &QTimer::timeout, this, [this] { sendApi(kApiGetPosition); });
     if (IntroSkip *intro = IntroSkip::instance()) {
         connect(intro, &IntroSkip::seekRequested, this, &MpcPlayer::seek);
-        // Alleen naar de plek vragen als dat ergens voor nodig is
-        connect(intro, &IntroSkip::changed, this, [this, intro] {
-            const bool wanted = m_api && intro->introEnd() > 0;
-            if (wanted != m_position.isActive()) {
-                wanted ? m_position.start() : m_position.stop();
-            }
-        });
+        connect(intro, &IntroSkip::changed, this, &MpcPlayer::updatePolling);
+    }
+    if (AdSkip *ads = AdSkip::instance()) {
+        connect(ads, &AdSkip::seekRequested, this, &MpcPlayer::seek);
+        connect(ads, &AdSkip::changed, this, &MpcPlayer::updatePolling);
+    }
+}
+
+// Alleen naar de plek vragen als dat ergens voor nodig is
+void MpcPlayer::updatePolling()
+{
+    const IntroSkip *intro = IntroSkip::instance();
+    const AdSkip *ads = AdSkip::instance();
+    const bool wanted = m_api && ((intro && intro->introEnd() > 0) || (ads && ads->playing()));
+    if (wanted != m_position.isActive()) {
+        wanted ? m_position.start() : m_position.stop();
     }
 }
 
@@ -208,11 +231,12 @@ QString MpcPlayer::executable()
     return QFileInfo::exists(installed) ? installed : QString();
 }
 
-bool MpcPlayer::play(const QStringList &files, bool closeAtEnd)
+bool MpcPlayer::play(const QStringList &files, bool closeAtEnd, bool subtitlesChecked)
 {
     if (files.isEmpty()) {
         return false;
     }
+    const int request = ++m_request;
     const QString exe = executable();
     if (exe.isEmpty()) {
         // Nog niet aanwezig: ophalen en daarna meteen afspelen
@@ -228,6 +252,22 @@ bool MpcPlayer::play(const QStringList &files, bool closeAtEnd)
         });
         return true;
     }
+    // 4.26: nog geen Nederlandse ondertitels? Eerst even zoeken (hooguit tien seconden), dan afspelen
+    SubtitleFinder *finder = SubtitleFinder::instance();
+    const bool recording = AdSkip::instance() && AdSkip::instance()->isRecording(files.first());
+    if (finder && !subtitlesChecked && !recording && finder->wanted(files.first())) {
+        Q_EMIT finder->message(tr("Nederlandse ondertitels zoeken…"));
+        finder->find(files.first(), [this, finder, files, closeAtEnd, request](const QString &file) {
+            if (request != m_request) {
+                return;   // intussen iets anders gekozen
+            }
+            if (!file.isEmpty()) {
+                Q_EMIT finder->message(tr("Nederlandse ondertitels gevonden"));
+            }
+            play(files, closeAtEnd, true);
+        });
+        return true;
+    }
     if (running()) {
         // Nieuwe keuze: het lopende venster netjes sluiten, MPC-HC onthoudt de positie
         m_process->terminate();
@@ -240,7 +280,11 @@ bool MpcPlayer::play(const QStringList &files, bool closeAtEnd)
     // Ondertitel erbij zoeken (submappen + taalvoorkeur nl); MPC-HC laadt
     // gelijknamige subs in dezelfde map anders zelf wel.
     if (!files.isEmpty()) {
-        const QString sub = findSubtitle(files.first());
+        bool dutch = false;
+        QString sub = findSubtitle(files.first(), &dutch);
+        if (const QString own = finder ? finder->stored(files.first()) : QString(); !dutch && !own.isEmpty()) {
+            sub = own;   // eerder opgehaald, bij een map waarin niet geschreven mag worden
+        }
         if (!sub.isEmpty()) {
             args << QStringLiteral("/sub") << QDir::toNativeSeparators(sub);
             qInfo() << "MPC-HC: subtitle" << QFileInfo(sub).fileName();
@@ -257,6 +301,12 @@ bool MpcPlayer::play(const QStringList &files, bool closeAtEnd)
         args << QStringLiteral("/slave") << QString::number(m_host);
     }
     m_api = 0;
+    m_lastPosition = 0;
+    m_speedFile.clear();
+    // 4.26: gelijk volume en uiterlijk van ondertitels (alleen in onze eigen MPC-HC)
+    if (Playback *playback = Playback::instance(); playback && bundled()) {
+        playback->applyToMpc(QFileInfo(exe).absolutePath() + QStringLiteral("/mpc-hc64.ini"));
+    }
     // 4.24: beeldfrequentie van het scherm laten passen bij de film (als dat aan staat)
     if (DisplayMode *dm = DisplayMode::instance(); dm && dm->enabled()) {
         dm->match(DisplayMode::probeFps(files.first()));
@@ -269,6 +319,9 @@ bool MpcPlayer::play(const QStringList &files, bool closeAtEnd)
         m_position.stop();
         if (IntroSkip *intro = IntroSkip::instance()) {
             intro->setFile({});
+        }
+        if (AdSkip *ads = AdSkip::instance()) {
+            ads->setFile({});
         }
         if (DisplayMode *dm = DisplayMode::instance()) {
             dm->restore();
@@ -288,7 +341,19 @@ bool MpcPlayer::play(const QStringList &files, bool closeAtEnd)
     AllowSetForegroundWindow(DWORD(m_process->processId()));
 #endif
     Q_EMIT runningChanged();
+    if (!recording) {
+        prepareNext(files);
+    }
     return true;
+}
+
+// Serie: de ondertitels van de volgende aflevering alvast klaarzetten; MPC-HC laadt ze dan vanzelf
+void MpcPlayer::prepareNext(const QStringList &files)
+{
+    SubtitleFinder *finder = SubtitleFinder::instance();
+    if (files.size() > 1 && finder && finder->wanted(files.at(1))) {
+        finder->find(files.at(1), [](const QString &) {});
+    }
 }
 
 bool MpcPlayer::inFront() const
@@ -335,6 +400,7 @@ void MpcPlayer::apiMessage(quintptr window, unsigned long command, const QString
         }
 #endif
         m_api = window;
+        updatePolling();
         qInfo() << "MPC-HC: connected";
         return;
     }
@@ -342,19 +408,39 @@ void MpcPlayer::apiMessage(quintptr window, unsigned long command, const QString
         return;
     }
     IntroSkip *intro = IntroSkip::instance();
-    if (command == kApiNowPlaying && intro) {
+    AdSkip *ads = AdSkip::instance();
+    if (command == kApiNowPlaying) {
         // Streepjes in namen staan er als \| in; de bestandsnaam is het voorlaatste veld
         QString safe = text;
         const QStringList fields = safe.replace(QStringLiteral("\\|"), QStringLiteral("\x01")).split(QLatin1Char('|'));
         if (fields.size() >= 5) {
             QString file = fields.at(fields.size() - 2);
-            intro->setFile(QDir::fromNativeSeparators(file.replace(QChar(1), QLatin1Char('|'))));
+            file = QDir::fromNativeSeparators(file.replace(QChar(1), QLatin1Char('|')));
+            if (intro) {
+                intro->setFile(file);
+            }
+            if (ads) {
+                ads->setFile(ads->isRecording(file) ? file : QString());
+                // Opname op de gekozen snelheid (even wachten: MPC-HC neemt dit pas aan als alles geladen is)
+                // MPC-HC stuurt dit bericht na elke snelheidswissel opnieuw: één keer per bestand is genoeg
+                const bool fresh = m_speedFile != file;
+                m_speedFile = file;
+                if (fresh && ads->playing() && Playback::instance() && Playback::instance()->recordingSpeed() != 1) {
+                    QTimer::singleShot(800, this, [this] { setSpeed(Playback::instance()->recordingSpeed()); });
+                }
+            }
         }
-    } else if (command == kApiPosition && intro) {
+    } else if (command == kApiPosition) {
         bool ok = false;
         const double seconds = text.toDouble(&ok);
         if (ok) {
-            intro->setPosition(seconds);
+            m_lastPosition = seconds;
+            if (intro) {
+                intro->setPosition(seconds);
+            }
+            if (ads && ads->playing()) {
+                ads->setPosition(seconds);
+            }
         }
     }
 }
@@ -362,6 +448,20 @@ void MpcPlayer::apiMessage(quintptr window, unsigned long command, const QString
 void MpcPlayer::seek(double seconds)
 {
     sendApi(kApiSetPosition, QString::number(seconds, 'f', 2));
+}
+
+void MpcPlayer::setSpeed(double speed)
+{
+    qInfo() << "MPC-HC: speed" << speed;
+    sendApi(kApiSetSpeed, QString::number(speed, 'f', 2));   // MPC-HC toont de snelheid zelf even in beeld
+}
+
+void MpcPlayer::cycleSpeed()
+{
+    if (Playback *playback = Playback::instance()) {
+        playback->setRecordingSpeed(playback->nextSpeed(playback->recordingSpeed()));
+        setSpeed(playback->recordingSpeed());
+    }
 }
 
 void MpcPlayer::sendVirtualKey(unsigned short vk, bool pressed, bool alt)
@@ -406,13 +506,23 @@ bool MpcPlayer::handleButton(int sdlButton, bool pressed)
     // 4.25: staat de knop "Intro overslaan" er, dan is A die knop
     if (sdlButton == SDL_GAMEPAD_BUTTON_SOUTH) {
         IntroSkip *intro = IntroSkip::instance();
-        if (pressed && intro && intro->showButton()) {
+        AdSkip *ads = AdSkip::instance();
+        if (pressed && ((intro && intro->showButton()) || (ads && ads->showButton()))) {
             m_introPressed = true;
-            intro->skip();
+            intro && intro->showButton() ? intro->skip() : ads->skip();
             return true;
         }
         if (!pressed && m_introPressed) {
             m_introPressed = false;
+            return true;
+        }
+    }
+    // 4.26: bij een opname is RB reclame overslaan (of een minuut vooruit) en ☰ de snelheid
+    if (AdSkip *ads = AdSkip::instance(); ads && ads->playing()) {
+        if (sdlButton == SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER || sdlButton == SDL_GAMEPAD_BUTTON_START) {
+            if (pressed) {
+                sdlButton == SDL_GAMEPAD_BUTTON_START ? cycleSpeed() : ads->jump();
+            }
             return true;
         }
     }

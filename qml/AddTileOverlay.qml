@@ -1,4 +1,5 @@
-// Formulier om zelf een tegel toe te voegen: een website (streamingdienst) of een programma.
+// Formulier om zelf een tegel toe te voegen: een website (streamingdienst), een programma,
+// of een tegel van Kijkluister zelf (Teletekst, Live tv...).
 // SPDX-License-Identifier: GPL-2.0-or-later
 import QtQuick
 
@@ -9,6 +10,8 @@ FocusScope {
     property alias targetText: targetField.text
     signal accepted(string name, string target)
     signal browseRequested()
+    signal builtinChosen(string name, string path)
+    property alias builtins: builtins
 
     anchors.fill: parent
     visible: false
@@ -19,7 +22,8 @@ FocusScope {
         nameField.text = ""
         targetField.text = ""
         visible = true
-        nameField.forceActiveFocus()
+        builtins.currentIndex = 0
+        builtins.forceActiveFocus()
     }
 
     function close() {
@@ -75,6 +79,59 @@ FocusScope {
             }
 
             Text {
+                textFormat: Text.PlainText
+                color: "#9fb4d0"
+                font.pixelSize: (panel.unit * 2.2) * appModel.fontScale
+                text: qsTr("Tegel van Kijkluister")
+            }
+            ListView {
+                id: builtins
+                width: parent.width
+                height: panel.unit * 6
+                orientation: ListView.Horizontal
+                spacing: panel.unit * 1.2
+                clip: true
+                keyNavigationEnabled: true
+                highlightMoveDuration: 120
+                // Teletekst eerst: die is het lastigst te vinden
+                model: overlay.visible ? appModel.builtinTiles().sort((a, b) => (b.path === "bigscreen:teletext") - (a.path === "bigscreen:teletext")) : []
+                KeyNavigation.down: nameField
+                KeyNavigation.tab: nameField
+                function choose() {
+                    const tile = model[currentIndex]
+                    if (!tile) return
+                    overlay.close()
+                    overlay.builtinChosen(tile.name, tile.path)
+                }
+                delegate: Rectangle {
+                    id: builtin
+                    required property int index
+                    required property var modelData
+                    readonly property bool focused: builtins.activeFocus && builtins.currentIndex === index
+                    width: builtinLabel.implicitWidth + panel.unit * 4
+                    height: builtins.height
+                    radius: height / 2
+                    color: focused ? "#3d6fb4" : "#22ffffff"
+                    border.width: focused ? 3 : 0
+                    border.color: "white"
+                    Text {
+                        id: builtinLabel
+                        textFormat: Text.PlainText
+                        anchors.centerIn: parent
+                        color: "white"
+                        font.pixelSize: (panel.unit * 2.3) * appModel.fontScale
+                        text: builtin.modelData.name
+                    }
+                    MouseArea {
+                        anchors.fill: parent
+                        onClicked: { builtins.currentIndex = builtin.index; builtins.choose() }
+                    }
+                }
+                Keys.onReturnPressed: choose()
+                Keys.onEnterPressed: choose()
+            }
+
+            Text {
                 textFormat: Text.PlainText   // geen HTML uit zenderlijsten/gidsen uitvoeren
                 color: "#9fb4d0"
                 font.pixelSize: (panel.unit * 2.2) * appModel.fontScale
@@ -97,6 +154,7 @@ FocusScope {
                     clip: true
                     selectByMouse: true
                     KeyNavigation.tab: targetField
+                    KeyNavigation.up: builtins
                     KeyNavigation.down: targetField
                     onAccepted: targetField.forceActiveFocus()
                 }

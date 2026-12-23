@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 import QtQuick
 import QtMultimedia
+import Kijkluister.Audio
 
 FocusScope {
     id: tv
@@ -1242,7 +1243,7 @@ FocusScope {
                 property alias mediaPlayer: mediaPlayer
                 MediaPlayer {
                     id: mediaPlayer
-                    audioOutput: AudioOutput {}
+                    audioOutput: AudioOutput { volume: loudness.gain }
                     videoOutput: video
                     onErrorOccurred: (error, errorString) => {
                         console.warn("IPTV play error:", errorString, tv.channel.url, "attempt", tv.attempt)
@@ -1271,6 +1272,8 @@ FocusScope {
                         }
                     }
                 }
+                // 4.26: harde reclame zachter
+                LoudnessMeter { id: loudness; player: mediaPlayer; active: playback.loudness }
                 VideoOutput {
                     id: video
                     anchors.fill: parent
@@ -1443,7 +1446,7 @@ FocusScope {
             width: ttxText.width + tv.unit * 3
             height: ttxText.height + tv.unit * 1.5
             radius: tv.unit * 0.6
-            color: "#b0000000"
+            color: playback.subBackgroundValue
             Text {
                 id: ttxText
                 anchors.centerIn: parent
@@ -1451,8 +1454,10 @@ FocusScope {
                 textFormat: Text.StyledText
                 horizontalAlignment: Text.AlignHCenter
                 wrapMode: Text.Wrap
-                color: "white"
-                font.pixelSize: (tv.unit * 4.4) * appModel.fontScale
+                color: playback.subColorValue
+                style: playback.subBackground === "none" ? Text.Outline : Text.Normal
+                styleColor: "black"
+                font.pixelSize: (tv.unit * 4.4 * playback.subScale) * appModel.fontScale
                 font.weight: Font.Medium
                 text: teletext.text
             }
