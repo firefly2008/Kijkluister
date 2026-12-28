@@ -38,6 +38,7 @@ Windows-app in Qt 6.8 (Qt Quick/QML + C++), SDL3 voor gamepads, Inno Setup voor 
 | adskip (4.26) | reclameblokken in opnames: ffmpeg `blackdetect` + `silencedetect`, uitkomst in `adbreaks.json`; knop in `IntroButton.qml` |
 | subtitlefinder (4.26) | ontbrekende Nederlandse ondertitels bij OpenSubtitles.com, met de eigen sleutel van de gebruiker |
 | ratings (4.26) | duim omhoog/omlaag per profiel (`ratings*.json`, versleuteld); weegt mee in iptvrecommend en recommendmodel |
+| streamsearch (4.27) | alle films en series zoeken (TMDB), diensten in Nederland (JustWatch via TMDB), prijzen en directe links (Movie of the Night, eigen sleutel, een week bewaard in `streaming.json`), Netflix-nummer uit Wikidata; scherm in `StreamScreen.qml`, test met `scripts/teststreaming.py` |
 | tempo (4.26) | podcast op andere snelheid: ffmpeg `atempo` via een adres op 127.0.0.1 |
 | devicestream (4.25) | zender als HLS voor telefoon of andere pc; `remoteserver` geeft pagina `/tv` (assets/web/tv.html, hls.js), `/api/…`, `/s/<sessie>/…` en opnames `/rec/…` door |
 | watchlistmodel (4.25) | Kijklijst per profiel (versleuteld); zoekt met `IptvModel::airings` de beste uitzending van een bewaard programma |

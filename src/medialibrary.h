@@ -48,6 +48,7 @@ public:
     QStringList moviesFolders() const;
     QStringList showsFolders() const;
     QString apiKey() const { return m_userKey; }
+    QString tmdbKey() const { return m_apiKey; }   // de sleutel die gebruikt wordt (in tests: BIGSCREEN_TEST_TMDB)
     // Ontgrendelen met de pincode; daarna is de sleutel te zien en te wijzigen
     Q_INVOKABLE void setApiKey(const QString &key);   // eigen TMDB-sleutel (leeg = geen)
     bool configured() const { return !m_moviesFolders.isEmpty() || !m_showsFolders.isEmpty(); }

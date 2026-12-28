@@ -1,5 +1,21 @@
 [
   {
+    "version": "4.27.0",
+    "date": "2026-12-28",
+    "notes": [
+      "Zoeken in alle films en series, ook die je niet zelf hebt. Bij elk resultaat staat bij welke streamingdiensten in Nederland je hem ziet. Je hebt eenmalig een gratis eigen sleutel van TMDB nodig (Instellingen → Tv, opnames en sleutels → Sleutels)",
+      "Kies een titel en daarna de dienst: Netflix opent dan meestal meteen op die film of serie. Prime Video, Apple TV en YouTube zoeken de titel voor je op; bij de andere diensten opent de startpagina",
+      "Prijzen van huren en kopen, en bij meer diensten meteen de goede titel: vul daarvoor ook een gratis sleutel van Movie of the Night in",
+      "Het kinderslot geldt ook hier, en in een kinderprofiel zoekt Kijkluister alleen in wat je zelf hebt"
+    ],
+    "notes_en": [
+      "Search all films and series, also the ones you do not own. Each result shows which streaming services in the Netherlands have it. You need your own free TMDB key once (Settings → TV, recordings and keys → Keys)",
+      "Pick a title and then the service: Netflix then usually opens right at that film or series. Prime Video, Apple TV and YouTube look the title up for you; the other services open at their home page",
+      "Rental and purchase prices, and the right title straight away on more services: also enter a free Movie of the Night key for that",
+      "The parental lock applies here too, and in a kids profile Kijkluister only searches what you own"
+    ]
+  },
+  {
     "version": "4.26.0",
     "date": "2026-12-22",
     "notes": [

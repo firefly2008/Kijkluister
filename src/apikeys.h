@@ -1,5 +1,5 @@
 // Eigen sleutels van de gebruiker voor gratis diensten (TMDB voor filmgegevens, Unsplash voor foto's,
-// OpenSubtitles voor ondertitels).
+// OpenSubtitles voor ondertitels, Movie of the Night voor prijzen en links van streamingdiensten).
 // Er zit geen sleutel meer in het programma: iedereen vult zijn eigen sleutel in (Instellingen → Sleutels).
 // Opslag versleuteld met Windows DPAPI (zie securestore.h); nooit in het logbestand.
 // SPDX-License-Identifier: GPL-2.0-or-later
@@ -17,6 +17,7 @@ class ApiKeys : public QObject
     Q_PROPERTY(bool unsplashSet READ unsplashSet NOTIFY changed)
     Q_PROPERTY(QString unsplashKey READ unsplashKey NOTIFY changed)
     Q_PROPERTY(QString openSubtitlesKey READ openSubtitlesKey NOTIFY changed)
+    Q_PROPERTY(QString streamingKey READ streamingKey NOTIFY changed)
 public:
     explicit ApiKeys(const QString &dataDir, QObject *parent = nullptr);
     static ApiKeys *instance();
@@ -26,12 +27,15 @@ public:
     bool unsplashSet() const { return !unsplashKey().isEmpty(); }
     // OpenSubtitles-sleutel (leeg = geen). Alleen voor tests: BIGSCREEN_TEST_OPENSUBTITLES
     QString openSubtitlesKey() const;
+    // Movie of the Night: prijzen en directe links (leeg = geen). Alleen voor tests: BIGSCREEN_TEST_STREAMINGKEY
+    QString streamingKey() const;
     // TMDB-sleutel alleen voor tests: BIGSCREEN_TEST_TMDB (de echte staat in MediaLibrary)
     static QString testTmdbKey();
 
     Q_INVOKABLE void setUnsplashKey(const QString &key);
     Q_INVOKABLE void setOpenSubtitlesKey(const QString &key);
-    // kind: "tmdb", "unsplash" of "opensubtitles". Antwoord via tested()
+    Q_INVOKABLE void setStreamingKey(const QString &key);
+    // kind: "tmdb", "unsplash", "opensubtitles" of "streaming". Antwoord via tested()
     Q_INVOKABLE void test(const QString &kind, const QString &key);
     // Adres waar de sleutel wordt aangemaakt
     Q_INVOKABLE QString signupUrl(const QString &kind) const;
@@ -47,5 +51,6 @@ private:
     QNetworkAccessManager m_network;
     QString m_unsplash;
     QString m_openSubtitles;
+    QString m_streaming;
     QString m_dataDir;
 };

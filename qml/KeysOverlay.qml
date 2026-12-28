@@ -1,4 +1,4 @@
-// Eigen sleutels voor gratis diensten (TMDB: films en series, OpenSubtitles: ondertitels, Unsplash: achtergrondfoto's).
+// Eigen sleutels voor gratis diensten (TMDB: films en series, OpenSubtitles: ondertitels, Movie of the Night: prijzen bij streamingdiensten, Unsplash: achtergrondfoto's).
 // Per dienst: waar je de sleutel aanmaakt (adres + QR-code voor de telefoon), een invoerveld en een testknop.
 // SPDX-License-Identifier: GPL-2.0-or-later
 import QtQuick
@@ -13,16 +13,18 @@ FocusScope {
     visible: false
     z: 100
 
-    function open(focusItem) {
+    function open(focusItem, kind) {
         returnFocusTo = focusItem
         tmdbBlock.field.text = library.apiKey
         unsplashBlock.field.text = apiKeys.unsplashKey
         subtitlesBlock.field.text = apiKeys.openSubtitlesKey
+        streamingBlock.field.text = apiKeys.streamingKey
+        streamingBlock.result = ""
         subtitlesBlock.result = ""
         tmdbBlock.result = ""
         unsplashBlock.result = ""
         visible = true
-        tmdbBlock.field.forceActiveFocus()
+        ;(kind === "streaming" ? streamingBlock : tmdbBlock).field.forceActiveFocus()
     }
     function close() {
         visible = false
@@ -32,6 +34,7 @@ FocusScope {
         library.setApiKey(tmdbBlock.field.text)
         apiKeys.setUnsplashKey(unsplashBlock.field.text)
         apiKeys.setOpenSubtitlesKey(subtitlesBlock.field.text)
+        apiKeys.setStreamingKey(streamingBlock.field.text)
         close()
     }
 
@@ -40,7 +43,7 @@ FocusScope {
     Connections {
         target: apiKeys
         function onTested(kind, ok, message) {
-            const b = kind === "tmdb" ? tmdbBlock : kind === "opensubtitles" ? subtitlesBlock : unsplashBlock
+            const b = kind === "tmdb" ? tmdbBlock : kind === "opensubtitles" ? subtitlesBlock : kind === "streaming" ? streamingBlock : unsplashBlock
             b.result = message
             b.ok = ok
         }
@@ -95,7 +98,7 @@ FocusScope {
                 font.pixelSize: (overlay.unit * 2) * appModel.fontScale
                 text: block.purpose
             }
-            // Na het testen staat de uitslag op de plek van het adres: zo passen drie diensten op één scherm
+            // Na het testen staat de uitslag op de plek van het adres: zo passen vier diensten op één scherm
             Text {
                 textFormat: Text.PlainText
                 width: parent.width
@@ -193,8 +196,16 @@ FocusScope {
             KeyBlock {
                 id: tmdbBlock
                 kind: "tmdb"
-                title: qsTr("TMDB: posters en gegevens bij films en series")
-                purpose: qsTr("Zonder sleutel komen series van TVmaze en tonen films alleen hun titel.")
+                title: qsTr("TMDB: films en series, ook bij streamingdiensten")
+                purpose: qsTr("Zonder sleutel komen series van TVmaze, tonen films alleen hun titel en zoekt Kijkluister alleen in wat je zelf hebt.")
+                downTarget: streamingBlock.field
+            }
+            KeyBlock {
+                id: streamingBlock
+                kind: "streaming"
+                title: qsTr("Movie of the Night: prijzen en directe links")
+                purpose: qsTr("Voor streamingdiensten; hoeft niet. Met een sleutel zie je wat huren en kopen kost en opent elke dienst meteen de goede titel (gratis tot 1000 titels per maand).")
+                upTarget: tmdbBlock.field
                 downTarget: subtitlesBlock.field
             }
             KeyBlock {
@@ -202,7 +213,7 @@ FocusScope {
                 kind: "opensubtitles"
                 title: qsTr("OpenSubtitles: ontbrekende Nederlandse ondertitels")
                 purpose: qsTr("Met een sleutel haalt Kijkluister ondertitels vanzelf op zodra je een film of serie start die ze nog niet heeft.")
-                upTarget: tmdbBlock.field
+                upTarget: streamingBlock.field
                 downTarget: unsplashBlock.field
             }
             KeyBlock {

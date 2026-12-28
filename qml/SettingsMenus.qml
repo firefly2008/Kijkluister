@@ -112,7 +112,7 @@ QtObject {
                 { label: qsTr("Opnames opruimen…"), action: "cleanup-settings" },
                 { label: qsTr("Aanbevelingen op basis van wat je kijkt: ") + onOff(iptv.recommendEnabled), action: "recommend" },
                 { label: qsTr("Kijkgeschiedenis wissen"), action: "history-clear" },
-                { label: qsTr("Sleutels voor films en foto's (TMDB, OpenSubtitles, Unsplash)…"), action: "keys" },
+                { label: qsTr("Sleutels voor films en foto's (TMDB, Movie of the Night, OpenSubtitles, Unsplash)…"), action: "keys" },
                 back
             ], root.menuFocus())
         } else {

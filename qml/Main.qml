@@ -28,7 +28,7 @@ Rectangle {
         }
         const overlayOpen = iptvScreen.visible || libraryScreen.visible || frameScreen.visible || radioPlayer.visible || menu.visible
                             || picker.visible || welcomeOverlay.visible || addOverlay.visible || pinPad.visible || placesPicker.visible
-                            || resumeScreen.visible || releaseInfo.visible || helpOverlay.visible || weatherOverlay.visible || teletextScreen.visible || remoteOverlay.visible || kidsLock.visible
+                            || resumeScreen.visible || releaseInfo.visible || helpOverlay.visible || weatherOverlay.visible || teletextScreen.visible || streamScreen.visible || remoteOverlay.visible || kidsLock.visible
         // F3 (of Zoeken op de telefoon): zoekscherm
         if (!overlayOpen && (event.key === Qt.Key_F3 || event.key === Qt.Key_Search)) {
             root.openPicker("all", qsTr("Zoeken"), root.currentSection ? root.currentSection.grid : quickRow)
@@ -449,7 +449,7 @@ Rectangle {
             }
         }
         if (parental.needsPin("https://www.youtube.com")) {
-            pinPad.ask(qsTr("YouTube is vergrendeld"), qsTr("Vul de pincode van het kinderslot in."), (pin) => { if (!parental.check(pin)) return false; open(); return true }, libraryScreen)
+            pinPad.ask(qsTr("YouTube is vergrendeld"), qsTr("Vul de pincode van het kinderslot in."), (pin) => { if (!parental.check(pin)) return false; open(); return true }, streamScreen.visible ? streamScreen : libraryScreen)
         } else {
             open()
         }
@@ -1321,6 +1321,8 @@ Rectangle {
 
     function openPicker(mode, title, focusItem, startText) {
         pickerMode = mode
+        streamQuery = ""
+        picker.busy = false
         picker.iconScale = mode === "photo" ? 2 : 1
         picker.voice = mode === "all" || mode === "radio" || mode === "photo"
         picker.placeholder = mode === "radio" ? qsTr("Naam van de zender, bv. Omroep Gelderland")
@@ -1401,6 +1403,7 @@ Rectangle {
         }
         pickerItems = searchAll(cmd.query)
         picker.results = pickerItems
+        searchStreams(cmd.query)
         const hit = voiceCommandItem(cmd, pickerItems)
         if (!hit) return
         voiceListening = false
@@ -1458,6 +1461,96 @@ Rectangle {
         return items
     }
 
+    // --- 4.27: alle films en series, met de streamingdiensten in Nederland (streamsearch.cpp) ---
+    property string streamQuery: ""
+    function searchStreams(q) {
+        // Kinderprofiel: geen titels van buiten de eigen bibliotheek
+        streamQuery = profiles.kids ? "" : q
+        if (streamQuery.length < 2) {
+            picker.busy = false
+            streams.search("")
+        } else if (!streams.ready) {
+            insertStreams([streamKeyRow(qsTr("Zoeken in alle films en series"), qsTr("Vul eenmalig een gratis sleutel van TMDB in"))])
+        } else {
+            picker.busy = true
+            streams.search(q)
+        }
+    }
+    function streamKeyRow(name, detail) {
+        return { name: name, detail: detail, icon: "glyph:\uE8D7", section: qsTr("Bij streamingdiensten"), kind: "streamkey" }
+    }
+    function streamRow(t) {
+        const services = t.services || null
+        return { name: t.title, icon: t.poster || "glyph:\uE8B2", section: qsTr("Bij streamingdiensten"), kind: "stream", data: t,
+                 detail: (t.kind === "show" ? qsTr("Serie") : qsTr("Film")) + (t.year ? " · " + t.year : "")
+                         + (services && services.length > 0 ? " · " + (t.paidOnly ? qsTr("Huur of koop: ") : "") + services.join(", ") : ""),
+                 badge: services && services.length === 0 ? qsTr("Nu nergens") : "" }
+    }
+    // Onder de eigen apps, zenders en films, boven live tv en de tv-gids
+    function insertStreams(rows) {
+        let at = pickerItems.findIndex(it => it.kind === "channel" || it.kind === "programme")
+        if (at < 0) at = pickerItems.length
+        pickerItems = pickerItems.slice(0, at).concat(rows, pickerItems.slice(at))
+        picker.insertResults(at, rows, pickerItems)
+    }
+    function openStream(t, option) {
+        console.info("Stream open", option.how, option.url)
+        if (selfTest !== "") return
+        const open = () => {
+            radioPlayer.stopPlayback()
+            if (!appModel.openWebsite(option.url)) {
+                showToast(option.service + qsTr(" kon niet worden geopend. Probeer het opnieuw."), 5000)
+                return
+            }
+            homeBridge.externalLaunched()
+            showToast(option.how === "home" ? qsTr("%1 wordt geopend. Zoek daar naar “%2”.").arg(option.service).arg(t.title)
+                                            : option.service + qsTr(" wordt geopend…"), 12000)
+        }
+        if (option.home && parental.needsPin(option.home)) {
+            pinPad.ask(option.service + qsTr(" is vergrendeld"), qsTr("Vul de pincode van het kinderslot in."),
+                       (pin) => { if (!parental.check(pin)) return false; open(); return true }, streamScreen)
+        } else {
+            open()
+        }
+    }
+    Connections {
+        target: streams
+        function onFound(query, titles, error) {
+            if (!picker.visible || root.pickerMode !== "all" || query !== root.streamQuery) return
+            picker.busy = false
+            if (error === "key") {
+                root.insertStreams([root.streamKeyRow(qsTr("Zoeken in alle films en series"), qsTr("TMDB weigert je sleutel. Kies dit om hem te controleren."))])
+            } else if (titles.length > 0) {
+                root.insertStreams(titles.map(root.streamRow))
+            }
+        }
+        function onUpdated(title) {
+            const i = root.pickerMode === "all" ? root.pickerItems.findIndex(it => it.kind === "stream" && it.data.key === title.key) : -1
+            if (i < 0) return
+            const row = root.streamRow(title)
+            root.pickerItems[i].data = title
+            root.pickerItems[i].detail = row.detail
+            root.pickerItems[i].badge = row.badge
+            picker.setDetail(i, row.detail, row.badge)
+        }
+        // Sleutel ingevuld vanuit het zoekscherm: meteen opnieuw zoeken
+        function onChanged() {
+            if (streamScreen.visible) streamScreen.reload()
+            else if (picker.visible && root.pickerMode === "all" && root.pickerItems.some(it => it.kind === "streamkey")) picker.query(picker.text.trim())
+        }
+    }
+    StreamScreen {
+        id: streamScreen
+        onOptionChosen: (title, option) => root.openStream(title, option)
+        onOwnedChosen: (item) => {
+            const back = picker.returnFocusTo
+            visible = false
+            picker.visible = false
+            root.openLibraryItem(item, back)
+        }
+        onKeysRequested: keysOverlay.open(streamScreen, "streaming")
+    }
+
     SearchPicker {
         id: picker
         onQuery: (q) => {
@@ -1475,6 +1568,7 @@ Rectangle {
                 root.pickerItems = root.searchAll(q)
                 picker.results = root.pickerItems
                 console.info("Search", q, root.pickerItems.length)
+                root.searchStreams(q)
                 if (root.voiceListening) voiceCommandTimer.restart()
             }
         }
@@ -1576,6 +1670,16 @@ Rectangle {
             showToast(on ? qsTr("● Wordt opgenomen: ") + d.name : qsTr("Opname geannuleerd: ") + d.name, 5000)
             pickerItems[index].badge = on ? qsTr("● Opname gepland") : qsTr("Menu: opnemen")
             picker.results = pickerItems
+            return
+        }
+        if (it.kind === "stream") {
+            // Het zoekscherm blijft eronder staan: Terug brengt je bij de resultaten
+            const own = (it.data.kind === "show" ? library.shows : library.movies).find(m => m.tmdbId === it.data.tmdbId)
+            streamScreen.open(it.data, own, picker.resultList)
+            return
+        }
+        if (it.kind === "streamkey") {
+            keysOverlay.open(picker.resultList)
             return
         }
         picker.visible = false
@@ -2136,6 +2240,7 @@ Rectangle {
     function goHomeScreen() {
         console.info("Home screen")
         if (menu.visible) menu.close()
+        if (streamScreen.visible) streamScreen.close()
         if (picker.visible) picker.close()
         if (pinPad.visible) pinPad.close()
         if (radioPlayer.visible) radioPlayer.close()
