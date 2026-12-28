@@ -73,17 +73,13 @@ FocusScope {
         }
     }
 
-    Rectangle {
-        anchors.fill: parent
-        color: "#0b0c0f"
-        MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons; hoverEnabled: true }
-    }
-    Image {
+    MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons; hoverEnabled: true }
+    MediaBackdrop {
+        id: art
         anchors.fill: parent
         source: screen.visible ? screen.title.backdrop || "" : ""
-        fillMode: Image.PreserveAspectCrop
-        asynchronous: true
-        opacity: 0.22
+        poster: screen.visible ? screen.title.poster || "" : ""
+        pictureHeight: height * 0.62
     }
 
     Rectangle {
@@ -160,7 +156,7 @@ FocusScope {
         }
         Row {
             spacing: screen.unit * 1.5
-            FocusButton {
+            PillButton {
                 id: ownedButton
                 unit: screen.unit
                 visible: screen.owned !== null
@@ -169,16 +165,17 @@ FocusScope {
                 KeyNavigation.right: trailerButton
                 KeyNavigation.down: list.count > 0 ? list : null
             }
-            FocusButton {
+            PillButton {
                 id: trailerButton
                 unit: screen.unit
+                icon: "\uE714"
                 text: qsTr("Trailer")
                 onClicked: library.findTrailer(screen.title)
                 KeyNavigation.left: ownedButton.visible ? ownedButton : null
                 KeyNavigation.right: keyButton.visible ? keyButton : backButton
                 KeyNavigation.down: list.count > 0 ? list : null
             }
-            FocusButton {
+            PillButton {
                 id: keyButton
                 unit: screen.unit
                 visible: !streams.exact
@@ -188,7 +185,7 @@ FocusScope {
                 KeyNavigation.right: backButton
                 KeyNavigation.down: list.count > 0 ? list : null
             }
-            FocusButton {
+            PillButton {
                 id: backButton
                 unit: screen.unit
                 text: qsTr("Terug")
@@ -230,7 +227,9 @@ FocusScope {
             width: list.width
             height: screen.unit * 7.6
             radius: screen.unit * 1.2
-            color: current ? "#3d6fb4" : "#8c1b1f26"
+            color: current ? "#40ffffff" : "#1cffffff"
+            border.width: current ? Math.max(2, screen.unit * 0.3) : 0
+            border.color: "white"
 
             Rectangle {
                 id: logo

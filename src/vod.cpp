@@ -516,6 +516,33 @@ void Vod::applyFilter()
     Q_EMIT countChanged();
 }
 
+QVariantList Vod::rowItems(const QString &category, int limit) const
+{
+    const QList<Item> items = m_libraries.value(m_kind).items;
+    QList<std::pair<qint64, int>> found;   // sorteersleutel, rij
+    for (int n = 0; n < items.size(); ++n) {
+        const Item &i = items.at(n);
+        if (m_hideAdult && i.adult) {
+            continue;
+        }
+        if (category == kContinue) {
+            const QJsonObject p = m_progress.value(itemKey(m_kind, i.account, i.id)).toObject();
+            if (!p.isEmpty()) {
+                found.append({qint64(p.value(QStringLiteral("when")).toDouble()), n});
+            }
+        } else if (category == kAll || i.category == category) {
+            found.append({i.added, n});
+        }
+    }
+    const auto end = found.begin() + std::min<qsizetype>(std::max(0, limit), found.size());
+    std::partial_sort(found.begin(), end, found.end(), [](const auto &a, const auto &b) { return a.first != b.first ? a.first > b.first : a.second < b.second; });
+    QVariantList result;
+    for (auto it = found.begin(); it != end; ++it) {
+        result.append(toMap(m_kind, items.at(it->second)));
+    }
+    return result;
+}
+
 QVariantList Vod::searchAll(const QString &query, int limit) const
 {
     const QStringList words = folded(query).split(QLatin1Char(' '), Qt::SkipEmptyParts);

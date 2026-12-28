@@ -1,5 +1,7 @@
 # Plan volgende versie
 
+Gebouwd voor 4.28: Films en series in de stijl van MOME (github.com/tpxlegend/mome-movies, MIT; alleen naar de schermafbeeldingen gekeken, geen code, logo of bronnen overgenomen). Gedeeld door eigen bibliotheek en tv-aanbieder: `MediaBrowser.qml` (menu links, groot beeld, knoppen, rijen of raster), `MediaDetail.qml` (titel, cast, afleveringen) en `MediaBackdrop.qml` (beeld en schermkleur, kleur uit `artcolor.cpp`). `RoundedImage.qml` dekt de hoeken af met de kleur van de ondergrond, dus die moet effen zijn. Bij de tv-aanbieder worden beeld en beschrijving pas opgehaald als je 0,9 seconde op een titel staat.
+
 Ook gebouwd voor 4.27.1: de keuze "Ik heb een abonnement op NLZIET" (per profiel, `AppModel::setNlziet`). Alleen dan bestaat de tegel NLZIET series, met het slot van de tegel NLZIET. Kijkluister controleert het abonnement niet; inloggen gaat op de site van NLZIET.
 
 Gebouwd voor 4.27.1: films en series van de tv-aanbieder (`vod.cpp`, `VodScreen.qml`, `VodPlayer.qml`), reservezender (`iptvreserve.cpp`, `tryReserve` in IptvScreen.qml) extra regels in M3U-lijsten (`streamoptions.cpp`) en downloaden om offline te kijken (`downloads.cpp`, `VodDownloads.qml`). Een DRM-downloader is afgewezen: alleen onbeveiligde bestanden. Alleen getest met een nagebootste aanbieder. Niet gekozen: inloggen bij Stalker/Ministra-portalen. Zenders met kopieerbeveiliging (DRM) blijven onmogelijk.

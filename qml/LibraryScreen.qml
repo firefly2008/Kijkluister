@@ -1,7 +1,7 @@
 // Bibliotheek: films en series uit de eigen mappen, met informatie die op dezelfde
 // manier wordt opgehaald als de Kodi-scrapers dat doen (zie medialibrary.h).
-// Indeling: menu links, grote titel en beschrijving boven, posters onder; Enter
-// opent het detailscherm met achtergrond, poster, cast en (bij series) afleveringen.
+// Indeling: MediaBrowser.qml (menu links, groot beeld boven, rijen posters onder); Enter
+// opent MediaDetail.qml met achtergrond, cast en (bij series) afleveringen.
 // SPDX-License-Identifier: GPL-2.0-or-later
 import QtQuick
 
@@ -65,7 +65,45 @@ FocusScope {
              : mode === "added" ? qsTr("Nieuw toegevoegd") : qsTr("Titel")
     }
 
+    // Rijen op het overzicht; pas bij drie titels krijgt een genre een eigen rij
+    property bool overview: true
+    readonly property var rows: rowsOf(allItems, (resume.revision, started()))
+    function started() {
+        const found = []
+        for (let r = 0; r < resume.count; ++r) {
+            const item = allItems.find(i => i.title === resume.nameAt(r))
+            if (item && !found.includes(item)) found.push(item)
+        }
+        return found
+    }
+    function rowsOf(list, going) {
+        if (!list || list.length === 0) return []
+        const out = going.length > 0 ? [{ title: qsTr("Verder kijken"), key: "going" }] : []
+        out.push({ title: qsTr("Nieuw toegevoegd"), key: "added" })
+        if (list.filter(i => Number(i.rating) > 0).length > 5) out.push({ title: qsTr("Hoog gewaardeerd"), key: "rating" })
+        return out.concat(genresOf(list).filter(g => viewOf(list, "", "title", g).length >= 3).map(g => ({ title: g, key: "genre:" + g })))
+    }
+    function rowItems(key, limit) {
+        const list = key === "going" ? started() : key.startsWith("genre:") ? viewOf(allItems, "", "added", key.slice(6)) : viewOf(allItems, "", key, "")
+        return list.slice(0, limit)
+    }
+    function progressOf(item) {
+        for (let r = 0; r < resume.count; ++r) if (resume.nameAt(r) === item.title) return resume.progressAt(r)
+        return -1
+    }
+    function choose(key) {
+        if (key === "overview") {
+            searchText = ""
+            genreFilter = ""
+            overview = true
+        } else {
+            setView("", key === "added" || key === "rating" ? key : sortMode, key.startsWith("genre:") ? key.slice(6) : "")
+        }
+        browser.focusContent()
+    }
+
     function setView(search, sort, genre) {
+        overview = false
         savedIndex = 0
         searchText = search
         sortMode = sort
@@ -77,26 +115,12 @@ FocusScope {
         setView(searchText, sortModes[(sortModes.indexOf(sortMode) + 1) % sortModes.length], genreFilter)
     }
 
-    function cycleGenre() {
-        const list = [""].concat(genres)
-        setView(searchText, sortMode, list[(list.indexOf(genreFilter) + 1) % list.length])
-    }
     property var detail: null
     property string autoOpen: ""          // alleen voor de geautomatiseerde test
     property Item returnFocusTo: null
     property bool scannedThisSession: false
     property int savedIndex: 0
     property bool restoring: false
-
-    readonly property var current: detail !== null ? detail
-                                  : (grid.currentIndex >= 0 && grid.currentIndex < items.length ? items[grid.currentIndex] : null)
-
-    // De aflevering die nu focus heeft in de serie-detail (voor plot + achtergrond)
-    readonly property var focusedEpisode:
-        (detail && detail.kind === "show" && detail.episodes
-         && episodeList.activeFocus && episodeList.currentIndex >= 0
-         && episodeList.currentIndex < detail.episodes.length)
-        ? detail.episodes[episodeList.currentIndex] : null
 
     anchors.fill: parent
     visible: false
@@ -110,6 +134,7 @@ FocusScope {
         searchText = ""
         genreFilter = ""
         sortMode = appModel.setting("librarySort", "title")
+        overview = true
         visible = true
         if (!library.configured) {
             if (vod.available && !profiles.kids) vodScreen.open(which === "shows" ? "show" : "movie")
@@ -120,8 +145,8 @@ FocusScope {
             scannedThisSession = true
             library.scan(false)
         }
-        grid.currentIndex = 0
-        grid.forceActiveFocus()
+        browser.reset()
+        browser.focusContent()
     }
 
     // 4.27.1: films en series van de tv-aanbieder; item = meteen deze titel
@@ -151,14 +176,12 @@ FocusScope {
     }
 
     function switchSection(which) {
-        if (section === which) {
-            grid.forceActiveFocus()
-            return
+        if (section !== which) {
+            section = which
+            savedIndex = 0
+            browser.reset()
         }
-        section = which
-        savedIndex = 0
-        genreFilter = ""
-        grid.currentIndex = 0
+        choose("overview")
     }
 
     property var continueInfo: null
@@ -171,21 +194,15 @@ FocusScope {
         continueInfo = (item.kind === "show" && item.episodes && item.episodes.length > 0)
                        ? resume.continueFor(item.episodes) : null
         Qt.callLater(function() {
-            if (lib.continueInfo && lib.continueInfo.found) {
-                playButton.forceActiveFocus()
-            } else if (lib.detail && lib.detail.kind === "show" && episodeList.count > 0) {
-                episodeList.currentIndex = 0
-                episodeList.forceActiveFocus()
-            } else {
-                playButton.forceActiveFocus()
-            }
+            if (page.hasEpisodes) page.showEpisode(lib.continueInfo && lib.continueInfo.found ? lib.continueInfo.index : 0)
+            playButton.forceActiveFocus()
         })
     }
 
     function hideDetail() {
         continueInfo = null
         detail = null
-        grid.forceActiveFocus()
+        browser.focusContent()
     }
 
     function play(path) {
@@ -231,6 +248,19 @@ FocusScope {
         return parts.join("   ·   ")
     }
 
+    // Losse gegevens onder de knoppen
+    function factsOf(item) {
+        if (!item) return []
+        const out = []
+        if (item.rating) out.push({ star: true, text: Number(item.rating).toFixed(1) + " TMDB" })
+        if (item.kind === "movie" && item.runtime) out.push({ glyph: "\uE823", text: formatRuntime(item.runtime) })
+        if (item.kind === "show" && item.episodes) {
+            const seasons = new Set(item.episodes.map(e => e.season)).size
+            out.push({ glyph: "\uE8FD", text: seasons === 1 ? qsTr("1 seizoen") : qsTr("%1 seizoenen").arg(seasons) })
+        }
+        return out
+    }
+
     function metaLine(item) {
         if (!item) {
             return ""
@@ -258,7 +288,7 @@ FocusScope {
     onItemsChanged: {
         restoring = true
         Qt.callLater(function() {
-            grid.currentIndex = Math.max(0, Math.min(lib.savedIndex, lib.items.length - 1))
+            browser.gridIndex = Math.max(0, Math.min(lib.savedIndex, lib.items.length - 1))
             lib.restoring = false
             if ((lib.autoOpen === "detail" || lib.autoOpen === "play") && lib.detail === null && lib.items.length > 0 && !library.busy) {
                 const playToo = lib.autoOpen === "play"
@@ -280,9 +310,11 @@ FocusScope {
         } else if (setup.visible) {
             setup.close()
             if (!library.configured) lib.close()
-            else grid.forceActiveFocus()
+            else browser.focusContent()
         } else if (lib.detail !== null) {
             lib.hideDetail()
+        } else if (!lib.overview && library.configured) {
+            lib.choose("overview")
         } else {
             lib.close()
         }
@@ -298,700 +330,154 @@ FocusScope {
         onActivated: lib.back()
     }
 
-    // --- Achtergrond: afbeelding van de gekozen titel, links en onder donker ---
-    Rectangle {
-        anchors.fill: parent
-        color: "#0b0c0f"
-    }
-    Image {
-        id: backdrop
-        anchors.fill: parent
-        source: lib.focusedEpisode && lib.focusedEpisode.still
-                ? lib.focusedEpisode.still
-                : (lib.current ? (lib.current.backdrop || "") : "")
-        sourceSize.width: 1920
-        fillMode: Image.PreserveAspectCrop
-        asynchronous: true
-        opacity: status === Image.Ready ? 1 : 0
-        Behavior on opacity { NumberAnimation { duration: 300 } }
-    }
-    Rectangle {
-        anchors.fill: parent
-        gradient: Gradient {
-            orientation: Gradient.Horizontal
-            GradientStop { position: 0.0; color: "#f20b0c0f" }
-            GradientStop { position: 0.45; color: "#b00b0c0f" }
-            GradientStop { position: 1.0; color: "#200b0c0f" }
-        }
-    }
-    Rectangle {
-        anchors.fill: parent
-        gradient: Gradient {
-            GradientStop { position: 0.0; color: "#000b0c0f" }
-            GradientStop { position: lib.detail !== null ? 0.5 : 0.35; color: "#600b0c0f" }
-            GradientStop { position: 1.0; color: "#f80b0c0f" }
-        }
-    }
+    Rectangle { anchors.fill: parent; color: "#14161c" }
+    MouseArea { anchors.fill: parent }
 
-    // =====================================================================
-    // Overzicht: menu, grote titel, posters
-    // =====================================================================
-    Item {
-        id: overview
+    MediaBrowser {
+        id: browser
         anchors.fill: parent
         visible: lib.detail === null
-
-        // --- Menu links ---
-        Rectangle {
-            id: sidebar
-            anchors.top: parent.top
-            anchors.bottom: parent.bottom
-            anchors.left: parent.left
-            width: lib.unit * 30
-            color: "#c00b0c0f"
-
-            Text {
-                textFormat: Text.PlainText   // geen HTML uit zenderlijsten/gidsen uitvoeren
-                id: sidebarTitle
-                anchors.top: parent.top
-                anchors.left: parent.left
-                anchors.margins: lib.unit * 4
-                color: "white"
-                font.pixelSize: (lib.unit * 3.6) * appModel.fontScale
-                font.weight: Font.DemiBold
-                text: qsTr("Bibliotheek")
-            }
-
-            ListView {
-                id: menu
-                anchors.top: sidebarTitle.bottom
-                anchors.left: parent.left
-                anchors.right: parent.right
-                anchors.topMargin: lib.unit * 4
-                anchors.leftMargin: lib.unit * 2
-                anchors.rightMargin: lib.unit * 2
-                height: count * lib.unit * 7
-                interactive: false
-                keyNavigationEnabled: true
-                model: [
-                    { label: qsTr("Films"), glyph: "", action: "movies" },
-                    { label: qsTr("Series"), glyph: "", action: "shows" }
-                ].concat((vod.available || downloads.count > 0) && !profiles.kids ? [{ label: qsTr("Van je tv-aanbieder"), glyph: "\uE7F4", action: "vod" }] : [], [
-                    { label: qsTr("Bijwerken"), glyph: "", action: "scan" },
-                    { label: qsTr("Mappen kiezen"), glyph: "", action: "setup" },
-                    { label: qsTr("Terug"), glyph: "", action: "back" }
-                ])
-
-                function trigger(index) {
-                    const action = model[index].action
-                    if (action === "movies" || action === "shows") {
-                        lib.switchSection(action)
-                        grid.forceActiveFocus()
-                    } else if (action === "vod") {
-                        vodScreen.open(lib.section === "shows" ? "show" : "movie")
-                    } else if (action === "scan") {
-                        library.scan(false)
-                    } else if (action === "setup") {
-                        setup.open(false)
-                    } else {
-                        lib.close()
-                    }
-                }
-
-                delegate: Rectangle {
-                    id: entry
-                    required property int index
-                    required property var modelData
-                    readonly property bool focused: menu.activeFocus && menu.currentIndex === index
-                    readonly property bool activeSection: modelData.action === lib.section
-                    width: menu.width
-                    height: lib.unit * 6.4
-                    radius: height / 2
-                    color: focused ? "#e8eaed" : (activeSection ? "#2a2d33" : "transparent")
-
-                    Row {
-                        anchors.verticalCenter: parent.verticalCenter
-                        anchors.left: parent.left
-                        anchors.leftMargin: lib.unit * 2.2
-                        spacing: lib.unit * 1.8
-                        Text {
-                            textFormat: Text.PlainText   // geen HTML uit zenderlijsten/gidsen uitvoeren
-                            anchors.verticalCenter: parent.verticalCenter
-                            color: entry.focused ? "#111318" : "white"
-                            font.family: "Segoe MDL2 Assets"
-                            font.pixelSize: lib.unit * 2.6
-                            text: entry.modelData.glyph
-                        }
-                        Text {
-                            textFormat: Text.PlainText   // geen HTML uit zenderlijsten/gidsen uitvoeren
-                            anchors.verticalCenter: parent.verticalCenter
-                            color: entry.focused ? "#111318" : "white"
-                            font.pixelSize: (lib.unit * 2.5) * appModel.fontScale
-                            font.weight: entry.activeSection ? Font.DemiBold : Font.Normal
-                            text: entry.modelData.label
-                        }
-                    }
-                    MouseArea {
-                        anchors.fill: parent
-                        onClicked: {
-                            menu.currentIndex = entry.index
-                            menu.forceActiveFocus()
-                            menu.trigger(entry.index)
-                        }
-                    }
-                }
-
-                Keys.onReturnPressed: trigger(currentIndex)
-                Keys.onEnterPressed: trigger(currentIndex)
-                Keys.onRightPressed: grid.forceActiveFocus()
-            }
-
-            Text {
-                textFormat: Text.PlainText   // geen HTML uit zenderlijsten/gidsen uitvoeren
-                anchors.bottom: parent.bottom
-                anchors.left: parent.left
-                anchors.right: parent.right
-                anchors.margins: lib.unit * 3
-                wrapMode: Text.Wrap
-                color: "#6f737a"
-                font.pixelSize: (lib.unit * 1.6) * appModel.fontScale
-                text: qsTr("Gegevens: TMDB en TVmaze. Dit product gebruikt de TMDB API, maar is niet door TMDB goedgekeurd of gecertificeerd.")
-            }
+        focus: true
+        unit: lib.unit
+        hoverSelects: !setup.visible && !searchBox.visible && !vodScreen.visible
+        railItems: [
+            { label: qsTr("Films"), glyph: "\uE8B2", action: "movies", active: lib.section === "movies" },
+            { label: qsTr("Series"), glyph: "\uE8FD", action: "shows", active: lib.section === "shows" }
+        ].concat((vod.available || downloads.count > 0) && !profiles.kids ? [{ label: qsTr("Van je tv-aanbieder"), glyph: "\uE7F4", action: "vod" }] : [], [
+            { label: qsTr("Bijwerken"), glyph: "\uE72C", action: "scan" },
+            { label: qsTr("Mappen kiezen"), glyph: "\uE8B7", action: "setup" },
+            { label: qsTr("Terug"), glyph: "\uE72B", action: "back" }
+        ])
+        credit: qsTr("Gegevens: TMDB en TVmaze. Dit product gebruikt de TMDB API, maar is niet door TMDB goedgekeurd of gecertificeerd.")
+        status: library.status !== "" ? library.status : lib.filtered ? lib.items.length + "/" + lib.allItems.length : ""
+        chips: [{ label: qsTr("Overzicht"), key: "overview" }, { label: qsTr("Alles"), key: "all" }].concat(lib.genres.map(g => ({ label: g, key: "genre:" + g })))
+        chip: lib.overview ? "overview" : lib.genreFilter !== "" ? "genre:" + lib.genreFilter : lib.searchText === "" ? "all" : ""
+        overview: lib.overview
+        rows: lib.rows
+        itemsFor: lib.rowItems
+        revision: resume.revision
+        gridModel: lib.overview ? [] : lib.items
+        gridItemAt: (index) => lib.items[index] || null
+        progressOf: lib.progressOf
+        metaFor: lib.metaLine
+        emptyText: library.busy ? qsTr("Bezig met zoeken…")
+                   : lib.filtered && lib.allItems.length > 0 ? qsTr("Niets gevonden. Pas het zoeken of het genre aan.")
+                   : lib.section === "movies"
+                     ? (library.moviesFolder !== "" ? qsTr("Geen films gevonden in ") + library.moviesFolders.join(", ") : qsTr("Nog geen map met films gekozen: kies \"Mappen kiezen\""))
+                     : (library.showsFolder !== "" ? qsTr("Geen series gevonden in ") + library.showsFolders.join(", ") : qsTr("Nog geen map met series gekozen: kies \"Mappen kiezen\""))
+        onGridIndexChanged: if (!lib.restoring && !lib.overview) lib.savedIndex = gridIndex
+        onActivated: (item) => lib.showDetail(item)
+        onChipChosen: (key) => lib.choose(key)
+        onMoreRequested: (key) => lib.choose(key)
+        onTyped: (text) => searchBox.open(lib.searchText + text)
+        onRailChosen: (action) => {
+            if (action === "movies" || action === "shows") lib.switchSection(action)
+            else if (action === "vod") vodScreen.open(lib.section === "shows" ? "show" : "movie")
+            else if (action === "scan") library.scan(false)
+            else if (action === "setup") setup.open(false)
+            else lib.close()
         }
 
-        // --- Grote titel en beschrijving van de gekozen poster ---
-        Column {
-            id: hero
-            anchors.top: parent.top
-            anchors.left: sidebar.right
-            anchors.leftMargin: lib.unit * 5
-            anchors.topMargin: lib.unit * 6
-            width: parent.width * 0.55
-            spacing: lib.unit * 1.2
-            visible: lib.current !== null
-
-            Text {
-                textFormat: Text.PlainText   // geen HTML uit zenderlijsten/gidsen uitvoeren
-                width: parent.width
-                color: "white"
-                font.pixelSize: (lib.unit * 6.5) * appModel.fontScale
-                font.weight: Font.DemiBold
-                elide: Text.ElideRight
-                text: lib.current ? lib.current.title : ""
-            }
-            Text {
-                textFormat: Text.PlainText   // geen HTML uit zenderlijsten/gidsen uitvoeren
-                width: parent.width
-                color: "#d0d3d8"
-                font.pixelSize: (lib.unit * 2.3) * appModel.fontScale
-                elide: Text.ElideRight
-                text: lib.metaLine(lib.current)
-            }
-            Text {
-                textFormat: Text.PlainText   // geen HTML uit zenderlijsten/gidsen uitvoeren
-                width: parent.width
-                wrapMode: Text.Wrap
-                maximumLineCount: 4
-                elide: Text.ElideRight
-                color: "#e8eaed"
-                font.pixelSize: (lib.unit * 2.3) * appModel.fontScale
-                lineHeight: 1.15
-                text: lib.current ? (lib.current.overview || "") : ""
-            }
+        PillButton {
+            unit: lib.unit * 0.85
+            checked: lib.searchText !== ""
+            accent: browser.backdrop.accent
+            icon: "\uE721"
+            text: lib.searchText !== "" ? "\u201C" + lib.searchText + "\u201D" : qsTr("Zoeken")
+            onClicked: searchBox.open()
         }
-
-        Text {
-            textFormat: Text.PlainText   // geen HTML uit zenderlijsten/gidsen uitvoeren
-            id: statusLine
-            anchors.top: parent.top
-            anchors.right: parent.right
-            anchors.margins: lib.unit * 3
-            color: "#9fb4d0"
-            font.pixelSize: (lib.unit * 2) * appModel.fontScale
-            text: library.status
-        }
-
-        Text {
-            textFormat: Text.PlainText   // geen HTML uit zenderlijsten/gidsen uitvoeren
-            id: sectionTitle
-            anchors.bottom: grid.top
-            anchors.left: grid.left
-            anchors.leftMargin: lib.unit * 1.5
-            color: "white"
-            font.pixelSize: (lib.unit * 2.8) * appModel.fontScale
-            font.weight: Font.DemiBold
-            text: (lib.section === "movies" ? qsTr("Films") : qsTr("Series"))
-                  + (lib.filtered ? "  (" + lib.items.length + "/" + lib.allItems.length + ")" : "")
-        }
-
-        // --- Zoeken / sorteren / genre (pijl omhoog vanaf de bovenste rij posters) ---
-        Row {
-            id: toolbar
-            anchors.verticalCenter: sectionTitle.verticalCenter
-            anchors.left: sectionTitle.right
-            anchors.leftMargin: lib.unit * 3
-            spacing: lib.unit * 1.2
-            readonly property real btnUnit: lib.unit * 0.7
-
-            FocusButton {
-                id: searchButton
-                unit: toolbar.btnUnit
-                checked: lib.searchText !== ""
-                text: (lib.searchText !== "" ? "\u201C" + lib.searchText + "\u201D" : qsTr("Zoeken"))
-                onClicked: searchBox.open()
-                KeyNavigation.right: sortButton
-                Keys.onDownPressed: grid.forceActiveFocus()
-                Keys.onLeftPressed: { menu.currentIndex = lib.section === "movies" ? 0 : 1; menu.forceActiveFocus() }
-            }
-            FocusButton {
-                id: sortButton
-                unit: toolbar.btnUnit
-                text: qsTr("Sorteren: ") + lib.sortLabel(lib.sortMode)
-                onClicked: lib.cycleSort()
-                KeyNavigation.left: searchButton
-                KeyNavigation.right: genreButton
-                Keys.onDownPressed: grid.forceActiveFocus()
-            }
-            FocusButton {
-                id: genreButton
-                unit: toolbar.btnUnit
-                visible: lib.genres.length > 0
-                checked: lib.genreFilter !== ""
-                text: qsTr("Genre: ") + (lib.genreFilter !== "" ? lib.genreFilter : qsTr("Alle"))
-                onClicked: lib.cycleGenre()
-                KeyNavigation.left: sortButton
-                Keys.onRightPressed: (event) => { event.accepted = true }
-                Keys.onDownPressed: grid.forceActiveFocus()
-            }
-        }
-
-        // --- Posters ---
-        GridView {
-            id: grid
-            anchors.left: sidebar.right
-            anchors.right: parent.right
-            anchors.bottom: parent.bottom
-            anchors.leftMargin: lib.unit * 2
-            anchors.rightMargin: lib.unit * 2
-            height: lib.unit * 56
-            topMargin: lib.unit * 2
-            bottomMargin: lib.unit * 2
-            // Ongeveer zes posters naast elkaar op een tv-scherm
-            readonly property int columns: Math.max(4, Math.round(width / (lib.unit * 24)))
-            cellWidth: Math.floor(width / columns)
-            cellHeight: Math.floor(cellWidth * 1.66)
-            clip: true
-            focus: true
-            keyNavigationEnabled: true
-            highlightMoveDuration: 150
-            model: lib.items
-
-            onCurrentIndexChanged: {
-                if (!lib.restoring) {
-                    lib.savedIndex = currentIndex
-                }
-            }
-
-            delegate: PosterTile {
-                fontSize: lib.unit * 1.9
-                width: grid.cellWidth
-                height: grid.cellHeight
-                selected: grid.activeFocus && grid.currentIndex === index
-                onActivated: {
-                    grid.currentIndex = index
-                    grid.forceActiveFocus()
-                    lib.showDetail(lib.items[index])
-                }
-                onHovered: {
-                    if (!setup.visible) {
-                        grid.currentIndex = index
-                        grid.forceActiveFocus()
-                    }
-                }
-            }
-
-            Keys.onReturnPressed: lib.showDetail(lib.items[currentIndex])
-            Keys.onEnterPressed: lib.showDetail(lib.items[currentIndex])
-            Keys.onUpPressed: (event) => {
-                if (currentIndex < columns || count === 0) {
-                    searchButton.forceActiveFocus()
-                } else {
-                    event.accepted = false
-                }
-            }
-            // Letters op een gewoon toetsenbord: meteen zoeken
-            Keys.onPressed: (event) => {
-                if (event.text.length === 1 && /[0-9A-Za-z\u00C0-\u024F]/.test(event.text)
-                        && !(event.modifiers & (Qt.ControlModifier | Qt.AltModifier))) {
-                    searchBox.open(lib.searchText + event.text)
-                    event.accepted = true
-                }
-            }
-            Keys.onLeftPressed: (event) => {
-                if (currentIndex % columns === 0) {
-                    menu.currentIndex = lib.section === "movies" ? 0 : 1
-                    menu.forceActiveFocus()
-                } else {
-                    event.accepted = false
-                }
-            }
-
-            Text {
-                textFormat: Text.PlainText   // geen HTML uit zenderlijsten/gidsen uitvoeren
-                anchors.centerIn: parent
-                width: parent.width * 0.8
-                horizontalAlignment: Text.AlignHCenter
-                wrapMode: Text.Wrap
-                visible: lib.items.length === 0
-                color: "#9fb4d0"
-                font.pixelSize: (lib.unit * 2.6) * appModel.fontScale
-                text: library.busy ? qsTr("Bezig met zoeken…")
-                      : lib.filtered && lib.allItems.length > 0 ? qsTr("Niets gevonden. Pas het zoeken of het genre aan.")
-                      : lib.section === "movies"
-                        ? (library.moviesFolder !== "" ? qsTr("Geen films gevonden in ") + library.moviesFolders.join(", ") : qsTr("Nog geen map met films gekozen: kies \"Mappen kiezen\""))
-                        : (library.showsFolder !== "" ? qsTr("Geen series gevonden in ") + library.showsFolders.join(", ") : qsTr("Nog geen map met series gekozen: kies \"Mappen kiezen\""))
-            }
+        PillButton {
+            unit: lib.unit * 0.85
+            visible: !lib.overview
+            icon: "\uE8CB"
+            text: qsTr("Sorteren: ") + lib.sortLabel(lib.sortMode)
+            onClicked: lib.cycleSort()
         }
     }
 
     // 4.26: duim omhoog of omlaag; telt mee bij Aanbevolen
-    component ThumbButton: FocusButton {
+    component ThumbButton: PillButton {
         property int value: 1
         unit: lib.unit
         readonly property bool chosen: lib.detail !== null && (ratings.revision, ratings.rating(lib.detail)) === value
-        text: (chosen ? "✓  " : "") + (value > 0 ? "👍" : "👎")
+        checked: chosen
+        accent: page.accent
+        icon: value > 0 ? "\uE8E1" : "\uE8E0"
         Accessible.name: value > 0 ? qsTr("Duim omhoog") : qsTr("Duim omlaag")
         onClicked: {
             ratings.rate(lib.detail, value)
             message.text = !chosen ? qsTr("Duim weggehaald") : value > 0 ? qsTr("Je ziet hier vaker iets van bij Aanbevolen") : qsTr("Je ziet hier minder van bij Aanbevolen")
             messageTimer.restart()
         }
-        KeyNavigation.down: episodeList.visible ? episodeList : null
     }
 
     // =====================================================================
     // Detailscherm
     // =====================================================================
-    FocusScope {
-        id: detailView
+    MediaDetail {
+        id: page
         anchors.fill: parent
         visible: lib.detail !== null
+        unit: lib.unit
+        item: lib.detail
+        meta: lib.detail ? [lib.detail.year, lib.detail.genres].filter(t => !!t).join("    ·    ") : ""
+        note: lib.detail && lib.detail.maker ? lib.detail.makerLabel + ": " + lib.detail.maker : ""
+        about: lib.detail ? lib.detail.overview || qsTr("Geen beschrijving gevonden.") : ""
+        episodes: lib.detail && lib.detail.kind === "show" ? lib.detail.episodes || [] : []
+        cast: lib.detail && lib.detail.cast ? lib.detail.cast : []
+        facts: lib.factsOf(lib.detail)
+        episodeTitle: (e) => e.code + (e.title ? "   " + e.title : "")
+        episodeMeta: lib.episodeMeta
+        onEpisodeChosen: (index) => lib.playFrom(index)
 
-        Rectangle {
-            id: detailPoster
-            x: lib.unit * 6
-            y: lib.unit * 7
-            width: lib.unit * 31
-            height: width * 1.5
-            radius: lib.unit
-            color: "#22252b"
-            Text {
-                textFormat: Text.PlainText   // geen HTML uit zenderlijsten/gidsen uitvoeren
-                anchors.centerIn: parent
-                width: parent.width * 0.85
-                horizontalAlignment: Text.AlignHCenter
-                wrapMode: Text.Wrap
-                visible: detailPosterImage.status !== Image.Ready
-                color: "white"
-                font.pixelSize: (lib.unit * 3) * appModel.fontScale
-                text: lib.detail ? lib.detail.title : ""
-            }
-            Image {
-                id: detailPosterImage
-                anchors.fill: parent
-                source: lib.detail ? (lib.detail.poster || "") : ""
-                sourceSize.width: 500
-                fillMode: Image.PreserveAspectCrop
-                asynchronous: true
+        PillButton {
+            id: playButton
+            unit: lib.unit
+            primary: true
+            accent: "white"
+            icon: "\uE768"
+            text: lib.continueInfo && lib.continueInfo.found ? lib.continueInfo.label
+                  : (lib.detail && lib.detail.kind === "show" ? qsTr("Eerste aflevering afspelen") : qsTr("Afspelen"))
+            onClicked: {
+                if (!lib.detail) return
+                if (lib.detail.kind !== "show") lib.play(lib.detail.path)
+                else if (lib.detail.episodes.length > 0) lib.playFrom(lib.continueInfo && lib.continueInfo.found ? lib.continueInfo.index : 0)
             }
         }
-
-        Column {
-            id: info
-            anchors.left: detailPoster.right
-            anchors.right: parent.right
-            anchors.top: detailPoster.top
-            anchors.leftMargin: lib.unit * 4
-            anchors.rightMargin: lib.unit * 6
-            spacing: lib.unit * 1.3
-
-            Text {
-                textFormat: Text.PlainText   // geen HTML uit zenderlijsten/gidsen uitvoeren
-                width: parent.width
-                wrapMode: Text.Wrap
-                maximumLineCount: 2
-                elide: Text.ElideRight
-                color: "white"
-                font.pixelSize: (lib.unit * 5.5) * appModel.fontScale
-                font.weight: Font.DemiBold
-                text: lib.detail ? lib.detail.title + (lib.detail.year ? "  (" + lib.detail.year + ")" : "") : ""
-            }
-            Text {
-                textFormat: Text.PlainText   // geen HTML uit zenderlijsten/gidsen uitvoeren
-                width: parent.width
-                elide: Text.ElideRight
-                color: "#d0d3d8"
-                font.pixelSize: (lib.unit * 2.3) * appModel.fontScale
-                text: (lib.focusedEpisode && lib.episodeMeta(lib.focusedEpisode))
-                      ? lib.episodeMeta(lib.focusedEpisode) : lib.metaLine(lib.detail)
-            }
-            Text {
-                textFormat: Text.PlainText   // geen HTML uit zenderlijsten/gidsen uitvoeren
-                width: parent.width
-                visible: text !== ""
-                elide: Text.ElideRight
-                color: "#b0b4bb"
-                font.pixelSize: (lib.unit * 2.2) * appModel.fontScale
-                text: lib.detail && lib.detail.maker ? lib.detail.makerLabel + ": " + lib.detail.maker : ""
-            }
-            Text {
-                textFormat: Text.PlainText   // geen HTML uit zenderlijsten/gidsen uitvoeren
-                width: parent.width
-                wrapMode: Text.Wrap
-                maximumLineCount: lib.detail && lib.detail.kind === "show" ? 4 : 6
-                elide: Text.ElideRight
-                color: "#e8eaed"
-                font.pixelSize: (lib.unit * 2.3) * appModel.fontScale
-                lineHeight: 1.15
-                text: lib.focusedEpisode && lib.focusedEpisode.overview
-                      ? lib.focusedEpisode.code + "  " + lib.focusedEpisode.overview
-                      : (lib.detail ? (lib.detail.overview || qsTr("Geen beschrijving gevonden.")) : "")
-            }
-            Item { width: 1; height: lib.unit * 0.5 }
-            Row {
-                spacing: lib.unit * 1.5
-                FocusButton {
-                    id: playButton
-                    unit: lib.unit
-                    text: lib.continueInfo && lib.continueInfo.found ? lib.continueInfo.label
-                          : (lib.detail && lib.detail.kind === "show" ? qsTr("Eerste aflevering afspelen") : qsTr("Afspelen"))
-                    onClicked: {
-                        if (!lib.detail) {
-                            return
-                        }
-                        if (lib.detail.kind === "show") {
-                            if (lib.detail.episodes.length > 0) {
-                                lib.playFrom(lib.continueInfo && lib.continueInfo.found ? lib.continueInfo.index : 0)
-                            }
-                        } else {
-                            lib.play(lib.detail.path)
-                        }
-                    }
-                    KeyNavigation.right: firstEpButton.visible ? firstEpButton : trailerButton
-                    KeyNavigation.down: episodeList.visible ? episodeList : null
-                }
-                FocusButton {
-                    id: firstEpButton
-                    unit: lib.unit
-                    visible: lib.continueInfo && lib.continueInfo.found
-                    text: qsTr("Eerste aflevering")
-                    onClicked: lib.playFrom(0)
-                    KeyNavigation.left: playButton
-                    KeyNavigation.right: trailerButton
-                    KeyNavigation.down: episodeList.visible ? episodeList : null
-                }
-                FocusButton {
-                    id: trailerButton
-                    unit: lib.unit
-                    text: qsTr("Trailer")
-                    onClicked: {
-                        message.text = qsTr("Trailer zoeken…")
-                        messageTimer.restart()
-                        library.findTrailer(lib.detail)
-                    }
-                    KeyNavigation.left: firstEpButton.visible ? firstEpButton : playButton
-                    KeyNavigation.right: watchButton
-                    KeyNavigation.down: episodeList.visible ? episodeList : null
-                }
-                FocusButton {
-                    id: watchButton
-                    unit: lib.unit
-                    text: lib.detail && (watchlist.revision, watchlist.hasTitle(lib.detail.path)) ? qsTr("✓  Kijklijst") : qsTr("＋  Kijklijst")
-                    onClicked: {
-                        message.text = watchlist.toggleTitle(lib.detail) ? qsTr("Op je kijklijst gezet") : qsTr("Van je kijklijst gehaald")
-                        messageTimer.restart()
-                    }
-                    KeyNavigation.left: trailerButton
-                    KeyNavigation.right: likeButton
-                    KeyNavigation.down: episodeList.visible ? episodeList : null
-                }
-                // 4.26: duim omhoog of omlaag
-                ThumbButton {
-                    id: likeButton
-                    value: 1
-                    KeyNavigation.left: watchButton
-                    KeyNavigation.right: dislikeButton
-                }
-                ThumbButton {
-                    id: dislikeButton
-                    value: -1
-                    KeyNavigation.left: likeButton
-                    KeyNavigation.right: backButton
-                }
-                FocusButton {
-                    id: backButton
-                    unit: lib.unit
-                    text: qsTr("Terug")
-                    onClicked: lib.hideDetail()
-                    KeyNavigation.left: dislikeButton
-                    KeyNavigation.down: episodeList.visible ? episodeList : null
-                }
+        PillButton {
+            unit: lib.unit
+            visible: !!lib.continueInfo && lib.continueInfo.found === true
+            icon: "\uE892"
+            text: qsTr("Eerste aflevering")
+            onClicked: lib.playFrom(0)
+        }
+        PillButton {
+            unit: lib.unit
+            icon: "\uE714"
+            text: qsTr("Trailer")
+            onClicked: {
+                message.text = qsTr("Trailer zoeken…")
+                messageTimer.restart()
+                library.findTrailer(lib.detail)
             }
         }
-
-        // --- Afleveringen (alleen bij series) ---
-        ListView {
-            id: episodeList
-            anchors.left: info.left
-            anchors.right: info.right
-            anchors.top: info.bottom
-            anchors.topMargin: lib.unit * 2
-            anchors.bottom: castTitle.top
-            anchors.bottomMargin: lib.unit * 2
-            visible: lib.detail !== null && lib.detail.kind === "show"
-            model: visible ? lib.detail.episodes : []
-            clip: true
-            keyNavigationEnabled: true
-            highlightMoveDuration: 120
-            spacing: lib.unit * 0.4
-
-            delegate: Rectangle {
-                id: episodeRow
-                required property int index
-                required property var modelData
-                readonly property bool focused: episodeList.activeFocus && episodeList.currentIndex === index
-                width: episodeList.width
-                height: lib.unit * 6.4
-                radius: lib.unit * 0.8
-                color: focused ? "#e8eaed" : (index % 2 === 0 ? "#400b0c0f" : "#200b0c0f")
-                Column {
-                    anchors.verticalCenter: parent.verticalCenter
-                    anchors.left: parent.left
-                    anchors.right: parent.right
-                    anchors.leftMargin: lib.unit * 1.5
-                    anchors.rightMargin: lib.unit * 1.5
-                    spacing: lib.unit * 0.3
-                    Row {
-                        spacing: lib.unit * 2
-                        Text {
-                            textFormat: Text.PlainText   // geen HTML uit zenderlijsten/gidsen uitvoeren
-                            color: episodeRow.focused ? "#111318" : "#9fb4d0"
-                            font.pixelSize: (lib.unit * 2.2) * appModel.fontScale
-                            font.weight: Font.DemiBold
-                            text: episodeRow.modelData.code
-                        }
-                        Text {
-                            textFormat: Text.PlainText   // geen HTML uit zenderlijsten/gidsen uitvoeren
-                            width: episodeList.width - lib.unit * 16
-                            elide: Text.ElideRight
-                            color: episodeRow.focused ? "#111318" : "white"
-                            font.pixelSize: (lib.unit * 2.2) * appModel.fontScale
-                            text: episodeRow.modelData.title || qsTr("Aflevering ") + episodeRow.modelData.episode
-                        }
-                    }
-                    Text {
-                        textFormat: Text.PlainText   // geen HTML uit zenderlijsten/gidsen uitvoeren
-                        visible: text !== ""
-                        width: episodeList.width - lib.unit * 3
-                        elide: Text.ElideRight
-                        color: episodeRow.focused ? "#3a3f47" : "#9aa0a8"
-                        font.pixelSize: (lib.unit * 1.7) * appModel.fontScale
-                        text: lib.episodeMeta(episodeRow.modelData)
-                    }
-                }
-                MouseArea {
-                    anchors.fill: parent
-                    onClicked: {
-                        episodeList.currentIndex = episodeRow.index
-                        episodeList.forceActiveFocus()
-                        lib.playFrom(episodeRow.index)
-                    }
-                }
-            }
-
-            Keys.onReturnPressed: lib.playFrom(currentIndex)
-            Keys.onEnterPressed: lib.playFrom(currentIndex)
-            Keys.onUpPressed: (event) => {
-                if (currentIndex === 0) {
-                    playButton.forceActiveFocus()
-                } else {
-                    event.accepted = false
-                }
+        PillButton {
+            unit: lib.unit
+            readonly property bool listed: lib.detail !== null && (watchlist.revision, watchlist.hasTitle(lib.detail.path))
+            icon: listed ? "\uE73E" : "\uE710"
+            text: qsTr("Kijklijst")
+            onClicked: {
+                message.text = watchlist.toggleTitle(lib.detail) ? qsTr("Op je kijklijst gezet") : qsTr("Van je kijklijst gehaald")
+                messageTimer.restart()
             }
         }
-
-        // --- Cast ---
-        Text {
-            textFormat: Text.PlainText   // geen HTML uit zenderlijsten/gidsen uitvoeren
-            id: castTitle
-            anchors.left: detailPoster.left
-            anchors.bottom: castList.top
-            anchors.bottomMargin: lib.unit
-            visible: castList.count > 0
-            color: "white"
-            font.pixelSize: (lib.unit * 2.6) * appModel.fontScale
-            font.weight: Font.DemiBold
-            text: qsTr("Cast")
-        }
-        ListView {
-            id: castList
-            anchors.left: detailPoster.left
-            anchors.right: parent.right
-            anchors.bottom: parent.bottom
-            anchors.rightMargin: lib.unit * 6
-            anchors.bottomMargin: lib.unit * 3
-            height: lib.unit * 22
-            orientation: ListView.Horizontal
-            spacing: lib.unit * 1.5
-            interactive: true
-            model: lib.detail && lib.detail.cast ? lib.detail.cast : []
-
-            delegate: Column {
-                id: person
-                required property var modelData
-                width: lib.unit * 13
-                spacing: lib.unit * 0.5
-                Rectangle {
-                    width: parent.width
-                    height: width * 1.2
-                    radius: lib.unit * 0.8
-                    color: "#2a2d33"
-                    clip: true
-                    Text {
-                        textFormat: Text.PlainText   // geen HTML uit zenderlijsten/gidsen uitvoeren
-                        anchors.centerIn: parent
-                        visible: photo.status !== Image.Ready
-                        color: "#a8acb3"
-                        font.family: "Segoe MDL2 Assets"
-                        font.pixelSize: parent.width * 0.4
-                        text: ""
-                    }
-                    Image {
-                        id: photo
-                        anchors.fill: parent
-                        source: person.modelData.photo || ""
-                        sourceSize.width: 200
-                        fillMode: Image.PreserveAspectCrop
-                        asynchronous: true
-                    }
-                }
-                Text {
-                    textFormat: Text.PlainText   // geen HTML uit zenderlijsten/gidsen uitvoeren
-                    width: parent.width
-                    elide: Text.ElideRight
-                    color: "white"
-                    font.pixelSize: (lib.unit * 1.8) * appModel.fontScale
-                    text: person.modelData.name
-                }
-                Text {
-                    textFormat: Text.PlainText   // geen HTML uit zenderlijsten/gidsen uitvoeren
-                    width: parent.width
-                    elide: Text.ElideRight
-                    color: "#9a9ea6"
-                    font.pixelSize: (lib.unit * 1.6) * appModel.fontScale
-                    text: person.modelData.role || ""
-                }
-            }
+        ThumbButton { value: 1 }
+        ThumbButton { value: -1 }
+        PillButton {
+            unit: lib.unit
+            icon: "\uE72B"
+            Accessible.name: qsTr("Terug")
+            onClicked: lib.hideDetail()
         }
     }
 
@@ -1032,13 +518,14 @@ FocusScope {
         }
         function close() {
             visible = false
-            grid.currentIndex = 0
-            grid.forceActiveFocus()
+            if (lib.searchText === "" && lib.genreFilter === "") lib.overview = true
+            browser.gridIndex = 0
+            browser.focusContent()
         }
 
         Rectangle {
             anchors.fill: parent
-            color: "#d90b0c0f"
+            color: Qt.alpha(browser.backdrop.ambient, 0.96)
             MouseArea { anchors.fill: parent; onClicked: searchBox.close() }
         }
 
@@ -1060,9 +547,9 @@ FocusScope {
             Rectangle {
                 width: keyboard.width
                 height: lib.unit * 7
-                radius: lib.unit
-                color: "#2a2d33"
-                border.color: "#3d6fb4"
+                radius: lib.unit * 1.8
+                color: "#24ffffff"
+                border.color: browser.backdrop.accent
                 border.width: 2
                 TextInput {
                     id: field
@@ -1110,7 +597,7 @@ FocusScope {
                 lib.close()
                 lib.vodLeft()
             } else {
-                menu.forceActiveFocus()
+                browser.focusRail()
             }
         }
         onSetupRequested: { vodScreen.shut(); lib.vodOnly = false; setup.open(!library.configured) }
@@ -1120,13 +607,13 @@ FocusScope {
         id: setup
         onSaved: {
             lib.scannedThisSession = true
-            grid.forceActiveFocus()
+            browser.focusContent()
         }
         onCancelled: {
             if (!library.configured) {
                 lib.close()
             } else {
-                grid.forceActiveFocus()
+                browser.focusContent()
             }
         }
     }

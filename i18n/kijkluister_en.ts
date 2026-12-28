@@ -2614,6 +2614,7 @@ Leave Kijkluister running. You will find the recording under Live TV → Record.
     </message>
     <message>
         <location filename="../qml/LibraryScreen.qml" line="65" />
+        <location filename="../qml/LibraryScreen.qml" line="82" />
         <source>Nieuw toegevoegd</source>
         <translation>Recently added</translation>
     </message>
@@ -2623,222 +2624,220 @@ Leave Kijkluister running. You will find the recording under Live TV → Record.
         <translation>Title</translation>
     </message>
     <message>
-        <location filename="../qml/LibraryScreen.qml" line="192" />
-        <location filename="../qml/LibraryScreen.qml" line="203" />
+        <location filename="../qml/LibraryScreen.qml" line="81" />
+        <source>Verder kijken</source>
+        <translation>Continue watching</translation>
+    </message>
+    <message>
+        <location filename="../qml/LibraryScreen.qml" line="83" />
+        <source>Hoog gewaardeerd</source>
+        <translation>Highly rated</translation>
+    </message>
+    <message>
+        <location filename="../qml/LibraryScreen.qml" line="209" />
+        <location filename="../qml/LibraryScreen.qml" line="220" />
         <source>Afspelen…</source>
         <translation>Playing…</translation>
     </message>
     <message>
-        <location filename="../qml/LibraryScreen.qml" line="192" />
-        <location filename="../qml/LibraryScreen.qml" line="203" />
+        <location filename="../qml/LibraryScreen.qml" line="209" />
+        <location filename="../qml/LibraryScreen.qml" line="220" />
         <source>Bestand niet gevonden</source>
         <translation>File not found</translation>
     </message>
     <message>
-        <location filename="../qml/LibraryScreen.qml" line="249" />
+        <location filename="../qml/LibraryScreen.qml" line="259" />
+        <source>1 seizoen</source>
+        <translation>1 season</translation>
+    </message>
+    <message>
+        <location filename="../qml/LibraryScreen.qml" line="259" />
+        <source>%1 seizoenen</source>
+        <translation>%1 seasons</translation>
+    </message>
+    <message>
+        <location filename="../qml/LibraryScreen.qml" line="279" />
         <source> aflevering</source>
         <translation> episode</translation>
     </message>
     <message>
-        <location filename="../qml/LibraryScreen.qml" line="249" />
+        <location filename="../qml/LibraryScreen.qml" line="279" />
         <source> afleveringen</source>
         <translation> episodes</translation>
     </message>
     <message>
-        <location filename="../qml/LibraryScreen.qml" line="362" />
-        <source>Bibliotheek</source>
-        <translation>Library</translation>
-    </message>
-    <message>
-        <location filename="../qml/LibraryScreen.qml" line="377" />
-        <location filename="../qml/LibraryScreen.qml" line="523" />
+        <location filename="../qml/LibraryScreen.qml" line="344" />
         <source>Films</source>
         <translation>Movies</translation>
     </message>
     <message>
-        <location filename="../qml/LibraryScreen.qml" line="378" />
-        <location filename="../qml/LibraryScreen.qml" line="523" />
+        <location filename="../qml/LibraryScreen.qml" line="345" />
         <source>Series</source>
         <translation>Series</translation>
     </message>
     <message>
-        <location filename="../qml/LibraryScreen.qml" line="379" />
+        <location filename="../qml/LibraryScreen.qml" line="346" />
         <source>Van je tv-aanbieder</source>
         <translation>From your TV provider</translation>
     </message>
     <message>
-        <location filename="../qml/LibraryScreen.qml" line="380" />
+        <location filename="../qml/LibraryScreen.qml" line="347" />
         <source>Bijwerken</source>
         <translation>Update</translation>
     </message>
     <message>
-        <location filename="../qml/LibraryScreen.qml" line="381" />
+        <location filename="../qml/LibraryScreen.qml" line="348" />
         <source>Mappen kiezen</source>
         <translation>Choose folders</translation>
     </message>
     <message>
-        <location filename="../qml/LibraryScreen.qml" line="382" />
-        <location filename="../qml/LibraryScreen.qml" line="834" />
+        <location filename="../qml/LibraryScreen.qml" line="349" />
+        <location filename="../qml/LibraryScreen.qml" line="479" />
         <source>Terug</source>
         <translation>Back</translation>
     </message>
     <message>
-        <location filename="../qml/LibraryScreen.qml" line="458" />
+        <location filename="../qml/LibraryScreen.qml" line="351" />
         <source>Gegevens: TMDB en TVmaze. Dit product gebruikt de TMDB API, maar is niet door TMDB goedgekeurd of gecertificeerd.</source>
         <translation>Data: TMDB and TVmaze. This product uses the TMDB API but is not endorsed or certified by TMDB.</translation>
     </message>
     <message>
-        <location filename="../qml/LibraryScreen.qml" line="540" />
+        <location filename="../qml/LibraryScreen.qml" line="353" />
+        <source>Overzicht</source>
+        <translation>Overview</translation>
+    </message>
+    <message>
+        <location filename="../qml/LibraryScreen.qml" line="353" />
+        <source>Alles</source>
+        <translation>All</translation>
+    </message>
+    <message>
+        <location filename="../qml/LibraryScreen.qml" line="386" />
         <source>Zoeken</source>
         <translation>Search</translation>
     </message>
     <message>
-        <location filename="../qml/LibraryScreen.qml" line="549" />
+        <location filename="../qml/LibraryScreen.qml" line="393" />
         <source>Sorteren: </source>
         <translation>Sort: </translation>
     </message>
     <message>
-        <location filename="../qml/LibraryScreen.qml" line="560" />
-        <source>Genre: </source>
-        <translation>Genre: </translation>
-    </message>
-    <message>
-        <location filename="../qml/LibraryScreen.qml" line="560" />
-        <source>Alle</source>
-        <translation>All</translation>
-    </message>
-    <message>
-        <location filename="../qml/LibraryScreen.qml" line="648" />
+        <location filename="../qml/LibraryScreen.qml" line="363" />
         <source>Bezig met zoeken…</source>
         <translation>Searching…</translation>
     </message>
     <message>
-        <location filename="../qml/LibraryScreen.qml" line="649" />
+        <location filename="../qml/LibraryScreen.qml" line="364" />
         <source>Niets gevonden. Pas het zoeken of het genre aan.</source>
         <translation>Nothing found. Change the search or the genre.</translation>
     </message>
     <message>
-        <location filename="../qml/LibraryScreen.qml" line="651" />
+        <location filename="../qml/LibraryScreen.qml" line="366" />
         <source>Geen films gevonden in </source>
         <translation>No movies found in </translation>
     </message>
     <message>
-        <location filename="../qml/LibraryScreen.qml" line="651" />
+        <location filename="../qml/LibraryScreen.qml" line="366" />
         <source>Nog geen map met films gekozen: kies "Mappen kiezen"</source>
         <translation>No movie folder chosen yet: choose "Choose folders"</translation>
     </message>
     <message>
-        <location filename="../qml/LibraryScreen.qml" line="652" />
+        <location filename="../qml/LibraryScreen.qml" line="367" />
         <source>Geen series gevonden in </source>
         <translation>No series found in </translation>
     </message>
     <message>
-        <location filename="../qml/LibraryScreen.qml" line="652" />
+        <location filename="../qml/LibraryScreen.qml" line="367" />
         <source>Nog geen map met series gekozen: kies "Mappen kiezen"</source>
         <translation>No series folder chosen yet: choose "Choose folders"</translation>
     </message>
     <message>
-        <location filename="../qml/LibraryScreen.qml" line="663" />
+        <location filename="../qml/LibraryScreen.qml" line="406" />
         <source>Duim omhoog</source>
         <translation>Thumbs up</translation>
     </message>
     <message>
-        <location filename="../qml/LibraryScreen.qml" line="663" />
+        <location filename="../qml/LibraryScreen.qml" line="406" />
         <source>Duim omlaag</source>
         <translation>Thumbs down</translation>
     </message>
     <message>
-        <location filename="../qml/LibraryScreen.qml" line="666" />
+        <location filename="../qml/LibraryScreen.qml" line="409" />
         <source>Duim weggehaald</source>
         <translation>Thumb removed</translation>
     </message>
     <message>
-        <location filename="../qml/LibraryScreen.qml" line="666" />
+        <location filename="../qml/LibraryScreen.qml" line="409" />
         <source>Je ziet hier vaker iets van bij Aanbevolen</source>
         <translation>You will see more like this in Recommended</translation>
     </message>
     <message>
-        <location filename="../qml/LibraryScreen.qml" line="666" />
+        <location filename="../qml/LibraryScreen.qml" line="409" />
         <source>Je ziet hier minder van bij Aanbevolen</source>
         <translation>You will see less like this in Recommended</translation>
     </message>
     <message>
-        <location filename="../qml/LibraryScreen.qml" line="758" />
+        <location filename="../qml/LibraryScreen.qml" line="425" />
         <source>Geen beschrijving gevonden.</source>
         <translation>No description found.</translation>
     </message>
     <message>
-        <location filename="../qml/LibraryScreen.qml" line="767" />
+        <location filename="../qml/LibraryScreen.qml" line="440" />
         <source>Eerste aflevering afspelen</source>
         <translation>Play first episode</translation>
     </message>
     <message>
-        <location filename="../qml/LibraryScreen.qml" line="767" />
+        <location filename="../qml/LibraryScreen.qml" line="440" />
         <source>Afspelen</source>
         <translation>Play</translation>
     </message>
     <message>
-        <location filename="../qml/LibraryScreen.qml" line="787" />
+        <location filename="../qml/LibraryScreen.qml" line="451" />
         <source>Eerste aflevering</source>
         <translation>First episode</translation>
     </message>
     <message>
-        <location filename="../qml/LibraryScreen.qml" line="796" />
+        <location filename="../qml/LibraryScreen.qml" line="457" />
         <source>Trailer</source>
         <translation>Trailer</translation>
     </message>
     <message>
-        <location filename="../qml/LibraryScreen.qml" line="798" />
+        <location filename="../qml/LibraryScreen.qml" line="459" />
         <source>Trailer zoeken…</source>
         <translation>Looking for the trailer…</translation>
     </message>
     <message>
-        <location filename="../qml/LibraryScreen.qml" line="809" />
-        <source>✓  Kijklijst</source>
-        <translation>✓  Watchlist</translation>
+        <location filename="../qml/LibraryScreen.qml" line="468" />
+        <source>Kijklijst</source>
+        <translation>Watchlist</translation>
     </message>
     <message>
-        <location filename="../qml/LibraryScreen.qml" line="809" />
-        <source>＋  Kijklijst</source>
-        <translation>＋  Watchlist</translation>
-    </message>
-    <message>
-        <location filename="../qml/LibraryScreen.qml" line="811" />
+        <location filename="../qml/LibraryScreen.qml" line="470" />
         <source>Op je kijklijst gezet</source>
         <translation>Added to your watchlist</translation>
     </message>
     <message>
-        <location filename="../qml/LibraryScreen.qml" line="811" />
+        <location filename="../qml/LibraryScreen.qml" line="470" />
         <source>Van je kijklijst gehaald</source>
         <translation>Removed from your watchlist</translation>
     </message>
     <message>
-        <location filename="../qml/LibraryScreen.qml" line="889" />
-        <source>Aflevering </source>
-        <translation>Episode </translation>
-    </message>
-    <message>
-        <location filename="../qml/LibraryScreen.qml" line="934" />
-        <source>Cast</source>
-        <translation>Cast</translation>
-    </message>
-    <message>
-        <location filename="../qml/LibraryScreen.qml" line="1057" />
+        <location filename="../qml/LibraryScreen.qml" line="544" />
         <source>Zoek in films</source>
         <translation>Search movies</translation>
     </message>
     <message>
-        <location filename="../qml/LibraryScreen.qml" line="1057" />
+        <location filename="../qml/LibraryScreen.qml" line="544" />
         <source>Zoek in series</source>
         <translation>Search series</translation>
     </message>
     <message>
-        <location filename="../qml/LibraryScreen.qml" line="1084" />
+        <location filename="../qml/LibraryScreen.qml" line="571" />
         <source>Titel, jaar of genre</source>
         <translation>Title, year or genre</translation>
     </message>
     <message>
-        <location filename="../qml/LibraryScreen.qml" line="1099" />
+        <location filename="../qml/LibraryScreen.qml" line="586" />
         <source>OK of Terug: naar de resultaten.  Wissen: alles tonen.</source>
         <translation>OK or Back: to the results.  Clear: show everything.</translation>
     </message>
@@ -4141,6 +4140,43 @@ Leave Kijkluister running. You will find the recording under Live TV → Record.
         <translation>Standard</translation>
     </message>
 <message><source>Favorieten</source><translation>Favourites</translation></message><message><source>Alle zenders</source><translation>All channels</translation></message><message><source>Regionale tv</source><translation>Regional TV</translation></message><message><source>Spatie</source><translation>Space</translation></message><message><source>Wissen</source><translation>Clear</translation></message><message><source>OK</source><translation>OK</translation></message></context>
+<context>
+    <name>MediaBrowser</name>
+    <message>
+        <location filename="../qml/MediaBrowser.qml" line="156" />
+        <source>Bekijken</source>
+        <translation>View</translation>
+    </message>
+    <message>
+        <location filename="../qml/MediaBrowser.qml" line="255" />
+        <location filename="../qml/MediaBrowser.qml" line="283" />
+        <source>Alles bekijken</source>
+        <translation>View all</translation>
+    </message>
+</context>
+<context>
+    <name>MediaDetail</name>
+    <message>
+        <location filename="../qml/MediaDetail.qml" line="177" />
+        <source>Afleveringen</source>
+        <translation>Episodes</translation>
+    </message>
+    <message>
+        <location filename="../qml/MediaDetail.qml" line="188" />
+        <source>1 aflevering</source>
+        <translation>1 episode</translation>
+    </message>
+    <message>
+        <location filename="../qml/MediaDetail.qml" line="188" />
+        <source>%1 afleveringen</source>
+        <translation>%1 episodes</translation>
+    </message>
+    <message>
+        <location filename="../qml/MediaDetail.qml" line="328" />
+        <source>Cast</source>
+        <translation>Cast</translation>
+    </message>
+</context>
 <context>
     <name>MediaLibrary</name>
     <message>
@@ -6938,57 +6974,57 @@ Source: NOS Teletext</translation>
 <context>
     <name>VodDownloads</name>
     <message>
-        <location filename="../qml/VodDownloads.qml" line="45" />
+        <location filename="../qml/VodDownloads.qml" line="47" />
         <source>Afspelen</source>
         <translation>Play</translation>
     </message>
     <message>
-        <location filename="../qml/VodDownloads.qml" line="46" />
+        <location filename="../qml/VodDownloads.qml" line="48" />
         <source>Opnieuw proberen</source>
         <translation>Try again</translation>
     </message>
     <message>
-        <location filename="../qml/VodDownloads.qml" line="47" />
+        <location filename="../qml/VodDownloads.qml" line="49" />
         <source>Verwijderen, ook van de schijf</source>
         <translation>Remove, also from the disk</translation>
     </message>
     <message>
-        <location filename="../qml/VodDownloads.qml" line="47" />
+        <location filename="../qml/VodDownloads.qml" line="49" />
         <source>Download stoppen en weghalen</source>
         <translation>Stop and remove the download</translation>
     </message>
     <message>
-        <location filename="../qml/VodDownloads.qml" line="48" />
+        <location filename="../qml/VodDownloads.qml" line="50" />
         <source>Terug</source>
         <translation>Back</translation>
     </message>
     <message>
-        <location filename="../qml/VodDownloads.qml" line="63" />
+        <location filename="../qml/VodDownloads.qml" line="65" />
         <source>Downloads</source>
         <translation>Downloads</translation>
     </message>
     <message>
-        <location filename="../qml/VodDownloads.qml" line="74" />
+        <location filename="../qml/VodDownloads.qml" line="77" />
         <source>Map kiezen</source>
         <translation>Choose folder</translation>
     </message>
     <message>
-        <location filename="../qml/VodDownloads.qml" line="82" />
+        <location filename="../qml/VodDownloads.qml" line="86" />
         <source>Map openen</source>
         <translation>Open folder</translation>
     </message>
     <message>
-        <location filename="../qml/VodDownloads.qml" line="183" />
+        <location filename="../qml/VodDownloads.qml" line="202" />
         <source>Nog geen downloads. Kies een film of serie en dan Downloaden.</source>
         <translation>No downloads yet. Choose a film or series and then Download.</translation>
     </message>
     <message>
-        <location filename="../qml/VodDownloads.qml" line="194" />
+        <location filename="../qml/VodDownloads.qml" line="213" />
         <source>OK: afspelen   Rechts of Menu: verwijderen   Terug: sluiten</source>
         <translation>OK: play   Right or Menu: remove   Back: close</translation>
     </message>
     <message>
-        <location filename="../qml/VodDownloads.qml" line="199" />
+        <location filename="../qml/VodDownloads.qml" line="218" />
         <source>Map voor downloads kiezen</source>
         <translation>Choose a folder for downloads</translation>
     </message>
@@ -6996,54 +7032,64 @@ Source: NOS Teletext</translation>
 <context>
     <name>VodPlayer</name>
     <message>
-        <location filename="../qml/VodPlayer.qml" line="125" />
+        <location filename="../qml/VodPlayer.qml" line="126" />
         <source>Je aanbieder weigert deze titel (misschien kijkt er al iemand anders).</source>
         <translation>Your provider refuses this title (someone else may already be watching).</translation>
     </message>
     <message>
-        <location filename="../qml/VodPlayer.qml" line="126" />
+        <location filename="../qml/VodPlayer.qml" line="127" />
         <source>Deze titel kan nu niet worden afgespeeld.</source>
         <translation>This title cannot be played right now.</translation>
     </message>
     <message>
-        <location filename="../qml/VodPlayer.qml" line="133" />
-        <location filename="../qml/VodPlayer.qml" line="148" />
+        <location filename="../qml/VodPlayer.qml" line="134" />
+        <location filename="../qml/VodPlayer.qml" line="149" />
         <source>Ondertitels</source>
         <translation>Subtitles</translation>
     </message>
     <message>
-        <location filename="../qml/VodPlayer.qml" line="134" />
-        <location filename="../qml/VodPlayer.qml" line="148" />
+        <location filename="../qml/VodPlayer.qml" line="135" />
+        <location filename="../qml/VodPlayer.qml" line="149" />
         <source>Audiotaal</source>
         <translation>Audio language</translation>
     </message>
     <message>
-        <location filename="../qml/VodPlayer.qml" line="135" />
+        <location filename="../qml/VodPlayer.qml" line="136" />
         <source>Vanaf het begin</source>
         <translation>From the start</translation>
     </message>
     <message>
-        <location filename="../qml/VodPlayer.qml" line="136" />
+        <location filename="../qml/VodPlayer.qml" line="137" />
         <source>Openen in andere speler</source>
         <translation>Open in another player</translation>
     </message>
     <message>
-        <location filename="../qml/VodPlayer.qml" line="147" />
+        <location filename="../qml/VodPlayer.qml" line="148" />
         <source>Uit</source>
         <translation>Off</translation>
     </message>
     <message>
-        <location filename="../qml/VodPlayer.qml" line="233" />
+        <location filename="../qml/VodPlayer.qml" line="234" />
         <source>Laden…</source>
         <translation>Loading…</translation>
     </message>
     <message>
-        <location filename="../qml/VodPlayer.qml" line="242" />
+        <location filename="../qml/VodPlayer.qml" line="243" />
         <source>Terug: andere titel kiezen</source>
         <translation>Back: choose another title</translation>
     </message>
     <message>
-        <location filename="../qml/VodPlayer.qml" line="301" />
+        <location filename="../qml/VodPlayer.qml" line="370" />
+        <source>Hierna: </source>
+        <translation>Up next: </translation>
+    </message>
+    <message>
+        <location filename="../qml/VodPlayer.qml" line="425" />
+        <source>Taal en ondertitels</source>
+        <translation>Language and subtitles</translation>
+    </message>
+    <message>
+        <location filename="../qml/VodPlayer.qml" line="432" />
         <source>OK: pauze   ←/→: spoelen   Omlaag of Menu: taal en ondertitels   Terug: stoppen</source>
         <translation>OK: pause   ←/→: seek   Down or Menu: language and subtitles   Back: stop</translation>
     </message>
@@ -7051,130 +7097,144 @@ Source: NOS Teletext</translation>
 <context>
     <name>VodScreen</name>
     <message>
-        <location filename="../qml/VodScreen.qml" line="67" />
+        <location filename="../qml/VodScreen.qml" line="104" />
         <source>Alles</source>
         <translation>All</translation>
     </message>
     <message>
-        <location filename="../qml/VodScreen.qml" line="67" />
-        <location filename="../qml/VodScreen.qml" line="528" />
+        <location filename="../qml/VodScreen.qml" line="104" />
+        <location filename="../qml/VodScreen.qml" line="344" />
         <source>Verder kijken</source>
         <translation>Continue watching</translation>
     </message>
     <message>
-        <location filename="../qml/VodScreen.qml" line="70" />
+        <location filename="../qml/VodScreen.qml" line="107" />
         <source>Titel</source>
         <translation>Title</translation>
     </message>
     <message>
-        <location filename="../qml/VodScreen.qml" line="70" />
+        <location filename="../qml/VodScreen.qml" line="107" />
         <source>Jaar</source>
         <translation>Year</translation>
     </message>
     <message>
-        <location filename="../qml/VodScreen.qml" line="70" />
+        <location filename="../qml/VodScreen.qml" line="107" />
         <source>Score</source>
         <translation>Rating</translation>
     </message>
     <message>
-        <location filename="../qml/VodScreen.qml" line="70" />
+        <location filename="../qml/VodScreen.qml" line="79" />
+        <location filename="../qml/VodScreen.qml" line="107" />
         <source>Nieuw toegevoegd</source>
         <translation>Recently added</translation>
     </message>
     <message>
-        <location filename="../qml/VodScreen.qml" line="77" />
-        <location filename="../qml/VodScreen.qml" line="605" />
+        <location filename="../qml/VodScreen.qml" line="114" />
+        <location filename="../qml/VodScreen.qml" line="315" />
+        <location filename="../qml/VodScreen.qml" line="328" />
         <source>%1 min</source>
         <translation>%1 min</translation>
     </message>
     <message>
-        <location filename="../qml/VodScreen.qml" line="78" />
+        <location filename="../qml/VodScreen.qml" line="115" />
         <source> aflevering</source>
         <translation> episode</translation>
     </message>
     <message>
-        <location filename="../qml/VodScreen.qml" line="78" />
+        <location filename="../qml/VodScreen.qml" line="115" />
         <source> afleveringen</source>
         <translation> episodes</translation>
     </message>
     <message>
-        <location filename="../qml/VodScreen.qml" line="133" />
+        <location filename="../qml/VodScreen.qml" line="171" />
         <source>gedownload</source>
         <translation>downloaded</translation>
     </message>
     <message>
-        <location filename="../qml/VodScreen.qml" line="133" />
+        <location filename="../qml/VodScreen.qml" line="171" />
         <source>wordt gedownload</source>
         <translation>downloading</translation>
     </message>
     <message>
-        <location filename="../qml/VodScreen.qml" line="133" />
+        <location filename="../qml/VodScreen.qml" line="171" />
         <source>in de wachtrij</source>
         <translation>queued</translation>
     </message>
     <message>
-        <location filename="../qml/VodScreen.qml" line="139" />
-        <location filename="../qml/VodScreen.qml" line="559" />
+        <location filename="../qml/VodScreen.qml" line="177" />
+        <location filename="../qml/VodScreen.qml" line="367" />
         <source>Downloaden</source>
         <translation>Download</translation>
     </message>
     <message>
-        <location filename="../qml/VodScreen.qml" line="144" />
+        <location filename="../qml/VodScreen.qml" line="182" />
         <source>Aflevering </source>
         <translation>Episode </translation>
     </message>
     <message>
-        <location filename="../qml/VodScreen.qml" line="145" />
+        <location filename="../qml/VodScreen.qml" line="183" />
         <source>Seizoen %1 (%2 afleveringen)</source>
         <translation>Season %1 (%2 episodes)</translation>
     </message>
     <message>
-        <location filename="../qml/VodScreen.qml" line="147" />
+        <location filename="../qml/VodScreen.qml" line="185" />
         <source>Downloads bekijken</source>
         <translation>View downloads</translation>
     </message>
     <message>
-        <location filename="../qml/VodScreen.qml" line="148" />
+        <location filename="../qml/VodScreen.qml" line="186" />
+        <location filename="../qml/VodScreen.qml" line="243" />
+        <location filename="../qml/VodScreen.qml" line="373" />
         <source>Terug</source>
         <translation>Back</translation>
     </message>
     <message>
-        <location filename="../qml/VodScreen.qml" line="150" />
+        <location filename="../qml/VodScreen.qml" line="188" />
         <source>Download alleen als je abonnement dat toestaat. Het bestand komt in de map %1. Beveiligde titels kunnen niet.</source>
         <translation>Only download if your subscription allows it. The file is saved in %1. Protected titles cannot be downloaded.</translation>
     </message>
     <message>
-        <location filename="../qml/VodScreen.qml" line="162" />
+        <location filename="../qml/VodScreen.qml" line="200" />
         <source>Staat al bij je downloads</source>
         <translation>Already in your downloads</translation>
     </message>
     <message>
-        <location filename="../qml/VodScreen.qml" line="162" />
+        <location filename="../qml/VodScreen.qml" line="200" />
         <source>Download toegevoegd</source>
         <translation>Download added</translation>
     </message>
     <message>
-        <location filename="../qml/VodScreen.qml" line="162" />
+        <location filename="../qml/VodScreen.qml" line="200" />
         <source>%1 downloads toegevoegd</source>
         <translation>%1 downloads added</translation>
     </message>
     <message>
-        <location filename="../qml/VodScreen.qml" line="171" />
+        <location filename="../qml/VodScreen.qml" line="209" />
         <source>Download klaar: </source>
         <translation>Download finished: </translation>
     </message>
     <message>
-        <location filename="../qml/VodScreen.qml" line="172" />
+        <location filename="../qml/VodScreen.qml" line="210" />
         <source>Download mislukt: </source>
         <translation>Download failed: </translation>
     </message>
     <message>
-        <location filename="../qml/VodScreen.qml" line="219" />
-        <source>Tv-aanbieder</source>
-        <translation>TV provider</translation>
+        <location filename="../qml/VodScreen.qml" line="318" />
+        <source>1 seizoen</source>
+        <translation>1 season</translation>
     </message>
     <message>
-        <location filename="../qml/VodScreen.qml" line="230" />
+        <location filename="../qml/VodScreen.qml" line="318" />
+        <source>%1 seizoenen</source>
+        <translation>%1 seasons</translation>
+    </message>
+    <message>
+        <location filename="../qml/VodScreen.qml" line="344" />
+        <source>Afspelen</source>
+        <translation>Play</translation>
+    </message>
+    <message>
+        <location filename="../qml/VodScreen.qml" line="238" />
         <source>Films</source>
         <translation>Movies</translation>
     </message>
@@ -7184,102 +7244,97 @@ Source: NOS Teletext</translation>
         <translation>Series</translation>
     </message>
     <message>
-        <location filename="../qml/VodScreen.qml" line="320" />
+        <location filename="../qml/VodScreen.qml" line="277" />
         <source>Zoeken</source>
         <translation>Search</translation>
     </message>
     <message>
-        <location filename="../qml/VodScreen.qml" line="329" />
+        <location filename="../qml/VodScreen.qml" line="284" />
         <source>Sorteren: </source>
         <translation>Sort: </translation>
     </message>
     <message>
-        <location filename="../qml/VodScreen.qml" line="342" />
+        <location filename="../qml/VodScreen.qml" line="241" />
         <source>Bijwerken</source>
         <translation>Update</translation>
     </message>
     <message>
-        <location filename="../qml/VodScreen.qml" line="351" />
+        <location filename="../qml/VodScreen.qml" line="240" />
         <source>Downloads</source>
         <translation>Downloads</translation>
     </message>
     <message>
-        <location filename="../qml/VodScreen.qml" line="361" />
+        <location filename="../qml/VodScreen.qml" line="242" />
         <source>Eigen mappen kiezen</source>
         <translation>Choose own folders</translation>
     </message>
     <message>
-        <location filename="../qml/VodScreen.qml" line="371" />
+        <location filename="../qml/VodScreen.qml" line="245" />
         <source>%1 titels</source>
         <translation>%1 titles</translation>
     </message>
     <message>
-        <location filename="../qml/VodScreen.qml" line="427" />
+        <location filename="../qml/VodScreen.qml" line="246" />
+        <source>Overzicht</source>
+        <translation>Overview</translation>
+    </message>
+    <message>
+        <location filename="../qml/VodScreen.qml" line="257" />
         <source>Niets gevonden.</source>
         <translation>Nothing found.</translation>
     </message>
     <message>
-        <location filename="../qml/VodScreen.qml" line="428" />
+        <location filename="../qml/VodScreen.qml" line="258" />
         <source>Je aanbieder heeft geen series.</source>
         <translation>Your provider has no series.</translation>
     </message>
     <message>
-        <location filename="../qml/VodScreen.qml" line="428" />
+        <location filename="../qml/VodScreen.qml" line="258" />
         <source>Je aanbieder heeft geen films.</source>
         <translation>Your provider has no films.</translation>
     </message>
     <message>
-        <location filename="../qml/VodScreen.qml" line="506" />
+        <location filename="../qml/VodScreen.qml" line="309" />
         <source>Laden…</source>
         <translation>Loading…</translation>
     </message>
     <message>
-        <location filename="../qml/VodScreen.qml" line="507" />
+        <location filename="../qml/VodScreen.qml" line="310" />
         <source>Je aanbieder geeft nu geen informatie over deze titel.</source>
         <translation>Your provider has no information about this title right now.</translation>
     </message>
     <message>
-        <location filename="../qml/VodScreen.qml" line="507" />
+        <location filename="../qml/VodScreen.qml" line="310" />
         <source>Geen beschrijving.</source>
         <translation>No description.</translation>
     </message>
     <message>
-        <location filename="../qml/VodScreen.qml" line="516" />
-        <source>Met: </source>
-        <translation>With: </translation>
-    </message>
-    <message>
-        <location filename="../qml/VodScreen.qml" line="528" />
+        <location filename="../qml/VodScreen.qml" line="344" />
         <source> vanaf </source>
         <translation> from </translation>
     </message>
     <message>
-        <location filename="../qml/VodScreen.qml" line="528" />
-        <source>▶  Afspelen</source>
-        <translation>▶  Play</translation>
-    </message>
-    <message>
-        <location filename="../qml/VodScreen.qml" line="538" />
+        <location filename="../qml/VodScreen.qml" line="352" />
         <source>Vanaf het begin</source>
         <translation>From the start</translation>
     </message>
     <message>
-        <location filename="../qml/VodScreen.qml" line="547" />
+        <location filename="../qml/VodScreen.qml" line="358" />
         <source>Trailer</source>
         <translation>Trailer</translation>
     </message>
     <message>
-        <location filename="../qml/VodScreen.qml" line="662" />
+        <location filename="../qml/VodScreen.qml" line="413" />
         <source>Zoek in series</source>
         <translation>Search series</translation>
     </message>
     <message>
-        <location filename="../qml/VodScreen.qml" line="662" />
+        <location filename="../qml/VodScreen.qml" line="413" />
         <source>Zoek in films</source>
         <translation>Search movies</translation>
     </message>
     <message>
-        <location filename="../qml/VodScreen.qml" line="695" />
+        <location filename="../qml/VodScreen.qml" line="446" />
         <source>OK of Terug: naar de resultaten.  Wissen: alles tonen.</source>
         <translation>OK or Back: to the results.  Clear: show everything.</translation>
     </message>
@@ -7677,4 +7732,4 @@ Source: NOS Teletext</translation>
         <translation>Back</translation>
     </message>
 </context>
-<context><name>RadioSlogans</name><message><source>Grootste zender van Nederland</source><translation>Biggest station in the Netherlands</translation></message><message><source>Hits en de Top 40</source><translation>Hits and the Top 40</translation></message><message><source>Dance en hits</source><translation>Dance and hits</translation></message><message><source>Non-stop muziek</source><translation>Non-stop music</translation></message><message><source>Hits van toen</source><translation>Hits from back then</translation></message><message><source>Hits van de jaren 80, 90 en nu</source><translation>Hits from the 80s, 90s and today</translation></message><message><source>Rock en classics</source><translation>Rock and classics</translation></message><message><source>Nieuws en sport</source><translation>News and sport</translation></message><message><source>Nieuwe muziek</source><translation>New music</translation></message><message><source>Klassieke muziek</source><translation>Classical music</translation></message><message><source>Hits van de jaren 60, 70 en 80</source><translation>Hits from the 60s, 70s and 80s</translation></message><message><source>Urban en hiphop</source><translation>Urban and hip-hop</translation></message><message><source>Alleen Nederlandse muziek</source><translation>Dutch music only</translation></message><message><source>Soul, funk en jazz</source><translation>Soul, funk and jazz</translation></message><message><source>Dance</source><translation>Dance</translation></message><message><source>Alternatieve rock</source><translation>Alternative rock</translation></message><message><source>Classic rock</source><translation>Classic rock</translation></message><message><source>Zakelijk nieuws</source><translation>Business news</translation></message><message><source>Hits van toen en nu</source><translation>Hits from then and now</translation></message><message><source>Christelijke muziek</source><translation>Christian music</translation></message><message><source>Hits uit Amsterdam</source><translation>Hits from Amsterdam</translation></message><message><source>Gezellige muziek</source><translation>Feel-good music</translation></message><message><source>Easy listening</source><translation>Easy listening</translation></message><message><source>Klassiek</source><translation>Classical</translation></message><message><source>Motorsport</source><translation>Motorsport</translation></message><message><source>Oude muziek</source><translation>Early music</translation></message><message><source>Hits zonder praatjes</source><translation>Hits without chatter</translation></message><message><source>Foute hits</source><translation>Guilty-pleasure hits</translation></message><message><source>Liefdesliedjes</source><translation>Love songs</translation></message><message><source>Hitzone</source><translation>Hitzone</translation></message><message><source>De Top 4000</source><translation>The Top 4000</translation></message><message><source>Hits uit de jaren 70 en 80</source><translation>Hits from the 70s and 80s</translation></message><message><source>Dance zonder praatjes</source><translation>Dance without chatter</translation></message><message><source>Rotterdam en omgeving</source><translation>Rotterdam and surroundings</translation></message><message><source>Regionale omroep</source><translation>Regional broadcaster</translation></message></context></TS>
+<context><name>RadioSlogans</name><message><source>Grootste zender van Nederland</source><translation>Biggest station in the Netherlands</translation></message><message><source>Hits en de Top 40</source><translation>Hits and the Top 40</translation></message><message><source>Dance en hits</source><translation>Dance and hits</translation></message><message><source>Non-stop muziek</source><translation>Non-stop music</translation></message><message><source>Hits van toen</source><translation>Hits from back then</translation></message><message><source>Hits van de jaren 80, 90 en nu</source><translation>Hits from the 80s, 90s and today</translation></message><message><source>Rock en classics</source><translation>Rock and classics</translation></message><message><source>Nieuws en sport</source><translation>News and sport</translation></message><message><source>Nieuwe muziek</source><translation>New music</translation></message><message><source>Klassieke muziek</source><translation>Classical music</translation></message><message><source>Hits van de jaren 60, 70 en 80</source><translation>Hits from the 60s, 70s and 80s</translation></message><message><source>Urban en hiphop</source><translation>Urban and hip-hop</translation></message><message><source>Alleen Nederlandse muziek</source><translation>Dutch music only</translation></message><message><source>Soul, funk en jazz</source><translation>Soul, funk and jazz</translation></message><message><source>Dance</source><translation>Dance</translation></message><message><source>Alternatieve rock</source><translation>Alternative rock</translation></message><message><source>Classic rock</source><translation>Classic rock</translation></message><message><source>Zakelijk nieuws</source><translation>Business news</translation></message><message><source>Hits van toen en nu</source><translation>Hits from then and now</translation></message><message><source>Christelijke muziek</source><translation>Christian music</translation></message><message><source>Hits uit Amsterdam</source><translation>Hits from Amsterdam</translation></message><message><source>Gezellige muziek</source><translation>Feel-good music</translation></message><message><source>Easy listening</source><translation>Easy listening</translation></message><message><source>Klassiek</source><translation>Classical</translation></message><message><source>Motorsport</source><translation>Motorsport</translation></message><message><source>Oude muziek</source><translation>Early music</translation></message><message><source>Hits zonder praatjes</source><translation>Hits without chatter</translation></message><message><source>Foute hits</source><translation>Guilty-pleasure hits</translation></message><message><source>Liefdesliedjes</source><translation>Love songs</translation></message><message><source>Hitzone</source><translation>Hitzone</translation></message><message><source>De Top 4000</source><translation>The Top 4000</translation></message><message><source>Hits uit de jaren 70 en 80</source><translation>Hits from the 70s and 80s</translation></message><message><source>Dance zonder praatjes</source><translation>Dance without chatter</translation></message><message><source>Rotterdam en omgeving</source><translation>Rotterdam and surroundings</translation></message><message><source>Regionale omroep</source><translation>Regional broadcaster</translation></message></context><context><name>RadioSlogans</name><message><source>Grootste zender van Nederland</source><translation>Biggest station in the Netherlands</translation></message><message><source>Hits en de Top 40</source><translation>Hits and the Top 40</translation></message><message><source>Dance en hits</source><translation>Dance and hits</translation></message><message><source>Non-stop muziek</source><translation>Non-stop music</translation></message><message><source>Hits van toen</source><translation>Hits from back then</translation></message><message><source>Hits van de jaren 80, 90 en nu</source><translation>Hits from the 80s, 90s and today</translation></message><message><source>Rock en classics</source><translation>Rock and classics</translation></message><message><source>Nieuws en sport</source><translation>News and sport</translation></message><message><source>Nieuwe muziek</source><translation>New music</translation></message><message><source>Klassieke muziek</source><translation>Classical music</translation></message><message><source>Hits van de jaren 60, 70 en 80</source><translation>Hits from the 60s, 70s and 80s</translation></message><message><source>Urban en hiphop</source><translation>Urban and hip-hop</translation></message><message><source>Alleen Nederlandse muziek</source><translation>Dutch music only</translation></message><message><source>Soul, funk en jazz</source><translation>Soul, funk and jazz</translation></message><message><source>Dance</source><translation>Dance</translation></message><message><source>Alternatieve rock</source><translation>Alternative rock</translation></message><message><source>Classic rock</source><translation>Classic rock</translation></message><message><source>Zakelijk nieuws</source><translation>Business news</translation></message><message><source>Hits van toen en nu</source><translation>Hits from then and now</translation></message><message><source>Christelijke muziek</source><translation>Christian music</translation></message><message><source>Hits uit Amsterdam</source><translation>Hits from Amsterdam</translation></message><message><source>Gezellige muziek</source><translation>Feel-good music</translation></message><message><source>Easy listening</source><translation>Easy listening</translation></message><message><source>Klassiek</source><translation>Classical</translation></message><message><source>Motorsport</source><translation>Motorsport</translation></message><message><source>Oude muziek</source><translation>Early music</translation></message><message><source>Hits zonder praatjes</source><translation>Hits without chatter</translation></message><message><source>Foute hits</source><translation>Guilty-pleasure hits</translation></message><message><source>Liefdesliedjes</source><translation>Love songs</translation></message><message><source>Hitzone</source><translation>Hitzone</translation></message><message><source>De Top 4000</source><translation>The Top 4000</translation></message><message><source>Hits uit de jaren 70 en 80</source><translation>Hits from the 70s and 80s</translation></message><message><source>Dance zonder praatjes</source><translation>Dance without chatter</translation></message><message><source>Rotterdam en omgeving</source><translation>Rotterdam and surroundings</translation></message><message><source>Regionale omroep</source><translation>Regional broadcaster</translation></message></context></TS>

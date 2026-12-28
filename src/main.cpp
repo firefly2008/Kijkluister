@@ -68,6 +68,7 @@
 #include "resumemodel.h"
 #include "introskip.h"
 #include "adskip.h"
+#include "artcolor.h"
 #include "loudness.h"
 #include "playback.h"
 #include "ratings.h"
@@ -551,6 +552,8 @@ int main(int argc, char *argv[])
     view.rootContext()->setContextProperty(QStringLiteral("subtitleFinder"), &subtitleFinder);
     view.rootContext()->setContextProperty(QStringLiteral("ratings"), &ratings);
     view.rootContext()->setContextProperty(QStringLiteral("streams"), &streams);
+    ArtColor artColor;
+    view.rootContext()->setContextProperty(QStringLiteral("artColor"), &artColor);
     view.rootContext()->setContextProperty(QStringLiteral("vod"), &vod);
     view.rootContext()->setContextProperty(QStringLiteral("downloads"), &downloads);
     view.rootContext()->setContextProperty(QStringLiteral("streamProxy"), &streamProxy);

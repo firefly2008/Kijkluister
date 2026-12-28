@@ -1,4 +1,4 @@
-// Poster van een film of serie in het raster van de bibliotheek.
+// Poster van een film of serie: afgeronde hoeken, titel eronder, balkje als je er al in kijkt.
 // SPDX-License-Identifier: GPL-2.0-or-later
 import QtQuick
 
@@ -8,63 +8,93 @@ Item {
     required property var modelData
     required property int index
     property bool selected: false
-    property real fontSize: 14
+    property real unit: 10
+    property color ground: "#14161c"
+    property real progress: -1             // 0..1, -1 = geen balkje
+    readonly property bool more: modelData.more === true     // laatste tegel van een rij: alles bekijken
     signal activated()
     signal hovered()
 
+    implicitWidth: unit * 16
+    implicitHeight: frame.y + frame.height + unit + titleMetrics.height * 2
     z: selected ? 2 : 0
+    Accessible.role: Accessible.Button
+    Accessible.name: modelData.title || ""
 
-    Column {
-        anchors.fill: parent
-        anchors.margins: parent.width * 0.07
-        spacing: parent.width * 0.04
+    FontMetrics { id: titleMetrics; font: label.font }
 
-        Rectangle {
-            id: frame
-            width: parent.width
-            height: width * 1.5
-            radius: width * 0.04
-            color: Qt.hsla(((tile.modelData.title || "?").length * 41 % 360) / 360, 0.3, 0.24, 1)
-            border.width: tile.selected ? Math.max(3, width * 0.03) : 0
-            border.color: "white"
-            scale: tile.selected ? 1.1 : 1.0
-            Behavior on scale { NumberAnimation { duration: 130; easing.type: Easing.OutCubic } }
+    Item {
+        id: frame
+        x: tile.unit
+        y: tile.unit
+        width: tile.width - tile.unit * 2
+        height: width * 1.5
+        scale: tile.selected ? 1.07 : 1
+        Behavior on scale { NumberAnimation { duration: 130; easing.type: Easing.OutCubic } }
 
-            // Nog geen poster: titel in het vlak
-            Text {
-                textFormat: Text.PlainText   // geen HTML uit zenderlijsten/gidsen uitvoeren
-                anchors.centerIn: parent
-                width: parent.width * 0.85
-                visible: poster.status !== Image.Ready
-                horizontalAlignment: Text.AlignHCenter
-                wrapMode: Text.Wrap
-                color: "white"
-                font.pixelSize: (tile.fontSize * 1.3) * appModel.fontScale
-                font.weight: Font.DemiBold
-                text: tile.modelData.title || ""
-            }
-
-            Image {
-                id: poster
-                anchors.fill: parent
-                anchors.margins: frame.border.width
-                source: tile.modelData.poster || ""
-                sourceSize.width: 400
-                fillMode: Image.PreserveAspectCrop
-                asynchronous: true
-                smooth: true
-            }
+        RoundedImage {
+            id: poster
+            anchors.fill: parent
+            radius: tile.unit * 1.2
+            ground: tile.ground
+            source: tile.modelData.poster || ""
+            empty: tile.more ? "#24ffffff" : Qt.hsla(((tile.modelData.title || "?").length * 41 % 360) / 360, 0.3, 0.24, 1)
         }
-
+        // Nog geen poster: titel in het vlak
         Text {
             textFormat: Text.PlainText   // geen HTML uit zenderlijsten/gidsen uitvoeren
-            width: parent.width
+            anchors.centerIn: parent
+            width: parent.width * 0.85
+            visible: !poster.ready
             horizontalAlignment: Text.AlignHCenter
+            wrapMode: Text.Wrap
+            maximumLineCount: 6
             elide: Text.ElideRight
-            color: tile.selected ? "white" : "#b0b4bb"
-            font.pixelSize: (tile.fontSize) * appModel.fontScale
-            text: tile.modelData.title + (tile.modelData.year ? " (" + tile.modelData.year + ")" : "")
+            color: "white"
+            font.pixelSize: (tile.unit * 2.1) * appModel.fontScale
+            font.weight: Font.DemiBold
+            text: tile.modelData.title || ""
         }
+        Rectangle {
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.bottom: parent.bottom
+            anchors.margins: tile.unit
+            visible: tile.progress >= 0
+            height: tile.unit * 0.6
+            radius: height / 2
+            color: "#99000000"
+            Rectangle {
+                width: parent.width * Math.max(0.04, Math.min(1, tile.progress))
+                height: parent.height
+                radius: height / 2
+                color: "white"
+            }
+        }
+        Rectangle {
+            anchors.fill: parent
+            anchors.margins: -border.width
+            visible: tile.selected
+            radius: tile.unit * 1.2 + border.width
+            color: "transparent"
+            border.width: Math.max(2, tile.unit * 0.4)
+            border.color: "white"
+        }
+    }
+    Text {
+        id: label
+        textFormat: Text.PlainText   // geen HTML uit zenderlijsten/gidsen uitvoeren
+        x: frame.x
+        y: frame.y + frame.height + tile.unit * 1.2
+        width: frame.width
+        visible: !tile.more
+        wrapMode: Text.Wrap
+        maximumLineCount: 2
+        elide: Text.ElideRight
+        color: tile.selected ? "white" : "#c8ccd3"
+        font.pixelSize: (tile.unit * 1.8) * appModel.fontScale
+        font.weight: Font.DemiBold
+        text: (tile.modelData.title || "") + (tile.modelData.year ? " (" + tile.modelData.year + ")" : "")
     }
 
     MouseArea {

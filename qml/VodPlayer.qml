@@ -13,6 +13,7 @@ FocusScope {
     property var episode: ({})         // leeg bij een film
     property bool isOpen: false
     property string errorText: ""
+    property string nextLabel: ""      // volgende aflevering
     readonly property bool local: address.startsWith("file:")
     property string address: ""        // adres dat nu speelt; niet tonen of loggen
     property int attempt: 0
@@ -243,63 +244,192 @@ FocusScope {
         }
     }
 
-    // Titel, tijd en voortgang
-    Rectangle {
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.bottom: parent.bottom
-        height: vp.unit * 24
+    // Titel, knoppen, tijd en voortgang
+    component RoundButton: Rectangle {
+        id: round
+        property string glyph
+        signal pressed()
+        width: vp.unit * 9
+        height: width
+        radius: width / 2
+        anchors.verticalCenter: parent.verticalCenter
+        color: roundMouse.containsMouse ? "#c0303238" : "#99101114"
+        border.width: 1
+        border.color: "#30ffffff"
+        Text {
+            textFormat: Text.PlainText
+            anchors.centerIn: parent
+            color: "white"
+            font.family: "Segoe MDL2 Assets"
+            font.pixelSize: round.width * 0.36
+            text: round.glyph
+        }
+        MouseArea { id: roundMouse; anchors.fill: parent; hoverEnabled: true; onPositionChanged: vp.showBar(); onClicked: round.pressed() }
+    }
+    component GlassPill: Rectangle {
+        id: glass
+        property string glyph
+        property string label
+        signal pressed()
+        width: glassRow.width + vp.unit * 4
+        height: vp.unit * 5
+        radius: height / 2
+        color: glassMouse.containsMouse ? "#d0303238" : "#b0101114"
+        border.width: 1
+        border.color: "#30ffffff"
+        Row {
+            id: glassRow
+            anchors.centerIn: parent
+            spacing: vp.unit
+            Text {
+                textFormat: Text.PlainText
+                anchors.verticalCenter: parent.verticalCenter
+                color: "white"
+                font.family: "Segoe MDL2 Assets"
+                font.pixelSize: vp.unit * 2
+                text: glass.glyph
+            }
+            Text {
+                textFormat: Text.PlainText
+                anchors.verticalCenter: parent.verticalCenter
+                color: "white"
+                font.pixelSize: (vp.unit * 1.9) * appModel.fontScale
+                width: Math.min(implicitWidth, vp.width * 0.4)
+                elide: Text.ElideRight
+                font.weight: Font.DemiBold
+                text: glass.label
+            }
+        }
+        MouseArea { id: glassMouse; anchors.fill: parent; hoverEnabled: true; onPositionChanged: vp.showBar(); onClicked: glass.pressed() }
+    }
+    Item {
+        anchors.fill: parent
         opacity: (barTimer.running || vp.paused || vp.target >= 0) && vp.errorText === "" ? 1 : 0
         visible: opacity > 0
         Behavior on opacity { NumberAnimation { duration: 200 } }
-        gradient: Gradient {
-            GradientStop { position: 0.0; color: "#00000000" }
-            GradientStop { position: 1.0; color: "#f0000000" }
+        Rectangle {
+            width: parent.width
+            height: vp.unit * 20
+            gradient: Gradient {
+                GradientStop { position: 0.0; color: "#c0000000" }
+                GradientStop { position: 1.0; color: "#00000000" }
+            }
         }
-        Column {
+        Rectangle {
+            width: parent.width
+            height: vp.unit * 28
+            anchors.bottom: parent.bottom
+            gradient: Gradient {
+                GradientStop { position: 0.0; color: "#00000000" }
+                GradientStop { position: 1.0; color: "#e0000000" }
+            }
+        }
+        Row {
+            x: vp.unit * 5
+            y: vp.unit * 4
+            spacing: vp.unit * 2
+            RoundButton { width: vp.unit * 6; glyph: "\uE72B"; onPressed: vp.back() }
+            Column {
+                anchors.verticalCenter: parent.verticalCenter
+                width: vp.width * 0.7
+                Text {
+                    textFormat: Text.PlainText
+                    width: parent.width
+                    elide: Text.ElideRight
+                    color: "white"
+                    font.pixelSize: (vp.unit * 3) * appModel.fontScale
+                    font.weight: Font.Bold
+                    text: vp.item.title || ""
+                }
+                Text {
+                    textFormat: Text.PlainText
+                    width: parent.width
+                    visible: text !== ""
+                    elide: Text.ElideRight
+                    color: "#d0d3d8"
+                    font.pixelSize: (vp.unit * 2) * appModel.fontScale
+                    text: vp.episode.code ? vp.episode.code + (vp.episode.title ? "  " + vp.episode.title : "") : vp.item.year || ""
+                }
+            }
+        }
+        Row {
+            anchors.centerIn: parent
+            spacing: vp.unit * 4
+            visible: vp.player !== null && vp.player.hasVideo
+            RoundButton { glyph: "\uEB9E"; onPressed: vp.seek(-10) }
+            RoundButton { width: vp.unit * 12; glyph: vp.paused ? "\uE768" : "\uE769"; onPressed: vp.togglePause() }
+            RoundButton { glyph: "\uEB9D"; onPressed: vp.seek(30) }
+        }
+        GlassPill {
+            anchors.right: parent.right
+            anchors.rightMargin: vp.unit * 6
+            anchors.bottom: timeline.top
+            anchors.bottomMargin: vp.unit * 2
+            visible: vp.nextLabel !== ""
+            glyph: "\uE893"
+            label: qsTr("Hierna: ") + vp.nextLabel
+            onPressed: { vp.savePlace(); vp.ended() }
+        }
+        Item {
+            id: timeline
             anchors.left: parent.left
             anchors.right: parent.right
-            anchors.bottom: parent.bottom
-            anchors.margins: vp.unit * 5
-            spacing: vp.unit * 1.2
+            anchors.bottom: pills.top
+            anchors.margins: vp.unit * 6
+            anchors.bottomMargin: vp.unit * 2
+            height: vp.unit * 3
             Text {
+                id: elapsed
                 textFormat: Text.PlainText
-                width: parent.width
-                elide: Text.ElideRight
+                anchors.verticalCenter: parent.verticalCenter
                 color: "white"
-                font.pixelSize: (vp.unit * 3.2) * appModel.fontScale
+                font.pixelSize: (vp.unit * 2) * appModel.fontScale
                 font.weight: Font.DemiBold
-                text: (vp.paused ? "❚❚  " : "") + (vp.item.title || "") + (vp.episode.code ? "   ·   " + vp.episode.code + (vp.episode.title ? "  " + vp.episode.title : "") : "")
+                text: vp.clock(vp.position)
             }
             Rectangle {
-                width: parent.width
-                height: vp.unit * 0.9
+                anchors.left: elapsed.right
+                anchors.right: total.left
+                anchors.margins: vp.unit * 2
+                anchors.verticalCenter: parent.verticalCenter
+                height: vp.unit * 0.7
                 radius: height / 2
                 color: "#55ffffff"
                 Rectangle {
                     height: parent.height
                     radius: height / 2
-                    color: "#3d6fb4"
+                    color: "white"
                     width: vp.duration > 0 ? parent.width * Math.min(1, vp.position / vp.duration) : 0
                 }
             }
-            Item {
-                width: parent.width
-                height: hint.height
-                Text {
-                    textFormat: Text.PlainText
-                    color: "white"
-                    font.pixelSize: (vp.unit * 2.1) * appModel.fontScale
-                    text: vp.clock(vp.position) + (vp.duration > 0 ? "  /  " + vp.clock(vp.duration) : "")
-                }
-                Text {
-                    id: hint
-                    textFormat: Text.PlainText
-                    anchors.right: parent.right
-                    color: "#b8bcc4"
-                    font.pixelSize: (vp.unit * 1.9) * appModel.fontScale
-                    text: qsTr("OK: pauze   ←/→: spoelen   Omlaag of Menu: taal en ondertitels   Terug: stoppen")
-                }
+            Text {
+                id: total
+                textFormat: Text.PlainText
+                anchors.right: parent.right
+                anchors.verticalCenter: parent.verticalCenter
+                color: "white"
+                font.pixelSize: (vp.unit * 2) * appModel.fontScale
+                font.weight: Font.DemiBold
+                text: vp.duration > 0 ? vp.clock(vp.duration) : ""
+            }
+        }
+        Column {
+            id: pills
+            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.bottom: parent.bottom
+            anchors.bottomMargin: vp.unit * 3
+            spacing: vp.unit * 1.5
+            GlassPill {
+                anchors.horizontalCenter: parent.horizontalCenter
+                glyph: "\uE7F0"
+                label: qsTr("Taal en ondertitels")
+                onPressed: vp.openMenu()
+            }
+            Text {
+                textFormat: Text.PlainText
+                color: "#b8bcc4"
+                font.pixelSize: (vp.unit * 1.7) * appModel.fontScale
+                text: qsTr("OK: pauze   ←/→: spoelen   Omlaag of Menu: taal en ondertitels   Terug: stoppen")
             }
         }
     }

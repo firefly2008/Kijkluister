@@ -60,6 +60,8 @@ public:
     Q_INVOKABLE void open(const QString &kind);
     Q_INVOKABLE void reload();
     Q_INVOKABLE QVariantMap itemAt(int row) const;
+    // Rij op het overzicht: de nieuwste titels van een categorie ("Alles" = van alles, "Verder kijken" = laatst bekeken)
+    Q_INVOKABLE QVariantList rowItems(const QString &category, int limit) const;
     // Zoeken in films en series die al geladen zijn (zoekscherm); prepare() laadt ze alvast
     Q_INVOKABLE QVariantList searchAll(const QString &query, int limit = 12) const;
     Q_INVOKABLE void prepare();

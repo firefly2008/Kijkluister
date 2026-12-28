@@ -1025,6 +1025,13 @@ QtObject {
         root.openVod("movie", root.mediaGrid())
         until(20, () => vod.count > 0, () => {
             const all = vod.count, titles = [0, 1, 2, 3].map(r => vod.itemAt(r).title)
+            // 4.28: rijen per categorie, kleur uit de poster, en Terug gaat van een categorie naar het overzicht
+            const browse = vs.browser, rows = browse.rows.map(r => r.key).join()
+            const newest = vod.rowItems("Alles", 2).length === 2 && vod.rowItems("Drama", 9).length === 1 && browse.current !== null
+            vs.choose("Drama")
+            const chosen = !vs.overview && browse.gridCount === 1 && browse.current.category === "Drama"
+            vs.back()
+            console.info("Media browse ok", artColor.selfTest() && rows.startsWith("Alles,") && newest && chosen && vs.visible && vs.overview && vod.count === all, rows, newest, chosen)
             vod.hideAdult = true
             const safe = vod.count
             vod.hideAdult = false

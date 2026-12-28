@@ -1,5 +1,5 @@
 // Films en series van de tv-aanbieder (4.27.1): bladeren per categorie, zoeken, details en afspelen.
-// Staat in LibraryScreen.qml; de gegevens komen uit vod.cpp.
+// Staat in LibraryScreen.qml; de gegevens komen uit vod.cpp, de vormgeving uit MediaBrowser.qml en MediaDetail.qml.
 // SPDX-License-Identifier: GPL-2.0-or-later
 import QtQuick
 
@@ -15,7 +15,10 @@ FocusScope {
     readonly property bool playing: player.isOpen
     readonly property var player: vodPlayer
     readonly property var downloadList: downloadPanel
-    readonly property var shown: detail !== null ? detail : (vod.kind, vod.count, vod.itemAt(grid.currentIndex))
+    readonly property alias browser: browser
+    property bool overview: true        // rijen per categorie, of alles van een categorie
+    property int revision: 0            // omhoog = rijen opnieuw vullen
+    property var extra: ({})            // al opgehaalde beschrijving en beeld, per titel
     readonly property var sortModes: ["added", "title", "year", "rating"]
     signal closed()
     signal setupRequested()             // eigen mappen kiezen
@@ -35,9 +38,10 @@ FocusScope {
         visible = true
         vod.sort = appModel.setting("vodSort", "added")
         vod.open(kind)
-        grid.currentIndex = 0
+        toOverview()
+        browser.reset()
         if (item) showDetail(item)
-        else grid.forceActiveFocus()
+        else browser.focusContent()
         console.info("Vod screen", kind, vod.count, "titles")
     }
     function shut() {
@@ -55,10 +59,43 @@ FocusScope {
         else if (searchBox.visible) searchBox.close()
         else if (detail !== null && !direct) {
             detail = null
-            grid.forceActiveFocus()
+            revision += 1                // "Verder kijken" kan veranderd zijn
+            browser.focusContent()
+        } else if (!overview && !direct) {
+            toOverview()
+            browser.focusContent()
         } else {
             shut()
             closed()
+        }
+    }
+
+    function toOverview() {
+        vod.category = "Alles"           // wist ook het zoeken
+        overview = true
+    }
+    readonly property var rows: {
+        const going = vod.categories.filter(c => c === "Verder kijken"), rest = vod.categories.filter(c => c !== "Verder kijken")
+        return rest.length < 2 ? [] : going.concat(rest).map(c => ({ key: c, title: c === "Alles" ? qsTr("Nieuw toegevoegd") : categoryLabel(c) }))
+    }
+    Connections {
+        target: vod
+        function onLoaded(kind) { if (kind === vod.kind) vs.revision += 1 }
+    }
+    // Kinderslot aan of uit: ook de rijen opnieuw
+    readonly property bool adultHidden: vod.hideAdult
+    onAdultHiddenChanged: revision += 1
+    function progressOf(item) {
+        const p = vod.progressFor(item)
+        return p.duration > 0 && !p.finished ? p.position / p.duration : -1
+    }
+    // Blijf je even op een titel staan, dan komen het brede beeld en de beschrijving erbij (hooguit één verzoek tegelijk)
+    Timer {
+        id: extraTimer
+        interval: 900
+        onTriggered: {
+            const item = browser.current
+            if (vs.visible && vs.detail === null && !vodPlayer.isOpen && item && item.key && !vs.extra[item.key]) vod.loadDetails(item)
         }
     }
 
@@ -92,12 +129,13 @@ FocusScope {
     Connections {
         target: vod
         function onDetailsReady(item) {
-            if (vs.detail === null || item.key !== vs.detail.key) return
+            const known = Object.assign({}, vs.extra)
+            known[item.key] = item
+            vs.extra = known
+            if (vs.detail === null || item.key !== vs.detail.key || !vs.loadingDetail) return
             vs.loadingDetail = false
             vs.detail = item
-            const i = vs.resumeIndex()
-            episodeList.currentIndex = i
-            episodeList.positionViewAtIndex(i, ListView.Contain)
+            page.showEpisode(vs.resumeIndex())
             console.info("Vod detail", item.kind, "episodes", vs.episodes.length)
         }
     }
@@ -172,461 +210,171 @@ FocusScope {
         function onFailed(title, reason) { root.showToast(qsTr("Download mislukt: ") + title + ". " + reason, 7000) }
     }
 
-    function choose(index) {
-        const name = vod.categories[index]
-        if (name === undefined) return
-        vod.category = name
-        grid.currentIndex = 0
-        grid.forceActiveFocus()
+    function choose(name) {
+        if (name === "") {
+            toOverview()
+        } else {
+            vod.category = name
+            overview = false
+            browser.gridIndex = 0
+        }
+        browser.focusContent()
     }
 
-    // --- Achtergrond ---
-    Rectangle { anchors.fill: parent; color: "#0b0c0f" }
+    Rectangle { anchors.fill: parent; color: "#14161c" }
     MouseArea { anchors.fill: parent }        // niets doorlaten naar de bibliotheek eronder
-    Image {
-        anchors.fill: parent
-        source: vs.detail ? (vs.detail.backdrop || "") : ""
-        sourceSize.width: 1920
-        fillMode: Image.PreserveAspectCrop
-        asynchronous: true
-        opacity: status === Image.Ready ? 0.45 : 0
-        Behavior on opacity { NumberAnimation { duration: 300 } }
-    }
 
     // =====================================================================
     // Overzicht
     // =====================================================================
-    Item {
+    MediaBrowser {
+        id: browser
         anchors.fill: parent
         visible: vs.detail === null
-
-        Rectangle {
-            id: sidebar
-            width: vs.unit * 34
-            height: parent.height
-            color: "#c0101216"
-
-            Text {
-                textFormat: Text.PlainText
-                id: sidebarTitle
-                x: vs.unit * 4
-                y: vs.unit * 4
-                width: parent.width - vs.unit * 6
-                elide: Text.ElideRight
-                color: "white"
-                font.pixelSize: (vs.unit * 3) * appModel.fontScale
-                font.weight: Font.DemiBold
-                text: qsTr("Tv-aanbieder")
-            }
-            Row {
-                id: kinds
-                x: vs.unit * 4
-                anchors.top: sidebarTitle.bottom
-                anchors.topMargin: vs.unit * 2.5
-                spacing: vs.unit
-                FocusButton {
-                    id: moviesButton
-                    unit: vs.unit * 0.75
-                    text: qsTr("Films")
-                    checked: vod.kind === "movie"
-                    onClicked: vs.switchKind("movie")
-                    KeyNavigation.right: showsButton
-                    KeyNavigation.down: categoryList
-                }
-                FocusButton {
-                    id: showsButton
-                    unit: vs.unit * 0.75
-                    text: qsTr("Series")
-                    checked: vod.kind === "show"
-                    onClicked: vs.switchKind("show")
-                    Keys.onRightPressed: grid.forceActiveFocus()
-                    KeyNavigation.left: moviesButton
-                    KeyNavigation.down: categoryList
-                }
-            }
-            ListView {
-                id: categoryList
-                anchors.top: kinds.bottom
-                anchors.bottom: parent.bottom
-                anchors.left: parent.left
-                anchors.right: parent.right
-                anchors.margins: vs.unit * 2
-                clip: true
-                keyNavigationEnabled: true
-                highlightMoveDuration: 120
-                model: vod.categories
-                delegate: Rectangle {
-                    id: categoryRow
-                    required property int index
-                    required property string modelData
-                    readonly property bool current: categoryList.activeFocus && categoryList.currentIndex === index
-                    width: categoryList.width
-                    height: vs.unit * 5.6
-                    radius: height / 2
-                    color: current ? "#e8eaed" : modelData === vod.category && vod.search === "" ? "#2a2d33" : "transparent"
-                    Text {
-                        textFormat: Text.PlainText
-                        anchors.verticalCenter: parent.verticalCenter
-                        x: vs.unit * 2
-                        width: parent.width - vs.unit * 4
-                        elide: Text.ElideRight
-                        color: categoryRow.current ? "#111318" : "white"
-                        font.pixelSize: (vs.unit * 2.2) * appModel.fontScale
-                        text: vs.categoryLabel(categoryRow.modelData)
-                    }
-                    MouseArea { anchors.fill: parent; onClicked: { categoryList.currentIndex = categoryRow.index; vs.choose(categoryRow.index) } }
-                }
-                Keys.onReturnPressed: vs.choose(currentIndex)
-                Keys.onEnterPressed: vs.choose(currentIndex)
-                Keys.onRightPressed: grid.forceActiveFocus()
-                Keys.onUpPressed: (event) => {
-                    if (currentIndex <= 0) (vod.kind === "show" ? showsButton : moviesButton).forceActiveFocus()
-                    else event.accepted = false
-                }
-            }
+        focus: true
+        unit: vs.unit
+        hoverSelects: !searchBox.visible && vs.detail === null
+        railItems: [
+            { label: qsTr("Films"), glyph: "\uE8B2", action: "movie", active: vod.kind === "movie" },
+            { label: qsTr("Series"), glyph: "\uE8FD", action: "show", active: vod.kind === "show" },
+            { label: qsTr("Downloads") + (downloads.count > 0 ? " (" + downloads.count + ")" : ""), glyph: "\uE896", action: "downloads" },
+            { label: qsTr("Bijwerken"), glyph: "\uE72C", action: "reload" }
+        ].concat(!library.configured ? [{ label: qsTr("Eigen mappen kiezen"), glyph: "\uE8B7", action: "setup" }] : [], [
+            { label: qsTr("Terug"), glyph: "\uE72B", action: "back" }
+        ])
+        status: vod.status !== "" ? vod.status : !vs.overview && vod.count > 0 ? qsTr("%1 titels").arg(vod.count) : ""
+        chips: vod.categories.length < 2 ? [] : [{ label: qsTr("Overzicht"), key: "" }].concat(vod.categories.map(c => ({ label: vs.categoryLabel(c), key: c })))
+        chip: vs.overview ? "" : vod.search !== "" ? "\n" : vod.category
+        overview: vs.overview
+        rows: vs.rows
+        itemsFor: (key, limit) => vod.rowItems(key, limit)
+        revision: vs.revision
+        gridModel: vs.overview ? [] : vod
+        gridItemAt: (index) => vod.itemAt(index)
+        progressOf: vs.progressOf
+        details: current && current.key ? vs.extra[current.key] || null : null
+        metaFor: vs.metaLine
+        emptyText: vod.status !== "" ? vod.status : vod.search !== "" ? qsTr("Niets gevonden.")
+                   : vod.kind === "show" ? qsTr("Je aanbieder heeft geen series.") : qsTr("Je aanbieder heeft geen films.")
+        onCurrentChanged: extraTimer.restart()
+        onActivated: (item) => vs.showDetail(item)
+        onChipChosen: (key) => vs.choose(key)
+        onMoreRequested: (key) => vs.choose(key)
+        onTyped: (text) => searchBox.open(vod.search + text)
+        onRailChosen: (action) => {
+            if (action === "movie" || action === "show") { vs.switchKind(action); browser.focusContent() }
+            else if (action === "downloads") downloadPanel.open()
+            else if (action === "reload") vod.reload()
+            else if (action === "setup") vs.setupRequested()
+            else { vs.toOverview(); vs.back() }
         }
 
-        Column {
-            id: hero
-            anchors.left: sidebar.right
-            anchors.right: parent.right
-            anchors.leftMargin: vs.unit * 4
-            anchors.rightMargin: vs.unit * 4
-            y: vs.unit * 4
-            spacing: vs.unit
-            Text {
-                textFormat: Text.PlainText
-                width: parent.width
-                elide: Text.ElideRight
-                color: "white"
-                font.pixelSize: (vs.unit * 4.6) * appModel.fontScale
-                font.weight: Font.DemiBold
-                text: vs.shown && vs.shown.title ? vs.shown.title : " "
-            }
-            Text {
-                textFormat: Text.PlainText
-                width: parent.width
-                elide: Text.ElideRight
-                color: "#d0d3d8"
-                font.pixelSize: (vs.unit * 2.2) * appModel.fontScale
-                text: vs.metaLine(vs.shown) || " "
-            }
-            Row {
-                spacing: vs.unit * 1.2
-                FocusButton {
-                    id: searchButton
-                    unit: vs.unit * 0.75
-                    checked: vod.search !== ""
-                    text: vod.search !== "" ? "\u201C" + vod.search + "\u201D" : qsTr("Zoeken")
-                    onClicked: searchBox.open()
-                    Keys.onLeftPressed: categoryList.forceActiveFocus()
-                    KeyNavigation.right: sortButton
-                    KeyNavigation.down: grid
-                }
-                FocusButton {
-                    id: sortButton
-                    unit: vs.unit * 0.75
-                    text: qsTr("Sorteren: ") + vs.sortLabel(vod.sort)
-                    onClicked: {
-                        vod.sort = vs.sortModes[(vs.sortModes.indexOf(vod.sort) + 1) % vs.sortModes.length]
-                        appModel.setSetting("vodSort", vod.sort)
-                        grid.currentIndex = 0
-                    }
-                    KeyNavigation.left: searchButton
-                    KeyNavigation.right: reloadButton
-                    KeyNavigation.down: grid
-                }
-                FocusButton {
-                    id: reloadButton
-                    unit: vs.unit * 0.75
-                    text: qsTr("Bijwerken")
-                    onClicked: vod.reload()
-                    KeyNavigation.left: sortButton
-                    KeyNavigation.right: downloadsButton
-                    KeyNavigation.down: grid
-                }
-                FocusButton {
-                    id: downloadsButton
-                    unit: vs.unit * 0.75
-                    text: qsTr("Downloads") + (downloads.count > 0 ? " (" + downloads.count + ")" : "")
-                    onClicked: downloadPanel.open()
-                    KeyNavigation.left: reloadButton
-                    KeyNavigation.right: foldersButton.visible ? foldersButton : null
-                    KeyNavigation.down: grid
-                }
-                FocusButton {
-                    id: foldersButton
-                    unit: vs.unit * 0.75
-                    visible: !library.configured
-                    text: qsTr("Eigen mappen kiezen")
-                    onClicked: vs.setupRequested()
-                    KeyNavigation.left: downloadsButton
-                    KeyNavigation.down: grid
-                }
-                Text {
-                    textFormat: Text.PlainText
-                    anchors.verticalCenter: parent.verticalCenter
-                    color: "#9fb4d0"
-                    font.pixelSize: (vs.unit * 2) * appModel.fontScale
-                    text: vod.status !== "" ? vod.status : vod.count > 0 ? qsTr("%1 titels").arg(vod.count) : ""
-                }
-            }
+        PillButton {
+            unit: vs.unit * 0.85
+            checked: vod.search !== ""
+            accent: browser.backdrop.accent
+            icon: "\uE721"
+            text: vod.search !== "" ? "\u201C" + vod.search + "\u201D" : qsTr("Zoeken")
+            onClicked: searchBox.open()
         }
-
-        GridView {
-            id: grid
-            anchors.left: sidebar.right
-            anchors.right: parent.right
-            anchors.top: hero.bottom
-            anchors.bottom: parent.bottom
-            anchors.margins: vs.unit * 2
-            readonly property int columns: Math.max(4, Math.round(width / (vs.unit * 22)))
-            cellWidth: Math.floor(width / columns)
-            cellHeight: Math.floor(cellWidth * 1.66)
-            clip: true
-            focus: true
-            keyNavigationEnabled: true
-            highlightMoveDuration: 150
-            model: vod
-            onCountChanged: if (currentIndex < 0 && count > 0) currentIndex = 0
-            delegate: PosterTile {
-                fontSize: vs.unit * 1.9
-                width: grid.cellWidth
-                height: grid.cellHeight
-                selected: grid.activeFocus && grid.currentIndex === index
-                onActivated: { grid.currentIndex = index; vs.showDetail(vod.itemAt(index)) }
-                onHovered: if (!searchBox.visible && vs.detail === null) { grid.currentIndex = index; grid.forceActiveFocus() }
-            }
-            Keys.onReturnPressed: vs.showDetail(vod.itemAt(currentIndex))
-            Keys.onEnterPressed: vs.showDetail(vod.itemAt(currentIndex))
-            Keys.onUpPressed: (event) => {
-                if (currentIndex < columns) searchButton.forceActiveFocus()
-                else event.accepted = false
-            }
-            Keys.onLeftPressed: (event) => {
-                if (count === 0 || currentIndex % columns === 0) {
-                    categoryList.currentIndex = Math.max(0, vod.categories.indexOf(vod.category))
-                    categoryList.forceActiveFocus()
-                } else event.accepted = false
-            }
-            Keys.onPressed: (event) => {
-                if (event.text.length === 1 && /[0-9A-Za-z\u00C0-\u024F]/.test(event.text) && !(event.modifiers & (Qt.ControlModifier | Qt.AltModifier))) {
-                    searchBox.open(vod.search + event.text)
-                    event.accepted = true
-                }
-            }
-            Text {
-                textFormat: Text.PlainText
-                anchors.centerIn: parent
-                width: parent.width * 0.8
-                horizontalAlignment: Text.AlignHCenter
-                wrapMode: Text.Wrap
-                visible: grid.count === 0
-                color: "#9fb4d0"
-                font.pixelSize: (vs.unit * 2.6) * appModel.fontScale
-                text: vod.status !== "" ? vod.status : vod.search !== "" ? qsTr("Niets gevonden.")
-                      : vod.kind === "show" ? qsTr("Je aanbieder heeft geen series.") : qsTr("Je aanbieder heeft geen films.")
+        PillButton {
+            unit: vs.unit * 0.85
+            visible: !vs.overview
+            icon: "\uE8CB"
+            text: qsTr("Sorteren: ") + vs.sortLabel(vod.sort)
+            onClicked: {
+                vod.sort = vs.sortModes[(vs.sortModes.indexOf(vod.sort) + 1) % vs.sortModes.length]
+                appModel.setSetting("vodSort", vod.sort)
+                browser.gridIndex = 0
             }
         }
     }
     function switchKind(kind) {
         vod.open(kind)
-        grid.currentIndex = 0
+        toOverview()
+        revision += 1
+        browser.reset()
     }
 
     // =====================================================================
     // Film of serie
     // =====================================================================
-    Item {
+    MediaDetail {
+        id: page
         anchors.fill: parent
         visible: vs.detail !== null
-
-        Rectangle {
-            id: poster
-            x: vs.unit * 6
-            y: vs.unit * 7
-            width: vs.unit * 31
-            height: width * 1.5
-            radius: vs.unit
-            color: "#22252b"
-            Text {
-                textFormat: Text.PlainText
-                anchors.centerIn: parent
-                width: parent.width * 0.85
-                horizontalAlignment: Text.AlignHCenter
-                wrapMode: Text.Wrap
-                visible: posterImage.status !== Image.Ready
-                color: "white"
-                font.pixelSize: (vs.unit * 3) * appModel.fontScale
-                text: vs.detail ? vs.detail.title : ""
+        unit: vs.unit
+        item: vs.detail
+        meta: vs.detail ? [vs.detail.year, vs.detail.genres].filter(t => !!t).join("    ·    ") : ""
+        about: !vs.detail ? "" : vs.loadingDetail ? qsTr("Laden…")
+               : vs.detail.overview || (vs.detail.failed ? qsTr("Je aanbieder geeft nu geen informatie over deze titel.") : qsTr("Geen beschrijving."))
+        facts: {
+            const d = vs.detail, out = []
+            if (!d) return out
+            if (d.rating > 0) out.push({ star: true, text: Number(d.rating).toFixed(1) })
+            if (d.runtime) out.push({ glyph: "\uE823", text: qsTr("%1 min").arg(d.runtime) })
+            if (vs.episodes.length > 0) {
+                const seasons = new Set(vs.episodes.map(e => e.season)).size
+                out.push({ glyph: "\uE8FD", text: seasons === 1 ? qsTr("1 seizoen") : qsTr("%1 seizoenen").arg(seasons) })
             }
-            Image {
-                id: posterImage
-                anchors.fill: parent
-                source: vs.detail ? (vs.detail.poster || "") : ""
-                sourceSize.width: 500
-                fillMode: Image.PreserveAspectCrop
-                asynchronous: true
-            }
+            if (d.category) out.push({ glyph: "\uE7F4", text: d.category })
+            return out
         }
-        Column {
-            id: info
-            anchors.left: poster.right
-            anchors.right: parent.right
-            anchors.top: poster.top
-            anchors.leftMargin: vs.unit * 5
-            anchors.rightMargin: vs.unit * 6
-            spacing: vs.unit * 1.4
-            Text {
-                textFormat: Text.PlainText
-                width: parent.width
-                elide: Text.ElideRight
-                color: "white"
-                font.pixelSize: (vs.unit * 5.4) * appModel.fontScale
-                font.weight: Font.DemiBold
-                text: vs.detail ? vs.detail.title : ""
-            }
-            Text {
-                textFormat: Text.PlainText
-                width: parent.width
-                elide: Text.ElideRight
-                color: "#d0d3d8"
-                font.pixelSize: (vs.unit * 2.2) * appModel.fontScale
-                text: vs.metaLine(vs.detail)
-            }
-            Text {
-                textFormat: Text.PlainText
-                width: parent.width
-                wrapMode: Text.Wrap
-                maximumLineCount: vs.episodes.length > 0 ? 3 : 8
-                elide: Text.ElideRight
-                color: "#e8eaed"
-                lineHeight: 1.15
-                font.pixelSize: (vs.unit * 2.3) * appModel.fontScale
-                text: !vs.detail ? "" : vs.loadingDetail ? qsTr("Laden…")
-                      : vs.detail.overview || (vs.detail.failed ? qsTr("Je aanbieder geeft nu geen informatie over deze titel.") : qsTr("Geen beschrijving."))
-            }
-            Text {
-                textFormat: Text.PlainText
-                width: parent.width
-                visible: text !== ""
-                elide: Text.ElideRight
-                color: "#b8bcc4"
-                font.pixelSize: (vs.unit * 2) * appModel.fontScale
-                text: vs.detail && vs.detail.castText ? qsTr("Met: ") + vs.detail.castText : ""
-            }
-            Row {
-                spacing: vs.unit * 1.5
-                FocusButton {
-                    id: playButton
-                    unit: vs.unit
-                    enabled: vs.detail !== null && (vs.detail.kind !== "show" || vs.episodes.length > 0)
-                    opacity: enabled ? 1 : 0.5
-                    text: {
-                        const e = vs.detail && vs.detail.kind === "show" ? vs.episodes[vs.resumeIndex()] : null
-                        const code = e && vs.progress.episode ? "  " + e.code : ""
-                        return vs.canResume ? qsTr("Verder kijken") + code + qsTr(" vanaf ") + vodPlayer.clock(vs.progress.position * 1000) : qsTr("▶  Afspelen") + code
-                    }
-                    onClicked: vs.play(false)
-                    KeyNavigation.right: beginButton.visible ? beginButton : trailerButton
-                    KeyNavigation.down: episodeList.visible ? episodeList : null
-                }
-                FocusButton {
-                    id: beginButton
-                    unit: vs.unit
-                    visible: vs.canResume
-                    text: qsTr("Vanaf het begin")
-                    onClicked: vs.play(true)
-                    KeyNavigation.left: playButton
-                    KeyNavigation.right: trailerButton
-                    KeyNavigation.down: episodeList.visible ? episodeList : null
-                }
-                FocusButton {
-                    id: trailerButton
-                    unit: vs.unit
-                    text: qsTr("Trailer")
-                    onClicked: library.findTrailer({ kind: vs.detail.kind, title: vs.detail.title, year: String(vs.detail.year || "") })
-                    KeyNavigation.left: beginButton.visible ? beginButton : playButton
-                    KeyNavigation.right: downloadButton
-                    KeyNavigation.down: episodeList.visible ? episodeList : null
-                }
-                FocusButton {
-                    id: downloadButton
-                    unit: vs.unit
-                    enabled: playButton.enabled && !vs.loadingDetail
-                    opacity: enabled ? 1 : 0.5
-                    readonly property string label: vs.detail && vs.detail.kind !== "show" ? vs.stateLabel((downloads.openCount, downloads.count, downloads.stateOf(vs.detail))) : ""
-                    text: label !== "" ? "⭳  " + label : qsTr("Downloaden")
-                    onClicked: vs.askDownload(Math.max(0, episodeList.currentIndex))
-                    KeyNavigation.left: trailerButton
-                    KeyNavigation.down: episodeList.visible ? episodeList : null
-                }
-            }
+        episodes: vs.episodes
+        cast: vs.detail && vs.detail.castText ? String(vs.detail.castText).split(",").map(n => ({ name: n.trim() })).filter(c => c.name !== "") : []
+        episodeTitle: (e) => (vs.progress.episode === e.id && vs.progress.finished ? "✓  " : "") + e.code + (e.title ? "   " + e.title : "")
+        episodeMeta: (e) => {
+            const label = vs.detail ? vs.stateLabel((downloads.openCount, downloads.count, downloads.stateOf(vs.detail, e))) : ""
+            return [e.runtime ? qsTr("%1 min").arg(e.runtime) : "", label].filter(t => t !== "").join("   ·   ")
         }
+        episodeProgress: (e) => vs.progress.episode === e.id && !vs.progress.finished && vs.progress.duration > 0 ? vs.progress.position / vs.progress.duration : -1
+        onEpisodeChosen: (index) => vs.playEpisode(index, false)
+        onEpisodeMenu: (index) => vs.askDownload(index)
 
-        ListView {
-            id: episodeList
-            anchors.left: info.left
-            anchors.right: info.right
-            anchors.top: info.bottom
-            anchors.bottom: parent.bottom
-            anchors.topMargin: vs.unit * 3
-            anchors.bottomMargin: vs.unit * 3
-            visible: vs.episodes.length > 0
-            clip: true
-            spacing: vs.unit * 0.8
-            keyNavigationEnabled: true
-            highlightMoveDuration: 120
-            model: vs.episodes
-            delegate: Rectangle {
-                id: row
-                required property int index
-                required property var modelData
-                readonly property bool current: episodeList.activeFocus && episodeList.currentIndex === index
-                readonly property string download: {
-                    const label = vs.detail ? vs.stateLabel((downloads.openCount, downloads.count, downloads.stateOf(vs.detail, modelData))) : ""
-                    return label !== "" ? "   ·   ⭳ " + label : ""
-                }
-                width: episodeList.width
-                height: vs.unit * (current && modelData.overview ? 9.6 : 5.8)
-                radius: vs.unit
-                color: current ? "#e8eaed" : "#30ffffff"
-                Column {
-                    anchors.verticalCenter: parent.verticalCenter
-                    x: vs.unit * 2
-                    width: parent.width - vs.unit * 4
-                    Text {
-                        textFormat: Text.PlainText
-                        width: parent.width
-                        elide: Text.ElideRight
-                        color: row.current ? "#111318" : "white"
-                        font.pixelSize: (vs.unit * 2.3) * appModel.fontScale
-                        text: (vs.progress.episode === row.modelData.id ? (vs.progress.finished ? "✓  " : "▶  ") : "") + row.modelData.code
-                              + (row.modelData.title ? "   " + row.modelData.title : "") + row.download + (row.modelData.runtime ? "   ·   " + qsTr("%1 min").arg(row.modelData.runtime) : "")
-                    }
-                    Text {
-                        textFormat: Text.PlainText
-                        width: parent.width
-                        visible: row.current && !!row.modelData.overview
-                        wrapMode: Text.Wrap
-                        maximumLineCount: 2
-                        elide: Text.ElideRight
-                        color: "#3a3f48"
-                        font.pixelSize: (vs.unit * 1.8) * appModel.fontScale
-                        text: row.modelData.overview || ""
-                    }
-                }
-                MouseArea { anchors.fill: parent; onClicked: vs.playEpisode(row.index, false) }
+        PillButton {
+            id: playButton
+            unit: vs.unit
+            primary: true
+            accent: "white"
+            enabled: vs.detail !== null && (vs.detail.kind !== "show" || vs.episodes.length > 0)
+            icon: "\uE768"
+            text: {
+                const e = vs.detail && vs.detail.kind === "show" ? vs.episodes[vs.resumeIndex()] : null
+                const code = e && vs.progress.episode ? "  " + e.code : ""
+                return vs.canResume ? qsTr("Verder kijken") + code + qsTr(" vanaf ") + vodPlayer.clock(vs.progress.position * 1000) : qsTr("Afspelen") + code
             }
-            Keys.onReturnPressed: vs.playEpisode(currentIndex, false)
-            Keys.onEnterPressed: vs.playEpisode(currentIndex, false)
-            Keys.onMenuPressed: vs.askDownload(currentIndex)
-            Keys.onUpPressed: (event) => {
-                if (currentIndex <= 0) playButton.forceActiveFocus()
-                else event.accepted = false
-            }
+            onClicked: vs.play(false)
+        }
+        PillButton {
+            unit: vs.unit
+            visible: vs.canResume
+            icon: "\uE892"
+            text: qsTr("Vanaf het begin")
+            onClicked: vs.play(true)
+        }
+        PillButton {
+            unit: vs.unit
+            icon: "\uE714"
+            text: qsTr("Trailer")
+            onClicked: library.findTrailer({ kind: vs.detail.kind, title: vs.detail.title, year: String(vs.detail.year || "") })
+        }
+        PillButton {
+            id: downloadButton
+            unit: vs.unit
+            enabled: playButton.enabled && !vs.loadingDetail
+            readonly property string label: vs.detail && vs.detail.kind !== "show" ? vs.stateLabel((downloads.openCount, downloads.count, downloads.stateOf(vs.detail))) : ""
+            icon: "\uE896"
+            text: label !== "" ? label : qsTr("Downloaden")
+            onClicked: vs.askDownload(Math.max(0, episodeList.currentIndex))
+        }
+        PillButton {
+            unit: vs.unit
+            icon: "\uE72B"
+            Accessible.name: qsTr("Terug")
+            onClicked: vs.back()
         }
     }
+    readonly property var episodeList: page.episodeList
 
     // --- Zoeken met het schermtoetsenbord; resultaten lopen mee ---
     FocusScope {
@@ -637,17 +385,20 @@ FocusScope {
         function open(start) {
             field.text = start !== undefined ? start : vod.search
             visible = true
+            vs.overview = false
             vod.search = field.text
             keyboard.forceActiveFocus()
         }
         function close() {
             visible = false
-            grid.currentIndex = 0
-            grid.forceActiveFocus()
+            if (field.text === "") vs.toOverview()
+            else vod.search = field.text
+            browser.gridIndex = 0
+            browser.focusContent()
         }
         Rectangle {
             anchors.fill: parent
-            color: "#d90b0c0f"
+            color: Qt.alpha(browser.backdrop.ambient, 0.96)
             MouseArea { anchors.fill: parent; onClicked: searchBox.close() }
         }
         Column {
@@ -664,9 +415,9 @@ FocusScope {
             Rectangle {
                 width: keyboard.width
                 height: vs.unit * 7
-                radius: vs.unit
-                color: "#2a2d33"
-                border.color: "#3d6fb4"
+                radius: vs.unit * 1.8
+                color: "#24ffffff"
+                border.color: browser.backdrop.accent
                 border.width: 2
                 TextInput {
                     id: field
@@ -700,9 +451,11 @@ FocusScope {
     VodDownloads {
         id: downloadPanel
         unit: vs.unit
+        ambient: browser.backdrop.ambient
+        accent: browser.backdrop.accent
         z: 25
         onPlayRequested: (job) => vs.playDownload(job)
-        onClosed: if (vs.detail !== null) downloadButton.forceActiveFocus(); else downloadsButton.forceActiveFocus()
+        onClosed: if (vs.detail !== null) downloadButton.forceActiveFocus(); else browser.focusContent()
     }
     MenuOverlay {
         id: downloadMenu
@@ -714,6 +467,11 @@ FocusScope {
         id: vodPlayer
         unit: vs.unit
         z: 40
+        nextLabel: {
+            const n = vs.detail && episode.id && !downloadPanel.visible ? vs.episodes.findIndex(e => e.id === episode.id) + 1 : 0
+            const e = n > 0 ? vs.episodes[n] : undefined
+            return e ? e.code + (e.title ? "  " + e.title : "") : ""
+        }
         onClosed: vs.afterPlaying()
         onEnded: {
             const next = vs.detail && episode.id && !downloadPanel.visible ? vs.episodes.findIndex(e => e.id === episode.id) + 1 : 0

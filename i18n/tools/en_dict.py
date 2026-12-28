@@ -1291,4 +1291,13 @@ a(
 "%1 downloads toegevoegd","%1 downloads added",
 "Download klaar: ","Download finished: ",
 "Download mislukt: ","Download failed: ",
+"Hoog gewaardeerd","Highly rated",
+"Overzicht","Overview",
+"Bekijken","View",
+"Alles bekijken","View all",
+"Afleveringen","Episodes",
+"1 aflevering","1 episode",
+"%1 afleveringen","%1 episodes",
+"Hierna: ","Up next: ",
+"Taal en ondertitels","Language and subtitles",
 )
