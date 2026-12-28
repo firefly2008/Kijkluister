@@ -52,6 +52,7 @@ const WebDefault webDefaults[] = {
     {"Videoland", "https://www.videoland.com", "video"},
     {"NPO Start", "https://npo.nl/start", "video"},
     {"NLZIET", "https://app.nlziet.nl", "video"},
+    {"NLZIET series", AppModel::kNlzietSeries, "video"},   // alleen met een abonnement, zie nlziet()
     {"SkyShowtime", "https://www.skyshowtime.com", "video"},
     {"Apple TV", "https://tv.apple.com/nl", "video"},
     {"Viaplay", "https://viaplay.com/nl-nl", "video"},
@@ -428,7 +429,7 @@ void AppModel::refresh()
         tiles.append(customTiles());
         // Alleen de tegels van het gekozen tabblad (Video, Muziek, Podcasts)
         tiles.erase(std::remove_if(tiles.begin(), tiles.end(), [this](const App &tile) {
-            return m_hidden.contains(tile.path) || tile.category != m_category;
+            return m_hidden.contains(tile.path) || tile.category != m_category || (tile.path == QLatin1String(kNlzietSeries) && !nlziet());
         }), tiles.end());
         applyOrder(tiles);
         beginResetModel();
@@ -734,6 +735,27 @@ void AppModel::move(int from, int to)
     m_apps.move(from, to);
     endMoveRows();
     saveOrder();
+}
+
+void AppModel::setNlziet(bool on)
+{
+    m_settings.setValue(key("nlziet"), on);
+    const QString series = QString::fromLatin1(kNlzietSeries);
+    if (on && m_hidden.removeAll(series) > 0) {   // eerder van de startpagina gehaald
+        m_settings.setValue(key("hiddenApps"), m_hidden);
+    }
+    refresh();
+    // Nieuwe tegel: meteen achter de tegel NLZIET
+    const auto rowOf = [this](const QString &path) {
+        const auto it = std::find_if(m_apps.cbegin(), m_apps.cend(), [&path](const App &a) { return a.path == path; });
+        return it == m_apps.cend() ? -1 : int(it - m_apps.cbegin());
+    };
+    const int from = rowOf(series);
+    const int main = rowOf(webDefaultUrl(QStringLiteral("NLZIET")));
+    if (from > main + 1 && main >= 0) {
+        move(from, main + 1);
+    }
+    qInfo() << "NLZIET subscription" << on;
 }
 
 void AppModel::restoreHidden()

@@ -1127,6 +1127,9 @@ a(
 "Voor streamingdiensten; hoeft niet. Met een sleutel zie je wat huren en kopen kost en opent elke dienst meteen de goede titel (gratis tot 1000 titels per maand).","For streaming services; optional. With a key you see what renting and buying costs and each service opens right at the title (free up to 1000 titles a month).",
 "Sleutels voor films en foto's (TMDB, Movie of the Night, OpenSubtitles, Unsplash)…","Keys for films and photos (TMDB, Movie of the Night, OpenSubtitles, Unsplash)…",
 # 4.27.1
+"Ik heb een abonnement op NLZIET: ","I have an NLZIET subscription: ",
+"Achter de tegel NLZIET staat nu een tegel met alle series van NLZIET","Behind the NLZIET tile there is now a tile with all NLZIET series",
+"De tegel met series van NLZIET is weg","The NLZIET series tile is gone",
 "Terug naar de gewone zender","Back to the regular channel",
 "Reservezender proberen","Try the backup channel",
 "Reservezender","Backup channel",

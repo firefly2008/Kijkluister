@@ -113,6 +113,7 @@ QtObject {
                 { label: qsTr("Opnames opruimen…"), action: "cleanup-settings" },
                 { label: qsTr("Aanbevelingen op basis van wat je kijkt: ") + onOff(iptv.recommendEnabled), action: "recommend" },
                 { label: qsTr("Kijkgeschiedenis wissen"), action: "history-clear" },
+                { label: qsTr("Ik heb een abonnement op NLZIET: ") + onOff(webVideo.nlziet), action: "nlziet" },
                 { label: qsTr("Sleutels voor films en foto's (TMDB, Movie of the Night, OpenSubtitles, Unsplash)…"), action: "keys" },
                 back
             ], root.menuFocus())
@@ -128,6 +129,11 @@ QtObject {
                 back
             ], root.menuFocus(), "Kijkluister " + updater.current)
         }
+    }
+
+    function toggleNlziet() {
+        webVideo.nlziet = !webVideo.nlziet
+        root.showToast(webVideo.nlziet ? qsTr("Achter de tegel NLZIET staat nu een tegel met alle series van NLZIET") : qsTr("De tegel met series van NLZIET is weg"), 5000)
     }
 
     // Opent de groep waar je net in zat (na een schakelaar blijft het menu zo open)
@@ -624,6 +630,11 @@ QtObject {
                       [2, 3, 5, 8, 10, 15, 30].map(s => ({ label: (s === infoSeconds ? "✓  " : "") + s + qsTr(" seconden"), action: "info-s:" + s })),
                       root.menuFocus(), qsTr("De balk met zender en programma, bij live tv en terugkijken."))
         },
+        "nlziet": function(action) {
+            toggleNlziet()
+            openSettings("tv")
+        },
+        "nlziet-tile": function(action) { toggleNlziet() },
         "reserve": function(action) {
             appModel.setSetting("reserveChannel", reserveOn ? "off" : "on")
             openSettings("tv")

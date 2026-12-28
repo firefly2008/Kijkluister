@@ -657,6 +657,9 @@ Rectangle {
             return
         }
         const entries = [{ label: qsTr("Pictogram wijzigen…"), action: "icon" }]
+        if (model === webVideo && /^https:\/\/app\.nlziet\.nl/.test(model.pathAt(row))) {
+            entries.unshift({ label: qsTr("Ik heb een abonnement op NLZIET: ") + (webVideo.nlziet ? qsTr("aan") : qsTr("uit")), action: "nlziet-tile" })
+        }
         if (model.hasCustomIcon(row)) {
             entries.push({ label: qsTr("Standaardpictogram herstellen"), action: "icon-reset" })
         }
@@ -1519,11 +1522,13 @@ Rectangle {
         picker.insertResults(at, rows, pickerItems)
     }
     function openStream(t, option) {
-        console.info("Stream open", option.how, option.url)
+        // Met een abonnement op NLZIET: een serie begint bij het overzicht met series in plaats van op de startpagina
+        const url = option.service === "NLZIET" && option.how === "home" && t.kind === "show" && webVideo.nlziet ? webVideo.nlzietSeriesUrl() : option.url
+        console.info("Stream open", option.how, url)
         if (selfTest !== "") return
         const open = () => {
             radioPlayer.stopPlayback()
-            if (!appModel.openWebsite(option.url)) {
+            if (!appModel.openWebsite(url)) {
                 showToast(option.service + qsTr(" kon niet worden geopend. Probeer het opnieuw."), 5000)
                 return
             }

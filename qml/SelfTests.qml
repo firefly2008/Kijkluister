@@ -587,6 +587,28 @@ QtObject {
                     })
                 })
             })
+        } else if (selfTest === "nlziet") {
+            // 4.27.1: tegel met series alleen met een abonnement, meteen achter NLZIET; het kinderslot van NLZIET telt mee
+            const names = () => Array.from({ length: webVideo.count }, (_, i) => webVideo.nameAt(i))
+            webVideo.nlziet = false
+            const without = names().indexOf("NLZIET series") < 0
+            root.editModel = webVideo
+            settingsMenus.handleMenuAction("nlziet-tile")
+            const at = names().indexOf("NLZIET series")
+            const path = at > 0 ? webVideo.pathAt(at) : ""
+            const placed = at > 0 && names()[at - 1] === "NLZIET" && path === "https://app.nlziet.nl/zoeken/bladeren/explore-series"
+            parental.setLocked("https://app.nlziet.nl", true)
+            const locked = parental.isLocked(path)
+            parental.setLocked("https://app.nlziet.nl", false)
+            webVideo.hide(at)
+            const hidden = names().indexOf("NLZIET series") < 0
+            webVideo.nlziet = false
+            webVideo.restoreHidden()   // Diensten kiezen mag hem zonder abonnement niet terugzetten
+            const stays = names().indexOf("NLZIET series") < 0
+            webVideo.nlziet = true
+            console.info("NLZIET ok", without && placed && locked && !parental.isLocked(path) && hidden && stays && names().indexOf("NLZIET series") > 0, without, placed, locked, hidden, stays)
+            root.openStream({ kind: "show", title: "Test" }, { service: "NLZIET", how: "home", url: "https://app.nlziet.nl", home: "https://app.nlziet.nl" })
+            Qt.callLater(() => root.openTileMenu(webVideo, names().indexOf("NLZIET"), quickRow))
         } else if (selfTest === "streamkeys") {
             Qt.callLater(() => keysOverlay.open(quickRow, "streaming"))
         } else if (selfTest === "introskip") {
