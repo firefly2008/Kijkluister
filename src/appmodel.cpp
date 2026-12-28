@@ -52,7 +52,6 @@ const WebDefault webDefaults[] = {
     {"Videoland", "https://www.videoland.com", "video"},
     {"NPO Start", "https://npo.nl/start", "video"},
     {"NLZIET", "https://app.nlziet.nl", "video"},
-    {"NLZIET series", AppModel::kNlzietSeries, "video"},   // alleen met een abonnement, zie nlziet()
     {"SkyShowtime", "https://www.skyshowtime.com", "video"},
     {"Apple TV", "https://tv.apple.com/nl", "video"},
     {"Viaplay", "https://viaplay.com/nl-nl", "video"},
@@ -114,6 +113,42 @@ const WebDefault webDefaults[] = {
     {"Apple Podcasts", "https://podcasts.apple.com/nl", "podcasts"},
     {"Pocket Casts", "https://play.pocketcasts.com", "podcasts"},
 };
+
+// Overzichten van de diensten zelf (4.28), alleen adressen die op de site van de dienst gevonden zijn (28-12-2026).
+// Niet gevonden, dus nog zonder directe tegel: Videoland, Ziggo GO, SkyShowtime, Canal+, Discovery+, Odido TV,
+// Delta TV, Picl, Cinetree, Film1 en Streamz.
+struct DirectService {
+    const char *name;     // naam in webDefaults
+    const char *series;
+    const char *films;
+    const char *all;      // series en films op één pagina
+    bool subscription = true;
+    bool standard = false;   // gratis te kijken: staat aan tot je hem uitzet
+};
+const DirectService directList[] = {
+    {"Netflix", "https://www.netflix.com/browse/genre/83", "https://www.netflix.com/browse/genre/34399", ""},
+    {"Disney+", "https://www.disneyplus.com/browse/page-c71e93ba-d2b6-4f7d-82a9-56c9d7d642e9", "https://www.disneyplus.com/browse/page-c44952c4-c788-44c3-bdf7-e99fca172f36", ""},
+    {"Prime Video", "https://www.primevideo.com/-/nl/tv", "https://www.primevideo.com/-/nl/movie", ""},
+    {"HBO Max", "https://www.hbomax.com/nl/nl/series", "https://www.hbomax.com/movies", ""},
+    {"NPO Start", "https://npo.nl/start/collectie/fictie", "https://npo.nl/start/collectie/films", "", false, true},
+    {"NLZIET", "https://app.nlziet.nl/zoeken/bladeren/explore-series", "", ""},
+    {"Apple TV", "", "", "https://tv.apple.com/nl/channel/tvs.sbd.4000"},
+    {"Viaplay", "https://viaplay.com/nl-nl/series", "https://viaplay.com/nl-nl/movies", ""},
+    {"KIJK", "https://www.kijk.nl/programmas", "https://www.kijk.nl/films", "", false, true},
+    {"KPN TV", "https://tv.kpn.com/series", "https://tv.kpn.com/films", ""},
+    {"Pathé Thuis", "", "https://www.pathe-thuis.nl/films/collectie/91/alle-films", "", false},
+    {"Rakuten TV", "https://www.rakuten.tv/nl/lists/free-all-tv-shows", "https://www.rakuten.tv/nl/movies", "", false},
+    {"MUBI", "", "", "https://mubi.com/nl/browse"},
+    {"CineMember", "", "", "https://www.cinemember.nl/nl/discover"},
+    {"Crunchyroll", "", "", "https://www.crunchyroll.com/videos/popular"},
+    {"Plex", "", "", "https://watch.plex.tv/on-demand/category/all", false},
+};
+
+const DirectService *directService(const QString &name)
+{
+    const auto it = std::find_if(std::begin(directList), std::end(directList), [&name](const DirectService &s) { return name == QString::fromUtf8(s.name); });
+    return it == std::end(directList) ? nullptr : it;
+}
 
 // Zoekt MPC-HC (64-bit) op de gebruikelijke plekken, ook die van het K-Lite Codec Pack.
 // Niet gevonden: de bestandsnaam alleen, zodat de tegel blijft staan en bij openen
@@ -430,11 +465,20 @@ void AppModel::refresh()
         for (const WebDefault &entry : webDefaults) {
             const bool own = entry.url == QLatin1String(kYoutubeFree);
             tiles.append({own ? tr(entry.name) : QString::fromUtf8(entry.name), QString::fromUtf8(entry.url), false, QString::fromUtf8(entry.category)});
+            const QString service = QString::fromUtf8(entry.name);
+            if (const DirectService *s = directService(service); s && directOn(service)) {
+                const QList<QPair<QString, const char *>> links{{tr("%1 series"), s->series}, {tr("%1 films"), s->films}, {tr("%1 films en series"), s->all}};
+                for (const auto &[name, url] : links) {
+                    if (*url) {
+                        tiles.append({name.arg(service), QString::fromUtf8(url), false, QString::fromUtf8(entry.category)});
+                    }
+                }
+            }
         }
         tiles.append(customTiles());
         // Alleen de tegels van het gekozen tabblad (Video, Muziek, Podcasts)
         tiles.erase(std::remove_if(tiles.begin(), tiles.end(), [this](const App &tile) {
-            return m_hidden.contains(tile.path) || tile.category != m_category || (tile.path == QLatin1String(kNlzietSeries) && !nlziet());
+            return m_hidden.contains(tile.path) || tile.category != m_category;
         }), tiles.end());
         applyOrder(tiles);
         beginResetModel();
@@ -612,6 +656,10 @@ void AppModel::hide(int row)
     } else {
         m_hidden.append(tile.path);
         m_settings.setValue(key("hiddenApps"), m_hidden);
+        if (m_kind == Web && directService(tile.name)) {
+            // Zonder gewone tegel ook geen directe tegels die vanzelf aan stonden; later, want de aanroeper telt rijen
+            QTimer::singleShot(0, this, &AppModel::refresh);
+        }
     }
     beginRemoveRows({}, row, row);
     m_apps.removeAt(row);
@@ -712,6 +760,9 @@ void AppModel::applyOrder(QList<App> &tiles) const
         if (i >= 0) return i;
         if (path == QLatin1String("bigscreen:resume") && frame >= 0) return frame + 0.5;
         if (path == QLatin1String(kYoutubeFree) && youtube >= 0) return youtube + 0.5;
+        // Directe tegels: achter de gewone tegel van de dienst
+        const qsizetype base = order.indexOf(directBase(path));
+        if (base >= 0) return base + 0.5;
         return 1e9;
     };
     std::stable_sort(tiles.begin(), tiles.end(), [&rank](const App &a, const App &b) {
@@ -748,25 +799,81 @@ void AppModel::move(int from, int to)
     saveOrder();
 }
 
-void AppModel::setNlziet(bool on)
+bool AppModel::directOn(const QString &service) const
 {
-    m_settings.setValue(key("nlziet"), on);
-    const QString series = QString::fromLatin1(kNlzietSeries);
-    if (on && m_hidden.removeAll(series) > 0) {   // eerder van de startpagina gehaald
+    // Zonder eigen keuze: gratis diensten aan (niet in een kinderprofiel of als de gewone tegel weg is),
+    // en NLZIET zoals het in 4.27.1 stond
+    const DirectService *s = directService(service);
+    if (!s) {
+        return false;
+    }
+    const bool standard = service == QLatin1String("NLZIET") ? m_settings.value(key("nlziet"), false).toBool()
+        : s->standard && !m_hidden.contains(webDefaultUrl(service)) && !m_settings.value(profileKey(QStringLiteral("kids"))).toBool();
+    return m_settings.value(key("direct/") + service, standard).toBool();
+}
+
+QVariantList AppModel::directServices() const
+{
+    QVariantList out;
+    for (const DirectService &s : directList) {
+        const QString name = QString::fromUtf8(s.name);
+        out.append(QVariantMap{{QStringLiteral("name"), name}, {QStringLiteral("on"), directOn(name)}, {QStringLiteral("subscription"), s.subscription}});
+    }
+    return out;
+}
+
+void AppModel::setDirect(const QString &service, bool on)
+{
+    const DirectService *s = directService(service);
+    if (!s) {
+        return;
+    }
+    m_settings.setValue(key("direct/") + service, on);
+    // Eerder van de startpagina gehaald: aanzetten brengt de tegels terug
+    qsizetype back = 0;
+    for (const char *url : {s->series, s->films, s->all}) {
+        back += on ? m_hidden.removeAll(QString::fromUtf8(url)) : 0;
+    }
+    if (back > 0) {
         m_settings.setValue(key("hiddenApps"), m_hidden);
     }
     refresh();
-    // Nieuwe tegel: meteen achter de tegel NLZIET
-    const auto rowOf = [this](const QString &path) {
-        const auto it = std::find_if(m_apps.cbegin(), m_apps.cend(), [&path](const App &a) { return a.path == path; });
-        return it == m_apps.cend() ? -1 : int(it - m_apps.cbegin());
-    };
-    const int from = rowOf(series);
-    const int main = rowOf(webDefaultUrl(QStringLiteral("NLZIET")));
-    if (from > main + 1 && main >= 0) {
-        move(from, main + 1);
+    qInfo() << "Direct tiles" << service << on;
+}
+
+QVariantMap AppModel::directServiceFor(const QString &path) const
+{
+    const QString direct = directBase(path);
+    const QString base = direct.isEmpty() ? path : direct;
+    for (const DirectService &s : directList) {
+        const QString name = QString::fromUtf8(s.name);
+        if (webDefaultUrl(name) == base) {
+            return {{QStringLiteral("name"), name}, {QStringLiteral("on"), directOn(name)}, {QStringLiteral("subscription"), s.subscription}};
+        }
     }
-    qInfo() << "NLZIET subscription" << on;
+    return {};
+}
+
+QString AppModel::directUrl(const QString &home, const QString &kind) const
+{
+    for (const DirectService &s : directList) {
+        const QString name = QString::fromUtf8(s.name);
+        if (webDefaultUrl(name) == home && directOn(name)) {
+            const char *url = kind == QLatin1String("show") ? s.series : s.films;
+            return QString::fromUtf8(*url ? url : s.all);
+        }
+    }
+    return {};
+}
+
+QString AppModel::directBase(const QString &path)
+{
+    for (const DirectService &s : directList) {
+        if (!path.isEmpty() && (path == QLatin1String(s.series) || path == QLatin1String(s.films) || path == QLatin1String(s.all))) {
+            return webDefaultUrl(QString::fromUtf8(s.name));
+        }
+    }
+    return {};
 }
 
 void AppModel::restoreHidden()

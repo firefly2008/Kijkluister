@@ -97,13 +97,14 @@ void Parental::lockNow()
     Q_EMIT changed();
 }
 
-// De tegel met series van NLZIET deelt het slot met de tegel NLZIET
+// Directe tegels (zoals NLZIET series) delen het slot met de gewone tegel van de dienst
 static QString lockPath(const QString &path)
 {
     if (path == QLatin1String(AppModel::kYoutubeFree)) {
         return AppModel::webDefaultUrl(QStringLiteral("YouTube"));   // één slot voor beide tegels
     }
-    return path == QLatin1String(AppModel::kNlzietSeries) ? AppModel::webDefaultUrl(QStringLiteral("NLZIET")) : path;
+    const QString base = AppModel::directBase(path);
+    return base.isEmpty() ? path : base;
 }
 
 bool Parental::isLocked(const QString &path) const

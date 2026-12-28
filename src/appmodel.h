@@ -39,8 +39,6 @@ class AppModel : public QAbstractListModel
 
     // Web-tegels: welk tabblad zichtbaar is
     Q_PROPERTY(QString category READ category WRITE setCategory NOTIFY categoryChanged)
-    // Videorij: abonnement op NLZIET, dan staat er een tegel met alle series van NLZIET (4.27.1)
-    Q_PROPERTY(bool nlziet READ nlziet WRITE setNlziet NOTIFY countChanged)
 
 public:
     enum Roles { NameRole = Qt::UserRole + 1, PathRole, IconRole, CustomIconRole, AccentRole };
@@ -66,13 +64,15 @@ public:
             Q_EMIT categoryChanged();
         }
     }
-    // Overzicht met alle series van NLZIET
-    static constexpr char kNlzietSeries[] = "https://app.nlziet.nl/zoeken/bladeren/explore-series";
     // Gratis kanalen op YouTube (4.28): scherm van Kijkluister zelf, als tegel achter YouTube
     static constexpr char kYoutubeFree[] = "bigscreen:youtube-free";
-    bool nlziet() const { return m_settings.value(key("nlziet"), false).toBool(); }
-    void setNlziet(bool on);
-    Q_INVOKABLE static QString nlzietSeriesUrl() { return QString::fromLatin1(kNlzietSeries); }
+    // Directe tegels (4.28): achter de tegel van een dienst die je hebt, meteen het overzicht met series of films
+    Q_INVOKABLE QVariantList directServices() const;                       // [{name, on, subscription}]
+    Q_INVOKABLE void setDirect(const QString &service, bool on);
+    Q_INVOKABLE QVariantMap directServiceFor(const QString &path) const;   // dienst van een gewone of directe tegel, of leeg
+    Q_INVOKABLE QString directUrl(const QString &home, const QString &kind) const;   // kind: show of movie; leeg als het niet aan staat
+    static QString directBase(const QString &path);                        // directe tegel -> adres van de gewone tegel, anders leeg
+    Q_INVOKABLE bool isDirectAt(int row) const { return !directBase(pathAt(row)).isEmpty(); }
     bool showHero() const { return m_settings.value(QStringLiteral("showHero"), true).toBool(); }
     double fontScale() const { return m_settings.value(QStringLiteral("fontScale"), 1.0).toDouble(); }
     QStringList sectionOrder() const { return m_settings.value(key("sectionOrder")).toStringList(); }
@@ -165,6 +165,7 @@ private:
         QString category;    // bij web-tegels: video, muziek of podcasts
     };
     QString key(const char *name) const;
+    bool directOn(const QString &service) const;
     QList<App> customTiles() const;
     void saveCustomTiles(const QList<App> &tiles);
     QString faviconFile(const QString &url) const;

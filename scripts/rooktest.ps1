@@ -370,7 +370,7 @@ public class Inp {
     'voicecommand' = 'Voice command ok true'; 'wakeradio' = 'Wake radio planned'; 'recordingsrow' = 'Recordings row ok true'
   }
   if ($checks.ContainsKey($mode)) {
-    Select-String -Path $log -Pattern "Search|NLZIET|YouTube|Vod|Download|Manage|Channel test|Reserve|Streaming|Radio|Sleep|Weather|Update|CEC|Cleanup|Parental|Regional|IPTV play|Media first|Section order|Home|Usage|Help|Night|Collapsed|Profile|Library|Now tv|Guide|Reminder|Series|Previous|Ambient|Audio|Remote|Backup|Autostart|Kids|Keyboard|Who is|English|Translator|Security|SecureStore|blocked|Tabs|Timeshift|TimeShift|Podcast|Phone|Voice|Wake|Refresh|DisplayMode|Recordings|Catch-up|Replay|Zap|Channel|Teletext|teletext|NOS|Device|Recommend|Margins|Watchlist|Trailer|Intro|MPC-HC|Loudness|Playback|Ads|Subtitle|Rating|Tempo|Rain|Recorder|TypeError|ReferenceError" | ForEach-Object { $_.Line }
+    Select-String -Path $log -Pattern "Search|NLZIET|Direct|YouTube|Vod|Download|Manage|Channel test|Reserve|Streaming|Radio|Sleep|Weather|Update|CEC|Cleanup|Parental|Regional|IPTV play|Media first|Section order|Home|Usage|Help|Night|Collapsed|Profile|Library|Now tv|Guide|Reminder|Series|Previous|Ambient|Audio|Remote|Backup|Autostart|Kids|Keyboard|Who is|English|Translator|Security|SecureStore|blocked|Tabs|Timeshift|TimeShift|Podcast|Phone|Voice|Wake|Refresh|DisplayMode|Recordings|Catch-up|Replay|Zap|Channel|Teletext|teletext|NOS|Device|Recommend|Margins|Watchlist|Trailer|Intro|MPC-HC|Loudness|Playback|Ads|Subtitle|Rating|Tempo|Rain|Recorder|TypeError|ReferenceError" | ForEach-Object { $_.Line }
     if (-not (Select-String -Path $log -Pattern $checks[$mode] -SimpleMatch -Quiet)) {
       # De tests van 4.25 lopen allemaal door, zodat een run meteen alle fouten laat zien
       if ($tv425 -contains $mode -or $new426 -contains $mode) { $failed425 += "$mode ($($checks[$mode]))" } else { throw "Rooktest mislukt: $mode ($($checks[$mode]) niet in het log)" }
@@ -381,7 +381,7 @@ public class Inp {
                'playback' = @('Playback ok true', 'Ad blocks ok true', 'Subtitle finder ok true', 'Ratings ok true', 'Subtitle look ok true'); 'tabs-teletext' = @('Teletext tile ok true')
                'subfind' = @('Subtitles once ok true'); 'podcastspeed' = @('Podcast seek ok true', 'Podcast slow ok true')
                'adskip' = @('Ads button ok true', 'Recording speed ok true', 'Ads skip in player ok true')
-               'streaming' = @('Streaming merge ok true', 'Streaming search ok true', 'Streaming direct ok true'); 'youtube' = @('YouTube tile ok true', 'YouTube screen ok true', 'YouTube channel https://www.youtube.com/channel/UCkijkluistertest/videos'); 'nlziet' = @('Stream open home https://app.nlziet.nl/zoeken/bladeren/explore-series')
+               'streaming' = @('Streaming merge ok true', 'Streaming search ok true', 'Streaming direct ok true'); 'youtube' = @('YouTube tile ok true', 'YouTube screen ok true', 'YouTube channel https://www.youtube.com/channel/UCkijkluistertest/videos'); 'nlziet' = @('Stream open home https://app.nlziet.nl/zoeken/bladeren/explore-series', 'Direct tiles ok true', 'Direct hide ok true')
                'reserve' = @('Reserve headers ok true', 'Reserve error ok true', 'Reserve stall ok true')
                'vod' = @('Media browse ok true', 'Vod list ok true', 'Vod film ok true', 'Vod resume ok true', 'Vod forget ok true', 'Vod trailer ok true', 'Vod refused player ok true', 'Vod series ok true')
                'download' = @('Download files ok true', 'Download offline ok true', 'Download series ok true')

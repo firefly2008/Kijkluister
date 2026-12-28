@@ -596,12 +596,12 @@ QtObject {
                 })
             })
         } else if (selfTest === "nlziet") {
-            // 4.27.1: tegel met series alleen met een abonnement, meteen achter NLZIET; het kinderslot van NLZIET telt mee
+            // 4.28: directe tegels, alleen bij diensten die aan staan, meteen achter de gewone tegel; het kinderslot telt mee
             const names = () => Array.from({ length: webVideo.count }, (_, i) => webVideo.nameAt(i))
-            webVideo.nlziet = false
-            const without = names().indexOf("NLZIET series") < 0
-            root.editModel = webVideo
-            settingsMenus.handleMenuAction("nlziet-tile")
+            const has = (name) => names().indexOf(name) >= 0
+            webVideo.setDirect("NLZIET", false)
+            const without = !has("NLZIET series") && !has("Netflix series") && has("NPO Start series") && has("KIJK films")
+            settingsMenus.handleMenuAction("direct-set:NLZIET")
             const at = names().indexOf("NLZIET series")
             const path = at > 0 ? webVideo.pathAt(at) : ""
             const placed = at > 0 && names()[at - 1] === "NLZIET" && path === "https://app.nlziet.nl/zoeken/bladeren/explore-series"
@@ -609,14 +609,37 @@ QtObject {
             const locked = parental.isLocked(path)
             parental.setLocked("https://app.nlziet.nl", false)
             webVideo.hide(at)
-            const hidden = names().indexOf("NLZIET series") < 0
-            webVideo.nlziet = false
+            const hidden = !has("NLZIET series")
+            webVideo.setDirect("NLZIET", false)
             webVideo.restoreHidden()   // Diensten kiezen mag hem zonder abonnement niet terugzetten
-            const stays = names().indexOf("NLZIET series") < 0
-            webVideo.nlziet = true
-            console.info("NLZIET ok", without && placed && locked && !parental.isLocked(path) && hidden && stays && names().indexOf("NLZIET series") > 0, without, placed, locked, hidden, stays)
+            const stays = !has("NLZIET series")
+            webVideo.setDirect("NLZIET", true)
+            console.info("NLZIET ok", without && placed && locked && !parental.isLocked(path) && hidden && stays && has("NLZIET series"), without, placed, locked, hidden, stays)
+            // Eigen volgorde: nieuwe directe tegels komen achter hun dienst, waar die ook staat
+            webVideo.move(names().indexOf("Netflix"), 4)
+            const all = webVideo.directServices()
+            for (const s of all) if (s.name !== "KIJK") webVideo.setDirect(s.name, true)
+            const list = names()
+            const kinds = ["series", "films", "films en series"]
+            const behind = all.every(s => {
+                const i = list.indexOf(s.name)
+                const own = kinds.filter(k => list.indexOf(s.name + " " + k) >= 0)
+                return i >= 0 && own.length > 0 && own.every((k, n) => list[i + 1 + n] === s.name + " " + k)
+            })
+            console.info("Direct tiles ok", all.length === 16 && behind, all.length, behind)
+            for (const s of all) if (s.name !== "KIJK") webVideo.setDirect(s.name, s.name === "NLZIET")
+            // Streamingzoeker: overzicht als de dienst aan staat, anders de startpagina
             root.openStream({ kind: "show", title: "Test" }, { service: "NLZIET", how: "home", url: "https://app.nlziet.nl", home: "https://app.nlziet.nl" })
-            Qt.callLater(() => root.openTileMenu(webVideo, names().indexOf("NLZIET"), quickRow))
+            root.openStream({ kind: "movie", title: "Test" }, { service: "Viaplay", how: "home", url: "https://viaplay.com/nl-nl", home: "https://viaplay.com/nl-nl" })
+            // Gewone tegel van de startpagina: de tegels die vanzelf aan stonden gaan mee, een eigen keuze blijft
+            webVideo.setDirect("NPO Start", true)
+            webVideo.hide(names().indexOf("KIJK"))
+            webVideo.hide(names().indexOf("NPO Start"))
+            testStep.run(300, () => {
+                console.info("Direct hide ok", !has("KIJK series") && !has("KIJK films") && has("NPO Start series"))
+                webVideo.restoreHidden()
+                settingsMenus.handleMenuAction("direct")
+            })
         } else if (selfTest === "youtube") {
             // 4.28: gratis kanalen op YouTube, met een nagemaakte lijst (scripts/testyoutube.md)
             const paths = Array.from({ length: webVideo.count }, (_, i) => webVideo.pathAt(i))

@@ -36,6 +36,7 @@ FocusScope {
             for (let i = 0; i < m.count; ++i) visibleNow.push(m.nameAt(i))
             m.restoreHidden()
             for (let i = 0; i < m.count; ++i) {
+                if (m.isDirectAt(i)) continue   // die kies je bij Mijn diensten
                 const name = m.nameAt(i)
                 const on = appModel.freshInstall ? popular.indexOf(name) >= 0 : visibleNow.indexOf(name) >= 0
                 list.push({ model: m, name: name, icon: m.iconAt(i), accent: m.accentAt(i), on: on })
