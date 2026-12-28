@@ -416,7 +416,7 @@ final class KlTeletextPage extends Screen implements KlKeys {
                     KlNos.Link l = nos.links.get(link);
                     paint.setStyle(Paint.Style.STROKE);
                     paint.setStrokeWidth(Ui.px(4));
-                    paint.setColor(Ui.ACCENT);
+                    paint.setColor(0xFFFF7A00);
                     float x = pad + l.column * cw, y = pad + l.row * ch;
                     box.set(x - Ui.px(5), y - Ui.px(2), x + l.length * cw + Ui.px(5), y + ch + Ui.px(2));
                     c.drawRoundRect(box, Ui.px(7), Ui.px(7), paint);

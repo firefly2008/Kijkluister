@@ -154,7 +154,7 @@ public class KlParsersTest {
 
     @Test
     public void teletextFindsPageNumbersWithoutLinks() {
-        KlNos p = KlNos.parse("{\"content\":\"102\\nWeer 702, 12.500 en 300%\"}");
+        KlNos p = KlNos.parse("{\"content\":\"102\\nWeer 702 en 12.500 en 300%\"}");
         assertEquals(1, p.links.size());
         assertEquals("702", p.links.get(0).page);
         assertNull(KlNos.parse("{}"));

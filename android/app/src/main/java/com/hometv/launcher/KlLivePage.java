@@ -22,7 +22,7 @@ final class KlLivePage extends KlBrowser {
     private final Runnable tick;
 
     KlLivePage(MainActivity activity, NavBar.Host host) {
-        super(activity, activity.getString(R.string.nav_live), Pages.page(activity, host, Tab.LIVE), true, 104);
+        super(activity, activity.getString(R.string.nav_live), Pages.page(activity, host, Tab.LIVE), true, 101);
         store = KlStore.get(activity);
         clock = android.text.format.DateFormat.getTimeFormat(activity);
         changed = this::reload;

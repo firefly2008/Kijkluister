@@ -12,7 +12,7 @@ final class KlRadioPage extends KlBrowser {
     private final Runnable changed = this::radioChanged;
 
     KlRadioPage(MainActivity activity, NavBar.Host host) {
-        super(activity, activity.getString(R.string.nav_radio), Pages.page(activity, host, Tab.RADIO), true, 92);
+        super(activity, activity.getString(R.string.nav_radio), Pages.page(activity, host, Tab.RADIO), true, 101);
         start(KlStore.get(activity).radioFavourites().isEmpty() ? 1 : 0);
         page.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
             @Override

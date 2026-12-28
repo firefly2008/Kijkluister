@@ -41,7 +41,7 @@ public class WikidataLinksTest {
         String url = WikidataIds.url(Kind.MOVIE, 329865);
         assertTrue(url.startsWith("https://query.wikidata.org/sparql?format=json&query="));
         assertEquals(q, URLDecoder.decode(url.substring(url.indexOf("query=") + 6), "UTF-8"));
-        assertTrue(WikidataIds.headers().get("User-Agent").startsWith("HomeTV-Launcher/"));
+        assertTrue(WikidataIds.headers().get("User-Agent").startsWith("Kijkluister-Andro/"));
     }
 
     @Test

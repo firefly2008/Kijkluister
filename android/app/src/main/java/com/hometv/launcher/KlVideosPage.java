@@ -32,7 +32,7 @@ final class KlVideosPage extends KlBrowser {
     private int scan;
 
     KlVideosPage(MainActivity activity) {
-        super(activity, activity.getString(R.string.kl_videos), StubPage.frame(activity), false, 92);
+        super(activity, activity.getString(R.string.kl_videos), StubPage.frame(activity), false, 101);
         android.widget.TextView head = Ui.line(activity, Ui.T_H1, Ui.TEXT_1, Ui.display(Ui.REGULAR));
         head.setText(R.string.kl_videos);
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,

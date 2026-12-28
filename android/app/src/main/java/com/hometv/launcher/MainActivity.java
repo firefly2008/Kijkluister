@@ -1284,6 +1284,8 @@ public class MainActivity extends Activity implements NavBar.Host, Shell.Pages, 
     protected void onStop() {
         super.onStop();
         started = false;
+        // Kijkluister: een app of de speler in beeld neemt het geluid over; bij opnieuw opbouwen speelt de radio door.
+        if (!isChangingConfigurations()) KlRadio.get(this).stop();
         saverHiddenByPause = false;
         // F16: the keys page's server runs only while its pane is on screen, not with the launcher in the background.
         ApiKeys.get(this).setForeground(false);
