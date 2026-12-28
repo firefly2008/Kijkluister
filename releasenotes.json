@@ -4,17 +4,29 @@
     "date": "2026-12-28",
     "notes": [
       "Films en series van je tv-aanbieder: open ze met de knop Films en series bij Live tv, of in de Bibliotheek onder Van je tv-aanbieder. Zoeken, categorieën, ondertitels, audiotaal en verder kijken waar je was zitten erin, en bij series start de volgende aflevering vanzelf. Dit werkt met de inloggegevens van je abonnement en ook met een link waarin get.php en je gebruikersnaam en wachtwoord staan",
+      "Films en series downloaden om zonder internet te kijken: kies bij een film of serie Downloaden, of meteen een heel seizoen. Afgebroken downloads gaan vanzelf verder, en downloaden wacht zolang je tv kijkt of opneemt. Alleen onbeveiligde titels, en alleen als je abonnement het toestaat",
       "Reservezender: valt een zender uit of blijft het beeld hangen, dan schakelt Kijkluister vanzelf over naar dezelfde zender op een ander adres, het liefst van een andere aanbieder. Uitzetten kan bij Instellingen → Tv, opnames en sleutels",
       "Meer zenderlijsten werken: Kijkluister gebruikt nu ook de extra regels in M3U-lijsten (#EXTVLCOPT, #KODIPROP en #EXTHTTP) die sommige zenders nodig hebben",
       "Het kinderslot geldt ook voor deze films en series, en in een kinderprofiel staan ze er niet",
-      "Heb je een abonnement op NLZIET? Zet dat aan bij Instellingen → Tv, opnames en sleutels, of met Menu op de tegel NLZIET. Er komt dan een tegel NLZIET series bij, die meteen het overzicht met alle series opent"
+      "Heb je een abonnement op NLZIET? Zet dat aan bij Instellingen → Tv, opnames en sleutels, of met Menu op de tegel NLZIET. Er komt dan een tegel NLZIET series bij, die meteen het overzicht met alle series opent",
+      "Zenders testen: Live tv → Beheer → Zenders testen kijkt welke zenders het doen. Zenders die niet werken zet je in één keer uit, en later kun je ze opnieuw proberen. Favorieten blijven altijd staan",
+      "Categorieën verbergen en sorteren: haal weg wat je niet kijkt, ook alle categorieën van één land tegelijk, en zet de rest in je eigen volgorde",
+      "Kwaliteit per zender: je ziet of een zender SD, HD, Full HD of 4K is, en van dezelfde zender staat de beste bovenaan",
+      "Zelf een gids kiezen: staat er geen of verkeerde programma-informatie bij een zender, koppel dan zelf de juiste gids (menuknop op een zender)",
+      "Zenders zelf bewerken: geef een zender een andere naam of een ander logo, zet hem in een eigen categorie en bepaal de volgorde. Terugzetten kan altijd"
     ],
     "notes_en": [
       "Films and series from your TV provider: open them with the Films and series button in Live TV, or in the Library under From your TV provider. Search, categories, subtitles, audio language and continuing where you left off are included, and the next episode of a series starts by itself. This works with your subscription login and also with a link that contains get.php and your user name and password",
+      "Download films and series to watch without internet: choose Download with a film or series, or a whole season at once. Interrupted downloads continue by themselves, and downloading waits while you watch or record TV. Only unprotected titles, and only if your subscription allows it",
       "Backup channel: if a channel fails or the picture freezes, Kijkluister switches by itself to the same channel at another address, preferably from another provider. You can turn this off under Settings → TV, recordings and keys",
       "More channel lists work: Kijkluister now also uses the extra lines in M3U lists (#EXTVLCOPT, #KODIPROP and #EXTHTTP) that some channels need",
       "The parental lock also applies to these films and series, and they are hidden in a kids profile",
-      "Do you have an NLZIET subscription? Turn it on under Settings → TV, recordings and keys, or with Menu on the NLZIET tile. You then get a tile called NLZIET series that opens the overview of all series right away"
+      "Do you have an NLZIET subscription? Turn it on under Settings → TV, recordings and keys, or with Menu on the NLZIET tile. You then get a tile called NLZIET series that opens the overview of all series right away",
+      "Test channels: Live TV → Manage → Test channels checks which channels work. Switch off the ones that don't in one go, and try them again later. Favourites always stay",
+      "Hide and sort categories: remove what you don't watch, including all categories of one country at once, and put the rest in your own order",
+      "Quality per channel: see whether a channel is SD, HD, Full HD or 4K, and the best version of the same channel comes first",
+      "Choose a guide yourself: if a channel has no programme information or the wrong one, link the right guide yourself (menu button on a channel)",
+      "Edit channels: give a channel another name or logo, put it in your own category and choose the order. You can always reset it"
     ]
   },
   {

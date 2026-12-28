@@ -1211,6 +1211,12 @@ Rectangle {
         onTeletextRequested: (focusItem) => teletextScreen.open(focusItem, true)
         onVodRequested: (focusItem) => root.openVod("movie", focusItem)
     }
+    // Zenders testen wacht zolang de verbinding met de aanbieder ergens anders voor nodig is
+    Binding {
+        target: channelTest
+        property: "held"
+        value: iptvScreen.playing || recorder.recording || deviceStream.active || libraryScreen.vodScreen.playing
+    }
 
     // Schilderij: kunst of natuurfoto's
     FrameScreen {

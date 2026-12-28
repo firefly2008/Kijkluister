@@ -41,8 +41,12 @@ Windows-app in Qt 6.8 (Qt Quick/QML + C++), SDL3 voor gamepads, Inno Setup voor 
 | streamsearch (4.27) | alle films en series zoeken (TMDB), diensten in Nederland (JustWatch via TMDB), prijzen en directe links (Movie of the Night, eigen sleutel, een week bewaard in `streaming.json`), Netflix-nummer uit Wikidata; scherm in `StreamScreen.qml`, test met `scripts/teststreaming.py` |
 | vod (4.27.1) | films en series van een Xtream-account of een `get.php`-link: lijsten (12 uur bewaard, versleuteld), details, verder kijken; schermen `VodScreen.qml` en `VodPlayer.qml` |
 | streamproxy (4.27.1) | geeft een film door op 127.0.0.1 (eigen thread, onraadbaar adres): voor aanbieders die de speler van Qt weigeren en voor MPC-HC, zodat inloggegevens niet in zijn geschiedenis komen |
+| downloads (4.27.1) | films en afleveringen downloaden, één tegelijk, in een eigen thread; wacht tijdens kijken en opnemen, hervat met Range, weigert versleutelde bestanden; lijst in `downloads.json` |
 | iptvreserve (4.27.1) | dezelfde zender op een ander adres zoeken als er een uitvalt |
 | streamoptions (4.27.1) | `#EXTVLCOPT`, `#KODIPROP`, `#EXTHTTP` en `adres\|kop=waarde`; alles wat ffmpeg start vraagt hier de koppen op |
+| iptvmanage (4.27.1) | zenderbeheer: categorieën verbergen en sorteren, dode en uitgezette zenders, beeldkwaliteit, zelf een gids koppelen; schermen `CategoryPanel.qml`, `ChannelTestPanel.qml`, `GuidePicker.qml` |
+| channeltest (4.27.1) | opent zenders kort met ffmpeg: één tegelijk per aanbieder, wacht tijdens kijken en opnemen, dood pas na twee keer mislukken en als de aanbieder verder wel antwoordt |
+| iptvedit (4.27.1) | eigen naam, categorie, logo en volgorde, los van de lijst van de aanbieder bewaard; `ChannelEditor.qml`, `LogoPicker.qml` |
 | tempo (4.26) | podcast op andere snelheid: ffmpeg `atempo` via een adres op 127.0.0.1 |
 | devicestream (4.25) | zender als HLS voor telefoon of andere pc; `remoteserver` geeft pagina `/tv` (assets/web/tv.html, hls.js), `/api/…`, `/s/<sessie>/…` en opnames `/rec/…` door |
 | watchlistmodel (4.25) | Kijklijst per profiel (versleuteld); zoekt met `IptvModel::airings` de beste uitzending van een bewaard programma |

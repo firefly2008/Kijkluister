@@ -45,10 +45,14 @@ class IptvModel : public QAbstractListModel
     Q_PROPERTY(QVariantList seriesRules READ seriesRules NOTIFY seriesChanged)
     // 4.25: eigen zenderlijst (Favorieten, in eigen volgorde en met eigen nummers) en aanbevelingen
     Q_PROPERTY(int favoriteCount READ favoriteCount NOTIFY favoritesChanged)
+    // Zenderbeheer (iptvmanage.cpp): telt op als er iets aan categorieën, uitgezette zenders of testuitslagen verandert
+    Q_PROPERTY(int manageRevision READ manageRevision NOTIFY manageChanged)
+    Q_PROPERTY(QString groupSort READ groupSort WRITE setGroupSort NOTIFY manageChanged)
+    Q_PROPERTY(bool bestFirst READ bestFirst WRITE setBestFirst NOTIFY manageChanged)
     Q_PROPERTY(bool recommendEnabled READ recommendEnabled WRITE setRecommendEnabled NOTIFY historyChanged)
 
 public:
-    enum Roles { NameRole = Qt::UserRole + 1, IconRole, AccentRole, GroupRole, UrlRole, FavoriteRole, NumberRole };
+    enum Roles { NameRole = Qt::UserRole + 1, IconRole, AccentRole, GroupRole, UrlRole, FavoriteRole, NumberRole, QualityRole, DeadRole };
 
     IptvModel(const QString &dataDir, QObject *parent = nullptr);
     ~IptvModel() override;
@@ -171,11 +175,71 @@ public:
     Q_INVOKABLE QString shareOptions(const QString &url, const QString &archive) const;
     Q_INVOKABLE static bool selfTestReserve();
 
+    // --- Zenderbeheer (iptvmanage.cpp) ---
+    int manageRevision() const { return m_manageRevision; }
+    // Volgorde van de categorieën: "provider" (zoals de aanbieder), "alpha" of "own"
+    QString groupSort() const { return m_groupSort; }
+    void setGroupSort(const QString &sort);
+    // Van dezelfde zender de beste kwaliteit bovenaan
+    bool bestFirst() const { return m_bestFirst; }
+    void setBestFirst(bool on);
+    // Alle categorieën, ook de verborgen: [{ name, count, hidden }]
+    Q_INVOKABLE QVariantList groupRows(const QString &filter = {}) const;
+    Q_INVOKABLE int hiddenGroupCount() const { return int(m_hiddenGroups.size()); }
+    Q_INVOKABLE static bool isFixedGroup(const QString &group);
+    Q_INVOKABLE void setGroupsHidden(const QStringList &names, bool hidden);
+    // delta = plaatsen omhoog (-) of omlaag (+), 0 = helemaal bovenaan; skipHidden: verborgen categorieën tellen niet mee
+    Q_INVOKABLE void moveGroup(const QString &name, int delta, bool skipHidden = false);
+    // "ES | LALIGA VIP" -> "ES"; leeg = geen voorvoegsel
+    Q_INVOKABLE static QString groupPrefix(const QString &group);
+    Q_INVOKABLE QStringList groupsWithPrefix(const QString &prefix) const;
+
+    // Uitslag van een test (channeltest.cpp) of van gewoon kijken
+    enum State { Unknown, Works, Dead, Refused };
+    struct TestItem { QString url; QString name; };
+    // scope: "group" (met naam), "favorites", "all" (alles wat niet verborgen of uitgezet is) of "off"
+    QList<TestItem> testItems(const QString &scope, const QString &group) const;
+    void setChannelState(const QString &url, State state, int height);
+    void statesReady();                    // na een test: bewaren en de lijst opnieuw ordenen
+    Q_INVOKABLE void noteWorking(const QString &url, int height);
+    // Dode zenders die nog aan staan (favorieten nooit), en wat er uit staat: [{ name, group, url }]
+    Q_INVOKABLE QVariantList deadChannels() const;
+    Q_INVOKABLE QVariantList offChannels() const;
+    Q_INVOKABLE void setChannelsOff(const QStringList &urls, bool off);
+    Q_INVOKABLE QString qualityOf(const QString &url) const;
+    static int heightFromName(const QString &name);
+    static QString qualityLabel(int height);
+
+    // Gids zelf koppelen: zenders uit de geladen gidsen, de meest waarschijnlijke eerst: [{ id, name, now, chosen }]
+    Q_INVOKABLE QVariantList guideChoices(const QString &url, const QString &query, int limit = 60) const;
+    // "" = automatisch, "-" = geen gids. Geldt ook voor de andere versies van deze zender; geeft terug voor hoeveel in totaal
+    Q_INVOKABLE int setGuideLink(const QString &url, const QString &guideId);
+    Q_INVOKABLE QString guideLink(const QString &url) const { return m_guideLinks.value(url).toString(); }
+    Q_INVOKABLE static bool selfTestManage();
+
+    // Zenders zelf bewerken (iptvedit.cpp): naam, categorie en logo. Leeg = zoals de aanbieder het doorgeeft.
+    // Naam en categorie van zenders voor volwassenen staan vast, anders is het kinderslot te omzeilen.
+    Q_INVOKABLE bool canRename(const QString &url) const;
+    Q_INVOKABLE bool isEdited(const QString &url) const { return m_edits.contains(url) || m_guideLinks.contains(url); }
+    Q_INVOKABLE bool setChannelName(const QString &url, const QString &name);
+    Q_INVOKABLE bool setChannelGroup(const QString &url, const QString &group);
+    Q_INVOKABLE bool setChannelLogo(const QString &url, const QString &address);     // http(s)
+    Q_INVOKABLE bool setChannelLogoFile(const QString &url, const QUrl &file);       // afbeelding van deze pc
+    Q_INVOKABLE void resetChannel(const QString &url);
+    // Logo's uit alle lijsten en gidsen, de best passende eerst: [{ name, logo }]
+    Q_INVOKABLE QVariantList logoChoices(const QString &url, const QString &query, int limit = 60) const;
+    // Eigen volgorde binnen een categorie; geeft de nieuwe rij terug (-1 = kan hier niet)
+    Q_INVOKABLE bool canMoveChannels() const;
+    Q_INVOKABLE int moveChannel(int row, int delta);
+    Q_INVOKABLE void saveChannelOrder();
+    Q_INVOKABLE bool hasChannelOrder(const QString &group) const { return m_channelOrder.contains(group); }
+    Q_INVOKABLE void resetChannelOrder(const QString &group);
+
     // --- 4.25: zenderlijst voor de telefoon of een andere pc (zonder adressen: die bevatten inloggegevens) ---
     Q_INVOKABLE static QString channelId(const QString &url);
     QVariantList channelList(const QString &query, const QString &group, int limit, bool hideAdult) const;
     QString urlForId(const QString &id) const;
-    QString nameForUrl(const QString &url) const;
+    Q_INVOKABLE QString nameForUrl(const QString &url) const;
 
 Q_SIGNALS:
     void countChanged();
@@ -188,6 +252,7 @@ Q_SIGNALS:
     void favoritesChanged();
     void historyChanged();
     void seriesChanged();
+    void manageChanged();
     void reminderDue(const QVariantMap &reminder);
     void seriesEpisode(const QString &channel, const QString &url, const QString &title, qint64 start, qint64 stop);
 
@@ -206,6 +271,12 @@ private:
         int catchupDays = 0;
         int source = -1;     // plaats in m_sources
         QString options;     // extra HTTP-koppen uit de lijst (streamoptions.h)
+        bool builtin = false;      // regionaal, NPO of RTL: zit in Kijkluister zelf
+        bool edited = false;
+        QString ownerName, ownerGroup, ownerLogo;   // zoals de aanbieder het doorgeeft, als edited
+        // Naam om te vergelijken met gidsen en andere zenders: die van de aanbieder, ook na hernoemen
+        const QString &matchName() const { return edited ? ownerName : name; }
+        mutable QString version;   // versionKey(), pas uitgerekend als het nodig is
     };
     struct Programme {
         qint64 start = 0;    // seconden sinds 1970 (UTC)
@@ -214,7 +285,20 @@ private:
         QString description;
         QString category;
     };
+    struct GuideChannel {
+        QString name;
+        QString match;       // guideName(name)
+        QString now;         // wat er bij het laden op was
+        qint64 nowStop = 0;
+        QString icon;
+    };
+    struct ChannelState {
+        State state = Unknown;
+        int height = 0;      // gemeten beeldhoogte, 0 = niet gemeten
+        qint64 when = 0;
+    };
     struct EpgData {
+        QHash<QString, GuideChannel> channels;       // alles wat in de gidsen staat (om zelf te koppelen)
         QHash<QString, QList<Programme>> programmes; // per gids-id, op tijd gesorteerd
         QHash<QString, QString> names;               // weergavenaam (klein) -> gids-id
     };
@@ -241,6 +325,22 @@ private:
     static void sortAndTrim(EpgData &data);
     static bool sameChannel(const Channel &a, const Channel &b);
     void registerOptions() const;
+    static QString countryOf(const QString &name, const QString &epgId);
+    static const QString &versionKey(const Channel &c);
+    bool offered(const Channel &c) const;      // niet uitgezet en niet in een verborgen categorie
+    bool isOff(const Channel &c) const { return m_off.contains(c.url) && !m_favorites.contains(c.url); }
+    int heightOf(const Channel &c) const;
+    void orderVersions(QList<int> &rows) const;
+    QStringList orderedGroups() const;
+    void applyGroups();
+    void manageTouched();
+    void loadManage();
+    void applyEdit(Channel &c) const;
+    void countGroups();
+    void setEdit(const QString &url, const QString &key, const QString &value);
+    void editsChanged();
+    static int matchScore(const QString &own, const QString &other);
+    void saveStates() const;
 
     void loadNext();
     void finishLoading();
@@ -260,7 +360,19 @@ private:
     QList<Channel> m_all;
     QList<Channel> m_loading;
     QList<int> m_visible;
-    QStringList m_groups;
+    QStringList m_groups;                   // wat links in beeld staat
+    QStringList m_allGroups;                // volgorde van de aanbieder, zonder Favorieten en Alle zenders
+    QHash<QString, int> m_groupCounts;
+    QSet<QString> m_hiddenGroups;
+    QStringList m_groupOrder;
+    QString m_groupSort;
+    bool m_bestFirst = true;
+    QSet<QString> m_off;                    // adressen van uitgezette zenders
+    QHash<QString, ChannelState> m_states;
+    QVariantMap m_guideLinks;               // adres -> gids-id, "-" = geen gids
+    QVariantMap m_edits;                    // adres -> { name, group, logo }
+    QHash<QString, QStringList> m_channelOrder;   // categorie -> kenmerken (channelId) in eigen volgorde
+    int m_manageRevision = 0;
     QSet<QString> m_favorites;
     QStringList m_favoriteOrder;            // eigen volgorde
     QHash<QString, int> m_favNumbers;       // adres -> nummer (alleen zenders die er nu zijn)

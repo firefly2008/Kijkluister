@@ -8,9 +8,11 @@
 /live/N.ts   beeld, geluid, twee audiotalen en teletekst 888, op ware snelheid
 /live/N.ts?utc=...   idem uit het archief (staat als "archief" in aanvragen.log)
 /player_api.php, /live/<g>/<w>/N.ts, /timeshift/...   dezelfde zenders als Xtream-account
-/movie/..., /series/...   films en afleveringen van dat account, met spoelen; film 502 alleen met de User-Agent van VLC (4.27.1)
+/movie/..., /series/...   films en afleveringen van dat account, met spoelen; film 502 alleen met de User-Agent van VLC (4.27.1);
+             501 breekt de eerste download halverwege af, 503 is een beveiligde mp4, 504 geeft een afspeellijst
 /uitval.m3u  zenders die niet werken (404), blijven hangen of eigen koppen vragen (#EXTVLCOPT)
 /tweede.m3u  een tweede aanbieder met dezelfde zenders, die wel werken
+/beheer.m3u  zenderbeheer: versies van een zender, een dode en een geweigerde, Spaanse categorieën en een aanbieder die er uit ligt
 """
 import datetime
 import http.server
@@ -21,6 +23,11 @@ import struct
 import subprocess
 import sys
 import time
+import zlib
+
+# Een effen oranje plaatje van 64 x 64
+PNG = (b"\x89PNG\r\n\x1a\n" + b"".join(struct.pack(">I", len(d)) + k + d + struct.pack(">I", zlib.crc32(k + d)) for k, d in [
+    (b"IHDR", struct.pack(">IIBBBBB", 64, 64, 8, 2, 0, 0, 0)), (b"IDAT", zlib.compress((b"\0" + b"\xff\xb7\x4d" * 64) * 64)), (b"IEND", b"")]))
 
 HAMMING = [0x15, 0x02, 0x49, 0x5E, 0x64, 0x73, 0x38, 0x2F, 0xD0, 0xC7, 0x8C, 0x9B, 0xA1, 0xB6, 0xFD, 0xEA]
 SECONDS = 120
@@ -181,11 +188,11 @@ def vod(action, query):
 TITLES = ["Journaal", "Het Weer", "Natuur in Nederland", "Koken met Kim", "De Avondshow", "Sportnieuws", "Filmavond"]
 
 
-def guide():
+def guide(base):
     start = datetime.datetime.now(datetime.timezone.utc).replace(minute=0, second=0, microsecond=0) - datetime.timedelta(hours=26)
     out = ['<?xml version="1.0" encoding="UTF-8"?>', "<tv>"]
     for c in range(1, 5):
-        out.append(f'<channel id="t{c}"><display-name>Testzender {c}</display-name></channel>')
+        out.append(f'<channel id="t{c}"><display-name>Testzender {c}</display-name><icon src="{base}/logo{c}.png"/></channel>')
         for k in range(100):
             a = start + datetime.timedelta(minutes=30 * k)
             b = a + datetime.timedelta(minutes=30)
@@ -197,6 +204,7 @@ def guide():
 class Handler(http.server.BaseHTTPRequestHandler):
     data = b""
     film = b""
+    broken = False
     log = ""
 
     def log_message(self, *args):
@@ -251,7 +259,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 rows += [f'#EXTINF:-1 tvg-id="t{c}" group-title="Test",Testzender {c}', f"{base}/live/u/w/{c}.ts"]
             self.reply("\n".join(rows).encode(), "audio/x-mpegurl")
         elif path == "/gids.xml" or path == "/xmltv.php":
-            self.reply(guide(), "application/xml")
+            self.reply(guide(base), "application/xml")
         elif path == "/player_api.php":
             action = re.search(r"action=(\w+)", query)
             action = action.group(1) if action else ""
@@ -273,6 +281,21 @@ class Handler(http.server.BaseHTTPRequestHandler):
                                   '#EXTINF:-1 group-title="Uitval",Hapert TV', f"{base}/stil/2.ts",
                                   '#EXTINF:-1 group-title="Uitval",Koppen TV', "#EXTVLCOPT:http-user-agent=Testspeler/1.0",
                                   "#EXTVLCOPT:http-referrer=http://voorbeeld.test/", f"{base}/koppen/3.ts"]).encode(), "audio/x-mpegurl")
+        elif path == "/beheer.m3u":
+            rows = [f'#EXTM3U url-tvg="{base}/gids.xml"']
+            for group, name, address in [("NL | BEHEER", "NL: Alfa SD", f"{base}/live/1.ts?a"), ("NL | BEHEER", "NL: Dood TV", f"{base}/dood/9.ts"),
+                                         ("NL | BEHEER", "NL: Alfa 4K", f"{base}/live/1.ts?b"), ("NL | BEHEER", "NL: Geweigerd", f"{base}/weiger/8.ts"),
+                                         ("NL | BEHEER", "NL: Bravo", f"{base}/live/2.ts?c"), ("ES | LALIGA VIP", "ES: Liga 1", f"{base}/live/3.ts?d"),
+                                         ("ES | CINE", "ES: Cine 1", f"{base}/live/4.ts?e"), ("ES | CINE", "ES: Cine 2", f"{base}/dood/10.ts"),
+                                         ("UIT", "Uit 1", "http://127.0.0.2:9/1.ts"), ("UIT", "Uit 2", "http://127.0.0.2:9/2.ts"),
+                                         ("UIT", "Uit 3", "http://127.0.0.2:9/3.ts"), ("VOLWASSEN XXX", "Nachtzender", f"{base}/live/4.ts?f")]:
+                rows += [f'#EXTINF:-1 group-title="{group}",{name}', address]
+            self.reply("\n".join(rows).encode(), "audio/x-mpegurl")
+        elif path.startswith("/weiger/"):
+            self.note("geweigerd " + path)
+            self.send_error(403)
+        elif re.match(r"^/logo\d\.png$", path):
+            self.reply(PNG, "image/png")
         elif path == "/tweede.m3u":
             self.reply("\n".join(["#EXTM3U",
                                   '#EXTINF:-1 group-title="Tweede",Uitvalzender HD', f"{base}/live/1.ts?tweede",
@@ -281,7 +304,18 @@ class Handler(http.server.BaseHTTPRequestHandler):
             agent = self.headers.get("User-Agent", "")
             allowed = "/502." not in path or agent.startswith("VLC/")
             self.note(("film " if allowed else "geweigerd ") + path + " " + self.headers.get("Range", "") + " " + agent)
-            if allowed:
+            if agent.startswith("VLC/") and "/501." in path and not Handler.broken and not self.headers.get("Range"):
+                Handler.broken = True
+                self.send_response(200)
+                self.send_header("Content-Length", str(len(Handler.film)))
+                self.end_headers()
+                self.wfile.write(Handler.film[:len(Handler.film) // 2])
+                self.close_connection = True
+            elif agent.startswith("VLC/") and "/503." in path:
+                self.reply(b"\0\0\0\x18ftypisom" + b"\0" * 12 + b"moov" + b"\0" * 40 + b"encv" + b"\0" * 20 + b"schm\0\0\0\0cenc" + b"\0" * 5000, "video/mp4")
+            elif agent.startswith("VLC/") and "/504." in path:
+                self.reply(b"#EXTM3U\n#EXTINF:10,\ndeel1.ts\n", "application/vnd.apple.mpegurl")
+            elif allowed:
                 self.send_film()
             else:
                 self.send_error(403)

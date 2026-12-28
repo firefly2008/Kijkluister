@@ -38,6 +38,9 @@ FocusScope {
     property alias guideStart: guidePanel.startIndex
     readonly property alias zapPanel: zapBar      // test
     readonly property alias guide: guidePanel     // test
+    readonly property alias categories: categoryPanel   // test
+    readonly property alias testPanel: channelTestPanel // test
+    readonly property alias editor: channelEditor       // test
     // Gids van de zender die nu speelt; ververst als er nieuwe gidsgegevens zijn
     readonly property var nowNext: (iptv.epgRevision, epgClock.tick, playingRow >= 0 ? iptv.nowNext(playingRow) : ({}))
     // De speler bestaat alleen tijdens het kijken (snellere start, decoder weer vrij)
@@ -251,6 +254,7 @@ FocusScope {
             if (onReserve) add(qsTr("Terug naar de gewone zender"), "home")
             else if (reserveNext([home.url]).url) add(qsTr("Reservezender proberen"), "reserve")
         }
+        if (!profiles.kids) add(qsTr("Andere gids kiezen…"), "guidepick")
         add(qsTr("Openen in andere speler"), "external")
         menuUrl = home.url
         tvMenu.open(channel.name || "", list, playerView)
@@ -265,8 +269,67 @@ FocusScope {
             list.push({ label: qsTr("Nummer kiezen (nu %1)").arg(favoriteNumber(ch.url)), action: "number" })
         }
         if (!iptv.isWebChannel(row)) list.push({ label: qsTr("Opnemen"), action: "gridrecord" })
+        if (!profiles.kids) {
+            if (iptv.canMoveChannels()) list.push({ label: qsTr("Verplaatsen"), action: "gridmove" })
+            list.push({ label: qsTr("Zender bewerken…"), action: "edit" })
+            if (!ch.favorite && !iptv.isWebChannel(row)) list.push({ label: qsTr("Zender uitzetten"), action: "off" })
+        }
         menuUrl = ch.url
         tvMenu.open(ch.name, list, grid)
+    }
+    // --- Zenderbeheer (iptvmanage.cpp, channeltest.cpp) ---
+    property string menuGroup: ""
+    property int movingRow: -1         // deze zender wordt met de pijltjes verplaatst
+    function moveChannel(delta) {
+        const row = iptv.moveChannel(movingRow, delta)
+        if (row < 0) return
+        movingRow = row
+        grid.currentIndex = row
+    }
+    function endMove() {
+        if (movingRow < 0) return
+        movingRow = -1
+        iptv.saveChannelOrder()
+    }
+    function openManageMenu() {
+        const off = iptv.offChannels().length, hidden = iptv.hiddenGroupCount()
+        tvMenu.open(qsTr("Zenders beheren"), [
+            { label: channelTest.running ? qsTr("Zenders testen (bezig: %1 van %2)").arg(channelTest.done).arg(channelTest.total)
+                                         : qsTr("Zenders testen") + (off > 0 ? "  ·  " + off + qsTr(" uitgezet") : ""), action: "manage-test" },
+            { label: qsTr("Categorieën beheren") + (hidden > 0 ? "  ·  " + hidden + qsTr(" verborgen") : ""), action: "manage-groups" },
+            { label: qsTr("Beste kwaliteit bovenaan: ") + (iptv.bestFirst ? qsTr("aan") : qsTr("uit")), action: "manage-best" }
+        ], manageButton, qsTr("Naam, logo of gids van één zender wijzigen kan met Menu (☰) op die zender."))
+    }
+    function openGroupMenu(index) {
+        const name = iptv.groups[index]
+        if (name === undefined || profiles.kids) return
+        menuGroup = name
+        const list = [{ label: qsTr("Zenders testen"), action: "manage-test" }]
+        if (!iptv.isFixedGroup(name)) {
+            list.unshift({ label: qsTr("Verbergen"), action: "group-hide" }, { label: qsTr("Omhoog"), action: "group-up" }, { label: qsTr("Omlaag"), action: "group-down" })
+        }
+        if (iptv.hasChannelOrder(name)) list.push({ label: qsTr("Volgorde van de zenders herstellen"), action: "group-reset" })
+        list.push({ label: qsTr("Alle categorieën beheren…"), action: "manage-groups" })
+        tvMenu.open(qsTr(name), list, groupList)
+    }
+    function handleManage(action) {
+        if (action === "manage-test") channelTestPanel.open(menuGroup || iptv.group)
+        else if (action === "manage-groups") categoryPanel.open()
+        else if (action === "manage-best") {
+            iptv.bestFirst = !iptv.bestFirst
+            openManageMenu()
+            tvMenu.currentIndex = 2
+        } else if (action === "group-hide") {
+            iptv.setGroupsHidden([menuGroup], true)
+            toast(qsTr("%1 verborgen. Terughalen kan bij Beheer.").arg(menuGroup))
+        } else if (action === "group-reset") {
+            iptv.resetChannelOrder(menuGroup)
+        } else {
+            const name = menuGroup
+            iptv.moveGroup(name, action === "group-up" ? -1 : 1, true)
+            groupList.currentIndex = iptv.groups.indexOf(name)
+        }
+        menuGroup = ""
     }
     function favoriteNumber(url) {
         for (let n = 1; n <= iptv.favoriteCount; ++n) {
@@ -275,8 +338,25 @@ FocusScope {
         return 0
     }
     function handleMenu(action) {
+        if (action.startsWith("manage-") || action.startsWith("group-")) {
+            handleManage(action)
+            return
+        }
         const row = iptv.rowOf(menuUrl)
         if (action === "live") goLive()
+        else if (action === "guidepick") channelEditor.pickGuide(menuUrl, playerView)
+        else if (action === "edit") channelEditor.open(menuUrl, grid)
+        else if (action === "gridmove") {
+            movingRow = row
+            grid.currentIndex = row
+            grid.forceActiveFocus()
+            toast(qsTr("Pijltjes: verplaatsen.  OK: klaar."))
+        }
+        else if (action === "off") {
+            toast(qsTr("%1 uitgezet. Weer aanzetten kan bij Beheer → Zenders testen.").arg(iptv.nameForUrl(menuUrl)))
+            iptv.setChannelsOff([menuUrl], true)
+            grid.currentIndex = Math.min(Math.max(0, row), iptv.count - 1)
+        }
         else if (action === "begin") replayFromStart()
         else if (action === "guide") openGuide(playingRow)
         else if (action === "fav") toggleFavorite(playingRow)
@@ -793,6 +873,8 @@ FocusScope {
                 tv.lastPosition = tv.player.position
                 tv.stuckSeconds = 0
                 tv.steadySeconds += 1
+                // Hij doet het: onthouden, met hoe scherp het beeld echt is
+                if (tv.steadySeconds === 5) iptv.noteWorking(tv.channel.url, playerLoader.item ? playerLoader.item.pictureHeight : 0)
                 return
             }
             tv.stuckSeconds += 1
@@ -1128,9 +1210,11 @@ FocusScope {
                     }
                     MouseArea {
                         anchors.fill: parent
-                        onClicked: {
+                        acceptedButtons: Qt.LeftButton | Qt.RightButton
+                        onClicked: (mouse) => {
                             groupList.currentIndex = groupRow.index
-                            groupList.choose(groupRow.index)
+                            if (mouse.button === Qt.RightButton) tv.openGroupMenu(groupRow.index)
+                            else groupList.choose(groupRow.index)
                         }
                     }
                 }
@@ -1146,6 +1230,7 @@ FocusScope {
                 Keys.onReturnPressed: choose(currentIndex)
                 Keys.onEnterPressed: choose(currentIndex)
                 Keys.onRightPressed: choose(currentIndex)
+                Keys.onMenuPressed: tv.openGroupMenu(currentIndex)
                 Keys.onUpPressed: (event) => {
                     if (currentIndex === 0) {
                         searchField.forceActiveFocus()
@@ -1196,6 +1281,16 @@ FocusScope {
                 text: qsTr("Bronnen")
                 onClicked: sources.open()
                 KeyNavigation.left: recordingsButton
+                KeyNavigation.right: manageButton.visible ? manageButton : reloadButton
+                KeyNavigation.down: grid
+            }
+            FocusButton {
+                id: manageButton
+                unit: tv.unit
+                visible: !profiles.kids
+                text: qsTr("Beheer")
+                onClicked: tv.openManageMenu()
+                KeyNavigation.left: sourcesButton
                 KeyNavigation.right: reloadButton
                 KeyNavigation.down: grid
             }
@@ -1204,7 +1299,7 @@ FocusScope {
                 unit: tv.unit
                 text: qsTr("Vernieuwen")
                 onClicked: iptv.reload()
-                KeyNavigation.left: sourcesButton
+                KeyNavigation.left: manageButton.visible ? manageButton : sourcesButton
                 KeyNavigation.right: backButton
                 KeyNavigation.down: grid
             }
@@ -1241,7 +1336,8 @@ FocusScope {
             elide: Text.ElideRight
             color: "#9fb4d0"
             font.pixelSize: (tv.unit * 2) * appModel.fontScale
-            text: iptv.status + (iptv.count > 0 ? "  ·  " + iptv.count + qsTr(" zenders") : "")
+            text: (channelTest.running ? qsTr("Zenders testen: %1 van %2").arg(channelTest.done).arg(channelTest.total) + "  ·  " : "")
+                  + iptv.status + (iptv.count > 0 ? "  ·  " + iptv.count + qsTr(" zenders") : "")
                   + (gamepad.connectedCount > 0 ? qsTr("  ·  Ⓧ favoriet  ·  Ⓨ tv-gids  ·  RB opnemen") : qsTr("  ·  F2: favoriet  ·  Menu of rechtermuisknop: meer  ·  I: tv-gids  ·  G: gids alle zenders  ·  R: opnemen"))
         }
 
@@ -1269,15 +1365,25 @@ FocusScope {
             model: iptv
 
             delegate: BannerTile {
+                required property string quality
+                required property bool dead
+                // Tijdens het verplaatsen duidelijk laten zien welke zender je vasthoudt
+                opacity: tv.movingRow >= 0 && tv.movingRow !== index ? 0.45 : 1
+                tag: tv.movingRow === index ? "◀  ▶" : dead ? qsTr("Werkt niet") : quality
+                tagWarning: dead
                 width: grid.cellWidth
                 height: grid.cellHeight
                 selected: grid.activeFocus && grid.currentIndex === index
                 onActivated: {
+                    if (tv.movingRow >= 0) {
+                        tv.endMove()
+                        return
+                    }
                     grid.currentIndex = index
                     tv.play(index)
                 }
                 onHovered: {
-                    if (!sources.visible) {
+                    if (!sources.visible && tv.movingRow < 0) {
                         grid.currentIndex = index
                         grid.forceActiveFocus()
                     }
@@ -1288,9 +1394,16 @@ FocusScope {
                 }
             }
 
-            Keys.onReturnPressed: if (!tv.commitNumber()) tv.play(currentIndex)
-            Keys.onEnterPressed: if (!tv.commitNumber()) tv.play(currentIndex)
+            onActiveFocusChanged: if (!activeFocus) tv.endMove()
+            Keys.priority: Keys.BeforeItem
+            Keys.onShortcutOverride: (event) => event.accepted = tv.movingRow >= 0 && event.key === Qt.Key_Escape
+            Keys.onReturnPressed: if (tv.movingRow >= 0) tv.endMove(); else if (!tv.commitNumber()) tv.play(currentIndex)
+            Keys.onEnterPressed: if (tv.movingRow >= 0) tv.endMove(); else if (!tv.commitNumber()) tv.play(currentIndex)
             Keys.onMenuPressed: tv.openChannelMenu(currentIndex)
+            Keys.onEscapePressed: (event) => { if (tv.movingRow >= 0) tv.endMove(); else event.accepted = false }
+            Keys.onBackPressed: (event) => { if (tv.movingRow >= 0) tv.endMove(); else event.accepted = false }
+            Keys.onRightPressed: (event) => { if (tv.movingRow >= 0) tv.moveChannel(1); else event.accepted = false }
+            Keys.onDownPressed: (event) => { if (tv.movingRow >= 0) tv.moveChannel(columns); else event.accepted = false }
             Keys.onPressed: (event) => {
                 if (event.text.length === 1 && event.text >= "0" && event.text <= "9") {
                     tv.digit(event.text)
@@ -1310,14 +1423,18 @@ FocusScope {
                 }
             }
             Keys.onLeftPressed: (event) => {
-                if (currentIndex % columns === 0) {
+                if (tv.movingRow >= 0) {
+                    tv.moveChannel(-1)
+                } else if (currentIndex % columns === 0) {
                     groupList.forceActiveFocus()
                 } else {
                     event.accepted = false
                 }
             }
             Keys.onUpPressed: (event) => {
-                if (currentIndex < columns) {
+                if (tv.movingRow >= 0) {
+                    tv.moveChannel(-columns)
+                } else if (currentIndex < columns) {
                     gridButton.forceActiveFocus()
                 } else {
                     event.accepted = false
@@ -1361,6 +1478,7 @@ FocusScope {
             active: tv.playing
             sourceComponent: Item {
                 property alias mediaPlayer: mediaPlayer
+                readonly property int pictureHeight: video.sourceRect.height
                 MediaPlayer {
                     id: mediaPlayer
                     audioOutput: AudioOutput { volume: loudness.gain }
@@ -1629,7 +1747,8 @@ FocusScope {
                         color: "white"
                         font.pixelSize: (tv.unit * 4) * appModel.fontScale
                         font.weight: Font.DemiBold
-                        text: (tv.channel.number || "") + "   " + (tv.channel.name || "")
+                        readonly property string quality: (iptv.manageRevision, iptv.qualityOf(tv.channel.url || ""))
+                        text: (tv.channel.number || "") + "   " + (tv.channel.name || "") + (quality !== "" ? "   ·   " + quality : "")
                     }
                     // Gids: nu en straks
                     Row {
@@ -1946,6 +2065,21 @@ FocusScope {
                 font.pixelSize: tv.unit * 2 * appModel.fontScale
             }
         }
+    }
+
+    CategoryPanel {
+        id: categoryPanel
+        onClosed: grid.forceActiveFocus()
+    }
+    ChannelTestPanel {
+        id: channelTestPanel
+        onClosed: grid.forceActiveFocus()
+    }
+    ChannelEditor {
+        id: channelEditor
+        onNotify: (text) => tv.toast(text)
+        // Na bewerken kan de zender in een andere categorie of op een andere plaats staan
+        onEdited: (url) => { if (!tv.playing) { const row = iptv.rowOf(url); grid.currentIndex = row >= 0 ? row : Math.min(Math.max(0, grid.currentIndex), iptv.count - 1) } }
     }
 
     IptvSources {

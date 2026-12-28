@@ -146,7 +146,7 @@ QVariantList IptvModel::recommendations(int limit) const
     for (int round = 0; round < 2; ++round) {
         for (const Channel &c : m_all) {
             const bool own = ids.contains(c.url) || m_favorites.contains(c.url);
-            if (own != (round == 0) || (round == 1 && !groups.isEmpty() && !groups.contains(c.group)) || looked >= 200
+            if (own != (round == 0) || (!own && !offered(c)) || isOff(c) || (round == 1 && !groups.isEmpty() && !groups.contains(c.group)) || looked >= 200
                 || adultPattern().match(c.group).hasMatch() || adultPattern().match(c.name).hasMatch()) {
                 continue;
             }
@@ -278,7 +278,9 @@ QHash<QString, QVariantMap> IptvModel::airings(const QHash<QString, QString> &wa
         }
     }
     for (const Channel &c : m_all) {
-        look(c);
+        if (offered(c)) {
+            look(c);
+        }
     }
     for (auto it = best.constBegin(); it != best.constEnd(); ++it) {
         const Hit &h = it.value();

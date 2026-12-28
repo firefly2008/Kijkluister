@@ -15,7 +15,7 @@ QVariantList IptvModel::searchAll(const QString &query, int limit) const
     const qint64 now = QDateTime::currentSecsSinceEpoch();
     QSet<QString> seenChannels;
     for (const Channel &c : m_all) {
-        if (seenChannels.contains(c.url)) {
+        if (seenChannels.contains(c.url) || !offered(c)) {
             continue;
         }
         seenChannels.insert(c.url);
@@ -67,6 +67,11 @@ int IptvModel::showChannel(const QString &url)
         if (m_all.at(m_visible.at(row)).url == url) {
             return row;
         }
+    }
+    // Zender uit een verborgen categorie (favoriet of herinnering): dan die lijst zelf
+    if (const Channel *c = channelByUrl(url)) {
+        setGroup(m_favNumbers.contains(url) ? favoritesGroup : QString(c->group));
+        return rowOf(url);
     }
     return -1;
 }
@@ -313,7 +318,7 @@ QVariantList IptvModel::channelList(const QString &query, const QString &group, 
     QList<const Channel *> found;
     QSet<QString> seen;
     for (const Channel &c : m_all) {
-        if (c.url.startsWith(webPrefix) || seen.contains(c.url)) {
+        if (c.url.startsWith(webPrefix) || seen.contains(c.url) || !offered(c)) {
             continue;   // NPO en RTL: alleen op hun eigen site
         }
         const bool match = !query.isEmpty() ? c.name.contains(query, Qt::CaseInsensitive)

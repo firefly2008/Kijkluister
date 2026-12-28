@@ -52,9 +52,11 @@
 #include "nowtvmodel.h"
 #include "recordingsmodel.h"
 #include "recommendmodel.h"
+#include "downloads.h"
 #include "streamproxy.h"
 #include "streamsearch.h"
 #include "vod.h"
+#include "channeltest.h"
 #include "watchlistmodel.h"
 #include "teletext.h"
 #include "nosteletext.h"
@@ -497,7 +499,9 @@ int main(int argc, char *argv[])
     subtitleFinder.setInfoSource([&library](const QString &video) { return library.infoFor(video); });
     StreamSearch streams(appDataDir(), &library, &apiKeys);
     Vod vod(appDataDir(), &iptv);
+    Downloads downloads(appDataDir(), &vod);
     StreamProxy streamProxy;
+    ChannelTest channelTest(&iptv);
     Ratings ratings(appDataDir(), &library);
     iptv.setRatings(&ratings);
     Tempo tempo;
@@ -548,7 +552,9 @@ int main(int argc, char *argv[])
     view.rootContext()->setContextProperty(QStringLiteral("ratings"), &ratings);
     view.rootContext()->setContextProperty(QStringLiteral("streams"), &streams);
     view.rootContext()->setContextProperty(QStringLiteral("vod"), &vod);
+    view.rootContext()->setContextProperty(QStringLiteral("downloads"), &downloads);
     view.rootContext()->setContextProperty(QStringLiteral("streamProxy"), &streamProxy);
+    view.rootContext()->setContextProperty(QStringLiteral("channelTest"), &channelTest);
     view.rootContext()->setContextProperty(QStringLiteral("tempo"), &tempo);
     RadioModel radio(appDataDir());
     view.rootContext()->setContextProperty(QStringLiteral("radio"), &radio);
