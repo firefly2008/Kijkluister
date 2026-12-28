@@ -265,7 +265,7 @@ void AppModel::fetchFavicons()
 // Een eigen ingebouwde webweergave valt af: Netflix e.d. vereisen DRM (Widevine/
 // PlayReady) die alleen in de echte browsers zit. Eigen profielmap, zodat het
 // venster altijd schermvullend start en inloggegevens bewaard blijven.
-bool AppModel::launchWeb(const QString &url)
+bool AppModel::launchWeb(const QString &url, bool trailer)
 {
     QStringList candidates;
     const QString pf86 = qEnvironmentVariable("ProgramFiles(x86)");
@@ -282,12 +282,12 @@ bool AppModel::launchWeb(const QString &url)
             continue;
         }
         // Nieuwssites: eigen profiel met grotere tekst (leesbaar vanaf de bank)
-        const bool news = m_category == QLatin1String("nieuws");
+        const bool news = !trailer && m_category == QLatin1String("nieuws");
         // Sites met een aanpassing (bv. Netflix) krijgen DevTools op 127.0.0.1, zodat Kijkluister het script
         // kan plaatsen. Dat gebeurt in een eigen profiel: via die poort kan elk programma op deze pc in het
         // profiel meekijken, dus daar staan niet de inloggegevens van alle andere diensten in.
-        const bool tweak = !PageTweaks::scriptFor(url).isEmpty();
-        const QString profile = news ? QStringLiteral("/browser-nieuws") : tweak ? QStringLiteral("/browser-netflix") : QStringLiteral("/browser");
+        const bool tweak = trailer || !PageTweaks::scriptFor(url).isEmpty();
+        const QString profile = news ? QStringLiteral("/browser-nieuws") : trailer ? QStringLiteral("/browser-trailer") : tweak ? QStringLiteral("/browser-netflix") : QStringLiteral("/browser");
         QStringList args = {
             QStringLiteral("--app=") + url,
             // Pijltjes springen tussen links en knoppen (bediening met afstandsbediening/controller)
@@ -313,10 +313,10 @@ bool AppModel::launchWeb(const QString &url)
         // Eén dienst tegelijk: eerder geopende vensters (Ziggo, YouTube, Netflix…) eerst sluiten
         if (HomeBridge::closeOwnBrowserWindows() > 0) {
             // Even wachten tot het profiel vrij is, anders gaat het nieuwe adres naar het sluitende venster
-            QTimer::singleShot(1200, this, [browser, args, url, tweak] {
+            QTimer::singleShot(1200, this, [browser, args, url, tweak, trailer] {
                 if (QProcess::startDetached(browser, args)) {
                     qInfo() << "Web tile" << url << "opened with" << browser;
-                    if (tweak) PageTweaks::attach(url);
+                    if (tweak) PageTweaks::attach(url, trailer);
                 }
             });
             return true;
@@ -324,7 +324,7 @@ bool AppModel::launchWeb(const QString &url)
         if (QProcess::startDetached(browser, args)) {
             qInfo() << "Web tile" << url << "opened with" << browser;
             if (tweak) {
-                PageTweaks::attach(url);
+                PageTweaks::attach(url, trailer);
             }
             return true;
         }

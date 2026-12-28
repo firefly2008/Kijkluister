@@ -68,6 +68,7 @@
 #include "resumemodel.h"
 #include "introskip.h"
 #include "adskip.h"
+#include "artcolor.h"
 #include "loudness.h"
 #include "playback.h"
 #include "ratings.h"
@@ -551,6 +552,8 @@ int main(int argc, char *argv[])
     view.rootContext()->setContextProperty(QStringLiteral("subtitleFinder"), &subtitleFinder);
     view.rootContext()->setContextProperty(QStringLiteral("ratings"), &ratings);
     view.rootContext()->setContextProperty(QStringLiteral("streams"), &streams);
+    ArtColor artColor;
+    view.rootContext()->setContextProperty(QStringLiteral("artColor"), &artColor);
     view.rootContext()->setContextProperty(QStringLiteral("vod"), &vod);
     view.rootContext()->setContextProperty(QStringLiteral("downloads"), &downloads);
     view.rootContext()->setContextProperty(QStringLiteral("streamProxy"), &streamProxy);
@@ -643,18 +646,20 @@ int main(int argc, char *argv[])
     view.rootContext()->setContextProperty(QStringLiteral("homeBridge"), &home);
     home.setEscMode(QSettings(appDataDir() + QStringLiteral("/settings.ini"), QSettings::IniFormat).value(QStringLiteral("global/escMode")).toString());
     QObject::connect(&home, &HomeBridge::homeRequested, &gamepad, &GamepadNavigator::homeRequested);
-    QObject::connect(&gamepad, &GamepadNavigator::guidePressed, &home, &HomeBridge::goHome);
-    QObject::connect(&cec, &Cec::homeRequested, &home, &HomeBridge::goHome);
+    QObject::connect(&gamepad, &GamepadNavigator::guidePressed, &home, &HomeBridge::leave);
+    QObject::connect(&cec, &Cec::homeRequested, &home, &HomeBridge::leave);
     QObject::connect(&mpc, &MpcPlayer::runningChanged, &home, [&mpc, &home] {
         if (mpc.running()) {
             home.externalLaunched();
         }
     });
-    QObject::connect(&gamepad, &GamepadNavigator::homeRequested, &view, [&view] {
+    const auto showView = [&view] {
         view.showFullScreen();
         view.raise();
         view.requestActivate();
-    });
+    };
+    QObject::connect(&gamepad, &GamepadNavigator::homeRequested, &view, showView);
+    QObject::connect(&home, &HomeBridge::returned, &view, showView);
     qInfo() << "Target screen" << targetScreen->name() << targetScreen->geometry();
     view.setSource(QUrl(QStringLiteral("qrc:/qt/qml/org/kde/plasma/bigscreen/host/Main.qml")));
 #ifdef BIGSCREEN_HAVE_WIN32_INPUT

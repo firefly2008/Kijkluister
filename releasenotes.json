@@ -1,5 +1,27 @@
 [
   {
+    "version": "4.28.0",
+    "date": "2026-12-28",
+    "notes": [
+      "Films en series hebben een nieuw uiterlijk, naar het voorbeeld van de app MOME: een groot beeld van de gekozen titel bovenaan, en het hele scherm neemt de kleur van de poster over",
+      "Het overzicht toont rijen: verder kijken, nieuw toegevoegd, hoog gewaardeerd en een rij per genre of categorie. Met de knoppen erboven of met Alles bekijken zie je een hele categorie",
+      "Bij een serie staan de afleveringen onder elkaar met een plaatje en een beschrijving, en zie je hoe ver je was",
+      "De speler voor films en series van je tv-aanbieder heeft grote knoppen in beeld en laat zien welke aflevering hierna komt",
+      "Dit geldt voor je eigen bibliotheek en voor de films en series van je tv-aanbieder. De bediening met de afstandsbediening blijft hetzelfde",
+      "Bij je tv-aanbieder haal je een film of serie uit Verder kijken met de menuknop op de poster, of met de knop Uit Verder kijken bij de titel",
+      "Na een trailer kom je terug bij de film of serie waar je was, in plaats van op het startscherm. Is de trailer afgelopen, dan gaat dat vanzelf; eerder stoppen kan met Terug"
+    ],
+    "notes_en": [
+      "Films and series have a new look, modelled on the MOME app: a large picture of the selected title at the top, and the whole screen takes on the colour of the poster",
+      "The overview shows rows: continue watching, recently added, highly rated and a row per genre or category. Use the buttons above them or View all to see a whole category",
+      "The episodes of a series are listed with a picture and a description, and you can see how far you got",
+      "The player for films and series from your TV provider has large on-screen buttons and shows which episode comes next",
+      "This applies to your own library and to the films and series from your TV provider. The remote control works the same as before",
+      "With your TV provider, remove a film or series from Continue watching with the menu button on the poster, or with the Remove from list button on the title page",
+      "After a trailer you return to the film or series you were on instead of the home screen. This happens by itself when the trailer ends; press Back to stop earlier"
+    ]
+  },
+  {
     "version": "4.27.1",
     "date": "2026-12-28",
     "notes": [

@@ -1025,6 +1025,13 @@ QtObject {
         root.openVod("movie", root.mediaGrid())
         until(20, () => vod.count > 0, () => {
             const all = vod.count, titles = [0, 1, 2, 3].map(r => vod.itemAt(r).title)
+            // 4.28: rijen per categorie, kleur uit de poster, en Terug gaat van een categorie naar het overzicht
+            const browse = vs.browser, rows = browse.rows.map(r => r.key).join()
+            const newest = vod.rowItems("Alles", 2).length === 2 && vod.rowItems("Drama", 9).length === 1 && browse.current !== null
+            vs.choose("Drama")
+            const chosen = !vs.overview && browse.gridCount === 1 && browse.current.category === "Drama"
+            vs.back()
+            console.info("Media browse ok", artColor.selfTest() && rows.startsWith("Alles,") && newest && chosen && vs.visible && vs.overview && vod.count === all, rows, newest, chosen)
             vod.hideAdult = true
             const safe = vod.count
             vod.hideAdult = false
@@ -1051,6 +1058,23 @@ QtObject {
                             console.info("Vod resume ok", running(55000))
                             vs.back()
                             vs.back()
+                            // 4.28: uit Verder kijken halen; het was de enige, dus de rij verdwijnt en de film begint weer vooraan
+                            const seen = vod.itemAt(0)
+                            vs.choose("Verder kijken")
+                            const listed = vod.count === 1 && vod.categories.indexOf("Verder kijken") > 0
+                            vs.askForget(seen)
+                            vs.forgetTitle(seen)
+                            vs.back()
+                            vs.showDetail(seen)
+                            const gone = vod.categories.indexOf("Verder kijken") < 0 && vod.rowItems("Verder kijken", 9).length === 0 && !vs.canResume
+                            // Na een trailer staat dezelfde film er nog, met de focus op dezelfde knop
+                            const focused = root.Window.window.activeFocusItem
+                            homeBridge.externalLaunched(true, true)
+                            homeBridge.leave()
+                            console.info("Vod trailer ok", !homeBridge.external && libraryScreen.visible && vs.visible && vs.detail !== null && vs.detail.key === seen.key
+                                         && focused !== null && root.Window.window.activeFocusItem === focused)
+                            vs.back()
+                            console.info("Vod forget ok", listed && gone && vs.visible && vs.overview && vod.count === 4, listed, gone, vs.visible, vod.count)
                             vod.search = "water"
                             vs.showDetail(vod.itemAt(0))
                             vs.play(false)

@@ -199,7 +199,7 @@ BOOL CALLBACK collectOwnBrowser(HWND hwnd, LPARAM param)
     }
     DWORD pid = 0;
     GetWindowThreadProcessId(hwnd, &pid);
-    // Onze profielmappen: %LOCALAPPDATA%\Kijkluister\browser, \browser-nieuws en \browser-netflix
+    // Onze profielmappen: %LOCALAPPDATA%\Kijkluister\browser, \browser-nieuws, \browser-netflix en \browser-trailer
     if (commandLineOf(pid).contains(QLatin1String("\\Kijkluister\\browser"), Qt::CaseInsensitive)) {
         reinterpret_cast<QList<HWND> *>(param)->append(hwnd);
     }
@@ -269,7 +269,7 @@ HomeBridge::HomeBridge(QWindow *main, QObject *parent)
     connect(&m_backHold, &QTimer::timeout, this, [this] {
         m_backFired = true;
         qInfo() << "Home: back held";
-        goHome();
+        leave();
     });
     m_poll.setInterval(250);
     connect(&m_poll, &QTimer::timeout, this, &HomeBridge::poll);
@@ -278,7 +278,7 @@ HomeBridge::HomeBridge(QWindow *main, QObject *parent)
     connect(&m_escHold, &QTimer::timeout, this, [this] {
         if (m_escDown && m_external) {
             qInfo() << "Home: Esc held";
-            goHome();
+            leave();
         }
     });
 #ifdef Q_OS_WIN
@@ -307,9 +307,11 @@ HomeBridge::~HomeBridge()
 #endif
 }
 
-void HomeBridge::externalLaunched()
+void HomeBridge::externalLaunched(bool returnHere, bool backLeaves)
 {
     m_external = true;
+    m_returnHere = returnHere;
+    m_backLeaves = backLeaves;
     m_launchedAt = QDateTime::currentMSecsSinceEpoch();
     m_poll.start();
     Q_EMIT changed();
@@ -346,7 +348,7 @@ void HomeBridge::keyEvent(unsigned long vk, bool down, bool &swallow)
         swallow = true;
         if (down) {
             qInfo() << "Home: home key";
-            QMetaObject::invokeMethod(this, &HomeBridge::goHome, Qt::QueuedConnection);
+            QMetaObject::invokeMethod(this, &HomeBridge::leave, Qt::QueuedConnection);
         }
         return;
     }
@@ -376,19 +378,21 @@ void HomeBridge::keyEvent(unsigned long vk, bool down, bool &swallow)
             }
             return;
         }
+        if (m_keyBackDown) {   // herhaling bij vasthouden: ook niet naar Kijkluister, dat intussen voorop kan staan
+            swallow = true;
+            return;
+        }
         const HWND fg = GetForegroundWindow();
         const HWND ours = m_main ? reinterpret_cast<HWND>(m_main->winId()) : nullptr;
         if (!m_external || !fg || fg == ours) {
             return;
         }
         swallow = true;
-        if (!m_keyBackDown) {   // herhaling bij vasthouden negeren
-            m_keyBackDown = true;
-            QMetaObject::invokeMethod(this, [this] {
-                m_backFired = false;
-                m_backHold.start();
-            }, Qt::QueuedConnection);
-        }
+        m_keyBackDown = true;
+        QMetaObject::invokeMethod(this, [this] {
+            m_backFired = false;
+            m_backHold.start();
+        }, Qt::QueuedConnection);
         return;
     }
     // 4.26: bij een opname: ⏭ = reclame overslaan (of een minuut vooruit), Menu-toets = snelheid
@@ -426,8 +430,11 @@ void HomeBridge::keyEvent(unsigned long vk, bool down, bool &swallow)
         if (down && !m_escDown) {
             m_escDown = true;
             QMetaObject::invokeMethod(this, &HomeBridge::escPressed, Qt::QueuedConnection);
-        } else if (!down) {
+        } else if (down) {
+            swallow = m_escLeft;   // nog ingedrukt na leave(): niet ook nog het scherm in Kijkluister sluiten
+        } else {
             m_escDown = false;
+            m_escLeft = false;
             QMetaObject::invokeMethod(&m_escHold, &QTimer::stop, Qt::QueuedConnection);
         }
     }
@@ -442,6 +449,11 @@ void HomeBridge::keyEvent(unsigned long vk, bool down, bool &swallow)
 void HomeBridge::backPressed()
 {
 #ifdef Q_OS_WIN
+    if (backLeaves()) {
+        qInfo() << "Home: back from trailer";
+        leave();
+        return;
+    }
     const QString exe = processNameOf(GetForegroundWindow());
     if (exe.startsWith(QLatin1String("mpc-hc"))) {
         qInfo() << "Home: back in" << exe;
@@ -465,15 +477,15 @@ void HomeBridge::escPressed()
     if (!m_external) {
         return;
     }
-    if (m_escMode == QLatin1String("direct")) {
+    if (m_escMode == QLatin1String("direct") || m_backLeaves) {
         qInfo() << "Home: Esc direct";
-        goHome();
+        leave();
     } else if (m_escMode == QLatin1String("double")) {
         const qint64 now = QDateTime::currentMSecsSinceEpoch();
         if (now - m_escLastMs < 600) {
             m_escLastMs = 0;
             qInfo() << "Home: Esc double";
-            goHome();
+            leave();
         } else {
             m_escLastMs = now;
         }
@@ -483,6 +495,32 @@ void HomeBridge::escPressed()
 }
 
 void HomeBridge::goHome()
+{
+    closeExternal();
+    Q_EMIT homeRequested();
+}
+
+void HomeBridge::leave()
+{
+    const bool returnHere = m_external && m_returnHere;
+    m_escLeft = returnHere && m_escDown;
+    closeExternal();
+    if (returnHere) {
+        qInfo() << "Home: back to the same screen";
+        Q_EMIT returned();
+    } else {
+        Q_EMIT homeRequested();
+    }
+}
+
+void HomeBridge::trailerFinished()
+{
+    if (m_external && m_returnHere) {
+        leave();
+    }
+}
+
+void HomeBridge::closeExternal()
 {
 #ifdef Q_OS_WIN
     // Alle diensten die we openden sluiten, ook die achter andere vensters (niet alleen het voorste)
@@ -517,7 +555,6 @@ void HomeBridge::goHome()
     setShowButton(false);
     m_poll.stop();
     Q_EMIT changed();
-    Q_EMIT homeRequested();
 }
 
 #ifdef Q_OS_WIN
@@ -575,6 +612,10 @@ bool HomeBridge::handleBrowserButton(int button, bool pressed)
             m_backHold.start();
         } else if (!m_backFired) {
             m_backHold.stop();
+            if (m_backLeaves) {
+                leave();
+                return true;
+            }
             tapVirtualKey(VK_LEFT, true, true);
             tapVirtualKey(VK_LEFT, false, true);
         }

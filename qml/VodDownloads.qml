@@ -8,6 +8,8 @@ FocusScope {
 
     property real unit: 10
     property int menuRow: -1
+    property color ambient: "#14161c"
+    property color accent: "#aab4ff"
     signal closed()
     signal playRequested(var job)
 
@@ -49,7 +51,7 @@ FocusScope {
         rowMenu.open(job.label, entries, list, job.detail)
     }
 
-    Rectangle { anchors.fill: parent; color: "#0b0c0f" }
+    Rectangle { anchors.fill: parent; color: panel.ambient }
     MouseArea { anchors.fill: parent }
 
     Text {
@@ -59,7 +61,7 @@ FocusScope {
         y: panel.unit * 6
         color: "white"
         font.pixelSize: (panel.unit * 4.6) * appModel.fontScale
-        font.weight: Font.DemiBold
+        font.weight: Font.Bold
         text: qsTr("Downloads")
     }
     Row {
@@ -68,17 +70,19 @@ FocusScope {
         anchors.top: title.bottom
         anchors.topMargin: panel.unit * 2
         spacing: panel.unit * 1.2
-        FocusButton {
+        PillButton {
             id: folderButton
-            unit: panel.unit * 0.75
+            unit: panel.unit * 0.85
+            icon: "\uE8B7"
             text: qsTr("Map kiezen")
             onClicked: folderDialog.open()
             KeyNavigation.right: openButton
             KeyNavigation.down: list
         }
-        FocusButton {
+        PillButton {
             id: openButton
-            unit: panel.unit * 0.75
+            unit: panel.unit * 0.85
+            icon: "\uE838"
             text: qsTr("Map openen")
             onClicked: downloads.openFolder()
             KeyNavigation.left: folderButton
@@ -87,7 +91,7 @@ FocusScope {
         Text {
             textFormat: Text.PlainText
             anchors.verticalCenter: parent.verticalCenter
-            color: "#9fb4d0"
+            color: "#c8ccd3"
             font.pixelSize: (panel.unit * 2) * appModel.fontScale
             text: downloads.folder
         }
@@ -113,19 +117,34 @@ FocusScope {
             required property var modelData
             readonly property bool current: list.activeFocus && list.currentIndex === index
             width: list.width
-            height: panel.unit * 9.4
-            radius: panel.unit
-            color: current ? "#e8eaed" : "#30ffffff"
-            Column {
+            height: Math.max(panel.unit * 13, lines.height + panel.unit * 2)
+            radius: panel.unit * 1.4
+            color: Qt.tint(panel.ambient, current ? "#38ffffff" : "#12ffffff")   // dekkend, voor de ronde hoeken van de poster
+            border.width: current ? Math.max(2, panel.unit * 0.3) : 0
+            border.color: "white"
+            RoundedImage {
+                id: poster
+                x: panel.unit * 1.2
                 anchors.verticalCenter: parent.verticalCenter
-                x: panel.unit * 2.4
-                width: parent.width - panel.unit * 4.8
+                width: panel.unit * 7
+                height: width * 1.5
+                radius: panel.unit * 0.8
+                ground: row.color
+                empty: "#24ffffff"
+                source: row.modelData.item ? row.modelData.item.poster || "" : ""
+            }
+            Column {
+                id: lines
+                anchors.verticalCenter: parent.verticalCenter
+                anchors.left: poster.right
+                anchors.leftMargin: panel.unit * 2.4
+                width: parent.width - panel.unit * 13
                 spacing: panel.unit * 0.7
                 Text {
                     textFormat: Text.PlainText
                     width: parent.width
                     elide: Text.ElideRight
-                    color: row.current ? "#111318" : "white"
+                    color: "white"
                     font.pixelSize: (panel.unit * 2.5) * appModel.fontScale
                     font.weight: Font.DemiBold
                     text: row.modelData.label || ""
@@ -134,7 +153,7 @@ FocusScope {
                     textFormat: Text.PlainText
                     width: parent.width
                     elide: Text.ElideRight
-                    color: row.modelData.state === "failed" ? (row.current ? "#a02020" : "#ff9c8f") : row.current ? "#3a3f48" : "#b8bcc4"
+                    color: row.modelData.state === "failed" ? "#ff9c8f" : row.current ? "#e8eaed" : "#b8bcc4"
                     font.pixelSize: (panel.unit * 1.9) * appModel.fontScale
                     text: row.modelData.detail || ""
                 }
@@ -143,12 +162,12 @@ FocusScope {
                     height: panel.unit * 0.6
                     radius: height / 2
                     visible: row.modelData.state === "active" || row.modelData.state === "waiting"
-                    color: row.current ? "#40111318" : "#40ffffff"
+                    color: "#40ffffff"
                     Rectangle {
                         width: parent.width * Math.min(1, row.modelData.fraction || 0)
                         height: parent.height
                         radius: height / 2
-                        color: "#3d6fb4"
+                        color: panel.accent
                     }
                 }
             }
@@ -178,7 +197,7 @@ FocusScope {
             horizontalAlignment: Text.AlignHCenter
             wrapMode: Text.Wrap
             visible: list.count === 0
-            color: "#9fb4d0"
+            color: "#c8ccd3"
             font.pixelSize: (panel.unit * 2.6) * appModel.fontScale
             text: qsTr("Nog geen downloads. Kies een film of serie en dan Downloaden.")
         }

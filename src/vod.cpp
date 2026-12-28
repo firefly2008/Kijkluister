@@ -516,6 +516,33 @@ void Vod::applyFilter()
     Q_EMIT countChanged();
 }
 
+QVariantList Vod::rowItems(const QString &category, int limit) const
+{
+    const QList<Item> items = m_libraries.value(m_kind).items;
+    QList<std::pair<qint64, int>> found;   // sorteersleutel, rij
+    for (int n = 0; n < items.size(); ++n) {
+        const Item &i = items.at(n);
+        if (m_hideAdult && i.adult) {
+            continue;
+        }
+        if (category == kContinue) {
+            const QJsonObject p = m_progress.value(itemKey(m_kind, i.account, i.id)).toObject();
+            if (!p.isEmpty()) {
+                found.append({qint64(p.value(QStringLiteral("when")).toDouble()), n});
+            }
+        } else if (category == kAll || i.category == category) {
+            found.append({i.added, n});
+        }
+    }
+    const auto end = found.begin() + std::min<qsizetype>(std::max(0, limit), found.size());
+    std::partial_sort(found.begin(), end, found.end(), [](const auto &a, const auto &b) { return a.first != b.first ? a.first > b.first : a.second < b.second; });
+    QVariantList result;
+    for (auto it = found.begin(); it != end; ++it) {
+        result.append(toMap(m_kind, items.at(it->second)));
+    }
+    return result;
+}
+
 QVariantList Vod::searchAll(const QString &query, int limit) const
 {
     const QStringList words = folded(query).split(QLatin1Char(' '), Qt::SkipEmptyParts);
@@ -679,6 +706,7 @@ void Vod::savePosition(const QVariantMap &item, const QVariantMap &episode, doub
         forget(item);   // film uit
         return;
     }
+    const bool added = !m_progress.contains(key);
     m_progress.insert(key, QJsonObject{{QStringLiteral("position"), finished ? 0 : seconds}, {QStringLiteral("duration"), duration},
                                        {QStringLiteral("episode"), episode.value(QStringLiteral("id")).toString()}, {QStringLiteral("finished"), finished},
                                        {QStringLiteral("code"), episode.value(QStringLiteral("code")).toString()},
@@ -695,6 +723,9 @@ void Vod::savePosition(const QVariantMap &item, const QVariantMap &episode, doub
         m_progress.remove(oldest);
     }
     saveProgress();
+    if (added) {
+        rebuildCategories();   // de eerste titel: nu bestaat "Verder kijken"
+    }
 }
 
 QVariantMap Vod::progressFor(const QVariantMap &item) const
@@ -704,8 +735,17 @@ QVariantMap Vod::progressFor(const QVariantMap &item) const
 
 void Vod::forget(const QVariantMap &item)
 {
-    m_progress.remove(item.value(QStringLiteral("key")).toString());
+    const QString key = item.value(QStringLiteral("key")).toString();
+    if (!m_progress.contains(key)) {
+        return;
+    }
+    m_progress.remove(key);
     saveProgress();
+    const bool listed = m_category == kContinue;
+    rebuildCategories();       // was het de laatste, dan verdwijnt "Verder kijken"
+    if (listed) {
+        applyFilter();
+    }
 }
 
 void Vod::saveProgress() const

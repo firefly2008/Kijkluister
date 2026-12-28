@@ -458,8 +458,9 @@ Rectangle {
         if (selfTest !== "") return
         const open = () => {
             radioPlayer.stopPlayback()
-            if (appModel.openWebsite(url)) {
-                homeBridge.externalLaunched()
+            if (appModel.openTrailer(url)) {
+                // 4.28: na de trailer terug naar de film. Bij zoekresultaten gaat Terug eerst naar de vorige pagina
+                homeBridge.externalLaunched(true, url.indexOf("/watch?") > 0)
                 showToast(qsTr("Trailer van %1 wordt geopend…").arg(title), 12000)
             } else {
                 showToast(qsTr("Trailer kon niet worden geopend"), 5000)
