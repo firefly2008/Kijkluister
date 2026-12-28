@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="updates_title">Updates</string>
+    <string name="updates_own">Deze versie is met de hand geïnstalleerd: een nieuwe versie installeer je op dezelfde manier.</string>
+    <string name="updates_off">Controleren op updates staat uit.</string>
+    <string name="updates_current">Up-to-date · gecontroleerd %1$s</string>
+    <string name="updates_never">Nog niet gecontroleerd</string>
+    <string name="updates_checking">Controleren op updates…</string>
+    <string name="updates_available">Versie %1$s is beschikbaar. Update installeren haalt hem op, daarna vraagt Android om toestemming; je lijsten en instellingen blijven.</string>
+    <string name="updates_downloading">Versie %1$s ophalen… daarna vraagt Android om te installeren</string>
+    <string name="updates_no_grant">Versie %1$s is beschikbaar, maar deze tv laat Kijkluister hem nog niet installeren. Update installeren opent het scherm om dat toe te staan: zet Kijkluister aan.</string>
+    <string name="updates_no_screen">Versie %1$s is beschikbaar, maar deze tv kan hem hier niet installeren. Installeer hem met de hand.</string>
+    <string name="updates_failed">Kon niet controleren op updates (geen internet) · morgen opnieuw</string>
+    <string name="updates_check">Controleren op updates</string>
+    <string name="updates_check_sub">Eén keer per dag zolang Home in beeld is, bij de releases van Kijkluister op GitHub. Verder wordt er niets verstuurd.</string>
+    <string name="updates_install">Update installeren</string>
+    <string name="updates_check_now">Nu controleren</string>
+    <string name="updates_install_failed">Kon de update niet ophalen. Probeer het later opnieuw.</string>
+    <string name="updates_rejected">Android installeerde versie %1$s niet: %2$s. Update installeren probeert het opnieuw.</string>
+    <string name="updates_value">%1$s beschikbaar</string>
+    <string name="updates_notice">Kijkluister %1$s is beschikbaar · Kijkluister-instellingen › Over</string>
+</resources>

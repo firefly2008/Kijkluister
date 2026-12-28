@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="theme_section">Thema</string>
+    <string name="theme_pane_title">Thema</string>
+    <string name="theme_pane_sub">Kleuren, letters en het beeld achter Home. Rijen, apps en gegevens blijven zoals ze zijn.</string>
+    <string name="theme_group_classic">Klassiek</string>
+    <string name="theme_group_seasonal">Seizoenen · volgt de datum · vandaag: %1$s</string>
+    <string name="theme_value_seasonal">%1$s · %2$s</string>
+    <string name="theme_typeface">Lettertype</string>
+    <string name="theme_typeface_sub">Systeemletter is Roboto</string>
+    <string name="theme_font_theme">Letter van het thema</string>
+    <string name="theme_font_system">Systeemletter</string>
+    <string name="theme_time_of_day">Moment van de dag</string>
+    <string name="theme_time_of_day_sub">Voor de seizoensthema’s</string>
+    <string name="theme_app_logos">App-logo’s</string>
+    <string name="theme_app_logos_sub">In de rij met apps op Home</string>
+    <string name="theme_app_logos_full">In kleur</string>
+    <string name="theme_app_logos_minimal">Eenvoudig</string>
+    <string name="theme_time_sun">Volg de zon</string>
+    <string name="theme_time_day">Dag</string>
+    <string name="theme_time_night">Nacht</string>
+    <string name="theme_name_midnight">Middernacht</string>
+    <string name="theme_name_daylight">Daglicht</string>
+    <string name="theme_name_oled">Oled-zwart</string>
+    <string name="theme_name_high_contrast">Hoog contrast</string>
+    <string name="theme_name_cinema">Bioscoop</string>
+    <string name="theme_name_landscapes">Landschappen</string>
+    <string name="theme_name_vector">Tekeningen</string>
+    <string name="theme_name_8bit">8-bit</string>
+    <string name="theme_period_snow">Sneeuw</string>
+    <string name="theme_period_thaw">Dooi</string>
+    <string name="theme_period_spring_rain">Lenteregen</string>
+    <string name="theme_period_bloom">Bloei</string>
+    <string name="theme_period_pride">Pride</string>
+    <string name="theme_period_midsummer">Midzomer</string>
+    <string name="theme_period_late_summer">Nazomer</string>
+    <string name="theme_period_autumn">Herfst</string>
+    <string name="theme_period_halloween">Halloween</string>
+    <string name="theme_period_christmas">Kerst</string>
+</resources>

@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="qs_tv_settings">Tv-instellingen</string>
+    <string name="qs_launcher_settings">Kijkluister-instellingen</string>
+    <string name="qs_picture">Beeld</string>
+    <string name="qs_sound">Geluid</string>
+    <string name="qs_network">Netwerk en wifi</string>
+    <string name="qs_inputs">Ingangen</string>
+    <string name="qs_account">TMDB-account</string>
+    <string name="qs_services">Streamingdiensten</string>
+    <string name="qs_weather">Weer</string>
+    <string name="qs_motion">Beweging</string>
+    <string name="qs_account_not_signed_in">Niet ingelogd</string>
+    <string name="qs_account_signed_in">Ingelogd</string>
+    <string name="qs_account_getting_code">Code ophalen…</string>
+    <string name="qs_account_waiting">Wachten…</string>
+    <string name="qs_account_signing_in">Inloggen…</string>
+    <string name="qs_account_expired">Code verlopen</string>
+    <plurals name="qs_services_ticked">
+        <item quantity="one">%1$d aangevinkt</item>
+        <item quantity="other">%1$d aangevinkt</item>
+    </plurals>
+    <string name="qs_weather_default">Standaard</string>
+    <string name="qs_motion_full">Volledig</string>
+    <string name="qs_motion_reduced">Minder</string>
+    <string name="qs_motion_off">Uit</string>
+</resources>

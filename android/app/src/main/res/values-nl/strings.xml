@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Kijkluister</string>
+    <string name="inputs">Ingangen</string>
+    <string name="wifi">Wifi</string>
+    <string name="settings">Instellingen</string>
+    <string name="connected">Verbonden</string>
+    <string name="not_connected">Geen apparaat</string>
+    <string name="live_tv">Live tv</string>
+    <string name="no_inputs">Geen ingangen gevonden</string>
+    <string name="menu_checked">%1$s, gekozen</string>
+    <string name="ethernet">Ethernet</string>
+    <string name="offline">Offline</string>
+    <string name="not_available">Niet beschikbaar op deze tv</string>
+    <string name="vpn">VPN</string>
+    <string name="vpn_off">VPN uit</string>
+    <string name="home_settings_help">Kies je oude startscherm om Kijkluister niet meer als startscherm te gebruiken, of kies Kijkluister om terug te gaan. Het oude startscherm moet aanstaan en je tv moet een keuzescherm hebben; is het uitgezet, zet het dan eerst terug met het herstelscript.</string>
+    <string name="launcher_settings">Kijkluister-instellingen</string>
+    <string name="tv_settings">Instellingen van de tv</string>
+    <string name="quick_picture">Beeld</string>
+    <string name="quick_network">Netwerk</string>
+    <string name="quick_apps">Apps</string>
+    <string name="quick_apps_hint">Weer inschakelen</string>
+    <string name="on">Aan</string>
+    <string name="off">Uit</string>
+    <string name="input_key_service_description">Opent de ingangen als je op de ingangknop van de afstandsbediening drukt.</string>
+    <string name="home_key_name">Homeknop</string>
+    <string name="home_key_description">Laat de homeknop van de afstandsbediening Kijkluister openen.</string>
+    <string name="tile_move">Verplaatsen</string>
+    <string name="library_remove_shortcut">Van Home halen</string>
+    <string name="library_app_info">App-info</string>
+    <string name="nav_home">Home</string>
+    <string name="nav_movies">Films</string>
+    <string name="nav_tv">Series</string>
+    <string name="nav_search">Zoeken</string>
+    <string name="net_not_connected">Niet verbonden</string>
+    <string name="net_connected">Verbonden</string>
+    <string name="net_internet_ok">Internet werkt</string>
+    <string name="net_no_internet">Geen internet</string>
+    <string name="signal_strong">Sterk signaal</string>
+    <string name="signal_fair">Redelijk signaal</string>
+    <string name="signal_weak">Zwak signaal</string>
+    <string name="other_networks">Andere netwerken</string>
+    <string name="wifi_settings">Wifi-instellingen</string>
+    <string name="vpn_on">VPN aan</string>
+    <string name="page_not_designed">Nog niet klaar</string>
+</resources>

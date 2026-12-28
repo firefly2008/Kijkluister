@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_region">Land</string>
+    <string name="region_se">Zweden</string>
+    <string name="region_us">Verenigde Staten</string>
+    <string name="region_title">Waar staat deze tv?</string>
+    <string name="region_sub">De streamingdiensten, winkels en prijzen op deze tv zijn die van dit land.</string>
+    <string name="region_note_se">Zweedse streamingdiensten en winkels (Viaplay, SVT Play, SF Anytime…), prijzen in kronen, en wat er volgens TMDB in Zweden te zien is.</string>
+    <string name="region_note_us">Amerikaanse streamingdiensten en winkels (Hulu, Peacock, Fandango at Home, Google TV…), prijzen in dollars, en wat er volgens TMDB in de VS te zien is.</string>
+    <string name="region_note_ticks">Elk land houdt zijn eigen aangevinkte winkels; je streamingdiensten blijven aangevinkt. Bij een ander land wordt Home opnieuw geladen en kom je hier terug.</string>
+    <string name="first_run_region_line">Diensten, winkels en prijzen</string>
+    <string name="first_run_region_help_title">Waar staat deze tv?</string>
+    <string name="first_run_region_help_body">De streamingdiensten en winkels die je hierna aanvinkt, en de munt van de prijzen, zijn die van dit land: Nederland, Zweden of de Verenigde Staten.</string>
+    <string name="first_run_region_help_note">→ opent dezelfde pagina als Kijkluister-instellingen › Land.</string>
+    <string name="region_nl">Nederland</string>
+    <string name="region_note_nl">Nederlandse streamingdiensten en winkels (NPO Start, NLZIET, Videoland, Pathé Thuis…), prijzen in euro’s, en wat er volgens TMDB in Nederland te zien is.</string>
+</resources>

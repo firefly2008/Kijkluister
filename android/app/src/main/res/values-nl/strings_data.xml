@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="router_not_installed">%1$s is niet geïnstalleerd</string>
+    <string name="router_not_available">Niet beschikbaar bij je diensten of winkels</string>
+    <string name="router_no_trailer">Trailers openen in YouTube, en dat is niet geïnstalleerd</string>
+</resources>

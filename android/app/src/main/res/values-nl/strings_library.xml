@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="library_context">Je verzameling · %1$s</string>
+    <string name="library_lists_comma">%1$s, %2$s</string>
+    <string name="library_lists_and">%1$s en %2$s</string>
+    <plurals name="library_lists_more">
+        <item quantity="one">%1$s, %2$s en nog %3$d</item>
+        <item quantity="other">%1$s, %2$s en nog %3$d</item>
+    </plurals>
+    <string name="library_pick">Kies voor mij</string>
+    <plurals name="library_watchlists">
+        <item quantity="one">%1$d geïmporteerde kijklijst</item>
+        <item quantity="other">%1$d geïmporteerde kijklijsten</item>
+    </plurals>
+    <plurals name="library_services">
+        <item quantity="one">%1$d dienst</item>
+        <item quantity="other">Alle %1$d diensten</item>
+    </plurals>
+    <string name="library_no_services">Geen diensten ingesteld</string>
+    <string name="library_scope">%1$s · %2$s</string>
+    <string name="library_no_filters">Geen filters</string>
+    <string name="library_filters">Filters</string>
+    <string name="library_filters_n">Filters · %1$d</string>
+    <string name="library_sort">Sorteren</string>
+    <string name="library_sort_chip">Sorteren · %1$s</string>
+    <string name="library_sort_az">Alfabetisch (A–Z)</string>
+    <string name="library_sort_az_short">A–Z</string>
+    <string name="library_sort_recent">Laatst toegevoegd aan mijn lijsten</string>
+    <string name="library_sort_recent_short">Laatst toegevoegd</string>
+    <string name="library_sort_newest">Nieuwste eerst</string>
+    <string name="library_sort_newest_short">Nieuwste</string>
+    <string name="library_sort_oldest">Oudste eerst</string>
+    <string name="library_sort_oldest_short">Oudste</string>
+    <string name="library_sort_rated">Best beoordeeld</string>
+    <string name="library_sort_rated_short">Best beoordeeld</string>
+    <string name="library_lists_label">Geïmporteerde kijklijsten</string>
+    <string name="library_all_lists">Alle lijsten</string>
+    <string name="library_chip">%1$s · %2$d</string>
+    <plurals name="library_movies_all">
+        <item quantity="one">%1$d film · Bij al je diensten</item>
+        <item quantity="other">%1$d films · Bij al je diensten</item>
+    </plurals>
+    <plurals name="library_shows_all">
+        <item quantity="one">%1$d serie · Bij al je diensten</item>
+        <item quantity="other">%1$d series · Bij al je diensten</item>
+    </plurals>
+    <plurals name="library_movies_filtered">
+        <item quantity="one">%1$d van %2$d film · Gefilterd</item>
+        <item quantity="other">%1$d van %2$d films · Gefilterd</item>
+    </plurals>
+    <plurals name="library_shows_filtered">
+        <item quantity="one">%1$d van %2$d serie · Gefilterd</item>
+        <item quantity="other">%1$d van %2$d series · Gefilterd</item>
+    </plurals>
+    <string name="library_empty_lists">Nog niets op je lijsten</string>
+    <string name="library_empty_list">Nog niets op %1$s</string>
+    <string name="library_empty_note">Voeg titels toe met + Mijn lijst bij een titel, of importeer een kijklijst in de instellingen.</string>
+    <plurals name="library_movies_hidden">
+        <item quantity="one">Je filters verbergen de enige film</item>
+        <item quantity="other">Je filters verbergen alle %1$d films</item>
+    </plurals>
+    <plurals name="library_shows_hidden">
+        <item quantity="one">Je filters verbergen de enige serie</item>
+        <item quantity="other">Je filters verbergen alle %1$d series</item>
+    </plurals>
+    <string name="library_clear_filters">Filters wissen</string>
+    <string name="library_guide_left">Diensten, cijfers en beschikbaarheid zijn een voorbeeld</string>
+    <string name="library_guide_right">OK voor meer over een titel</string>
+    <string name="filters_title">Filters</string>
+    <string name="filters_note">%1$s · ← → verandert een waarde</string>
+    <string name="filters_clear">Alles wissen</string>
+    <string name="filters_done">Klaar</string>
+</resources>

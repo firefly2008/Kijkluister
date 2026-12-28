@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="account_not_signed_in">Niet ingelogd</string>
+    <string name="account_offline">TMDB is niet bereikbaar. Controleer de internetverbinding en probeer het opnieuw.</string>
+    <string name="account_new_code">Nieuwe code</string>
+    <string name="account_try_again">Opnieuw proberen</string>
+    <string name="account_sign_out">Uitloggen</string>
+    <string name="account_signed_out_toast">Uitgelogd bij TMDB</string>
+    <string name="account_qr_description">QR-code om deze tv goed te keuren bij TMDB</string>
+    <string name="account_choose_lists">Lijsten kiezen</string>
+    <string name="account_lists_loading">Je lijsten ophalen…</string>
+    <string name="account_lists_none">Dit account heeft nog geen lijsten. Maak ze op themoviedb.org en kom dan hier terug.</string>
+    <string name="account_lists_override">De getoonde lijsten staan vast in config.xml, dus een keuze hier verandert ze niet.</string>
+    <plurals name="account_list_items">
+        <item quantity="one">%d titel</item>
+        <item quantity="other">%d titels</item>
+    </plurals>
+    <string name="account_list_show">Tonen</string>
+    <string name="account_list_hidden">Verborgen</string>
+</resources>

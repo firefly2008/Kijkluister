@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="first_run_eyebrow">Eerste keer</string>
+    <string name="first_run_title">Stel je startscherm in</string>
+    <string name="first_run_title_done">Alles staat klaar</string>
+    <string name="first_run_lead">Alles heeft al een goede beginstand. Ga naar rechts om een onderdeel te openen, of begin meteen.</string>
+    <string name="first_run_lead_done">Alle onderdelen zijn klaar. Pas ze nu nog aan, of begin.</string>
+    <string name="first_run_start">Kijkluister gebruiken</string>
+    <string name="first_run_start_note">Dezelfde pagina’s vind je in de Kijkluister-instellingen.</string>
+    <string name="first_run_suggested">Voorgesteld</string>
+    <string name="first_run_all_off">Alles uit</string>
+    <string name="first_run_price_lookup_off">Prijzen opzoeken uit</string>
+    <string name="first_run_account">Inloggen bij TMDB</string>
+    <string name="first_run_services">Streamingdiensten</string>
+    <string name="first_run_stores">Winkels voor huren en kopen</string>
+    <string name="first_run_stores_line">Waar de prijzen vandaan komen</string>
+    <string name="first_run_weather">Plaats voor het weer</string>
+    <string name="first_run_features_help_title">Kies wat deze tv doet.</string>
+    <string name="first_run_features_help_body">Aan bij het begin: TMDB-account (de film- en tv-database achter Films, Series, Zoeken en Kies voor mij), Prijzen opzoeken en Weer. Uit bij het begin: Telefoonnotities en Telefoon als afstandsbediening, omdat telefoons op je netwerk daarmee bij de tv kunnen. Je stelt ze hierna één voor één in; wat je niet instelt, gaat uit als je klaar bent.</string>
+    <string name="first_run_features_help_note">Later zet je ze aan of uit in de Kijkluister-instellingen.</string>
+    <string name="first_run_services_help_title">Waar hebben jullie een abonnement op?</string>
+    <string name="first_run_services_help_body">Titels van deze diensten staan als Inbegrepen bij Films en Series. Diensten met een app op deze tv zijn alvast aangevinkt.</string>
+    <string name="first_run_services_help_note">→ opent dezelfde pagina als Kijkluister-instellingen › Streamingdiensten.</string>
+    <string name="first_run_stores_help_title">Van welke winkels mogen we prijzen tonen?</string>
+    <string name="first_run_stores_help_body">Huur- en koopprijzen in kronen komen van deze winkels, de goedkoopste eerst.</string>
+    <string name="first_run_stores_help_body_us">Huur- en koopprijzen in dollars komen van deze winkels, de goedkoopste eerst.</string>
+    <string name="first_run_stores_help_note">→ opent dezelfde pagina als Kijkluister-instellingen › Winkels voor huren en kopen.</string>
+    <plurals name="first_run_done_note">
+        <item quantity="one">%1$d klaar. Je kunt altijd al beginnen; de rest houdt zijn beginstand.</item>
+        <item quantity="other">%1$d klaar. Je kunt altijd al beginnen; de rest houdt zijn beginstand.</item>
+    </plurals>
+    <string name="first_run_start_eyebrow">Beginnen</string>
+    <string name="first_run_start_help_title">Tevreden met de beginstand?</string>
+    <plurals name="first_run_start_help_body">
+        <item quantity="one">%1$d onderdeel staat nog op de beginstand. Begin nu en pas het later aan.</item>
+        <item quantity="other">%1$d onderdelen staan nog op de beginstand. Begin nu en pas ze later aan.</item>
+    </plurals>
+    <string name="first_run_ready_eyebrow">Klaar</string>
+    <string name="first_run_ready_help_title">Je startscherm is ingesteld.</string>
+    <string name="first_run_ready_help_body">Films en Series tonen je lijsten, en titels van je diensten zijn gemarkeerd als Inbegrepen.</string>
+    <string name="first_run_ready_help_body_no_lists">Titels van je diensten zijn gemarkeerd als Inbegrepen.</string>
+    <string name="first_run_settings_note">Alles is aan te passen via het instellingenicoon → Kijkluister-instellingen.</string>
+    <string name="first_run_step">Stap %1$d van %2$d · wijzigingen worden meteen bewaard</string>
+    <string name="first_run_setup_note">Instellen bij Functies · nog niet ingesteld</string>
+    <string name="first_run_setup_note_done">Instellen bij Functies · ingesteld</string>
+    <string name="first_run_setup_note_off">Instellen bij Functies · uit</string>
+    <string name="first_run_not_set_up">Nog niet ingesteld</string>
+    <string name="first_run_will_switch_off">Niet ingesteld, dus uit zodra je begint: %1$s.</string>
+    <string name="first_run_switched_off">Niet ingesteld, dus uitgezet: %1$s. Aanzetten kan altijd op de eigen pagina.</string>
+    <string name="first_run_back_to_features">Terug naar Functies</string>
+    <string name="first_run_next">Volgende: %1$s</string>
+    <string name="first_run_next_stores">Winkels</string>
+    <string name="first_run_finish">Klaar</string>
+    <string name="first_run_stores_help_body_nl">Huur- en koopprijzen in euro’s komen van deze winkels, de goedkoopste eerst.</string>
+</resources>

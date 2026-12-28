@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kijkluister · IPTV-lijst toevoegen</title>
+<style>
+  body { font: 17px -apple-system, system-ui, sans-serif; margin: 0 auto; max-width: 560px; padding: 24px 20px 48px; background: #0d1117; color: #e6e9ee; line-height: 1.45; }
+  h1 { font-size: 24px; margin: 0 0 6px; }
+  p { color: #adb5c0; margin: 6px 0 14px; }
+  label { display: block; font-size: 15px; color: #adb5c0; margin: 16px 0 6px; }
+  input { box-sizing: border-box; width: 100%; font-size: 16px; padding: 12px; border-radius: 10px; border: 1px solid #2c3440; background: #161c24; color: #e6e9ee; }
+  .kind { display: flex; gap: 10px; margin-top: 18px; }
+  .kind label { flex: 1; margin: 0; padding: 12px; text-align: center; border: 1px solid #2c3440; border-radius: 10px; color: #e6e9ee; cursor: pointer; }
+  .kind input { position: absolute; opacity: 0; width: 1px; }
+  .kind label:has(input:checked) { background: #c4ddf7; color: #101820; font-weight: 600; }
+  .kind label:has(input:focus-visible) { outline: 3px solid #fff; }
+  button { font: 600 17px -apple-system, system-ui, sans-serif; width: 100%; padding: 14px; border-radius: 10px; border: 0; background: #c4ddf7; color: #101820; margin-top: 22px; cursor: pointer; }
+  button:disabled { opacity: .6; }
+  #say { min-height: 1.4em; margin-top: 14px; }
+  .good { color: #8fd9a8; }
+  .bad { color: #f19a8e; }
+  .small { font-size: 14px; color: #8b96a5; }
+</style>
+</head>
+<body>
+<h1>IPTV-lijst toevoegen</h1>
+<p>Gebruik de gegevens van je eigen aanbieder. Ze gaan alleen naar je tv en blijven daar.</p>
+<form id="f">
+  <div id="codebox" hidden>
+    <label for="code">Code op de tv</label>
+    <input id="code" autocomplete="off" autocapitalize="characters" maxlength="9" placeholder="K7QM-4PXT">
+  </div>
+  <div class="kind">
+    <label><input type="radio" name="type" value="m3u" checked>M3U-adres</label>
+    <label><input type="radio" name="type" value="xtream">Inlog (Xtream)</label>
+  </div>
+  <label for="url" id="urllabel">Adres van de lijst</label>
+  <input id="url" inputmode="url" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="https://…/lijst.m3u">
+  <div id="login" hidden>
+    <label for="user">Gebruikersnaam</label>
+    <input id="user" autocomplete="off" autocapitalize="none" spellcheck="false">
+    <label for="pass">Wachtwoord</label>
+    <input id="pass" type="password" autocomplete="off">
+  </div>
+  <label for="name">Naam (mag leeg blijven)</label>
+  <input id="name" autocomplete="off" placeholder="Mijn zenders">
+  <label for="epg">Adres van de tv-gids, XMLTV (mag leeg blijven)</label>
+  <input id="epg" inputmode="url" autocomplete="off" autocapitalize="none" spellcheck="false">
+  <button id="send">Naar de tv sturen</button>
+  <p id="say" role="status"></p>
+</form>
+<p class="small">Deze pagina werkt zolang op de tv Instellingen › Live tv openstaat.</p>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var fromLink = (location.hash || '').slice(1).replace(/[^0-9A-Za-z]/g, '');
+  if (!fromLink) $('codebox').hidden = false;
+  var TEXT = {
+    ok: 'Gelukt. De tv haalt de zenders nu op.',
+    bad_url: 'Dat adres klopt niet. Het begint met http:// of https://.',
+    no_login: 'Vul ook je gebruikersnaam en wachtwoord in.',
+    too_long: 'Dat is te lang.',
+    full: 'Er staan al 10 lijsten op de tv. Haal er eerst een weg.',
+    wrong_code: 'De tv herkent de code niet. Scan de QR-code opnieuw.',
+    locked: 'Te veel foute codes. Probeer het over een paar minuten nog eens.',
+    closed: 'De tv luistert niet meer. Open daar Instellingen › Live tv en scan de QR-code opnieuw.',
+    not_local: 'Dit werkt alleen op het netwerk waar de tv ook op zit.'
+  };
+  function type() { return document.querySelector('[name=type]:checked').value; }
+  function show() {
+    var x = type() === 'xtream';
+    $('login').hidden = !x;
+    $('urllabel').textContent = x ? 'Server' : 'Adres van de lijst';
+    $('url').placeholder = x ? 'http://server.nl:8080' : 'https://…/lijst.m3u';
+  }
+  document.querySelectorAll('[name=type]').forEach(function (r) { r.addEventListener('change', show); });
+  show();
+  function say(t, good) { $('say').textContent = t; $('say').className = good ? 'good' : 'bad'; }
+  $('f').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var x = type() === 'xtream';
+    $('send').disabled = true;
+    say('Versturen…', true);
+    fetch('/tv', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + (fromLink || $('code').value) },
+      body: JSON.stringify({ type: type(), url: $('url').value, user: x ? $('user').value : '', pass: x ? $('pass').value : '',
+        name: $('name').value, epg: $('epg').value })
+    }).then(function (r) { return r.json(); }).then(function (r) {
+      say(TEXT[r.result] || 'De tv kon dit niet lezen. Probeer het nog eens.', r.result === 'ok');
+      if (r.result === 'ok') { ['url', 'user', 'pass', 'name', 'epg'].forEach(function (i) { $(i).value = ''; }); }
+    }).catch(function () { say(TEXT.closed, false); }).then(function () { $('send').disabled = false; });
+  });
+})();
+</script>
+</body>
+</html>

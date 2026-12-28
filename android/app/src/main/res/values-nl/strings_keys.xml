@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_keys">API-sleutels</string>
+    <string name="keys_tab_tmdb">TMDB-sleutel</string>
+    <string name="keys_tab_prices">Prijssleutels</string>
+    <string name="keys_title_all">Sleutels voor titels en prijzen</string>
+    <string name="keys_sub_all">Elk huishouden maakt zijn eigen gratis sleutels, zodat niemand een maandlimiet hoeft te delen.</string>
+    <string name="keys_title_tmdb">Een sleutel voor titels</string>
+    <string name="keys_sub_tmdb">Films, Series en Zoeken komen van TMDB. Daarvoor heb je een eigen gratis sleutel nodig.</string>
+    <string name="keys_title_prices">Sleutels voor huur- en koopprijzen</string>
+    <string name="keys_sub_prices">Prijzen komen van Watchmode, en van Movie of the Night als Watchmode er geen heeft. Beide zijn gratis; Movie of the Night hoeft niet.</string>
+    <string name="keys_use_tmdb">Films, Series en Zoeken</string>
+    <string name="keys_use_watchmode">Huur- en koopprijzen</string>
+    <string name="keys_use_motn">Meer prijzen, als Watchmode er geen heeft</string>
+    <string name="keys_plan_tmdb">Gratis voor eigen gebruik</string>
+    <string name="keys_plan_watchmode">Gratis: 2.500 credits per maand</string>
+    <string name="keys_plan_motn">Gratis: 1.000 aanvragen per maand</string>
+    <string name="keys_status_ok">Werkt · eindigt op %1$s</string>
+    <string name="keys_status_built">Werkt · zit in deze app</string>
+    <string name="keys_status_checking">Controleren bij %1$s…</string>
+    <string name="keys_status_unreachable">Bewaard, nog niet gecontroleerd: de tv kon %1$s niet bereiken. Later probeert hij het weer, of nu met OK.</string>
+    <string name="keys_status_bad_tmdb">TMDB weigert hem. Kopieer het hele API Read Access Token (de lange).</string>
+    <string name="keys_status_bad">%1$s weigert hem. Kopieer de hele sleutel opnieuw.</string>
+    <string name="keys_status_unset">Niet ingesteld</string>
+    <string name="keys_status_unset_optional">Niet ingesteld · hoeft niet</string>
+    <string name="keys_toast_built">Deze sleutel voor %1$s zit in de app; een sleutel die je met telefoon of laptop invoert vervangt hem</string>
+    <string name="keys_toast_unset">Voer de sleutel voor %1$s in met telefoon of laptop: scan de code of open het adres</string>
+    <string name="keys_prices_off_title">Prijssleutels · Watchmode en Movie of the Night</string>
+    <string name="keys_prices_off_sub">Prijzen opzoeken staat uit, dus de tv vraagt geen prijzen op en heeft geen prijssleutels nodig. Zet het aan om ze hier toe te voegen.</string>
+    <string name="keys_prices_turn_on">Prijzen opzoeken aanzetten</string>
+    <string name="keys_qr_caption">Scan met de camera van je telefoon</string>
+    <string name="keys_qr_description">QR-code die de sleutelpagina van deze tv op een telefoon opent</string>
+    <string name="keys_laptop">Of open op een laptop</string>
+    <string name="keys_laptop_code">en typ de code</string>
+    <string name="keys_no_wifi">De tv zit niet op wifi of ethernet, dus een telefoon of laptop kan er niet bij. Verbind hem en kom dan hier terug.</string>
+    <string name="keys_port_taken">Een andere app op deze tv gebruikt poort %1$d, dus telefoons en laptops kunnen deze pagina niet openen.</string>
+    <string name="keys_note">De pagina die opent laat stap voor stap zien hoe je aan elke sleutel komt en stuurt hem hierheen ter controle. De tv luistert alleen zolang deze pagina open is, op je eigen netwerk, met de code. Sleutels blijven op de tv en je ziet alleen de laatste vier tekens.</string>
+    <string name="keys_remove_one">Sleutel van %1$s weghalen</string>
+    <string name="keys_remove_some">Een sleutel weghalen</string>
+    <string name="keys_remove_title_one">Sleutel van %1$s weghalen?</string>
+    <string name="keys_remove_title_some">Welke sleutel weghalen?</string>
+    <string name="keys_remove_body">Deze tv vergeet hem, ook een sleutel die in de app zat, en heeft er geen voor die dienst tot je er hier een invoert.</string>
+    <string name="keys_remove_action">%1$s weghalen</string>
+    <string name="keys_new_code">Nieuwe code</string>
+    <string name="keys_new_code_title">Een nieuwe code maken?</string>
+    <string name="keys_new_code_body">Een pagina die met de oude code is geopend kan geen sleutels meer sturen. Scan de nieuwe QR-code of typ de nieuwe code.</string>
+    <string name="keys_cancel">Annuleren</string>
+    <plurals name="keys_value_refused">
+        <item quantity="one">%1$d geweigerd</item>
+        <item quantity="other">%1$d geweigerd</item>
+    </plurals>
+    <string name="keys_value_checking">Controleren…</string>
+    <string name="keys_value_not_set">Niet ingesteld</string>
+    <plurals name="keys_value_some">
+        <item quantity="one">%1$d van %2$d ingesteld</item>
+        <item quantity="other">%1$d van %2$d ingesteld</item>
+    </plurals>
+    <plurals name="keys_value_working">
+        <item quantity="one">%1$d werkt</item>
+        <item quantity="other">%1$d werken</item>
+    </plurals>
+    <plurals name="keys_value_unchecked">
+        <item quantity="one">%1$d niet gecontroleerd</item>
+        <item quantity="other">%1$d niet gecontroleerd</item>
+    </plurals>
+    <string name="account_no_key_title">Inloggen bij TMDB</string>
+    <string name="account_no_key_sub">Als je inlogt blijven Mijn lijst en Favorieten gelijk met TMDB. Daarvoor heeft deze tv eerst een TMDB-sleutel nodig.</string>
+    <string name="account_no_key_settings">Deze tv heeft nog geen TMDB-sleutel. Voeg er een toe bij API-sleutels en log dan hier in.</string>
+    <string name="account_no_key_setup">Deze tv heeft nog geen TMDB-sleutel: voeg hem toe bij de stap TMDB-sleutel hierboven en log dan hier in.</string>
+    <string name="account_add_key">TMDB-sleutel toevoegen</string>
+    <string name="account_key_added">Deze tv heeft nu een TMDB-sleutel. Inloggen laadt eerst Home opnieuw en opent dan het inloggen.</string>
+    <string name="account_key_sign_in">Inloggen met je telefoon</string>
+</resources>

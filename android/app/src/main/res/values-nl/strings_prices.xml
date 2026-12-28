@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="prices_cheapest">Goedkoopst</string>
+    <string name="prices_where_none">Bij geen enkele dienst of winkel in Zweden.</string>
+    <string name="prices_where_none_us">Bij geen enkele dienst of winkel in de VS.</string>
+    <string name="prices_library_guide">Cijfers van TMDB · Waar te zien van JustWatch</string>
+    <string name="prices_pick_guide">Keuzes uit je lijsten · Cijfers van TMDB · Waar te zien van JustWatch</string>
+    <string name="prices_notice_justwatch">Waar te zien: beschikbaarheid van JustWatch, via TMDB.</string>
+    <string name="prices_notice_itunes">Prijzen van de Apple TV Store: iTunes Search API van Apple.</string>
+    <string name="prices_notice_watchmode">Prijzen: Watchmode (watchmode.com).</string>
+    <string name="prices_notice_motn">Prijzen: Streaming Availability API van Movie of the Night (movieofthenight.com/about/api).</string>
+    <string name="prices_where_none_nl">Bij geen enkele dienst of winkel in Nederland.</string>
+</resources>

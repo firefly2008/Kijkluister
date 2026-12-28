@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="preview_not_loaded">Nog niet geladen.</string>
+    <string name="preview_no_similar">Niets vergelijkbaars gevonden voor deze titel.</string>
+    <string name="tmdb_notice">Dit product gebruikt de TMDB-API maar is niet goedgekeurd of gecertificeerd door TMDB.</string>
+</resources>

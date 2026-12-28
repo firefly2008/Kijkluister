@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- M9, Launcher settings' Theme pane (Figma lwShqRaciMpDUDW5dYljNw, frame 18:10). -->
+<resources>
+    <string name="theme_section">Theme</string>
+    <string name="theme_pane_title">Theme</string>
+    <string name="theme_pane_sub">Colours, type and the picture behind Home. Rows, apps and data stay as they are.</string>
+    <string name="theme_group_classic">Classic</string>
+    <!-- Shown in capitals: SEASONAL · FOLLOWS THE DATE · TODAY: HALLOWEEN. -->
+    <string name="theme_group_seasonal">Seasonal · follows the date · today: %1$s</string>
+    <!-- The section's value for a Seasonal theme: "Vector art · Halloween". -->
+    <string name="theme_value_seasonal">%1$s · %2$s</string>
+
+    <string name="theme_typeface">Typeface</string>
+    <string name="theme_typeface_sub">System font uses Roboto</string>
+    <string name="theme_font_theme">Theme font</string>
+    <string name="theme_font_system">System font</string>
+    <!-- Time of day (F22): a Seasonal theme's picture follows sunrise and sunset at the Weather place, or stays day. -->
+    <string name="theme_time_of_day">Time of day</string>
+    <string name="theme_time_of_day_sub">For Seasonal themes</string>
+    <!-- F43: Home row apps as full-colour banners or as wordmarks on the glass tile. -->
+    <string name="theme_app_logos">App logos</string>
+    <string name="theme_app_logos_sub">On Home’s row of apps</string>
+    <string name="theme_app_logos_full">Full colour</string>
+    <string name="theme_app_logos_minimal">Minimal</string>
+    <string name="theme_time_sun">Follow the sun</string>
+    <string name="theme_time_day">Day</string>
+    <string name="theme_time_night">Night</string>
+
+    <string name="theme_name_midnight">Midnight</string>
+    <string name="theme_name_daylight">Daylight</string>
+    <string name="theme_name_oled">OLED Black</string>
+    <string name="theme_name_high_contrast">High Contrast</string>
+    <string name="theme_name_cinema">Cinema</string>
+    <string name="theme_name_landscapes">Landscapes</string>
+    <string name="theme_name_vector">Vector art</string>
+    <string name="theme_name_8bit">8-bit</string>
+
+    <string name="theme_period_snow">Snow</string>
+    <string name="theme_period_thaw">Thaw</string>
+    <string name="theme_period_spring_rain">Spring rain</string>
+    <string name="theme_period_bloom">Bloom</string>
+    <string name="theme_period_pride">Pride</string>
+    <string name="theme_period_midsummer">Midsummer</string>
+    <string name="theme_period_late_summer">Late summer</string>
+    <string name="theme_period_autumn">Autumn</string>
+    <string name="theme_period_halloween">Halloween</string>
+    <string name="theme_period_christmas">Christmas</string>
+</resources>
