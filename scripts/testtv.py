@@ -8,6 +8,9 @@
 /live/N.ts   beeld, geluid, twee audiotalen en teletekst 888, op ware snelheid
 /live/N.ts?utc=...   idem uit het archief (staat als "archief" in aanvragen.log)
 /player_api.php, /live/<g>/<w>/N.ts, /timeshift/...   dezelfde zenders als Xtream-account
+/movie/..., /series/...   films en afleveringen van dat account, met spoelen; film 502 alleen met de User-Agent van VLC (4.27.1)
+/uitval.m3u  zenders die niet werken (404), blijven hangen of eigen koppen vragen (#EXTVLCOPT)
+/tweede.m3u  een tweede aanbieder met dezelfde zenders, die wel werken
 """
 import datetime
 import http.server
@@ -138,6 +141,43 @@ def make_channel(ffmpeg, folder):
         return f.read()
 
 
+def make_film(ffmpeg, folder):
+    out = os.path.join(folder, "film.mkv")
+    if not os.path.exists(out):
+        subs = os.path.join(folder, "film.srt")
+        with open(subs, "w", encoding="utf-8") as f:
+            f.write("1\n00:00:01,000 --> 00:01:20,000\nOndertitel uit de film\n")
+        subprocess.run([ffmpeg, "-v", "error", "-y", "-f", "lavfi", "-i", "testsrc=size=640x360:rate=24", "-f", "lavfi", "-i", "sine=frequency=330",
+                        "-f", "lavfi", "-i", "sine=frequency=660", "-i", subs, "-map", "0", "-map", "1", "-map", "2", "-map", "3", "-t", "90",
+                        "-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p", "-g", "24", "-c:a", "aac", "-c:s", "srt",
+                        "-metadata:s:a:0", "language=dut", "-metadata:s:a:1", "language=eng", "-metadata:s:s:0", "language=dut", out], check=True)
+    with open(out, "rb") as f:
+        return f.read()
+
+
+MOVIES = [("501", "Testfilm Vuur (2021)", "11"), ("502", "Testfilm Water (2019)", "11"), ("503", "Grijze lucht - 1998", "12"), ("504", "Nachtfilm XXX", "13")]
+
+
+def vod(action, query):
+    if action == "get_vod_categories":
+        return [{"category_id": "11", "category_name": "Actie"}, {"category_id": "12", "category_name": "Drama"}, {"category_id": "13", "category_name": "XXX"}]
+    if action == "get_vod_streams":
+        return [{"num": n, "name": name, "stream_id": int(i), "stream_icon": "", "rating": str(6 + n), "added": str(1700000000 + n), "category_id": c,
+                 "container_extension": "mkv"} for n, (i, name, c) in enumerate(MOVIES)]
+    if action == "get_vod_info":
+        return {"info": {"plot": "Een film over een brand in de haven.", "cast": "An de Vries, Bo Jansen", "genre": "Actie", "releasedate": "2021-04-01",
+                         "duration_secs": 90, "backdrop_path": []}, "movie_data": {"container_extension": "mkv"}}
+    if action == "get_series_categories":
+        return [{"category_id": "21", "category_name": "Krimi"}]
+    if action == "get_series":
+        return [{"num": 1, "name": "Testserie", "series_id": 301, "cover": "", "releaseDate": "2022-01-01", "rating": "8", "last_modified": "1700000000", "category_id": "21"}]
+    if action == "get_series_info":
+        return {"info": {"plot": "Een serie over een tv-aanbieder.", "genre": "Krimi"}, "episodes": {
+            "1": [{"id": str(600 + n), "episode_num": n, "title": f"Deel {n}", "container_extension": "mkv", "info": {"plot": f"Aflevering {n}", "duration_secs": 90}} for n in (1, 2)],
+            "2": [{"id": "611", "episode_num": 1, "title": "Terug", "container_extension": "mkv", "info": []}]}}
+    return None
+
+
 TITLES = ["Journaal", "Het Weer", "Natuur in Nederland", "Koken met Kim", "De Avondshow", "Sportnieuws", "Filmavond"]
 
 
@@ -156,6 +196,7 @@ def guide():
 
 class Handler(http.server.BaseHTTPRequestHandler):
     data = b""
+    film = b""
     log = ""
 
     def log_message(self, *args):
@@ -171,6 +212,28 @@ class Handler(http.server.BaseHTTPRequestHandler):
     def note(self, text):
         with open(Handler.log, "a", encoding="utf-8") as f:
             f.write(f"{time.strftime('%H:%M:%S')} {text}\n")
+
+    def send_film(self):
+        begin, end = 0, len(Handler.film) - 1
+        part = re.match(r"bytes=(\d+)-(\d*)", self.headers.get("Range", ""))
+        if part:
+            begin, end = int(part[1]), min(end, int(part[2]) if part[2] else end)
+        if begin > end:
+            self.send_response(416)
+            self.send_header("Content-Range", f"bytes */{len(Handler.film)}")
+            self.end_headers()
+            return
+        self.send_response(206 if part else 200)
+        self.send_header("Content-Type", "video/x-matroska")
+        self.send_header("Accept-Ranges", "bytes")
+        self.send_header("Content-Length", str(end - begin + 1))
+        if part:
+            self.send_header("Content-Range", f"bytes {begin}-{end}/{len(Handler.film)}")
+        self.end_headers()
+        try:
+            self.wfile.write(Handler.film[begin:end + 1])
+        except OSError:
+            pass
 
     def do_GET(self):
         base = f"http://127.0.0.1:{self.server.server_port}"
@@ -197,12 +260,35 @@ class Handler(http.server.BaseHTTPRequestHandler):
             elif action == "get_live_streams":
                 body = [{"num": c, "name": f"Testzender {c}", "stream_id": c, "stream_icon": "", "epg_channel_id": f"t{c}", "category_id": "1",
                          "tv_archive": 1, "tv_archive_duration": 3} for c in range(1, 5)]
+            elif vod(action, query) is not None:
+                body = vod(action, query)
             elif action:
                 body = {"epg_listings": []}
             else:
                 body = {"user_info": {"auth": 1, "status": "Active"}, "server_info": {"timezone": "Europe/London"}}
             self.reply(json.dumps(body).encode(), "application/json")
-        elif re.match(r"^/(live|timeshift)/.*\.ts$", path):
+        elif path == "/uitval.m3u":
+            self.reply("\n".join(["#EXTM3U",
+                                  '#EXTINF:-1 group-title="Uitval",Uitvalzender', f"{base}/dood/1.ts",
+                                  '#EXTINF:-1 group-title="Uitval",Hapert TV', f"{base}/stil/2.ts",
+                                  '#EXTINF:-1 group-title="Uitval",Koppen TV', "#EXTVLCOPT:http-user-agent=Testspeler/1.0",
+                                  "#EXTVLCOPT:http-referrer=http://voorbeeld.test/", f"{base}/koppen/3.ts"]).encode(), "audio/x-mpegurl")
+        elif path == "/tweede.m3u":
+            self.reply("\n".join(["#EXTM3U",
+                                  '#EXTINF:-1 group-title="Tweede",Uitvalzender HD', f"{base}/live/1.ts?tweede",
+                                  '#EXTINF:-1 group-title="Tweede",NL: Hapert TV', f"{base}/live/2.ts?tweede"]).encode(), "audio/x-mpegurl")
+        elif re.match(r"^/(movie|series)/u/w/\d+\.mkv$", path):
+            agent = self.headers.get("User-Agent", "")
+            allowed = "/502." not in path or agent.startswith("VLC/")
+            self.note(("film " if allowed else "geweigerd ") + path + " " + self.headers.get("Range", "") + " " + agent)
+            if allowed:
+                self.send_film()
+            else:
+                self.send_error(403)
+        elif path == "/koppen/3.ts" and (self.headers.get("User-Agent") != "Testspeler/1.0" or self.headers.get("Referer") != "http://voorbeeld.test/"):
+            self.note("koppen fout " + str(self.headers.get("User-Agent")))
+            self.send_error(403)
+        elif re.match(r"^/(live|timeshift|stil|koppen)/.*\.ts$", path):
             archive = "utc=" in query or path.startswith("/timeshift/")
             self.note(("archief " if archive else "live ") + self.path)
             self.send_response(200)
@@ -211,6 +297,11 @@ class Handler(http.server.BaseHTTPRequestHandler):
             rate, sent, begin = len(Handler.data) / SECONDS, 0, time.time()
             try:
                 while sent < len(Handler.data):
+                    if path.startswith("/stil/") and time.time() - begin > 4:
+                        time.sleep(1)       # verbinding blijft open, maar er komt niets meer
+                        if time.time() - begin > 60:
+                            break
+                        continue
                     # Drie seconden voorsprong, daarna op ware snelheid
                     allowed = int((time.time() - begin + 3) * rate) // 188 * 188
                     if allowed > sent:
@@ -229,6 +320,7 @@ def main():
     port = int(sys.argv[3]) if len(sys.argv) > 3 else 18090
     os.makedirs(folder, exist_ok=True)
     Handler.data = make_channel(ffmpeg, folder)
+    Handler.film = make_film(ffmpeg, folder)
     Handler.log = os.path.join(folder, "aanvragen.log")
     open(Handler.log, "w").close()
     server = http.server.ThreadingHTTPServer(("127.0.0.1", port), Handler)

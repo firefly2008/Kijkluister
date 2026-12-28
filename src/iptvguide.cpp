@@ -155,8 +155,7 @@ QVariantList IptvModel::favoritesNow(int limit) const
     }
     // 4.23: te weinig favorieten? Aanvullen met zenders waar nu volgens de gids iets op is,
     // zodat de rij ook zonder favorieten laat zien wat er op tv is (nooit zenders voor volwassenen).
-    static const QRegularExpression adult(QStringLiteral("(?<!\\w)(xxx|adult|adults|18\\+|porn|erotic|erotiek|playboy|hustler|brazzers|private tv)(?!\\w)"),
-                                          QRegularExpression::CaseInsensitiveOption);
+    const QRegularExpression &adult = adultPattern();
     const int fill = qMin(limit, 8);
     for (const Channel &c : m_all) {
         if (result.size() >= fill) {

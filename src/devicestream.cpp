@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "devicestream.h"
+#include "streamoptions.h"
 
 #include <QDebug>
 #include <QDir>
@@ -88,9 +89,8 @@ QString DeviceStream::start(const QString &url, const QString &name, bool small)
 
 void DeviceStream::launch(bool transcode)
 {
-    QStringList args{
-        QStringLiteral("-hide_banner"), QStringLiteral("-loglevel"), QStringLiteral("error"), QStringLiteral("-y"),
-        QStringLiteral("-user_agent"), QStringLiteral("VLC/3.0.9 LibVLC/3.0.9"),
+    QStringList args = QStringList{
+        QStringLiteral("-hide_banner"), QStringLiteral("-loglevel"), QStringLiteral("error"), QStringLiteral("-y")} + StreamOptions::ffmpegArgs(m_url) + QStringList{
         QStringLiteral("-reconnect"), QStringLiteral("1"), QStringLiteral("-reconnect_streamed"), QStringLiteral("1"),
         QStringLiteral("-reconnect_delay_max"), QStringLiteral("10"),
         QStringLiteral("-rw_timeout"), QStringLiteral("20000000"),

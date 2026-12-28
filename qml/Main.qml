@@ -426,6 +426,23 @@ Rectangle {
         }
     }
 
+    // 4.27.1: films en series van de tv-aanbieder; item = meteen deze titel
+    property bool vodFromTv: false
+    function openVod(kind, back, item) {
+        const fromTv = iptvScreen.visible
+        const open = () => {
+            if (fromTv) iptvScreen.close()
+            vodFromTv = fromTv
+            libraryScreen.openVod(kind, fromTv ? mediaGrid() : back, item)
+        }
+        if (parental.needsPin("bigscreen:movies")) {
+            pinPad.ask((item ? item.title : qsTr("Films en series")) + (item ? qsTr(" is vergrendeld") : qsTr(" zijn vergrendeld")), qsTr("Vul de pincode van het kinderslot in."),
+                       (pin) => { if (!parental.check(pin)) return false; open(); return true }, back || quickRow)
+        } else {
+            open()
+        }
+    }
+
     // Programma op de kijklijst zetten of eraf halen (tegelmenu's; de gids doet het zelf)
     function toggleWatchProgramme(title, channel, url, logo) {
         const on = watchlist.toggleProgramme(title, channel, url, logo || "")
@@ -1189,6 +1206,7 @@ Rectangle {
                                            (pin) => { if (!parental.check(pin)) return false; iptvScreen.play(row); return true }, iptvScreen)
         id: iptvScreen
         onTeletextRequested: (focusItem) => teletextScreen.open(focusItem, true)
+        onVodRequested: (focusItem) => root.openVod("movie", focusItem)
     }
 
     // Schilderij: kunst of natuurfoto's
@@ -1322,6 +1340,7 @@ Rectangle {
     function openPicker(mode, title, focusItem, startText) {
         pickerMode = mode
         streamQuery = ""
+        if (mode === "all" && vod.available && !profiles.kids) vod.prepare()
         picker.busy = false
         picker.iconScale = mode === "photo" ? 2 : 1
         picker.voice = mode === "all" || mode === "radio" || mode === "photo"
@@ -1451,6 +1470,12 @@ Rectangle {
             }
         }
         items.push(...lib.slice(0, 20))
+        if (vod.available && !profiles.kids) {
+            for (const v of vod.searchAll(q, 10)) {
+                items.push({ name: v.title, detail: (v.kind === "show" ? qsTr("Serie") : qsTr("Film")) + (v.year ? " · " + v.year : "") + " · " + v.category,
+                             icon: v.poster || "glyph:\uE8B2", section: qsTr("Van je tv-aanbieder"), kind: "vod", item: v })
+            }
+        }
         for (const r of iptv.searchAll(q, 25)) {
             const programme = r.kind === "programme"
             const scheduled = programme && recorder.isScheduled(r.url, r.startSecs)
@@ -1691,6 +1716,8 @@ Rectangle {
             radioPlayer.open(it.row, back || quickRow)
         } else if (it.kind === "library") {
             openLibraryItem(it.item, back)
+        } else if (it.kind === "vod") {
+            openVod(it.item.kind, back || quickRow, it.item)
         } else {
             const playChannel = () => {
                 radioPlayer.stopPlayback()
@@ -2348,6 +2375,11 @@ Rectangle {
     // Films en Series: eigen scherm met de bibliotheek
     LibraryScreen {
         id: libraryScreen
+        // Vanuit live tv geopend: Terug gaat weer naar de zenderlijst
+        onVodLeft: {
+            if (root.vodFromTv) iptvScreen.open(root.mediaGrid())
+            root.vodFromTv = false
+        }
     }
     Connections {
         target: library

@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "streamrelay.h"
+#include "streamoptions.h"
 
 #include <QDebug>
+#include <QRegularExpression>
 
 #include "components.h"
 
@@ -29,9 +31,8 @@ QString StreamRelay::start(const QString &url)
     }
     const QString relay = QStringLiteral("udp://127.0.0.1:%1").arg(Components::freeUdpPort());
     const QString target = relay + QStringLiteral("?pkt_size=1316&localport=") + QString::number(Components::freeUdpPort());
-    const QStringList args{
-        QStringLiteral("-hide_banner"), QStringLiteral("-loglevel"), QStringLiteral("warning"),
-        QStringLiteral("-user_agent"), QStringLiteral("VLC/3.0.9 LibVLC/3.0.9"),
+    const QStringList args = QStringList{
+        QStringLiteral("-hide_banner"), QStringLiteral("-loglevel"), QStringLiteral("warning")} + StreamOptions::ffmpegArgs(url) + QStringList{
         QStringLiteral("-reconnect"), QStringLiteral("1"), QStringLiteral("-reconnect_streamed"), QStringLiteral("1"),
         QStringLiteral("-reconnect_delay_max"), QStringLiteral("10"),
         QStringLiteral("-rw_timeout"), QStringLiteral("20000000"),
@@ -48,6 +49,16 @@ QString StreamRelay::start(const QString &url)
     };
     m_process = new QProcess(this);
     m_process->setProcessChannelMode(QProcess::MergedChannels);
+    connect(m_process, &QProcess::finished, this, [this, p = m_process, url] {
+        if (p != m_process) {
+            return;   // zelf gestopt, of er loopt al een nieuwe
+        }
+        static const QRegularExpression server(QStringLiteral("Server returned ([^\\r\\n(]{3,60})"));
+        const auto m = server.match(QString::fromUtf8(p->readAll()));
+        const QString message = m.hasMatch() ? m.captured(1).trimmed() : QStringLiteral("ffmpeg %1").arg(p->exitCode());
+        qWarning() << "StreamRelay: ffmpeg stopped," << message;
+        Q_EMIT failed(url, message);
+    });
     m_process->start(ffmpeg, args);
     if (!m_process->waitForStarted(5000)) {
         qWarning() << "StreamRelay: ffmpeg did not start";

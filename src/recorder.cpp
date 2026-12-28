@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "recorder.h"
+#include "streamoptions.h"
 #include "securestore.h"
 
 #include <QCoreApplication>
@@ -316,9 +317,8 @@ void Recorder::launch()
     }
     // Zelfde opzet als IPTV-Recorder: niets hercoderen, alleen kopiëren naar MP4.
     // -movflags: ook een afspeelbaar bestand als de stroom onverwacht stopt.
-    QStringList args{
-        QStringLiteral("-hide_banner"), QStringLiteral("-loglevel"), QStringLiteral("warning"), QStringLiteral("-y"),
-        QStringLiteral("-user_agent"), QStringLiteral("VLC/3.0.9 LibVLC/3.0.9"),
+    QStringList args = QStringList{
+        QStringLiteral("-hide_banner"), QStringLiteral("-loglevel"), QStringLiteral("warning"), QStringLiteral("-y")} + StreamOptions::ffmpegArgs(m_url) + QStringList{
         QStringLiteral("-reconnect"), QStringLiteral("1"), QStringLiteral("-reconnect_streamed"), QStringLiteral("1"),
         QStringLiteral("-reconnect_delay_max"), QStringLiteral("10"),
         QStringLiteral("-rw_timeout"), QStringLiteral("20000000"),

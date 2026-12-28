@@ -106,6 +106,7 @@ QtObject {
         } else if (group === "tv") {
             menu.open(qsTr("Tv, opnames en sleutels"), [
                 { label: qsTr("Infobalk tijdens het kijken: ") + infoSeconds + qsTr(" seconden"), action: "info-seconds" },
+                { label: qsTr("Reservezender als een zender uitvalt: ") + onOff(reserveOn), action: "reserve" },
                 { label: qsTr("Opnemen: eerder beginnen: ") + recorder.marginBefore + qsTr(" min"), action: "margin-before" },
                 { label: qsTr("Opnemen: langer doorgaan: ") + recorder.marginAfter + qsTr(" min"), action: "margin-after" },
                 { label: qsTr("Series die worden opgenomen: ") + iptv.seriesRules.length, action: "series-list" },
@@ -190,6 +191,7 @@ QtObject {
     readonly property var logoOpacities: [100, 75, 50, 25]
     readonly property real logoOpacity: { root.settingsRevision; return Math.max(10, Math.min(100, Number(appModel.setting("logoOpacity", 100)))) / 100 }
     // Hoe lang de infobalk blijft staan bij live tv (4.25)
+    readonly property bool reserveOn: { root.settingsRevision; return appModel.setting("reserveChannel", "on") !== "off" }
     readonly property int infoSeconds: { root.settingsRevision; return Math.max(2, Math.min(60, Number(appModel.setting("infoSeconds", 5)) || 5)) }
     function logoOpacityLabel() {
         const p = Math.round(logoOpacity * 100)
@@ -621,6 +623,10 @@ QtObject {
             menu.open(qsTr("Hoe lang blijft de infobalk staan?"),
                       [2, 3, 5, 8, 10, 15, 30].map(s => ({ label: (s === infoSeconds ? "✓  " : "") + s + qsTr(" seconden"), action: "info-s:" + s })),
                       root.menuFocus(), qsTr("De balk met zender en programma, bij live tv en terugkijken."))
+        },
+        "reserve": function(action) {
+            appModel.setSetting("reserveChannel", reserveOn ? "off" : "on")
+            openSettings("tv")
         },
         "margin-before": function(action) { openMarginMenu(true) },
         "margin-after": function(action) { openMarginMenu(false) },

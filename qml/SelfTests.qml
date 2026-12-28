@@ -110,6 +110,22 @@ QtObject {
                     })
                 })
             })
+        } else if (selfTest === "vod" || selfTest === "reserve") {
+            // 4.27.1: films en series, reservezender en regels als #EXTVLCOPT (scripts/testtv.py)
+            const add = (kind, name, url, user, pass) => { if (!iptv.sources.some(s => s.name === name)) iptv.addSource(kind, name, url, user, pass) }
+            if (selfTest === "vod") {
+                // Een M3U-link met gebruikersnaam en wachtwoord moet net zo goed werken als losse inloggegevens
+                add("m3u-url", "Testaanbieder films", selfTestTv + "/get.php?username=u&password=w&type=m3u_plus&output=ts", "", "")
+                testStep.run(3000, testVod)
+            } else {
+                add("m3u-url", "Eerste aanbieder", selfTestTv + "/uitval.m3u", "", "")
+                add("m3u-url", "Tweede aanbieder", selfTestTv + "/tweede.m3u", "", "")
+                const ready = (left) => testStep.run(1000, () => {
+                    if ((iptv.groups.indexOf("Uitval") < 0 || iptv.groups.indexOf("Tweede") < 0) && left > 0) ready(left - 1)
+                    else testReserve()
+                })
+                ready(60)
+            }
         } else if (["catchup", "zapbar", "teletext", "nosteletext", "devices", "recommend", "reminderswitch", "margins", "watchlist"].indexOf(selfTest) >= 0) {
             // 4.25: tegen de nagebootste aanbieder (scripts/testtv.py)
             if (!iptv.sources.some(s => s.name === "Testaanbieder")) iptv.addSource("m3u-url", "Testaanbieder", selfTestTv + (selfTestTv.indexOf("get.php") > 0 ? "" : "/lijst.m3u"), "", "")
@@ -800,6 +816,102 @@ QtObject {
             libraryScreen.open("movies", root.mediaGrid())
             libraryScreen.openSetup()
         }
+    }
+
+    // --- 4.27.1: twee aanbieders met dezelfde zenders; bij de eerste werkt er niets ---
+    function testReserve() {
+        console.info("Reserve match ok", iptv.selfTestReserve())
+        const live = () => iptvScreen.playing && iptvScreen.player !== null && iptvScreen.player.hasVideo && iptvScreen.errorText === ""
+                           && iptvScreen.player.playbackState === 1
+        const until = (left, test, next) => testStep.run(1000, () => { if (test() || left <= 0) next(); else until(left - 1, test, next) })
+        iptv.group = "Uitval"
+        iptvScreen.open(root.mediaGrid())
+        iptvScreen.play(iptv.rowOf(selfTestTv + "/koppen/3.ts"))
+        until(20, live, () => {
+            console.info("Reserve headers ok", live() && !iptvScreen.onReserve && String(iptvScreen.player.source).startsWith("udp://"))
+            iptvScreen.play(iptv.rowOf(selfTestTv + "/dood/1.ts"))
+            until(25, () => live() && iptvScreen.onReserve, () => {
+                console.info("Reserve error ok", live() && iptvScreen.channel.url === selfTestTv + "/live/1.ts?tweede" && iptvScreen.channel.name === "Uitvalzender"
+                             && iptvScreen.channel.source === "Tweede aanbieder")
+                iptvScreen.play(iptv.rowOf(selfTestTv + "/stil/2.ts"))
+                until(45, () => live() && iptvScreen.onReserve, () => {
+                    console.info("Reserve stall ok", live() && iptvScreen.channel.url === selfTestTv + "/live/2.ts?tweede")
+                    iptvScreen.showInfo()
+                })
+            })
+        })
+    }
+
+    // Films en series van een nagemaakt Xtream-account; film 502 weigert elke speler behalve VLC
+    function testVod() {
+        const vs = libraryScreen.vodScreen, player = vs.player
+        const until = (left, test, next) => testStep.run(1000, () => { if (test() || left <= 0) next(); else until(left - 1, test, next) })
+        const running = (from) => player.isOpen && player.player !== null && player.player.hasVideo && player.player.position > from && player.errorText === ""
+        console.info("Vod parse ok", vod.selfTest())
+        iptvScreen.open(root.mediaGrid())
+        root.openVod("movie", root.mediaGrid())
+        until(20, () => vod.count > 0, () => {
+            const all = vod.count, titles = [0, 1, 2, 3].map(r => vod.itemAt(r).title)
+            vod.hideAdult = true
+            const safe = vod.count
+            vod.hideAdult = false
+            vod.category = "Drama"
+            const drama = vod.count
+            vod.search = "vuur"
+            console.info("Vod list ok", vs.visible && !iptvScreen.visible && all === 4 && safe === 3 && drama === 1 && vod.count === 1 && vod.itemAt(0).year === 2021
+                         && vod.categories.length === 4, titles.join(","), vod.categories.join(","))
+            vs.showDetail(vod.itemAt(0))
+            until(10, () => !vs.loadingDetail, () => {
+                const detail = vs.detail.overview.indexOf("haven") > 0 && vs.detail.runtime === 2
+                vs.play(false)
+                until(20, () => running(1500), () => {
+                    const started = running(1500) && player.duration > 80000 && player.player.subtitleTracks.length === 1 && player.player.audioTracks.length === 2
+                    player.seek(30)
+                    player.seek(30)
+                    until(10, () => running(58000), () => {
+                        const seeked = running(58000)
+                        vs.back()
+                        const resume = vs.canResume && vs.progress.position > 55
+                        console.info("Vod film ok", detail && started && seeked && resume && !player.isOpen, detail, started, seeked, resume)
+                        vs.play(false)
+                        until(20, () => running(55000), () => {
+                            console.info("Vod resume ok", running(55000))
+                            vs.back()
+                            vs.back()
+                            vod.search = "water"
+                            vs.showDetail(vod.itemAt(0))
+                            vs.play(false)
+                            until(20, () => running(1500), () => {
+                                console.info("Vod refused player ok", running(1500) && player.attempt === 1)
+                                vs.back()
+                                vs.back()
+                                vs.switchKind("show")
+                                until(20, () => vod.count > 0, () => {
+                                    vs.showDetail(vod.itemAt(0))
+                                    until(10, () => !vs.loadingDetail, () => {
+                                        const three = vs.episodes.length === 3 && vs.episodes[2].code === "S02E01"
+                                        vs.play(false)
+                                        until(20, () => running(1500), () => {
+                                            player.seek(80)      // vlak voor het einde: daarna vanzelf aflevering 2
+                                            until(25, () => player.episode.code === "S01E02" && running(1000), () => {
+                                                const next = player.episode.code === "S01E02" && running(1000)
+                                                vs.back()
+                                                vs.back()
+                                                vs.back()
+                                                const back = !libraryScreen.visible && iptvScreen.visible
+                                                const found = root.searchAll("testfilm").filter(i => i.kind === "vod").length === 2
+                                                console.info("Vod series ok", three && next && back && found, three, next, back, found)
+                                                root.openVod("movie", root.mediaGrid())
+                                            })
+                                        })
+                                    })
+                                })
+                            })
+                        })
+                    })
+                })
+            })
+        })
     }
 
     // --- 4.25: de testzenders heten Testzender 1 t/m 4 en hebben archief, gids, twee audiotalen en 888 ---

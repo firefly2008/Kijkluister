@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "streamprobe.h"
+#include "streamoptions.h"
 
 #include <QProcess>
 #include <QRegularExpression>
@@ -35,7 +36,7 @@ void StreamProbe::run(const QString &url, QObject *owner, std::function<void(con
         }
     });
     QTimer::singleShot(15000, p, [p] { p->kill(); });
-    p->start(Components::ffmpegPath(), {QStringLiteral("-hide_banner"), QStringLiteral("-user_agent"), QStringLiteral("VLC/3.0.9 LibVLC/3.0.9"),
+    p->start(Components::ffmpegPath(), QStringList{QStringLiteral("-hide_banner")} + StreamOptions::ffmpegArgs(url) + QStringList{
                                         QStringLiteral("-rw_timeout"), QStringLiteral("10000000"),
                                         QStringLiteral("-protocol_whitelist"), QString::fromLatin1(Components::kStreamProtocols),
                                         QStringLiteral("-i"), url});

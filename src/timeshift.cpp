@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "timeshift.h"
+#include "streamoptions.h"
 
 #include <QDebug>
 #include <QDir>
@@ -67,9 +68,8 @@ bool TimeShift::start(const QString &url)
     connect(m_server, &QTcpServer::newConnection, this, &TimeShift::onConnection);
     m_token = randomToken();
 
-    const QStringList args{
-        QStringLiteral("-hide_banner"), QStringLiteral("-loglevel"), QStringLiteral("warning"), QStringLiteral("-y"),
-        QStringLiteral("-user_agent"), QStringLiteral("VLC/3.0.9 LibVLC/3.0.9"),
+    const QStringList args = QStringList{
+        QStringLiteral("-hide_banner"), QStringLiteral("-loglevel"), QStringLiteral("warning"), QStringLiteral("-y")} + StreamOptions::ffmpegArgs(url) + QStringList{
         QStringLiteral("-reconnect"), QStringLiteral("1"), QStringLiteral("-reconnect_streamed"), QStringLiteral("1"),
         QStringLiteral("-reconnect_delay_max"), QStringLiteral("10"),
         QStringLiteral("-rw_timeout"), QStringLiteral("20000000"),
