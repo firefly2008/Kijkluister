@@ -74,52 +74,52 @@
         <translation>Free on YouTube</translation>
     </message>
     <message>
-        <location filename="../src/appmodel.cpp" line="453" />
+        <location filename="../src/appmodel.cpp" line="449" />
         <source>Films &amp; Series</source>
         <translation>Movies &amp; Series</translation>
     </message>
     <message>
-        <location filename="../src/appmodel.cpp" line="454" />
+        <location filename="../src/appmodel.cpp" line="450" />
         <source>Live tv</source>
         <translation>Live TV</translation>
     </message>
     <message>
-        <location filename="../src/appmodel.cpp" line="455" />
+        <location filename="../src/appmodel.cpp" line="451" />
         <source>Regionale tv</source>
         <translation>Regional TV</translation>
     </message>
     <message>
-        <location filename="../src/appmodel.cpp" line="456" />
+        <location filename="../src/appmodel.cpp" line="452" />
         <source>Schilderij</source>
         <translation>Art frame</translation>
     </message>
     <message>
-        <location filename="../src/appmodel.cpp" line="457" />
+        <location filename="../src/appmodel.cpp" line="453" />
         <source>Teletekst</source>
         <translation>Teletext</translation>
     </message>
     <message>
-        <location filename="../src/appmodel.cpp" line="470" />
+        <location filename="../src/appmodel.cpp" line="466" />
         <source>%1 series</source>
         <translation>%1 series</translation>
     </message>
     <message>
-        <location filename="../src/appmodel.cpp" line="470" />
+        <location filename="../src/appmodel.cpp" line="466" />
         <source>%1 films</source>
         <translation>%1 films</translation>
     </message>
     <message>
-        <location filename="../src/appmodel.cpp" line="470" />
+        <location filename="../src/appmodel.cpp" line="466" />
         <source>%1 films en series</source>
         <translation>%1 films and series</translation>
     </message>
     <message>
-        <location filename="../src/appmodel.cpp" line="502" />
+        <location filename="../src/appmodel.cpp" line="498" />
         <source>Verder kijken</source>
         <translation>Continue watching</translation>
     </message>
     <message>
-        <location filename="../src/appmodel.cpp" line="511" />
+        <location filename="../src/appmodel.cpp" line="507" />
         <source>Nu op de radio: %1</source>
         <translation>Now on the radio: %1</translation>
     </message>

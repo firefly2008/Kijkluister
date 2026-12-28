@@ -615,6 +615,8 @@ QtObject {
             const stays = !has("NLZIET series")
             webVideo.setDirect("NLZIET", true)
             console.info("NLZIET ok", without && placed && locked && !parental.isLocked(path) && hidden && stays && has("NLZIET series"), without, placed, locked, hidden, stays)
+            const logo = "qrc:/assets/logos/nlziet.png"
+            console.info("NLZIET logo ok", webVideo.iconAt(names().indexOf("NLZIET")) === logo && webVideo.iconAt(names().indexOf("NLZIET series")) === logo)
             // Eigen volgorde: nieuwe directe tegels komen achter hun dienst, waar die ook staat
             webVideo.move(names().indexOf("Netflix"), 4)
             const all = webVideo.directServices()

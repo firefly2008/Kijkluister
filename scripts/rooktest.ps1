@@ -381,7 +381,7 @@ public class Inp {
                'playback' = @('Playback ok true', 'Ad blocks ok true', 'Subtitle finder ok true', 'Ratings ok true', 'Subtitle look ok true'); 'tabs-teletext' = @('Teletext tile ok true')
                'subfind' = @('Subtitles once ok true'); 'podcastspeed' = @('Podcast seek ok true', 'Podcast slow ok true')
                'adskip' = @('Ads button ok true', 'Recording speed ok true', 'Ads skip in player ok true')
-               'streaming' = @('Streaming merge ok true', 'Streaming search ok true', 'Streaming direct ok true'); 'youtube' = @('YouTube tile ok true', 'YouTube screen ok true', 'YouTube channel https://www.youtube.com/channel/UCkijkluistertest/videos'); 'nlziet' = @('Stream open home https://app.nlziet.nl/zoeken/bladeren/explore-series', 'Direct tiles ok true', 'Direct hide ok true')
+               'streaming' = @('Streaming merge ok true', 'Streaming search ok true', 'Streaming direct ok true'); 'youtube' = @('YouTube tile ok true', 'YouTube screen ok true', 'YouTube channel https://www.youtube.com/channel/UCkijkluistertest/videos'); 'nlziet' = @('Stream open home https://app.nlziet.nl/zoeken/bladeren/explore-series', 'Direct tiles ok true', 'Direct hide ok true', 'NLZIET logo ok true')
                'reserve' = @('Reserve headers ok true', 'Reserve error ok true', 'Reserve stall ok true')
                'vod' = @('Media browse ok true', 'Vod list ok true', 'Vod film ok true', 'Vod resume ok true', 'Vod forget ok true', 'Vod trailer ok true', 'Vod refused player ok true', 'Vod series ok true')
                'download' = @('Download files ok true', 'Download offline ok true', 'Download series ok true')

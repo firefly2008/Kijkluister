@@ -247,8 +247,13 @@ void AppModel::saveCustomTiles(const QList<App> &tiles)
 
 QString AppModel::faviconFile(const QString &url) const
 {
+    // NLZIET: het eigen logo zit in Kijkluister, want de pictogramdienst heeft geen bruikbaar logo
+    const QString host = QUrl(url).host();
+    if (host == QLatin1String("nlziet.nl") || host.endsWith(QLatin1String(".nlziet.nl"))) {
+        return QStringLiteral(":/assets/logos/nlziet.png");
+    }
     const QString hash = QString::fromLatin1(
-        QCryptographicHash::hash(QUrl(url).host().toUtf8(), QCryptographicHash::Md5).toHex().left(12));
+        QCryptographicHash::hash(host.toUtf8(), QCryptographicHash::Md5).toHex().left(12));
     return dataDir() + QStringLiteral("/images/site-") + hash + QStringLiteral(".png");
 }
 
@@ -271,18 +276,6 @@ void AppModel::fetchFavicons()
             QImage image;
             if (reply->error() != QNetworkReply::NoError || !image.loadFromData(bytes) || image.width() < 32) {
                 qInfo() << "No site icon for" << target << reply->errorString();
-                // Site geeft geen bruikbaar pictogram (verbinding wel in orde): meegeleverd logo gebruiken
-                if (reply->error() == QNetworkReply::NoError && QUrl(target).host().contains(QLatin1String("nlziet.nl"))) {
-                    QFile::copy(QStringLiteral(":/assets/logos/nlziet.png"), file);
-                    QFile::setPermissions(file, QFile::ReadOwner | QFile::WriteOwner);
-                    ++m_revision;
-                    Q_EMIT revisionChanged();
-                    for (int row = 0; row < m_apps.size(); ++row) {
-                        if (m_apps.at(row).path == target) {
-                            Q_EMIT dataChanged(index(row), index(row), {IconRole, AccentRole});
-                        }
-                    }
-                }
                 return;
             }
             image.save(file, "PNG");
@@ -419,6 +412,9 @@ QVariant AppModel::data(const QModelIndex &index, int role) const
         }
         if (m_kind == Web) {
             const QString file = faviconFile(app.path);
+            if (file.startsWith(QLatin1Char(':'))) {
+                return QStringLiteral("qrc") + file;
+            }
             return QFile::exists(file) ? QUrl::fromLocalFile(file).toString() : QString();
         }
         return QString(QStringLiteral("image://appicon/")
