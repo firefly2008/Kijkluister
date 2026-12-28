@@ -81,8 +81,9 @@ FocusScope {
                 font.weight: Font.DemiBold
                 text: page.meta
             }
-            Row {
+            Flow {                             // grote letters of veel knoppen: op een tweede regel verder
                 id: actionRow
+                width: page.width - page.unit * 16
                 spacing: page.unit * 1.3
                 function buttons() {
                     return Array.from(children).filter(b => b.visible && b.enabled && b.clicked !== undefined)

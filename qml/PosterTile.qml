@@ -14,6 +14,7 @@ Item {
     readonly property bool more: modelData.more === true     // laatste tegel van een rij: alles bekijken
     signal activated()
     signal hovered()
+    signal menuRequested()                 // rechtermuisknop of lang indrukken
 
     implicitWidth: unit * 16
     implicitHeight: frame.y + frame.height + unit + titleMetrics.height * 2
@@ -100,7 +101,9 @@ Item {
     MouseArea {
         anchors.fill: parent
         hoverEnabled: true
+        acceptedButtons: Qt.LeftButton | Qt.RightButton
         onEntered: tile.hovered()
-        onClicked: tile.activated()
+        onClicked: (mouse) => { if (mouse.button === Qt.RightButton) tile.menuRequested(); else tile.activated() }
+        onPressAndHold: tile.menuRequested()
     }
 }

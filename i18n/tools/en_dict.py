@@ -1300,4 +1300,8 @@ a(
 "%1 afleveringen","%1 episodes",
 "Hierna: ","Up next: ",
 "Taal en ondertitels","Language and subtitles",
+"Verwijderen uit Verder kijken","Remove from Continue watching",
+"Kijkluister vergeet dan ook waar je gebleven was.","Kijkluister will also forget where you left off.",
+"Uit Verder kijken gehaald","Removed from Continue watching",
+"Uit Verder kijken","Remove from list",
 )

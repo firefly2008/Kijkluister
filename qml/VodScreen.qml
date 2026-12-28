@@ -47,6 +47,7 @@ FocusScope {
     function shut() {
         vodPlayer.shutDown()
         downloadMenu.visible = false
+        titleMenu.visible = false
         downloadPanel.visible = false
         searchBox.visible = false
         detail = null
@@ -55,6 +56,7 @@ FocusScope {
     function back() {
         if (vodPlayer.isOpen) vodPlayer.back()
         else if (downloadMenu.visible) downloadMenu.close()
+        else if (titleMenu.visible) titleMenu.close()
         else if (downloadPanel.visible) downloadPanel.back()
         else if (searchBox.visible) searchBox.close()
         else if (detail !== null && !direct) {
@@ -166,6 +168,30 @@ FocusScope {
         if (episodes.length > 0) episodeList.forceActiveFocus()
         else playButton.forceActiveFocus()
     }
+    // --- Uit Verder kijken halen: menuknop op een poster, of de knop bij de titel zelf ---
+    function askForget(item) {
+        if (!item || !item.key || !(vod.progressFor(item).when > 0)) return
+        titleMenu.item = item
+        titleMenu.open(item.title, [
+            { label: qsTr("Verwijderen uit Verder kijken"), action: "forget" },
+            { label: qsTr("Terug"), action: "" }
+        ], detail !== null ? forgetButton : browser, qsTr("Kijkluister vergeet dan ook waar je gebleven was."))
+    }
+    function forgetTitle(item) {
+        const index = browser.gridIndex, category = vod.category
+        vod.forget(item)
+        revision += 1
+        if (detail !== null) {
+            progress = vod.progressFor(detail)
+            page.showEpisode(0)
+            playButton.forceActiveFocus()
+        } else {
+            if (!overview && vod.search === "" && vod.category !== category) toOverview()   // de lijst is leeg en dus weg
+            else browser.gridIndex = Math.min(index, vod.count - 1)
+            browser.focusContent()
+        }
+        root.showToast(qsTr("Uit Verder kijken gehaald"), 3000)
+    }
     // --- Downloaden om zonder internet te kijken ---
     function stateLabel(state) {
         return state === "done" ? qsTr("gedownload") : state === "active" ? qsTr("wordt gedownload") : state === "waiting" ? qsTr("in de wachtrij") : ""
@@ -258,6 +284,7 @@ FocusScope {
                    : vod.kind === "show" ? qsTr("Je aanbieder heeft geen series.") : qsTr("Je aanbieder heeft geen films.")
         onCurrentChanged: extraTimer.restart()
         onActivated: (item) => vs.showDetail(item)
+        onMenuRequested: (item) => vs.askForget(item)
         onChipChosen: (key) => vs.choose(key)
         onMoreRequested: (key) => vs.choose(key)
         onTyped: (text) => searchBox.open(vod.search + text)
@@ -368,6 +395,14 @@ FocusScope {
             onClicked: vs.askDownload(Math.max(0, episodeList.currentIndex))
         }
         PillButton {
+            id: forgetButton
+            unit: vs.unit
+            visible: vs.progress.when > 0
+            icon: "\uE74D"
+            text: qsTr("Uit Verder kijken")
+            onClicked: vs.askForget(vs.detail)
+        }
+        PillButton {
             unit: vs.unit
             icon: "\uE72B"
             Accessible.name: qsTr("Terug")
@@ -461,6 +496,12 @@ FocusScope {
         id: downloadMenu
         z: 35
         onChosen: (action) => vs.handleDownload(action)
+    }
+    MenuOverlay {
+        id: titleMenu
+        property var item: null
+        z: 35
+        onChosen: (action) => { if (action === "forget") vs.forgetTitle(item) }
     }
 
     VodPlayer {

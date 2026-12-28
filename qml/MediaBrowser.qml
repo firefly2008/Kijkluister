@@ -36,6 +36,7 @@ FocusScope {
     signal chipChosen(string key)
     signal moreRequested(string key)
     signal activated(var item)
+    signal menuRequested(var item)         // menuknop, rechtermuisknop of lang indrukken op een poster
     signal typed(string text)
 
     onRevisionChanged: Qt.callLater(refresh)
@@ -313,10 +314,12 @@ FocusScope {
                     selected: posters.activeFocus && posters.currentIndex === index
                     progress: more ? -1 : (browser.revision, browser.progressOf(modelData))
                     onActivated: { posters.currentIndex = index; posters.forceActiveFocus(); section.choose(index) }
+                    onMenuRequested: { posters.currentIndex = index; posters.forceActiveFocus(); section.menu(index) }
                     onHovered: if (browser.hoverSelects) { posters.currentIndex = index; posters.forceActiveFocus() }
                 }
                 Keys.onReturnPressed: section.choose(currentIndex)
                 Keys.onEnterPressed: section.choose(currentIndex)
+                Keys.onMenuPressed: section.menu(currentIndex)
                 Keys.onLeftPressed: (event) => {
                     if (currentIndex <= 0) browser.focusRail()
                     else event.accepted = false
@@ -327,6 +330,10 @@ FocusScope {
                 if (!item) return
                 if (item.more) browser.moreRequested(modelData.key)
                 else browser.activated(item)
+            }
+            function menu(index) {
+                const item = items[index]
+                if (item && !item.more) browser.menuRequested(item)
             }
         }
     }
@@ -360,10 +367,12 @@ FocusScope {
             selected: grid.activeFocus && grid.currentIndex === index
             progress: (browser.revision, browser.progressOf(modelData))
             onActivated: { grid.currentIndex = index; grid.forceActiveFocus(); browser.activated(modelData) }
+            onMenuRequested: { grid.currentIndex = index; grid.forceActiveFocus(); browser.menuRequested(modelData) }
             onHovered: if (browser.hoverSelects) { grid.currentIndex = index; grid.forceActiveFocus() }
         }
         Keys.onReturnPressed: if (count > 0) browser.activated(browser.gridItemAt(currentIndex))
         Keys.onEnterPressed: if (count > 0) browser.activated(browser.gridItemAt(currentIndex))
+        Keys.onMenuPressed: if (count > 0) browser.menuRequested(browser.gridItemAt(currentIndex))
         Keys.onUpPressed: (event) => {
             if (currentIndex < columns) chipList.forceActiveFocus()
             else event.accepted = false
