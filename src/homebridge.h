@@ -26,10 +26,15 @@ public:
     bool external() const { return m_external; }
     bool showButton() const { return m_showButton; }
 
-    // Na het openen van een app/website/film aanroepen
-    Q_INVOKABLE void externalLaunched();
-    // Home-knop of Home-toets: app sluiten/minimaliseren en Kijkluister naar voren
+    // Na het openen van een app/website/film aanroepen. returnHere (trailer): leave() gaat terug naar het scherm
+    // waar je was; backLeaves: kort Terug of Esc doet dat ook, in plaats van de vorige pagina
+    Q_INVOKABLE void externalLaunched(bool returnHere = false, bool backLeaves = false);
+    // App sluiten/minimaliseren en Kijkluister naar voren, op het startscherm
     Q_INVOKABLE void goHome();
+    // Home-knop, Home-toets, Terug of Esc vasthouden: als goHome, maar na een trailer blijft het scherm eronder staan
+    Q_INVOKABLE void leave();
+    bool backLeaves() const { return m_external && m_backLeaves; }
+    void trailerFinished();   // de trailer is afgelopen (zie pagetweaks.h)
     // Esc in een externe app: "hold" (1 s vasthouden), "double" (twee keer snel) of "direct"
     Q_INVOKABLE void setEscMode(const QString &mode);
     // Kijkluister naar voren halen zonder iets te sluiten (bv. bij een herinnering)
@@ -54,10 +59,12 @@ public:
 Q_SIGNALS:
     void changed();
     void homeRequested();
+    void returned();                             // Kijkluister staat weer voorop, zelfde scherm
     void volumeChanged(int level, bool muted);   // level 0-100
 
 private:
     void poll();
+    void closeExternal();
     void setShowButton(bool show);
 
     QWindow *m_main;
@@ -73,8 +80,11 @@ private:
     QTimer m_backHold;
     bool m_backFired = false;
     bool m_external = false;
+    bool m_returnHere = false;
+    bool m_backLeaves = false;
     bool m_showButton = false;
     bool m_escDown = false;
+    bool m_escLeft = false;
     qint64 m_launchedAt = 0;
     qint64 m_lastNearTop = 0;
 };

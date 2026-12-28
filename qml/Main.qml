@@ -458,8 +458,9 @@ Rectangle {
         if (selfTest !== "") return
         const open = () => {
             radioPlayer.stopPlayback()
-            if (appModel.openWebsite(url)) {
-                homeBridge.externalLaunched()
+            if (appModel.openTrailer(url)) {
+                // 4.28: na de trailer terug naar de film. Bij zoekresultaten gaat Terug eerst naar de vorige pagina
+                homeBridge.externalLaunched(true, url.indexOf("/watch?") > 0)
                 showToast(qsTr("Trailer van %1 wordt geopend…").arg(title), 12000)
             } else {
                 showToast(qsTr("Trailer kon niet worden geopend"), 5000)
@@ -2031,7 +2032,7 @@ Rectangle {
         withYoutube(back, () => {
             radioPlayer.stopPlayback()
             if (appModel.openWebsite(channel.url)) {
-                homeBridge.externalLaunched()
+                homeBridge.externalLaunched(youtubeScreen.visible)   // de Home-knop brengt je terug bij de lijst met kanalen
                 showToast(channel.title + qsTr(" wordt geopend…"), 12000)
             } else {
                 showToast(channel.title + qsTr(" kon niet worden geopend. Probeer het opnieuw."), 5000)

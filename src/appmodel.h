@@ -123,6 +123,7 @@ public:
     Q_INVOKABLE bool openUri(const QString &uri);
     static QString webDefaultUrl(const QString &name);   // adres van een meegeleverde web-tegel, bv. "Netflix"
     Q_INVOKABLE bool openWebsite(const QString &url) { return launchWeb(url); }   // schermvullend, zoals een web-tegel
+    Q_INVOKABLE bool openTrailer(const QString &url) { return launchWeb(url, true); }   // sluit vanzelf na de video
     Q_INVOKABLE QString nameAt(int row) const;
     Q_INVOKABLE bool hasCustomIcon(int row) const;
     Q_INVOKABLE QString iconAt(int row) const;
@@ -168,7 +169,7 @@ private:
     void saveCustomTiles(const QList<App> &tiles);
     QString faviconFile(const QString &url) const;
     void fetchFavicons();
-    bool launchWeb(const QString &url);
+    bool launchWeb(const QString &url, bool trailer = false);
 
     QColor accentFor(const App &app) const;
     void applyOrder(QList<App> &tiles) const;
