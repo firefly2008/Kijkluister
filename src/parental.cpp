@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "parental.h"
 
+#include "appmodel.h"
+
 #include <QCryptographicHash>
 #include <QDateTime>
 #include <QRandomGenerator>
@@ -95,17 +97,23 @@ void Parental::lockNow()
     Q_EMIT changed();
 }
 
+// De tegel met series van NLZIET deelt het slot met de tegel NLZIET
+static QString lockPath(const QString &path)
+{
+    return path == QLatin1String(AppModel::kNlzietSeries) ? AppModel::webDefaultUrl(QStringLiteral("NLZIET")) : path;
+}
+
 bool Parental::isLocked(const QString &path) const
 {
-    return !path.isEmpty() && locked().contains(path);
+    return !path.isEmpty() && locked().contains(lockPath(path));
 }
 
 void Parental::setLocked(const QString &path, bool on)
 {
     QStringList list = locked();
-    list.removeAll(path);
+    list.removeAll(lockPath(path));
     if (on) {
-        list.append(path);
+        list.append(lockPath(path));
     }
     sset(QStringLiteral("parental/locked"), list);
     Q_EMIT changed();

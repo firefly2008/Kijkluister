@@ -39,6 +39,8 @@ class AppModel : public QAbstractListModel
 
     // Web-tegels: welk tabblad zichtbaar is
     Q_PROPERTY(QString category READ category WRITE setCategory NOTIFY categoryChanged)
+    // Videorij: abonnement op NLZIET, dan staat er een tegel met alle series van NLZIET (4.27.1)
+    Q_PROPERTY(bool nlziet READ nlziet WRITE setNlziet NOTIFY countChanged)
 
 public:
     enum Roles { NameRole = Qt::UserRole + 1, PathRole, IconRole, CustomIconRole, AccentRole };
@@ -64,6 +66,11 @@ public:
             Q_EMIT categoryChanged();
         }
     }
+    // Overzicht met alle series van NLZIET
+    static constexpr char kNlzietSeries[] = "https://app.nlziet.nl/zoeken/bladeren/explore-series";
+    bool nlziet() const { return m_settings.value(key("nlziet"), false).toBool(); }
+    void setNlziet(bool on);
+    Q_INVOKABLE static QString nlzietSeriesUrl() { return QString::fromLatin1(kNlzietSeries); }
     bool showHero() const { return m_settings.value(QStringLiteral("showHero"), true).toBool(); }
     double fontScale() const { return m_settings.value(QStringLiteral("fontScale"), 1.0).toDouble(); }
     QStringList sectionOrder() const { return m_settings.value(key("sectionOrder")).toStringList(); }

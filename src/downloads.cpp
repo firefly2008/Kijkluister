@@ -603,7 +603,7 @@ QVariantMap Downloads::toMap(const Job &job) const
         detail = job.error;
     } else {
         const QString size = job.total > 0 ? tr("%1 van %2").arg(locale.formattedDataSize(job.size, 1, QLocale::DataSizeTraditionalFormat), locale.formattedDataSize(job.total, 1, QLocale::DataSizeTraditionalFormat)) : job.size > 0 ? locale.formattedDataSize(job.size, 1, QLocale::DataSizeTraditionalFormat) : QString();
-        detail = state == QLatin1String("active") ? tr("Bezig") : m_hold ? tr("Wacht tot je klaar bent met kijken of opnemen") : tr("Wacht");
+        detail = state == QLatin1String("active") ? tr("Bezig") : m_hold ? tr("Wacht tot het kijken, opnemen of testen van zenders klaar is") : tr("Wacht");
         if (!size.isEmpty()) {
             detail += QStringLiteral("  ·  ") + size;
         }

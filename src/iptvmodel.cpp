@@ -16,6 +16,7 @@ IptvModel::IptvModel(const QString &dataDir, QObject *parent)
     m_favoriteOrder.removeDuplicates();
     m_favorites = QSet<QString>(m_favoriteOrder.begin(), m_favoriteOrder.end());
     m_group = m_favorites.isEmpty() ? allGroup : favoritesGroup;
+    loadManage();
     loadCache();
     rebuildGroups();
     // Tot 4.24 hadden favorieten geen eigen volgorde: eenmalig in de volgorde van de zenderlijst zetten
@@ -130,6 +131,10 @@ QVariant IptvModel::data(const QModelIndex &index, int role) const
         return m_favorites.contains(c.url);
     case NumberRole:
         return numberFor(index.row());
+    case QualityRole:
+        return qualityLabel(heightOf(c));
+    case DeadRole:
+        return m_states.value(c.url).state == Dead;
     }
     return {};
 }
@@ -137,7 +142,8 @@ QVariant IptvModel::data(const QModelIndex &index, int role) const
 QHash<int, QByteArray> IptvModel::roleNames() const
 {
     return {{NameRole, "name"}, {IconRole, "iconSource"}, {AccentRole, "accent"}, {GroupRole, "group"},
-            {UrlRole, "url"}, {FavoriteRole, "favorite"}, {NumberRole, "number"}};
+            {UrlRole, "url"}, {FavoriteRole, "favorite"}, {NumberRole, "number"},
+            {QualityRole, "quality"}, {DeadRole, "dead"}};
 }
 
 void IptvModel::setGroup(const QString &group)
@@ -167,16 +173,19 @@ void IptvModel::applyFilter()
     QList<int> visible;
     for (int i = 0; i < m_all.size(); ++i) {
         const Channel &c = m_all.at(i);
+        if (isOff(c)) {
+            continue;
+        }
         if (!needle.isEmpty()) {
-            // Zoeken gaat altijd over alle zenders
-            if (!c.name.contains(needle, Qt::CaseInsensitive)) {
+            // Zoeken gaat over alle zenders, behalve wat je zelf verborgen hebt
+            if (!c.name.contains(needle, Qt::CaseInsensitive) || !offered(c)) {
                 continue;
             }
         } else if (m_group == favoritesGroup) {
             if (!m_favNumbers.contains(c.url)) {
                 continue;
             }
-        } else if (m_group != allGroup && c.group != m_group) {
+        } else if (m_group == allGroup ? m_hiddenGroups.contains(c.group) : c.group != m_group) {
             continue;
         }
         visible.append(i);
@@ -193,6 +202,20 @@ void IptvModel::applyFilter()
         std::sort(visible.begin(), visible.end(), [this](int a, int b) {
             return m_favNumbers.value(m_all.at(a).url) < m_favNumbers.value(m_all.at(b).url);
         });
+    } else if (needle.isEmpty() && m_channelOrder.contains(m_group)) {
+        // Zelf gesorteerd; nieuwe zenders komen achteraan
+        const QStringList &order = m_channelOrder[m_group];
+        QHash<QString, int> place;
+        for (int i = 0; i < order.size(); ++i) {
+            place.insert(order.at(i), i);
+        }
+        QHash<int, int> rank;
+        for (int i : std::as_const(visible)) {
+            rank.insert(i, place.value(channelId(m_all.at(i).url), int(order.size())));
+        }
+        std::stable_sort(visible.begin(), visible.end(), [&rank](int a, int b) { return rank.value(a) < rank.value(b); });
+    } else {
+        orderVersions(visible);
     }
     beginResetModel();
     m_visible = visible;
@@ -233,33 +256,25 @@ const Regional regionals[] = {
 void IptvModel::rebuildGroups()
 {
     // Regionale zenders altijd in hun eigen groep
-    m_all.erase(std::remove_if(m_all.begin(), m_all.end(), [](const Channel &c) { return c.group == regionalGroup; }), m_all.end());
+    m_all.removeIf([](const Channel &c) { return c.builtin; });
     QList<Channel> regional;
     for (const Regional &r : regionals) {
         regional.append({QString::fromUtf8(r.name), QString::fromUtf8(r.logo), regionalGroup, QString::fromUtf8(r.url),
                          QString::fromUtf8(r.epg), -1, QString()});
+        regional.last().builtin = true;
     }
     m_all.append(regional);   // achteraan: in "Alle zenders" blijven je eigen zenders vooraan
-    m_all.erase(std::remove_if(m_all.begin(), m_all.end(), [](const Channel &c) { return c.group == nlGroup; }), m_all.end());
     for (const NlChannel &n : nlChannels) {
         m_all.append({QString::fromUtf8(n.name), QString(), nlGroup, webPrefix + QString::fromUtf8(n.page),
                       QString::fromUtf8(n.epg), -1, QString()});
+        m_all.last().builtin = true;
     }
 
-    QStringList groups{favoritesGroup, allGroup};
-    QSet<QString> seen;
-    for (const Channel &c : std::as_const(m_all)) {
-        if (!seen.contains(c.group)) {
-            seen.insert(c.group);
-            groups.append(c.group); // volgorde van de aanbieder aanhouden
-        }
+    for (Channel &c : m_all) {
+        applyEdit(c);
     }
-    // Regionale tv als eerste groep na Alle zenders
-    groups.removeAll(regionalGroup);
-    groups.insert(2, regionalGroup);
-    groups.removeAll(nlGroup);
-    groups.insert(2, nlGroup);
-    m_groups = groups;
+    countGroups();
+    applyGroups();
     // Zolang je zelf nog niets kiest: begin bij de Nederlandse zenders (niet bij ruim 1.000 zenders)
     if (!m_groupChosen && m_group == allGroup && m_groups.contains(QStringLiteral("Nederland"))) {
         m_group = QStringLiteral("Nederland");
@@ -732,10 +747,11 @@ void IptvModel::saveCache() const
 {
     QJsonArray array;
     for (const Channel &c : m_all) {
-        if (c.group == regionalGroup || c.group == nlGroup) {
+        if (c.builtin) {
             continue;
         }
-        array.append(QJsonArray{c.name, c.logo, c.group, c.url, c.epgId, c.xtreamSource, c.streamId,
+        // Eigen wijzigingen staan apart (iptvedit.cpp)
+        array.append(QJsonArray{c.matchName(), c.edited ? c.ownerLogo : c.logo, c.edited ? c.ownerGroup : c.group, c.url, c.epgId, c.xtreamSource, c.streamId,
                                 c.catchup, c.catchupSource, c.catchupDays, c.source, c.options});
     }
     // Versleuteld: de links bevatten bij Xtream en veel M3U-lijsten gebruikersnaam en wachtwoord

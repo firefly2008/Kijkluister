@@ -19,6 +19,8 @@ Item {
     property string subtitle: ""
     property real progress: -1
     property bool badge: false        // rood bolletje: er wordt opgenomen of er staat iets gepland
+    property string tag: ""           // klein label linksboven, bijvoorbeeld de beeldkwaliteit van een zender
+    property bool tagWarning: false
     readonly property bool wide: backdrop !== "" || progress >= 0
     // "glyph:<teken>": pictogram uit het Windows-lettertype in plaats van een afbeelding
     readonly property bool isGlyph: iconSource.startsWith("glyph:")
@@ -183,6 +185,30 @@ Item {
                 elide: Text.ElideRight
                 text: tile.name
             }
+        }
+    }
+
+    Rectangle {
+        visible: tile.tag !== ""
+        z: 3
+        anchors.top: card.top
+        anchors.left: card.left
+        anchors.margins: card.height * 0.07
+        width: tagText.implicitWidth + card.height * 0.12
+        height: tagText.implicitHeight + card.height * 0.03
+        radius: card.height * 0.04
+        color: tile.tagWarning ? "#c62828" : "#b0000000"
+        border.color: "#55ffffff"
+        border.width: 1
+        scale: card.scale
+        Text {
+            id: tagText
+            textFormat: Text.PlainText
+            anchors.centerIn: parent
+            color: "white"
+            font.pixelSize: (card.height * 0.11) * appModel.fontScale
+            font.weight: Font.DemiBold
+            text: tile.tag
         }
     }
 

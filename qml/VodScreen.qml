@@ -26,7 +26,7 @@ FocusScope {
 
     Binding { target: downloads; property: "hideAdult"; value: parental.enabled && !parental.unlocked }
     // Veel abonnementen staan maar één verbinding toe: kijken en opnemen gaan voor
-    Binding { target: downloads; property: "hold"; value: iptvScreen.playing || recorder.recording || (vodPlayer.isOpen && !vodPlayer.local) }
+    Binding { target: downloads; property: "hold"; value: iptvScreen.playing || recorder.recording || deviceStream.active || channelTest.running || (vodPlayer.isOpen && !vodPlayer.local) }
     Binding { target: vod; property: "hideAdult"; value: parental.enabled && !parental.unlocked }
 
     function open(kind, item) {
