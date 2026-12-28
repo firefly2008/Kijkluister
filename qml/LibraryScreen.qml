@@ -376,7 +376,7 @@ FocusScope {
                 model: [
                     { label: qsTr("Films"), glyph: "", action: "movies" },
                     { label: qsTr("Series"), glyph: "", action: "shows" }
-                ].concat(vod.available && !profiles.kids ? [{ label: qsTr("Van je tv-aanbieder"), glyph: "\uE7F4", action: "vod" }] : [], [
+                ].concat((vod.available || downloads.count > 0) && !profiles.kids ? [{ label: qsTr("Van je tv-aanbieder"), glyph: "\uE7F4", action: "vod" }] : [], [
                     { label: qsTr("Bijwerken"), glyph: "", action: "scan" },
                     { label: qsTr("Mappen kiezen"), glyph: "", action: "setup" },
                     { label: qsTr("Terug"), glyph: "", action: "back" }

@@ -52,6 +52,7 @@
 #include "nowtvmodel.h"
 #include "recordingsmodel.h"
 #include "recommendmodel.h"
+#include "downloads.h"
 #include "streamproxy.h"
 #include "streamsearch.h"
 #include "vod.h"
@@ -497,6 +498,7 @@ int main(int argc, char *argv[])
     subtitleFinder.setInfoSource([&library](const QString &video) { return library.infoFor(video); });
     StreamSearch streams(appDataDir(), &library, &apiKeys);
     Vod vod(appDataDir(), &iptv);
+    Downloads downloads(appDataDir(), &vod);
     StreamProxy streamProxy;
     Ratings ratings(appDataDir(), &library);
     iptv.setRatings(&ratings);
@@ -548,6 +550,7 @@ int main(int argc, char *argv[])
     view.rootContext()->setContextProperty(QStringLiteral("ratings"), &ratings);
     view.rootContext()->setContextProperty(QStringLiteral("streams"), &streams);
     view.rootContext()->setContextProperty(QStringLiteral("vod"), &vod);
+    view.rootContext()->setContextProperty(QStringLiteral("downloads"), &downloads);
     view.rootContext()->setContextProperty(QStringLiteral("streamProxy"), &streamProxy);
     view.rootContext()->setContextProperty(QStringLiteral("tempo"), &tempo);
     RadioModel radio(appDataDir());

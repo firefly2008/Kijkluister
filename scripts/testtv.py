@@ -8,7 +8,8 @@
 /live/N.ts   beeld, geluid, twee audiotalen en teletekst 888, op ware snelheid
 /live/N.ts?utc=...   idem uit het archief (staat als "archief" in aanvragen.log)
 /player_api.php, /live/<g>/<w>/N.ts, /timeshift/...   dezelfde zenders als Xtream-account
-/movie/..., /series/...   films en afleveringen van dat account, met spoelen; film 502 alleen met de User-Agent van VLC (4.27.1)
+/movie/..., /series/...   films en afleveringen van dat account, met spoelen; film 502 alleen met de User-Agent van VLC (4.27.1);
+             501 breekt de eerste download halverwege af, 503 is een beveiligde mp4, 504 geeft een afspeellijst
 /uitval.m3u  zenders die niet werken (404), blijven hangen of eigen koppen vragen (#EXTVLCOPT)
 /tweede.m3u  een tweede aanbieder met dezelfde zenders, die wel werken
 """
@@ -197,6 +198,7 @@ def guide():
 class Handler(http.server.BaseHTTPRequestHandler):
     data = b""
     film = b""
+    broken = False
     log = ""
 
     def log_message(self, *args):
@@ -281,7 +283,18 @@ class Handler(http.server.BaseHTTPRequestHandler):
             agent = self.headers.get("User-Agent", "")
             allowed = "/502." not in path or agent.startswith("VLC/")
             self.note(("film " if allowed else "geweigerd ") + path + " " + self.headers.get("Range", "") + " " + agent)
-            if allowed:
+            if agent.startswith("VLC/") and "/501." in path and not Handler.broken and not self.headers.get("Range"):
+                Handler.broken = True
+                self.send_response(200)
+                self.send_header("Content-Length", str(len(Handler.film)))
+                self.end_headers()
+                self.wfile.write(Handler.film[:len(Handler.film) // 2])
+                self.close_connection = True
+            elif agent.startswith("VLC/") and "/503." in path:
+                self.reply(b"\0\0\0\x18ftypisom" + b"\0" * 12 + b"moov" + b"\0" * 40 + b"encv" + b"\0" * 20 + b"schm\0\0\0\0cenc" + b"\0" * 5000, "video/mp4")
+            elif agent.startswith("VLC/") and "/504." in path:
+                self.reply(b"#EXTM3U\n#EXTINF:10,\ndeel1.ts\n", "application/vnd.apple.mpegurl")
+            elif allowed:
                 self.send_film()
             else:
                 self.send_error(403)
