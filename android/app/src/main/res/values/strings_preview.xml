@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- M5, the title preview, the rent/buy dialog and the person page (design_preview/src/screens/preview.ts, confirm.ts,
+     person.ts). English only (docs/rework.md, Languages). The labels and lines PreviewRules works out are in Java,
+     where they are unit-tested. -->
+<resources>
+    <string name="preview_tab_overview">Overview</string>
+    <string name="preview_tab_episodes">Episodes</string>
+    <string name="preview_tab_where">Where to watch</string>
+    <string name="preview_tab_cast">Cast &amp; crew</string>
+    <string name="preview_tab_more">More like this</string>
+
+    <string name="preview_my_list">My list</string>
+    <string name="preview_on_my_list">On My list</string>
+    <string name="preview_mark_seen">Mark seen</string>
+    <string name="preview_seen">Seen</string>
+    <string name="preview_favorite">Favorite</string>
+    <string name="preview_trailer">Trailer</string>
+    <string name="preview_added_my_list">Added to My list</string>
+    <string name="preview_removed_my_list">Removed from My list</string>
+    <string name="preview_marked_seen">Marked as seen</string>
+    <string name="preview_marked_unseen">Marked as not seen</string>
+    <string name="preview_added_favorite">Added to favorites</string>
+    <string name="preview_removed_favorite">Removed from favorites</string>
+
+    <string name="preview_starring">Starring</string>
+    <string name="preview_no_cast">No cast information for this title yet.</string>
+    <string name="preview_season">Season %1$d</string>
+    <string name="preview_episode">E%1$d</string>
+    <string name="preview_up_next">Up next</string>
+
+    <!-- The rent/buy dialog (RentDialog, design 07-prices A): "Moon on Apple TV Store". -->
+    <string name="preview_dialog_title">%1$s on %2$s</string>
+    <string name="preview_cancel">Cancel</string>
+
+    <!-- The person page (Rebecca's pick B, 2026-11-04; design_preview/src/screens/person.ts). -->
+    <string name="person_born">Born %1$s</string>
+    <string name="person_read_more">Read more</string>
+    <string name="person_close">Close</string>
+    <string name="person_all">All · %1$d</string>
+    <string name="person_included">On your services · %1$d</string>
+    <string name="person_paid">Rent or buy · %1$d</string>
+    <string name="person_job_chip">%1$s · %2$d</string>
+    <string name="person_sort_known">Best known</string>
+    <string name="person_sort_newest">Newest first</string>
+    <string name="person_none">Nothing here yet.</string>
+    <string name="person_guide_right">OK for title details · Back to return</string>
+    <string name="person_job_acting">Actor</string>
+    <string name="person_job_directing">Director</string>
+    <string name="person_job_writing">Writer</string>
+    <string name="person_job_production">Producer</string>
+    <string name="person_job_creator">Creator</string>
+    <string name="person_dept_acting">Acting</string>
+    <string name="person_dept_directing">Directing</string>
+    <string name="person_dept_writing">Writing</string>
+    <string name="person_dept_production">Producing</string>
+    <string name="person_dept_creator">Created</string>
+</resources>

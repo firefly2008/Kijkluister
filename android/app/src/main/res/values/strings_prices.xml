@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- V2 Phase 2, real availability and prices (docs/how-it-works.md, Streaming availability and prices). English only. -->
+<resources>
+    <!-- Design 07-prices A: the green tag on the Where to watch card of the cheapest store. The cards' lines, the
+         credit and the rent/buy dialog's words are worked out in PriceCards, where they are unit-tested. -->
+    <string name="prices_cheapest">Cheapest</string>
+    <!-- Where to watch, for a title TMDB knows no service or store for in Sweden. -->
+    <string name="prices_where_none">Not on any service or store in Sweden.</string>
+    <string name="prices_where_none_us">Not on any service or store in the US.</string>
+    <!-- The Movies, TV Shows and Pick for me guide lines on the real catalogue, instead of "Illustrative …". -->
+    <string name="prices_library_guide">Scores from TMDB · Where to watch from JustWatch</string>
+    <string name="prices_pick_guide">Picks from your lists · Scores from TMDB · Where to watch from JustWatch</string>
+    <!-- Launcher settings' About notices: where availability and prices come from (their terms ask for it). -->
+    <string name="prices_notice_justwatch">Where to watch: streaming availability from JustWatch, through TMDB.</string>
+    <string name="prices_notice_itunes">Apple TV Store prices: Apple\'s iTunes Search API.</string>
+    <string name="prices_notice_watchmode">Prices: Watchmode (watchmode.com).</string>
+    <string name="prices_notice_motn">Prices: Streaming Availability API by Movie of the Night (movieofthenight.com/about/api).</string>
+    <string name="prices_where_none_nl">Not on any service or store in the Netherlands.</string>
+</resources>

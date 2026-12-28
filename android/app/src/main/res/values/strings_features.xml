@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Launcher settings › Features (F14, design_preview/src/screens/panes/features.ts). -->
+<resources>
+    <string name="settings_features">Features</string>
+    <!-- F34: Features is an overview; each feature is switched in its own section. -->
+    <string name="features_sub">What this TV runs. Each is switched on or off in its own section; a feature that is off never starts.</string>
+    <!-- The same pane as First run's Features step: all but Phone notes and Phone remote start on (Rebecca, 2026-11-02). -->
+    <string name="features_sub_setup">Everything but Phone notes and Phone remote starts on. Each is set up on its own row below, where you can also switch it on or off; one not set up when you finish is switched off.</string>
+    <string name="features_note">A pushed config.json can set these too (\"features\").</string>
+    <!-- The section's value: "5 of 6 on". -->
+    <string name="features_value">%1$d of %2$d on</string>
+    <!-- A feature's state, on Features' rows and First run's setup tabs (FirstRunRules.State). -->
+    <string name="features_needs">Off · needs %1$s</string>
+    <string name="feature_state_off">Off</string>
+    <string name="feature_state_not_set_up">On · not set up yet</string>
+    <string name="feature_state_set_up">On · set up</string>
+
+    <string name="feature_tmdb">TMDB account</string>
+    <string name="feature_tmdb_sub">Movies, TV Shows and Search, your TMDB lists, and the Account section</string>
+    <string name="feature_tmdb_off">Off: Movies, TV Shows and Search say they need a TMDB account</string>
+    <string name="feature_notes">Phone notes</string>
+    <string name="feature_notes_sub">Send a watch list from a phone to the TV</string>
+    <string name="feature_notes_off">Off: the TV doesn’t listen for notes, and no import pill shows</string>
+    <string name="feature_prices">Price lookup</string>
+    <string name="feature_prices_sub">Rent and buy prices for the stores you tick, from Watchmode and Movie of the Night</string>
+    <string name="feature_prices_off">Off: Rent and Buy still show where, without a price; Stores says it is off</string>
+    <string name="feature_weather">Weather</string>
+    <string name="feature_weather_sub">Today, tomorrow and the hourly strip on Home, from Open-Meteo</string>
+    <string name="feature_weather_off">Off: no weather on Home or in quick settings</string>
+    <string name="feature_remote">Phone remote</string>
+    <string name="feature_remote_sub">A phone on your Wi-Fi as a remote and keyboard for this launcher, and to add to My list</string>
+    <string name="feature_remote_off">Off: the TV doesn’t listen for phones, and paired phones stop working</string>
+
+    <!-- A section or setup whose feature is off: it stays, and its pane says so above the feature's On/Off (F34). -->
+    <string name="feature_off_value">Off</string>
+    <string name="feature_off_title">%1$s is off</string>
+    <string name="feature_off_sub">It doesn’t run while it is off. Switch it on to set it up here.</string>
+    <string name="feature_off_needs">%1$s needs %2$s, which is off. Switch it on to turn on both, then set up %2$s.</string>
+    <string name="feature_turn_on">Turn on</string>
+    <!-- Switched on, but what it needs is off (Phone notes without TMDB account). -->
+    <string name="feature_off_blocked">%1$s is on, but needs %2$s, which is off. Turn on %2$s to use it, or switch %1$s off.</string>
+    <string name="feature_turn_on_needs">Turn on %1$s</string>
+
+    <!-- Movies, TV Shows and Search without TMDB (TmdbGate): switched off, or not signed in. -->
+    <string name="needs_tmdb_title">%1$s needs a TMDB account</string>
+    <string name="needs_tmdb_off">Titles, artwork, your lists and search come from TMDB, a free film and TV database. TMDB account is switched off on this TV: Turn on switches it on and signs in. Apps, inputs and the clock on Home work without it.</string>
+    <string name="needs_tmdb_signed_out">Titles, artwork, your lists and search come from TMDB, a free film and TV database. Sign in once with your phone in Launcher settings › Account. Apps, inputs and the clock on Home work without it.</string>
+    <string name="needs_tmdb_sign_in">Sign in</string>
+    <!-- F16: a TV with no TMDB key yet (any build but -PmockCatalogue=true). -->
+    <string name="needs_tmdb_key_title">%1$s needs a TMDB key</string>
+    <string name="needs_tmdb_key_body">Titles, artwork and search come from TMDB, a free film and TV database, which needs a free key from this household. Add it once from a phone or laptop in Launcher settings \u203a API keys. Apps, inputs and the clock on Home work without it.</string>
+</resources>

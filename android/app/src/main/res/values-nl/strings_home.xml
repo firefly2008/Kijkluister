@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="greeting_morning">Goedemorgen</string>
+    <string name="greeting_afternoon">Goedemiddag</string>
+    <string name="greeting_evening">Goedenavond</string>
+    <string name="greeting_night">Goedenacht</string>
+    <string name="home_inputs">Ingangen</string>
+    <string name="home_shortcuts">Snelkoppelingen</string>
+    <string name="all_apps">Alle apps</string>
+    <string name="tv_settings_short">Tv-instellingen</string>
+    <string name="home_add_apps">Apps toevoegen</string>
+    <string name="home_moving">Verplaats met links en rechts, druk op OK om neer te zetten</string>
+    <string name="home_added">Op Home gezet</string>
+    <string name="home_removed">Van Home gehaald</string>
+    <string name="tile_add_to_home">Op Home zetten</string>
+    <plurals name="all_apps_count">
+        <item quantity="one">%1$d app</item>
+        <item quantity="other">%1$d apps</item>
+    </plurals>
+    <string name="tv_utilities">Tv-hulpmiddelen</string>
+    <string name="tv_utilities_tile">Tv-hulpmiddelen · %1$d</string>
+    <string name="tv_utilities_note">Apps die bij de tv zaten. Houd OK ingedrukt op een app om hem terug te zetten bij Alle apps.</string>
+    <string name="tv_utilities_move_in">Naar Tv-hulpmiddelen</string>
+    <string name="tv_utilities_move_out">Uit Tv-hulpmiddelen halen</string>
+    <string name="tv_utilities_moved_in">%1$s staat nu bij Tv-hulpmiddelen</string>
+    <string name="tv_utilities_moved_out">%1$s is uit Tv-hulpmiddelen gehaald</string>
+    <string name="back">Terug</string>
+    <string name="weather">Weer</string>
+    <string name="weather_note">Verwachting per uur en voor 7 dagen.</string>
+    <string name="weather_today">Vandaag · %1$s</string>
+    <string name="weather_tomorrow">Morgen · %1$s</string>
+    <string name="weather_summary">%1$s · max %2$s min %3$s</string>
+    <string name="wmo_clear">Helder</string>
+    <string name="wmo_mainly_clear">Vrijwel helder</string>
+    <string name="wmo_partly_cloudy">Half bewolkt</string>
+    <string name="wmo_overcast">Bewolkt</string>
+    <string name="wmo_fog">Mist</string>
+    <string name="wmo_drizzle">Motregen</string>
+    <string name="wmo_freezing_drizzle">IJzel (motregen)</string>
+    <string name="wmo_rain">Regen</string>
+    <string name="wmo_freezing_rain">IJzel</string>
+    <string name="wmo_snow">Sneeuw</string>
+    <string name="wmo_snow_grains">Motsneeuw</string>
+    <string name="wmo_rain_showers">Regenbuien</string>
+    <string name="wmo_snow_showers">Sneeuwbuien</string>
+    <string name="wmo_thunderstorm">Onweer</string>
+    <string name="wmo_thunder_hail">Onweer met hagel</string>
+    <string name="wmo_unknown">Weer</string>
+</resources>

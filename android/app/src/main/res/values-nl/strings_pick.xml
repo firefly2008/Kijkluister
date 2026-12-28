@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pick_title">Kies voor mij</string>
+    <string name="pick_context">Iets minder zoeken. Vier mogelijkheden voor vanavond.</string>
+    <string name="pick_choose_from">Kies uit</string>
+    <string name="pick_source_lists">Mijn kijklijsten</string>
+    <string name="pick_source_services">Mijn diensten</string>
+    <string name="pick_lists_label">Geïmporteerde kijklijsten · Kies er een of meer</string>
+    <string name="pick_spoken">%1$s, %2$s</string>
+    <string name="pick_lists_spoken">Geïmporteerde kijklijsten</string>
+    <string name="pick_hint">OK op een veld loopt door de keuzes. Bij Series telt de lengte van een aflevering.</string>
+    <string name="pick_mood">Waar heb je zin in?</string>
+    <string name="pick_movies">Films</string>
+    <string name="pick_shows">Series</string>
+    <string name="pick_guide_left">Voorbeeld van filters · Geen reclame. Geen betaalde tips.</string>
+    <string name="pick_guide_right">Kies met de pijltjes · OK om te selecteren</string>
+    <string name="pick_no_matches">Niets gevonden. Maak eerst een filter ruimer.</string>
+    <string name="pick_results_label">Keuzes</string>
+    <string name="pick_results_title">Zo kan vanavond eruitzien</string>
+    <string name="pick_adjust">Filters aanpassen</string>
+    <string name="pick_details">Meer over de titel</string>
+    <string name="pick_results_empty">Er past nu niets. Pas de filters aan om meer te vinden.</string>
+    <string name="pick_results_guide_left">Tips, cijfers, prijzen en beschikbaarheid zijn een voorbeeld</string>
+    <string name="pick_results_guide_right">← → Kies een tip · OK voor meer</string>
+</resources>

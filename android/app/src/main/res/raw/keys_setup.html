@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kijkluister · API-sleutels</title>
+<!--
+  F16: the page the TV's API keys QR opens on a phone, or a laptop opens at the TV's address
+  (design_preview/keys.html). The TV serves it while its API keys page shows (KeyInbox). The code is in the address's
+  #fragment, which a browser never sends, or typed. Keys go to the TV only; the page keeps nothing.
+-->
+<style>
+  body { font: 17px -apple-system, system-ui, sans-serif; margin: 0 auto; max-width: 640px; padding: 24px 20px 48px; background: #0d1117; color: #e6e9ee; line-height: 1.45; }
+  h1 { font-size: 24px; margin: 0 0 6px; }
+  h2 { font-size: 20px; margin: 0; }
+  p { color: #adb5c0; margin: 6px 0 14px; }
+  .need { display: block; font-size: 15px; font-weight: 400; color: #adb5c0; margin-top: 2px; }
+  section.key { border: 1px solid #2c3440; border-radius: 14px; padding: 16px 16px 18px; margin: 18px 0; background: #11161d; }
+  .status { font-size: 15px; margin: 8px 0 0; }
+  .status.good { color: #8fd9a8; }
+  .status.warn { color: #f2c46d; }
+  .status.bad { color: #f19a8e; }
+  .status.dim { color: #7d8999; }
+  details { margin-top: 12px; }
+  summary { font-weight: 600; color: #cfd5dd; cursor: pointer; }
+  ol { padding-left: 22px; color: #cfd5dd; margin: 8px 0 0; }
+  li { margin: 8px 0; }
+  a { color: #c4ddf7; }
+  label { display: block; font-size: 14px; color: #adb5c0; margin: 16px 0 6px; }
+  textarea, input { box-sizing: border-box; width: 100%; font: 15px ui-monospace, Menlo, monospace; padding: 10px 12px; border-radius: 10px; border: 1px solid #2c3440; background: #161c24; color: #e6e9ee; }
+  textarea { resize: vertical; }
+  button { font: 600 16px -apple-system, system-ui, sans-serif; padding: 12px 16px; border-radius: 10px; border: 0; background: #c4ddf7; color: #101820; margin-top: 10px; cursor: pointer; }
+  button:disabled { opacity: .6; cursor: default; }
+  button.small { font-size: 13px; padding: 6px 10px; margin: 0 0 0 8px; background: #2c3440; color: #e6e9ee; }
+  .copyrow { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 4px 0; }
+  .copyrow code { font: 14px ui-monospace, Menlo, monospace; color: #e6e9ee; word-break: break-all; }
+  .warn { color: #f2c46d; }
+  .small { font-size: 14px; color: #7d8999; }
+  .tip { border-left: 3px solid #c4ddf7; padding-left: 10px; }
+</style>
+</head>
+<body>
+<h1>Sleutels voor je tv</h1>
+<p>
+  Films, Series, Zoeken en prijzen op de tv komen van drie gratis diensten. Voor elke dienst maak je één keer een eigen
+  sleutel. Plak hem hier: de tv controleert hem bij de dienst en bewaart hem. Deze pagina bewaart niets.
+</p>
+<p class="tip" id="laptoptip" hidden>
+  Sleutels maken gaat makkelijker op een laptop. Open daar <b id="addr"></b>, op dezelfde wifi, en typ de code van de tv.
+</p>
+
+<div id="codebox" hidden>
+  <label for="code">De code op de tv (Kijkluister-instellingen › API-sleutels)</label>
+  <input id="code" autocomplete="off" autocapitalize="characters" maxlength="9" placeholder="K7QM-4PXT">
+  <button id="usecode">Deze code gebruiken</button>
+</div>
+<p id="badcode" class="warn" hidden></p>
+
+<section class="key" data-key="tmdb">
+  <h2>1. TMDB <span class="need">Nodig voor Films, Series en Zoeken · gratis voor eigen gebruik</span></h2>
+  <p class="status" data-status></p>
+  <details open>
+    <summary>Zo kom je eraan (ongeveer 5 minuten)</summary>
+    <ol>
+      <li>Maak een gratis account op <a href="https://www.themoviedb.org/signup" target="_blank" rel="noopener noreferrer">themoviedb.org/signup</a> en open de link in de e-mail van TMDB.</li>
+      <li>Open <a href="https://www.themoviedb.org/settings/api" target="_blank" rel="noopener noreferrer">Settings › API</a>. Kies voor een nieuwe sleutel, kies <b>Developer</b> en ga akkoord met de voorwaarden.</li>
+      <li>
+        Vul het formulier in. <b>Type of use</b>: Personal. Kopieer deze drie voor de vragen over de app:
+        <div class="copyrow"><code>Kijkluister</code><button class="small" data-copy="Kijkluister">Kopieer</button></div>
+        <div class="copyrow"><code>https://github.com/firefly2008/kijkluister</code><button class="small" data-copy="https://github.com/firefly2008/kijkluister">Kopieer</button></div>
+        <div class="copyrow"><code>A home screen for our TV that shows where films and shows can be watched.</code><button class="small" data-copy="A home screen for our TV that shows where films and shows can be watched.">Kopieer</button></div>
+        De rest gaat over jezelf. Verstuur het: de sleutel is meteen klaar.
+      </li>
+      <li>Ga terug naar <b>Settings › API</b> en kopieer het <b>API Read Access Token</b>: de lange die begint met <code>eyJ</code>. Niet de korte “API Key”.</li>
+      <li>Plak hem hieronder.</li>
+    </ol>
+  </details>
+  <label for="k-tmdb">API Read Access Token</label>
+  <textarea id="k-tmdb" rows="3" autocomplete="off" spellcheck="false" placeholder="******"></textarea>
+  <button data-send="tmdb">Controleren en bewaren op de tv</button>
+</section>
+
+<section class="key" data-key="watchmode">
+  <h2>2. Watchmode <span class="need">Huur- en koopprijzen · gratis: 2.500 credits per maand</span></h2>
+  <p class="status" data-status></p>
+  <details>
+    <summary>Zo kom je eraan (ongeveer 2 minuten)</summary>
+    <ol>
+      <li>Open <a href="https://api.watchmode.com/requestApiKey/" target="_blank" rel="noopener noreferrer">api.watchmode.com/requestApiKey</a>. Een creditcard is niet nodig.</li>
+      <li>Vul je naam en e-mail in; bij het doel: “Prices on our home TV”. Verstuur het.</li>
+      <li>Kopieer je <b>API key</b> van de pagina die dan komt, of uit je Watchmode-account.</li>
+      <li>Plak hem hieronder.</li>
+    </ol>
+  </details>
+  <label for="k-watchmode">API key</label>
+  <input id="k-watchmode" autocomplete="off" spellcheck="false">
+  <button data-send="watchmode">Controleren en bewaren op de tv</button>
+</section>
+
+<section class="key" data-key="motn">
+  <h2>3. Movie of the Night <span class="need">Meer prijzen, als Watchmode er geen heeft · hoeft niet · gratis: 1.000 aanvragen per maand</span></h2>
+  <p class="status" data-status></p>
+  <details>
+    <summary>Zo kom je eraan (ongeveer 2 minuten)</summary>
+    <ol>
+      <li>Meld je aan op <a href="https://developers.movieofthenight.com/" target="_blank" rel="noopener noreferrer">developers.movieofthenight.com</a>. Een creditcard is niet nodig.</li>
+      <li>Druk op je dashboard op <b>Copy</b> naast de API key. (Een sleutel van RapidAPI werkt hier niet.)</li>
+      <li>Plak hem hieronder.</li>
+    </ol>
+  </details>
+  <label for="k-motn">API key</label>
+  <input id="k-motn" autocomplete="off" spellcheck="false">
+  <button data-send="motn">Controleren en bewaren op de tv</button>
+</section>
+
+<p class="small">
+  Sleutels gaan rechtstreeks naar de tv over je thuisnetwerk en blijven daar. De tv toont alleen de laatste vier tekens.
+  Deze pagina werkt zolang op de tv de pagina API-sleutels openstaat.
+</p>
+<script>
+(function () {
+  var NAMES = { tmdb: 'TMDB', watchmode: 'Watchmode', motn: 'Movie of the Night' };
+  var $ = function (s) { return document.querySelector(s); };
+  var clean = function (s) { return (s || '').replace(/[^0-9A-Za-z]/g, '').toUpperCase(); };
+  var fromLink = '';
+  try { fromLink = clean(decodeURIComponent((location.hash || '').slice(1))); } catch (e) { fromLink = ''; }
+  var typed = '';
+  var code = function () { return fromLink || typed; };
+  var busy = {};
+
+  // A phone that scanned the QR gets the laptop tip; a laptop that typed the address doesn't need it.
+  if (fromLink) {
+    $('#addr').textContent = location.protocol + '//' + location.host + '/keys';
+    $('#laptoptip').hidden = false;
+  } else {
+    $('#codebox').hidden = false;
+  }
+
+  function say(msg) {
+    var p = $('#badcode');
+    p.textContent = msg || '';
+    p.hidden = !msg;
+  }
+
+  function status(id, k) {
+    var name = NAMES[id];
+    switch (k.state) {
+      case 'ok': return ['Werkt · eindigt op ' + k.last4, 'good'];
+      case 'built': return ['De tv heeft al een werkende sleutel; een sleutel die je hier plakt vervangt hem.', 'good'];
+      case 'checking': return ['Controleren bij ' + name + '…', 'dim'];
+      case 'unreachable': return ['Bewaard, nog niet gecontroleerd: de tv kon ' + name + ' niet bereiken. Later probeert hij het opnieuw.', 'warn'];
+      case 'bad': return [id === 'tmdb' ? 'TMDB weigert hem. Kopieer het hele API Read Access Token (de lange).'
+          : name + ' weigert hem. Kopieer de hele sleutel opnieuw.', 'bad'];
+      default: return [id === 'motn' ? 'Niet ingesteld · hoeft niet' : 'Niet ingesteld', 'dim'];
+    }
+  }
+
+  function paint(keys) {
+    var secs = document.querySelectorAll('section.key[data-key]');
+    for (var i = 0; i < secs.length; i++) {
+      var id = secs[i].getAttribute('data-key');
+      var k = busy[id] ? { state: 'checking', last4: '' } : (keys && keys[id]) || { state: 'unset', last4: '' };
+      var s = status(id, k);
+      var out = secs[i].querySelector('[data-status]');
+      out.textContent = s[0];
+      out.className = 'status ' + s[1];
+    }
+  }
+
+  var last = null;
+  function call(method, body) {
+    var init = { method: method, headers: { 'Authorization': 'Bearer ' + code() }, cache: 'no-store' };
+    if (body) {
+      init.headers['Content-Type'] = 'application/json';
+      init.body = JSON.stringify(body);
+    }
+    return fetch(method === 'GET' ? '/keys/state' : '/keys', init).then(function (r) {
+      return r.json().catch(function () { return { ok: false, message: 'De tv stuurde een antwoord dat deze pagina niet kan lezen.' }; })
+        .then(function (j) {
+          if (!r.ok || !j.ok) throw new Error(j.message || 'De tv weigerde dat.');
+          return j;
+        });
+    }, function () {
+      throw new Error('De tv antwoordt niet. Hij luistert alleen zolang de pagina API-sleutels openstaat, op dezelfde wifi.');
+    });
+  }
+
+  function refresh() {
+    if (!code()) return paint(null);
+    call('GET').then(function (j) { last = j.keys; say(''); paint(last); }, function (e) { say(e.message); paint(last); });
+  }
+
+  function send(id, button) {
+    var field = document.getElementById('k-' + id);
+    var value = field.value.trim();
+    if (!value) return field.focus();
+    if (!code()) { say('Typ eerst de code van de tv.'); return $('#code').focus(); }
+    busy[id] = true;
+    button.disabled = true;
+    paint(last);
+    call('POST', { id: id, key: value }).then(function (j) {
+      // The key leaves the page once the TV has it: nothing to read back off the screen.
+      field.value = '';
+      last = j.keys;
+      say('');
+    }, function (e) { say(e.message); }).then(function () {
+      busy[id] = false;
+      button.disabled = false;
+      paint(last);
+    });
+  }
+
+  $('#usecode').addEventListener('click', function () { typed = clean($('#code').value); refresh(); });
+  $('#code').addEventListener('keydown', function (e) { if (e.key === 'Enter') { typed = clean($('#code').value); refresh(); } });
+  var sends = document.querySelectorAll('[data-send]');
+  for (var i = 0; i < sends.length; i++) {
+    sends[i].addEventListener('click', function (e) { send(e.currentTarget.getAttribute('data-send'), e.currentTarget); });
+  }
+  var copies = document.querySelectorAll('[data-copy]');
+  for (var j = 0; j < copies.length; j++) {
+    copies[j].addEventListener('click', function (e) {
+      var b = e.currentTarget;
+      var text = b.getAttribute('data-copy');
+      var done = function () { b.textContent = 'Gekopieerd'; };
+      // The page is plain http, where browsers give no clipboard API: copy through a hidden field instead.
+      var fallback = function () {
+        var t = document.createElement('textarea');
+        t.value = text;
+        t.setAttribute('readonly', '');
+        t.style.position = 'fixed';
+        t.style.opacity = '0';
+        document.body.appendChild(t);
+        t.select();
+        var ok = false;
+        try { ok = document.execCommand('copy'); } catch (err) { ok = false; }
+        document.body.removeChild(t);
+        b.textContent = ok ? 'Gekopieerd' : 'Selecteer en kopieer';
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, fallback);
+      else fallback();
+    });
+  }
+  // Back on the page after making a key in another tab: what the TV has now.
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) refresh(); });
+  refresh();
+})();
+</script>
+</body>
+</html>

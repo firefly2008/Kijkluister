@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="states_saved_today">vandaag %1$s</string>
+    <string name="states_saved_yesterday">gisteren %1$s</string>
+    <string name="states_saved_earlier">op %1$s</string>
+    <string name="states_offline">Offline</string>
+    <string name="states_wifi_settings">Wifi-instellingen</string>
+    <string name="states_try_again">Opnieuw proberen</string>
+    <string name="states_trying">Proberen…</string>
+    <string name="states_still_offline">Nog steeds offline. Controleer de wifi.</string>
+    <string name="states_nothing_saved">Je bent offline en er is nog niets bewaard</string>
+    <string name="states_loading_details">Afbeeldingen en gegevens laden…</string>
+    <string name="states_lists_saved">Offline · je lijsten zoals bewaard %1$s</string>
+    <string name="states_prices_old">%1$s · prijzen kunnen verouderd zijn</string>
+    <plurals name="states_movies">
+        <item quantity="one">%1$d film</item>
+        <item quantity="other">%1$d films</item>
+    </plurals>
+    <plurals name="states_movies_of">
+        <item quantity="one">%2$d van %1$d film</item>
+        <item quantity="other">%2$d van %1$d films</item>
+    </plurals>
+    <plurals name="states_shows">
+        <item quantity="one">%1$d serie</item>
+        <item quantity="other">%1$d series</item>
+    </plurals>
+    <plurals name="states_shows_of">
+        <item quantity="one">%2$d van %1$d serie</item>
+        <item quantity="other">%2$d van %1$d series</item>
+    </plurals>
+    <string name="states_lists_note">%1$s heeft één keer internet nodig om je lijsten op te halen. Apps, ingangen en de klok op Home werken ook zonder.</string>
+    <string name="states_tab_error">%1$s kon niet laden</string>
+    <string name="states_overview_error">Gegevens konden niet laden</string>
+    <string name="states_tab_error_note">TMDB gaf geen antwoord. De rest van de pagina komt uit de bewaarde kopie.</string>
+    <string name="states_retry">Opnieuw</string>
+    <string name="states_watch_unknown">Kijken, waar te zien is nog niet geladen</string>
+    <string name="states_trailer_offline">Offline: voor de trailer is internet nodig</string>
+    <string name="states_search_saved_only">Offline · alleen bewaarde titels</string>
+    <plurals name="states_search_saved_count">
+        <item quantity="one">%1$d resultaat uit bewaarde titels</item>
+        <item quantity="other">%1$d resultaten uit bewaarde titels</item>
+    </plurals>
+    <string name="states_search_no_match">Geen bewaarde titels met “%1$s”</string>
+    <string name="states_search_no_match_note">Offline zoekt Zoeken alleen in de titels op deze tv. Voor de hele catalogus is internet nodig.</string>
+    <string name="states_search_nothing_note">Zoeken heeft één keer internet nodig om de catalogus op te halen. Eerdere zoekopdrachten werken nog.</string>
+    <string name="states_weather_updated">Offline · bijgewerkt %1$s</string>
+    <string name="states_weather_unavailable">Weer offline niet beschikbaar</string>
+</resources>

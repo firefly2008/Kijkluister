@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- First run (design_preview/README.md, First run; V2 designs 01-setup B and r2-setup-checklist). -->
+<resources>
+    <!-- The checklist. -->
+    <string name="first_run_eyebrow">First run</string>
+    <string name="first_run_title">Set up your Home screen</string>
+    <string name="first_run_title_done">You’re all set</string>
+    <string name="first_run_lead">Everything has a sensible default. Move right to open a row, or start right away.</string>
+    <string name="first_run_lead_done">Every row is done. Change any of them now, or start.</string>
+    <string name="first_run_start">Start using Home</string>
+    <string name="first_run_start_note">The same pages are in Launcher settings.</string>
+    <string name="first_run_suggested">Suggested</string>
+    <!-- The Features row's pill and value with every feature off (F14: a new install starts so). -->
+    <string name="first_run_all_off">All off</string>
+    <!-- The Stores row's pill while Price lookup is off. -->
+    <string name="first_run_price_lookup_off">Price lookup off</string>
+
+    <!-- The rows: title and the line under it. Sign in to TMDB and Weather city are the setups the Features step
+         opens (F14), no longer rows of their own. -->
+    <string name="first_run_account">Sign in to TMDB</string>
+    <string name="first_run_services">Streaming services</string>
+    <string name="first_run_stores">Stores for rent and buy</string>
+    <string name="first_run_stores_line">Where prices come from</string>
+    <string name="first_run_weather">Weather city</string>
+
+    <!-- The help pane for the focused row. -->
+    <string name="first_run_features_help_title">Choose what this TV does.</string>
+    <string name="first_run_features_help_body">On to start: TMDB account (the film and TV database behind Movies, TV Shows, Search and Pick for me), Price lookup and Weather. Off to start: Phone notes and Phone remote, since they let phones on your network reach the TV. You set up each one next; any you don’t set up is switched off when you finish.</string>
+    <!-- Since F34 each feature's On/Off is in its own section; Features only shows them all. -->
+    <string name="first_run_features_help_note">You can switch each one on or off later in Launcher settings.</string>
+    <string name="first_run_services_help_title">What does the household pay for?</string>
+    <string name="first_run_services_help_body">Titles on these services show as Included in Movies and TV Shows. The ones with an app on this TV were ticked to start with.</string>
+    <string name="first_run_services_help_note">→ opens the same pane as Launcher settings › Streaming services.</string>
+    <string name="first_run_stores_help_title">Where may we show prices from?</string>
+    <string name="first_run_stores_help_body">Rent and buy prices in kronor come from these stores, the cheapest first.</string>
+    <string name="first_run_stores_help_body_us">Rent and buy prices in dollars come from these stores, the cheapest first.</string>
+    <string name="first_run_stores_help_note">→ opens the same pane as Launcher settings › Stores for rent and buy.</string>
+    <plurals name="first_run_done_note">
+        <item quantity="one">%1$d done. Start using Home at any time; the rest keep their defaults.</item>
+        <item quantity="other">%1$d done. Start using Home at any time; the rest keep their defaults.</item>
+    </plurals>
+
+    <!-- The help pane for Start. -->
+    <string name="first_run_start_eyebrow">Start</string>
+    <string name="first_run_start_help_title">Happy with the defaults?</string>
+    <plurals name="first_run_start_help_body">
+        <item quantity="one">%1$d row still on its default. Start now and change any of it later.</item>
+        <item quantity="other">%1$d rows still on their default. Start now and change any of it later.</item>
+    </plurals>
+    <string name="first_run_ready_eyebrow">Ready</string>
+    <string name="first_run_ready_help_title">Your Home screen is set up.</string>
+    <string name="first_run_ready_help_body">Movies and TV Shows show your lists, and titles on your services are marked Included.</string>
+    <!-- All done, but TMDB account isn't set up (it is switched off as First run ends, or is off): no lists to promise. -->
+    <string name="first_run_ready_help_body_no_lists">Titles on your services are marked Included.</string>
+    <string name="first_run_settings_note">The Settings icon → Launcher settings changes any of it.</string>
+
+    <!-- The panel's footer (F28: the panel opens on the same page). -->
+    <string name="first_run_step">Step %1$d of %2$d · changes save at once</string>
+    <!-- A feature's setup, a tab under Features once it is turned on (F14). -->
+    <string name="first_run_setup_note">Set up with Features · not set up yet</string>
+    <string name="first_run_setup_note_done">Set up with Features · set up</string>
+    <string name="first_run_setup_note_off">Set up with Features · off</string>
+    <string name="first_run_not_set_up">Not set up yet</string>
+    <!-- First run switches off what isn't set up when it ends (the project lead, 2026-11-02). -->
+    <string name="first_run_will_switch_off">Not set up, so switched off when you start: %1$s.</string>
+    <string name="first_run_switched_off">Not set up, so switched off: %1$s. Turn on any time on its page.</string>
+    <string name="first_run_back_to_features">Back to Features</string>
+    <string name="first_run_next">Next: %1$s</string>
+    <string name="first_run_next_stores">Stores</string>
+    <string name="first_run_finish">Done</string>
+    <string name="first_run_stores_help_body_nl">Rent and buy prices in euros come from these stores, the cheapest first.</string>
+</resources>

@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="perf_sub">Hoeveel Kijkluister tekent en beweegt. Lichtere keuzes houden het soepel op een tv met weinig geheugen; wat je ziet blijft hetzelfde.</string>
+    <string name="perf_light_note">Deze tv begint met de lichtere keuzes, omdat hij weinig geheugen heeft (of omdat dat zo is ingesteld): geen schaduwen, geen beweging en geen bewegende details. Wat je hier kiest gaat voor.</string>
+    <string name="perf_light_mode">Lichte stand</string>
+    <string name="perf_light_mode_sub">Zet alles hieronder op het lichtst: beweging uit, geen schaduw of gloed, een effen achtergrond en niets dat beweegt.</string>
+    <string name="perf_light_mode_done">Lichte stand: alles op het lichtst</string>
+    <string name="perf_motion">Beweging</string>
+    <string name="perf_motion_sub">Schuivende pagina’s, vergroten bij kiezen en vervagen</string>
+    <string name="perf_shadows">Schaduwen</string>
+    <string name="perf_shadows_sub">De zachte schaduw onder afbeeldingen en tegels (Middernacht heeft er geen)</string>
+    <string name="perf_shadows_focus">Alleen bij de gekozen kaart</string>
+    <string name="perf_glow">Gloed</string>
+    <string name="perf_glow_sub">Het licht van het thema rond de gekozen tegel; de rand blijft</string>
+    <string name="perf_backdrop">Achtergrondbeeld</string>
+    <string name="perf_backdrop_sub">De foto of tekening achter Home, of de effen kleur van het thema</string>
+    <string name="perf_backdrop_photo">Foto</string>
+    <string name="perf_backdrop_plain">Effen kleur</string>
+    <string name="perf_details">Bewegende details</string>
+    <string name="perf_details_sub">Sneeuw, regen of bladeren over de seizoensbeelden als Home niet gebruikt wordt</string>
+    <string name="perf_on">Aan</string>
+    <string name="perf_off">Uit</string>
+    <string name="perf_value_all_on">Alles aan</string>
+    <string name="perf_value_default">Standaard</string>
+    <string name="perf_value_lighter">Lichter</string>
+    <string name="perf_value_light_mode">Lichte stand</string>
+    <string name="perf_value_custom">Aangepast</string>
+</resources>

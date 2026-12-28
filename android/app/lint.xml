@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Lint for the launcher. CI runs lintRelease; keep it at zero errors. -->
+<lint>
+    <!-- A string missing from a values-* folder falls back to English by design: translations arrive
+         one language at a time from contributors, and a partial one is better than none. -->
+    <issue id="MissingTranslation" severity="informational" />
+    <!-- The launcher icon is a full-bleed picture by design; a TV shows the banner, not this icon. -->
+    <issue id="IconLauncherShape" severity="ignore" />
+</lint>

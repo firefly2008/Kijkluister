@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_features">Functies</string>
+    <string name="features_sub">Wat deze tv doet. Elke functie zet je aan of uit in zijn eigen onderdeel; wat uit staat start nooit.</string>
+    <string name="features_sub_setup">Alles staat aan, behalve Telefoonnotities en Telefoon als afstandsbediening. Elke functie stel je hieronder in en zet je daar ook aan of uit; wat je niet instelt, gaat uit als je klaar bent.</string>
+    <string name="features_note">Dit kan ook met een config.json op de tv (\"features\").</string>
+    <string name="features_value">%1$d van %2$d aan</string>
+    <string name="features_needs">Uit · heeft %1$s nodig</string>
+    <string name="feature_state_off">Uit</string>
+    <string name="feature_state_not_set_up">Aan · nog niet ingesteld</string>
+    <string name="feature_state_set_up">Aan · ingesteld</string>
+    <string name="feature_tmdb">TMDB-account</string>
+    <string name="feature_tmdb_sub">Films, Series en Zoeken, je TMDB-lijsten en het onderdeel Account</string>
+    <string name="feature_tmdb_off">Uit: Films, Series en Zoeken melden dat ze een TMDB-account nodig hebben</string>
+    <string name="feature_notes">Telefoonnotities</string>
+    <string name="feature_notes_sub">Stuur een kijklijst van je telefoon naar de tv</string>
+    <string name="feature_notes_off">Uit: de tv luistert niet naar notities en er komt geen melding van in beeld</string>
+    <string name="feature_prices">Prijzen opzoeken</string>
+    <string name="feature_prices_sub">Huur- en koopprijzen van de winkels die je aanvinkt, via Watchmode en Movie of the Night</string>
+    <string name="feature_prices_off">Uit: Huren en Kopen tonen nog wel waar, maar zonder prijs; bij Winkels staat dat het uit is</string>
+    <string name="feature_weather">Weer</string>
+    <string name="feature_weather_sub">Vandaag, morgen en de komende uren op Home, van Open-Meteo</string>
+    <string name="feature_weather_off">Uit: geen weer op Home of in de snelle instellingen</string>
+    <string name="feature_remote">Telefoon als afstandsbediening</string>
+    <string name="feature_remote_sub">Een telefoon op je wifi als afstandsbediening en toetsenbord voor Kijkluister, en om titels aan Mijn lijst toe te voegen</string>
+    <string name="feature_remote_off">Uit: de tv luistert niet naar telefoons, en gekoppelde telefoons werken niet meer</string>
+    <string name="feature_off_value">Uit</string>
+    <string name="feature_off_title">%1$s staat uit</string>
+    <string name="feature_off_sub">Zolang het uit staat, draait het niet. Zet het aan om het hier in te stellen.</string>
+    <string name="feature_off_needs">%1$s heeft %2$s nodig, en dat staat uit. Zet het aan om beide aan te zetten en stel dan %2$s in.</string>
+    <string name="feature_turn_on">Aanzetten</string>
+    <string name="feature_off_blocked">%1$s staat aan, maar heeft %2$s nodig, en dat staat uit. Zet %2$s aan om het te gebruiken, of zet %1$s uit.</string>
+    <string name="feature_turn_on_needs">%1$s aanzetten</string>
+    <string name="needs_tmdb_title">%1$s: hiervoor is een TMDB-account nodig</string>
+    <string name="needs_tmdb_off">Titels, afbeeldingen, je lijsten en zoeken komen van TMDB, een gratis film- en tv-database. Het TMDB-account staat uit op deze tv: Aanzetten zet het aan en logt in. Live tv, Radio, Teletekst, apps en ingangen werken ook zonder.</string>
+    <string name="needs_tmdb_signed_out">Titels, afbeeldingen, je lijsten en zoeken komen van TMDB, een gratis film- en tv-database. Log één keer in met je telefoon bij Kijkluister-instellingen › Account. Live tv, Radio, Teletekst, apps en ingangen werken ook zonder.</string>
+    <string name="needs_tmdb_sign_in">Inloggen</string>
+    <string name="needs_tmdb_key_title">%1$s: hiervoor is een TMDB-sleutel nodig</string>
+    <string name="needs_tmdb_key_body">Titels, afbeeldingen en zoeken komen van TMDB, een gratis film- en tv-database. Daarvoor heb je een eigen gratis sleutel nodig. Voer hem één keer in met je telefoon of laptop bij Kijkluister-instellingen › API-sleutels. Live tv, Radio, Teletekst, apps en ingangen werken ook zonder.</string>
+</resources>

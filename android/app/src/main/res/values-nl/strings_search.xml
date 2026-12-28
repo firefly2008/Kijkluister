@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="search_placeholder">Zoek films, series, mensen en genres</string>
+    <string name="search_ghost">→ %1$s</string>
+    <string name="search_results_hint">Resultaten</string>
+    <string name="search_recent">Eerder gezocht</string>
+    <string name="search_suggestions">Suggesties</string>
+    <string name="search_no_suggestions">Nog geen suggesties</string>
+    <string name="search_tag_movie">Film</string>
+    <string name="search_tag_show">Serie</string>
+    <string name="search_tag_person">Persoon</string>
+    <string name="search_tag_genre">Genre</string>
+    <string name="search_key_space">Spatie</string>
+    <string name="search_key_delete">Wissen</string>
+    <string name="search_key_clear">Alles weg</string>
+    <string name="search_recently_viewed">Laatst bekeken</string>
+    <string name="search_from_my_list">Van Mijn lijst</string>
+    <string name="search_browse_genre">Bladeren op genre</string>
+    <plurals name="search_results_count">
+        <item quantity="one">%d resultaat</item>
+        <item quantity="other">%d resultaten</item>
+    </plurals>
+    <string name="search_filter_all">Alles</string>
+    <string name="search_filter_movies">Films</string>
+    <string name="search_filter_shows">Series</string>
+    <string name="search_filter_people">Mensen</string>
+    <string name="search_filter_included">Alleen inbegrepen</string>
+    <string name="search_filter_empty">Niets bij “%1$s”. Probeer Alles.</string>
+    <string name="search_person">Persoon</string>
+    <plurals name="search_person_titles">
+        <item quantity="one">%d titel in de catalogus</item>
+        <item quantity="other">%d titels in de catalogus</item>
+    </plurals>
+    <string name="search_no_matches">Niets gevonden voor “%1$s”</string>
+    <string name="search_no_matches_tip">Probeer minder letters, of zoek op een persoon of genre.</string>
+</resources>

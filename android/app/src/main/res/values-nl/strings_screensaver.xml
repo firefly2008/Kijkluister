@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_screensaver">Schermbeveiliging</string>
+    <string name="saver_title">Klok als schermbeveiliging</string>
+    <string name="saver_sub">De tijd en datum bewegen langzaam over een donker scherm als niemand de tv gebruikt. Dat begint alleen vanaf Home, nooit over een app of Live tv, en met elke knop ben je terug op Home.</string>
+    <string name="saver_after">Begint na</string>
+    <string name="saver_after_sub">Hoelang Home niet gebruikt wordt</string>
+    <string name="saver_off">Uit</string>
+    <string name="saver_minutes">%d min</string>
+    <string name="saver_back">Achter de klok</string>
+    <string name="saver_back_sub">Een trage kleurgloed, het beeld van het thema maar donkerder, of zwart (het best voor een oled-tv)</string>
+    <string name="saver_back_glow">Gloed</string>
+    <string name="saver_back_picture">Beeld van het thema</string>
+    <string name="saver_back_black">Zwart</string>
+    <string name="saver_show_now">Nu tonen</string>
+    <string name="saver_system_note">Deze klok kan ook de schermbeveiliging van de tv zelf zijn, waar je ook bent op de tv: kies “Kijkluister-klok” bij Schermbeveiliging in de tv-instellingen.</string>
+    <string name="dream_name">Kijkluister-klok</string>
+</resources>

@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="remote_section">Telefoon als afstandsbediening</string>
+    <string name="remote_nav">Telefoon als afstandsbediening</string>
+    <string name="remote_on">Aan</string>
+    <string name="remote_off">Uit</string>
+    <plurals name="remote_phones">
+        <item quantity="one">%d telefoon</item>
+        <item quantity="other">%d telefoons</item>
+    </plurals>
+    <string name="remote_pane_sub">Gebruik een telefoon op dezelfde wifi als afstandsbediening en toetsenbord voor Kijkluister.</string>
+    <string name="remote_what_screens">Pijltjes, OK, Terug, Home en typen in Kijkluister en deze instellingen. Andere apps bedien je met de gewone afstandsbediening.</string>
+    <string name="remote_what_my_list">Zet de titel op de tv, of een titel die je zoekt, op Mijn lijst.</string>
+    <string name="remote_what_pair">Elke telefoon koppel je één keer met een code die hier staat, en je kunt hem apart vergeten.</string>
+    <string name="remote_what_private">Alleen telefoons op je wifi, over een versleutelde verbinding. Geen account, en er gaat niets je huis uit.</string>
+    <string name="remote_off_note">Als dit aan staat, toont Home een telefoonicoon naast Instellingen. Uit betekent dat de tv helemaal niet luistert.</string>
+    <string name="remote_qr_description">QR-code die de afstandsbediening op een telefoon opent</string>
+    <string name="remote_pair_title">Een telefoon koppelen</string>
+    <string name="remote_step_scan">Scan de code met de camera van de telefoon</string>
+    <string name="remote_step_warning">Zegt de telefoon dat de verbinding niet privé is? Tik op Geavanceerd (op iPhone: Toon details) en ga door</string>
+    <string name="remote_step_name">Geef de telefoon een naam en tik op Koppelen</string>
+    <string name="remote_type_instead">Geen camera? Typ het adres en dan de code</string>
+    <string name="remote_port_taken">Andere apps gebruiken de poorten %1$d tot %2$d, dus telefoons kunnen de tv niet bereiken. Zet dit uit en weer aan, of herstart de tv.</string>
+    <string name="remote_failed">De tv kon zijn certificaat niet maken. Zet dit uit en weer aan; blijft het zo, herstart dan de tv.</string>
+    <string name="remote_phones">Gekoppelde telefoons</string>
+    <string name="remote_connected_line">Er is een telefoon verbonden</string>
+    <string name="remote_none">Nog geen.</string>
+    <string name="remote_connected_now">Nu verbonden</string>
+    <string name="remote_used_today">Vandaag gebruikt</string>
+    <string name="remote_used_yesterday">Gisteren voor het laatst gebruikt</string>
+    <plurals name="remote_used_days">
+        <item quantity="one">%d dag geleden gebruikt</item>
+        <item quantity="other">%d dagen geleden gebruikt</item>
+    </plurals>
+    <string name="remote_forget">Vergeten</string>
+    <string name="remote_forget_title">“%1$s” vergeten?</string>
+    <string name="remote_forget_body">Hij werkt meteen niet meer als afstandsbediening. Om hem weer te gebruiken koppel je hem opnieuw met de code.</string>
+    <string name="remote_forget_all">Alle telefoons vergeten</string>
+    <string name="remote_forget_all_yes">Alles vergeten</string>
+    <string name="remote_forget_all_title">Alle telefoons vergeten?</string>
+    <string name="remote_forget_all_body">Geen enkele telefoon werkt nog als afstandsbediening. De tv maakt ook een nieuwe code en een nieuw certificaat, dus bij het koppelen krijgen telefoons de waarschuwing opnieuw.</string>
+    <string name="remote_new_code_title">Een nieuwe koppelcode maken?</string>
+    <string name="remote_new_code_body">Gekoppelde telefoons blijven werken. Met de oude code en QR-code kun je niet meer koppelen.</string>
+    <string name="remote_warning_note">Elke telefoon waarschuwt één keer dat de verbinding niet privé is: de tv maakt zijn eigen certificaat. Geef de tv een vast adres in je router, anders komt de waarschuwing terug.</string>
+    <string name="remote_phone_unnamed">Een telefoon</string>
+    <string name="remote_another_app">Een andere app</string>
+    <string name="remote_paired_toast">%1$s is gekoppeld als afstandsbediening</string>
+    <string name="remote_added_from">%1$s op Mijn lijst gezet · Van %2$s</string>
+    <string name="remote_removed_from">%1$s van Mijn lijst gehaald · Van %2$s</string>
+</resources>

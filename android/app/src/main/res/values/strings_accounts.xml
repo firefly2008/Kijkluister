@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- V2 Phase 3, the TMDB account: the temporary sign-in page and its section in Launcher settings. -->
+<resources>
+    <string name="account_not_signed_in">Not signed in</string>
+
+    <string name="account_offline">Can\'t reach TMDB. Check the internet connection and try again.</string>
+    <string name="account_new_code">New code</string>
+    <string name="account_try_again">Try again</string>
+    <string name="account_sign_out">Sign out</string>
+    <string name="account_signed_out_toast">Signed out of TMDB</string>
+    <string name="account_qr_description">QR code to approve this TV on TMDB</string>
+    <string name="account_choose_lists">Choose lists</string>
+    <string name="account_lists_loading">Getting your lists…</string>
+    <string name="account_lists_none">This account has no lists yet. Make them on themoviedb.org, then come back here.</string>
+    <string name="account_lists_override">The lists shown are set in config.xml, so a choice here doesn\'t change them.</string>
+    <plurals name="account_list_items">
+        <item quantity="one">%d title</item>
+        <item quantity="other">%d titles</item>
+    </plurals>
+    <!-- Choose lists: each TMDB list's switch. -->
+    <string name="account_list_show">Show</string>
+    <string name="account_list_hidden">Hidden</string>
+</resources>

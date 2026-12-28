@@ -1,0 +1,41 @@
+# Build settings for this TV (docs/rework.md, Build settings file).
+#
+# Copy this file to launcher/tv.properties and edit the copy: tv.properties is gitignored, so your location
+# never ends up in git. While tv.properties is missing the build reads this example instead.
+
+# Where the weather on Home is for, in decimal degrees (north and east are positive). Open-Meteo, no key needed.
+# The default is Utrecht. Launcher settings on the TV can choose another place, which then wins over these.
+latitude=52.0907
+longitude=5.1214
+# Optional: the city's name, shown on the quick-settings Weather row ("New York · °C") and in Launcher settings
+# while no place is chosen on the TV. Leave it out and they say Default. Written as it is spelled (the file is read as
+# UTF-8), at most 60 characters.
+weather_city=Utrecht
+
+# Optional: C for Celsius or F for Fahrenheit, the TV default unit. Left out, the TV default follows the TV's region
+# (°F in the US, °C in most places). Launcher settings › Weather on the TV can choose °C or °F too.
+temperature_unit=C
+
+# Optional: your TMDB "API Read Access Token" (the long v4 token from themoviedb.org, Settings, API), for the real
+# catalogue: titles, artwork, cast, episodes and search. Leave it out and the launcher builds with the mock
+# catalogue instead, which works offline. Never commit a token: keep it in tv.properties only. A key entered on the TV
+# (Launcher settings › API keys) replaces this one, as it does the price keys below.
+#tmdb_api_key=
+
+# Optional rent and buy prices (docs/how-it-works.md, Streaming availability and prices). Without a key the launcher shows where
+# a title can be rented or bought, and prices only from Apple's keyless iTunes lookup. Each key is a free plan, for
+# non-commercial use with attribution in the launcher; the launcher stops below each quota (no paid plans).
+# Watchmode, https://api.watchmode.com (free plan: 2,500 credits a month; the launcher stops at 2,300):
+#watchmode_api_key=
+# Movie of the Night's Streaming Availability API, https://developers.movieofthenight.com (free plan: 1,000 requests
+# a month; the launcher stops at 900). streaming_availability_api_key is read too, under the API's other name.
+#movie_of_the_night_api_key=
+
+# Optional: where the themes' photos and drawings (launcher/backdrops/) are downloaded from, once, the first time a
+# theme needs one. https only. The default is that folder on the fork's main branch, through jsDelivr.
+#theme_assets_url=https://cdn.jsdelivr.net/gh/rebeccamcfadden/hometv-launcher@main/launcher/backdrops/
+
+# Optional: the household's shared "Send to TV" shortcut for Phone notes, as its iCloud link (docs/phone-notes.md,
+# "Making the shortcut, once"). Set, the page the Phone notes QR opens has a Get the shortcut button. Only
+# https://www.icloud.com/shortcuts/ links. A pushed config.json's note_shortcut_url wins over this one.
+#note_shortcut_url=

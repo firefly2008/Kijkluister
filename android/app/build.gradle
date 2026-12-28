@@ -1,0 +1,233 @@
+plugins {
+    id 'com.android.application'
+}
+
+// The TV's build settings (docs/rework.md): launcher/tv.properties, gitignored, or the committed example while it is
+// missing. Checked here so a typo fails the build instead of giving the TV weather for nowhere.
+//
+// A public release (Family install step 3, tools/release.ps1, -PpublicRelease=true) reads the committed example alone,
+// so the APK carries no keys and no household's place or shortcut, and can be downloaded by anyone; checked below.
+def publicRelease = providers.gradleProperty('publicRelease').getOrElse('false') == 'true'
+// The mock catalogue (design_preview's data) for a build without a TMDB key: only when asked for with
+// -PmockCatalogue=true (the emulator, tests, screenshots). Without it, a TV with no key says Movies, TV Shows and
+// Search need one (Rebecca, 2026-11-04), as a family TV always did. Never in a public release.
+def mockCatalogue = providers.gradleProperty('mockCatalogue').getOrElse('false') == 'true'
+if (mockCatalogue && publicRelease) throw new GradleException('mockCatalogue: not in a public release (-PpublicRelease=true)')
+def tvPropsFile = rootProject.file('tv.properties')
+if (publicRelease || !tvPropsFile.exists()) tvPropsFile = rootProject.file('tv.properties.example')
+def tvProps = new Properties()
+// UTF-8, so a weather_city such as Malmö can be written as it is spelled.
+tvPropsFile.withReader('UTF-8') { tvProps.load(it) }
+def tvSetting = { String key ->
+    def value = tvProps.getProperty(key)?.trim()
+    if (!value) throw new GradleException("${tvPropsFile.name}: ${key} is missing")
+    return value
+}
+def weatherLatitude = tvSetting('latitude')
+def weatherLongitude = tvSetting('longitude')
+// Optional: set, it is the TV default unit; left out, the TV's region decides (WeatherPrefs.defaultFahrenheit).
+def temperatureUnit = tvProps.getProperty('temperature_unit', '').trim().toUpperCase(Locale.ROOT)
+// Parsed to doubles and written back with Double.toString, never copied verbatim: Java would read "010" as octal.
+def coordinate = { String key, String value, double limit ->
+    def number = value.isDouble() ? value.toDouble() : Double.NaN
+    if (number.isNaN() || number.isInfinite() || Math.abs(number) > limit) {
+        throw new GradleException("${tvPropsFile.name}: ${key} must be a number from -${(int) limit} to ${(int) limit}")
+    }
+    return Double.toString(number)
+}
+weatherLatitude = coordinate('latitude', weatherLatitude, 90)
+weatherLongitude = coordinate('longitude', weatherLongitude, 180)
+if (!(temperatureUnit in ['', 'C', 'F'])) throw new GradleException("${tvPropsFile.name}: temperature_unit must be C or F")
+// Optional: the city at latitude and longitude, named on the quick-settings Weather row ("New York · °C") and in
+// Launcher settings until a place is chosen on the TV; without it they say Default. No quote, backslash or control
+// character, so it can't break the generated Java; letters beyond ASCII go in as Java's unicode escapes. The message
+// never prints the value.
+def weatherCity = tvProps.getProperty('weather_city', '').trim()
+if (weatherCity.length() > 60 || weatherCity.any { Character.isISOControl(it as char) || it == '"' || it == '\\' }) {
+    throw new GradleException("${tvPropsFile.name}: weather_city must be at most 60 characters, " +
+            "without a quote, a backslash or a control character")
+}
+weatherCity = weatherCity.collect { String ch ->
+    int c = (ch as char) as int
+    c < 0x80 ? ch : String.format('\\u%04X', c)
+}.join('')
+// Optional: TMDB's v4 read access token. Without one the launcher asks for a key on Movies, TV Shows and Search, or
+// runs on the mock catalogue with -PmockCatalogue=true (docs/rework.md). Only
+// the characters a token has, so it can't break the generated Java; the message never prints the value.
+def tmdbToken = tvProps.getProperty('tmdb_api_key', '').trim()
+if (tmdbToken && !(tmdbToken ==~ /[A-Za-z0-9._\-]+/)) {
+    throw new GradleException("${tvPropsFile.name}: tmdb_api_key has characters a TMDB token never has")
+}
+// Optional price keys (docs/how-it-works.md, Streaming availability and prices): without them the source is skipped. Any
+// printable ASCII but a space, a double quote or a backslash, so a key can't break the generated Java string; the
+// message never prints the value.
+def priceKey = { String key ->
+    def value = tvProps.getProperty(key, '').trim()
+    if (value && !(value ==~ /[!-~&&[^"\\]]+/)) throw new GradleException("${tvPropsFile.name}: ${key} has a space, a quote, a backslash or a character outside printable ASCII")
+    return value
+}
+def watchmodeKey = priceKey('watchmode_api_key')
+// Movie of the Night's key under the project lead's name, or under its API's other name; Java picks (PriceKeys).
+def movieOfTheNightKey = priceKey('movie_of_the_night_api_key')
+def streamingAvailabilityKey = priceKey('streaming_availability_api_key')
+// Where the themes' photos and drawings are downloaded from (launcher/backdrops/README.md): https only, and only the
+// characters a URL needs, so it can't break the generated Java.
+def themeAssetsUrl = tvProps.getProperty('theme_assets_url', '').trim()
+if (!themeAssetsUrl) themeAssetsUrl = 'https://cdn.jsdelivr.net/gh/rebeccamcfadden/hometv-launcher@main/launcher/backdrops/'
+if (!(themeAssetsUrl ==~ /https:\/\/[A-Za-z0-9._~:\/@%+\-]+/)) {
+    throw new GradleException("${tvPropsFile.name}: theme_assets_url must be an https:// address")
+}
+if (!themeAssetsUrl.endsWith('/')) themeAssetsUrl += '/'
+// Optional: the household's shared "Send to TV" shortcut, an iCloud link (docs/phone-notes.md). It is per household,
+// so it lives here rather than in config.xml; only https://www.icloud.com/shortcuts/ links with the characters such a
+// link has, so it can't break the generated Java. The message never prints the value.
+def noteShortcutUrl = tvProps.getProperty('note_shortcut_url', '').trim()
+if (noteShortcutUrl && !(noteShortcutUrl ==~ /https:\/\/www\.icloud\.com\/shortcuts\/[A-Za-z0-9._:\/\-]{1,160}/)) {
+    throw new GradleException("${tvPropsFile.name}: note_shortcut_url must be an https://www.icloud.com/shortcuts/ link")
+}
+if (publicRelease) {
+    // Keys reach a family's TV through its own key page, never inside a public APK; a key in the example is a mistake.
+    if (tmdbToken || watchmodeKey || movieOfTheNightKey || streamingAvailabilityKey || noteShortcutUrl) {
+        throw new GradleException("${tvPropsFile.name}: a public release carries no keys and no shortcut link; " +
+                "remove them from the example")
+    }
+    // Wherever the TV is: its region chooses °C or °F, and the weather place is chosen on the TV (First run).
+    temperatureUnit = ''
+    weatherCity = ''
+}
+
+// Release signing (Family install step 3): tools/release.ps1 passes -PreleaseSigning=<properties file>, kept outside
+// the repo, naming the release keystore (storeFile) and its key (keyAlias). The password comes from the environment
+// (HOMETV_STORE_PASSWORD, and HOMETV_KEY_PASSWORD when the key's differs), never from a file or the command line. Only
+// a public release is signed with it. Every other build, the install scripts' included, keeps this machine's debug
+// key, so it still installs over what is on the TV.
+def releaseSigning = providers.gradleProperty('releaseSigning').getOrNull()
+def releaseKey = null
+if (releaseSigning) {
+    if (!publicRelease) throw new GradleException('releaseSigning: only a public release (-PpublicRelease=true) is signed with the release key')
+    def signingFile = new File(releaseSigning)
+    if (!signingFile.isFile()) throw new GradleException("releaseSigning: ${releaseSigning} is not a file")
+    def signing = new Properties()
+    signingFile.withReader('UTF-8') { signing.load(it) }
+    def storePath = signing.getProperty('storeFile')?.trim()
+    def alias = signing.getProperty('keyAlias')?.trim()
+    if (!storePath || !alias) throw new GradleException("releaseSigning: ${signingFile.name} needs storeFile and keyAlias")
+    def store = new File(storePath)
+    if (!store.isAbsolute()) store = new File(signingFile.parentFile, storePath)
+    if (!store.isFile()) throw new GradleException("releaseSigning: the keystore ${store} is not there")
+    def storePassword = System.getenv('HOMETV_STORE_PASSWORD')
+    if (!storePassword) throw new GradleException('releaseSigning: set HOMETV_STORE_PASSWORD (tools/release.ps1 asks for it)')
+    releaseKey = [store: store, alias: alias, storePassword: storePassword,
+                  keyPassword: System.getenv('HOMETV_KEY_PASSWORD') ?: storePassword]
+}
+
+// In-app updates' test feed (Family install step 5): -PupdateFeed=<url> makes a debug-key build check that feed instead
+// of GitHub, to test an update end to end on an emulator before a release exists. Never in a public release or a
+// release-key build, and only https, or plain http to this machine (127.0.0.1, the emulator's 10.0.2.2); the same rule
+// is UpdateRules.feedAllowed. Plain http is allowed to the app only then (usesCleartextTraffic, false otherwise).
+def updateFeed = providers.gradleProperty('updateFeed').getOrElse('').trim()
+if (updateFeed) {
+    if (publicRelease || releaseSigning) {
+        throw new GradleException('updateFeed: a test feed is for debug-key builds only, never with -PpublicRelease or -PreleaseSigning')
+    }
+    if (!(updateFeed ==~ /(https:\/\/[A-Za-z0-9.-]+(:[0-9]{1,5})?|http:\/\/(127\.0\.0\.1|10\.0\.2\.2)(:[0-9]{1,5})?)(\/[A-Za-z0-9._~\/-]*)?/)) {
+        throw new GradleException('updateFeed: https, or http to 127.0.0.1 or 10.0.2.2 only')
+    }
+}
+
+android {
+    namespace 'com.hometv.launcher'
+    compileSdk 34
+
+    defaultConfig {
+        // Opt-in identity for firmware with a package-name HOME allowlist; see docs/devices/xiaomi-mitv-aetp0-dofus.md.
+        applicationId providers.gradleProperty('launcherApplicationId').getOrElse('nl.kijkluister.andro')
+        minSdk 26
+        targetSdk 34
+        versionCode 1
+        versionName '1.0.0'
+
+        buildConfigField 'double', 'WEATHER_LATITUDE', weatherLatitude
+        buildConfigField 'double', 'WEATHER_LONGITUDE', weatherLongitude
+        buildConfigField 'String', 'TEMPERATURE_UNIT', "\"${temperatureUnit}\""
+        buildConfigField 'String', 'WEATHER_CITY', "\"${weatherCity}\""
+        buildConfigField 'String', 'TMDB_TOKEN', "\"${tmdbToken}\""
+        buildConfigField 'String', 'WATCHMODE_KEY', "\"${watchmodeKey}\""
+        buildConfigField 'String', 'MOVIE_OF_THE_NIGHT_KEY', "\"${movieOfTheNightKey}\""
+        buildConfigField 'String', 'STREAMING_AVAILABILITY_KEY', "\"${streamingAvailabilityKey}\""
+        buildConfigField 'String', 'THEME_ASSETS_URL', "\"${themeAssetsUrl}\""
+        buildConfigField 'String', 'NOTE_SHORTCUT_URL', "\"${noteShortcutUrl}\""
+        // True only in a release build signed with the release key (below): the only APKs that can take an update from
+        // a GitHub Release, so the only ones that may offer one. A public build without the key stays false.
+        buildConfigField 'boolean', 'PUBLIC_RELEASE', 'false'
+        buildConfigField 'boolean', 'MOCK_CATALOGUE', mockCatalogue.toString()
+        buildConfigField 'String', 'UPDATE_FEED', "\"${updateFeed}\""
+        
+    }
+
+    signingConfigs {
+        // Kijkluister: één vaste testsleutel in de repo (geen geheim), zodat een nieuwe versie altijd over de vorige heen
+        // installeert, waar hij ook gebouwd is. Een echte uitgave hoort een eigen sleutel te krijgen (-PreleaseSigning).
+        debug {
+            storeFile file('kijkluister-debug.keystore')
+            storePassword 'android'
+            keyAlias 'androiddebugkey'
+            keyPassword 'android'
+        }
+        if (releaseKey) {
+            release {
+                storeFile releaseKey.store
+                storePassword releaseKey.storePassword
+                keyAlias releaseKey.alias
+                keyPassword releaseKey.keyPassword
+            }
+        }
+    }
+
+    buildFeatures {
+        buildConfig true
+    }
+
+    buildTypes {
+        release {
+            // R8 strips and optimises the code: smaller APK, faster start on a slow TV CPU.
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            // Sideloaded over ADB: signed with the debug key so it installs over a debug build, unless tools/release.ps1
+            // signs a public release with the release key (above).
+            signingConfig releaseKey ? signingConfigs.release : signingConfigs.debug
+            buildConfigField 'boolean', 'PUBLIC_RELEASE', (releaseKey != null).toString()
+        }
+    }
+
+    packagingOptions {
+        resources {
+            // Kotlin metadata a library could pull in. This launcher is plain Java and never reads it; leaving it out
+            // kept about 14 KB out of every install when it had AndroidX dependencies.
+            excludes += ['kotlin/**', 'META-INF/*.version', 'META-INF/*.kotlin_module', 'DebugProbesKt.bin']
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    // Kijkluister: live tv (HLS/TS), radio en eigen video's.
+    implementation 'androidx.media3:media3-exoplayer:1.4.1'
+    implementation 'androidx.media3:media3-exoplayer-hls:1.4.1'
+    implementation 'androidx.media3:media3-ui:1.4.1'
+    // Test only (never in the APK): plain JVM tests for the module card validators, src/test.
+    testImplementation 'junit:junit:4.13.2'
+    // Android's own org.json is a stub on the JVM; the weather parser's tests need a real one.
+    testImplementation 'org.json:json:20240303'
+}
+
+// Some unit tests read files under src/main/res straight from disk (NoteWordsTest, MockCatalogTest); declaring them as
+// inputs keeps the build cache from reusing a passing result after only those files changed.
+tasks.withType(Test).configureEach {
+    inputs.dir('src/main/res').withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName('mainRes')
+}
