@@ -24,6 +24,7 @@ FocusScope {
     property var details: null             // meer gegevens bij de gekozen titel (beeld, beschrijving)
     property string emptyText: ""
     property bool hoverSelects: true
+    property bool wide: false              // liggende vlakken in plaats van posters
     property alias gridIndex: grid.currentIndex
     readonly property alias gridCount: grid.count
     readonly property alias backdrop: art
@@ -39,7 +40,7 @@ FocusScope {
     signal typed(string text)
 
     onRevisionChanged: Qt.callLater(refresh)
-    onRowsChanged: Qt.callLater(refresh)
+    onRowsChanged: { Qt.callLater(restoreRow); Qt.callLater(refresh) }
     onOverviewChanged: Qt.callLater(refresh)
 
     // Wat er nu gekozen is, ook als de lijst net veranderd is
@@ -65,7 +66,13 @@ FocusScope {
         rail.currentIndex = Math.max(0, railItems.findIndex(r => r.active === true))
         rail.forceActiveFocus()
     }
+    // Komt er een rij bij of gaat er een weg, dan blijf je op dezelfde rij staan
+    function restoreRow() {
+        const i = rows.findIndex(r => r.key === rowList.key)
+        if (i > 0 && rowList.currentIndex !== i) rowList.currentIndex = i
+    }
     function reset() {
+        rowList.key = ""
         rowList.places = {}
         rowList.currentIndex = 0
         if (rowList.currentItem) rowList.currentItem.toStart()
@@ -223,6 +230,7 @@ FocusScope {
     // --- Rijen ---
     ListView {
         id: rowList
+        property string key: ""           // rij waar je het laatst op stond
         property var places: ({})          // per rij de gekozen poster, ook als de rij even weg is
         anchors.left: parent.left
         anchors.leftMargin: browser.unit * 8
@@ -304,9 +312,10 @@ FocusScope {
                     rowList.places[section.modelData.key] = currentIndex
                     browser.refresh()
                 }
-                onActiveFocusChanged: if (activeFocus) { rowList.currentIndex = section.index; browser.refresh() }
+                onActiveFocusChanged: if (activeFocus) { rowList.currentIndex = section.index; rowList.key = section.modelData.key; browser.refresh() }
                 delegate: PosterTile {
                     unit: browser.unit
+                    wide: browser.wide
                     ground: art.ambient
                     height: posters.height
                     selected: posters.activeFocus && posters.currentIndex === index
@@ -329,7 +338,7 @@ FocusScope {
             }
         }
     }
-    PosterTile { id: sample; visible: false; unit: browser.unit; modelData: ({}); index: -1 }
+    PosterTile { id: sample; visible: false; unit: browser.unit; wide: browser.wide; modelData: ({}); index: -1 }
 
     // --- Alles van een categorie ---
     GridView {
@@ -338,9 +347,9 @@ FocusScope {
         anchors.leftMargin: browser.unit * 4
         visible: !browser.overview
         focus: !browser.overview
-        readonly property int columns: Math.max(4, Math.floor(width / (browser.unit * 16)))
+        readonly property int columns: Math.max(4, Math.floor(width / sample.implicitWidth))
         cellWidth: Math.floor(width / columns)
-        cellHeight: sample.implicitHeight + (cellWidth - browser.unit * 16) * 1.5 + browser.unit * 1.5
+        cellHeight: sample.implicitHeight + (cellWidth - sample.implicitWidth) * sample.ratio + browser.unit * 1.5
         bottomMargin: browser.unit * 3
         clip: true
         keyNavigationEnabled: true
@@ -353,6 +362,7 @@ FocusScope {
         onCurrentIndexChanged: browser.refresh()
         delegate: PosterTile {
             unit: browser.unit
+            wide: browser.wide
             ground: art.ambient
             width: grid.cellWidth
             height: grid.cellHeight

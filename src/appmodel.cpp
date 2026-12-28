@@ -57,6 +57,7 @@ const WebDefault webDefaults[] = {
     {"Apple TV", "https://tv.apple.com/nl", "video"},
     {"Viaplay", "https://viaplay.com/nl-nl", "video"},
     {"YouTube", "https://www.youtube.com", "video"},
+    {QT_TRANSLATE_NOOP("AppModel", "Gratis op YouTube"), AppModel::kYoutubeFree, "video"},   // scherm in Kijkluister, zie youtubefree.h
     {"KIJK", "https://www.kijk.nl", "video"},
     {"Ziggo GO", "https://www.ziggogo.tv", "video"},
     {"KPN TV", "https://tv.kpn.com", "video"},
@@ -222,7 +223,7 @@ void AppModel::fetchFavicons()
     QDir().mkpath(dataDir() + QStringLiteral("/images"));
     for (const App &tile : std::as_const(m_apps)) {
         const QString file = faviconFile(tile.path);
-        if (QFile::exists(file) || m_customIcons.contains(tile.path)) {
+        if (tile.path.startsWith(QLatin1String("bigscreen:")) || QFile::exists(file) || m_customIcons.contains(tile.path)) {
             continue;
         }
         const QString target = tile.path;
@@ -375,6 +376,9 @@ QVariant AppModel::data(const QModelIndex &index, int role) const
         if (app.path == QLatin1String("bigscreen:teletext")) {
             return QStringLiteral("glyph:") + QChar(0xE8A1);   // pagina met tekst
         }
+        if (app.path == QLatin1String(kYoutubeFree)) {
+            return QStringLiteral("glyph:") + QChar(0xE714);   // video
+        }
         if (app.path == QLatin1String("bigscreen:radio-now")) {
             return m_nowPlayingIcon.isEmpty() ? QStringLiteral("glyph:") + QChar(0xE8D6) : m_nowPlayingIcon;
         }
@@ -424,7 +428,8 @@ void AppModel::refresh()
     if (m_kind == Web) {
         QList<App> tiles;
         for (const WebDefault &entry : webDefaults) {
-            tiles.append({QString::fromUtf8(entry.name), QString::fromUtf8(entry.url), false, QString::fromUtf8(entry.category)});
+            const bool own = entry.url == QLatin1String(kYoutubeFree);
+            tiles.append({own ? tr(entry.name) : QString::fromUtf8(entry.name), QString::fromUtf8(entry.url), false, QString::fromUtf8(entry.category)});
         }
         tiles.append(customTiles());
         // Alleen de tegels van het gekozen tabblad (Video, Muziek, Podcasts)
@@ -532,6 +537,9 @@ QColor AppModel::accentFor(const App &app) const
     }
     if (app.path == QLatin1String("bigscreen:teletext")) {
         return QColor(QStringLiteral("#c62828"));   // rood
+    }
+    if (app.path == QLatin1String(kYoutubeFree)) {
+        return QColor(QStringLiteral("#b71c1c"));   // donkerrood
     }
     if (app.path == QLatin1String("bigscreen:resume")) {
         return QColor(QStringLiteral("#2e7d32"));   // groen
@@ -697,10 +705,13 @@ void AppModel::applyOrder(QList<App> &tiles) const
     }
     // Verder kijken nog niet zelf verplaatst: direct na Schilderij
     const int frame = order.indexOf(QStringLiteral("bigscreen:frame"));
-    auto rank = [&order, frame](const QString &path) -> double {
+    // Nieuwe tegel met gratis kanalen: direct na YouTube
+    const int youtube = order.indexOf(webDefaultUrl(QStringLiteral("YouTube")));
+    auto rank = [&order, frame, youtube](const QString &path) -> double {
         const int i = order.indexOf(path);
         if (i >= 0) return i;
         if (path == QLatin1String("bigscreen:resume") && frame >= 0) return frame + 0.5;
+        if (path == QLatin1String(kYoutubeFree) && youtube >= 0) return youtube + 0.5;
         return 1e9;
     };
     std::stable_sort(tiles.begin(), tiles.end(), [&rank](const App &a, const App &b) {

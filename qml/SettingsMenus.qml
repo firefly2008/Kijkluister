@@ -635,6 +635,7 @@ QtObject {
             openSettings("tv")
         },
         "nlziet-tile": function(action) { toggleNlziet() },
+        "youtube-free": function(action) { root.openYoutubeFree() },
         "reserve": function(action) {
             appModel.setSetting("reserveChannel", reserveOn ? "off" : "on")
             openSettings("tv")

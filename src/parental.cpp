@@ -100,6 +100,9 @@ void Parental::lockNow()
 // De tegel met series van NLZIET deelt het slot met de tegel NLZIET
 static QString lockPath(const QString &path)
 {
+    if (path == QLatin1String(AppModel::kYoutubeFree)) {
+        return AppModel::webDefaultUrl(QStringLiteral("YouTube"));   // één slot voor beide tegels
+    }
     return path == QLatin1String(AppModel::kNlzietSeries) ? AppModel::webDefaultUrl(QStringLiteral("NLZIET")) : path;
 }
 

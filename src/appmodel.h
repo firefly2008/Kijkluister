@@ -68,6 +68,8 @@ public:
     }
     // Overzicht met alle series van NLZIET
     static constexpr char kNlzietSeries[] = "https://app.nlziet.nl/zoeken/bladeren/explore-series";
+    // Gratis kanalen op YouTube (4.28): scherm van Kijkluister zelf, als tegel achter YouTube
+    static constexpr char kYoutubeFree[] = "bigscreen:youtube-free";
     bool nlziet() const { return m_settings.value(key("nlziet"), false).toBool(); }
     void setNlziet(bool on);
     Q_INVOKABLE static QString nlzietSeriesUrl() { return QString::fromLatin1(kNlzietSeries); }
