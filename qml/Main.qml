@@ -654,8 +654,10 @@ Rectangle {
             return
         }
         const entries = [{ label: qsTr("Pictogram wijzigen…"), action: "icon" }]
-        if (model === webVideo && /^https:\/\/app\.nlziet\.nl/.test(model.pathAt(row))) {
-            entries.unshift({ label: qsTr("Ik heb een abonnement op NLZIET: ") + (webVideo.nlziet ? qsTr("aan") : qsTr("uit")), action: "nlziet-tile" })
+        const direct = model === webVideo ? webVideo.directServiceFor(model.pathAt(row)) : {}
+        if (direct.name) {
+            entries.unshift({ label: (direct.subscription ? qsTr("Ik heb een abonnement op %1: ") : qsTr("Tegels voor series en films van %1: ")).arg(direct.name)
+                                     + (direct.on ? qsTr("aan") : qsTr("uit")), action: "direct-tile:" + direct.name })
         }
         if (model === webVideo && model.pathAt(row) === "https://www.youtube.com") {
             entries.unshift({ label: qsTr("Gratis films en series op YouTube"), action: "youtube-free" })
@@ -1534,8 +1536,8 @@ Rectangle {
         picker.insertResults(at, rows, pickerItems)
     }
     function openStream(t, option) {
-        // Met een abonnement op NLZIET: een serie begint bij het overzicht met series in plaats van op de startpagina
-        const url = option.service === "NLZIET" && option.how === "home" && t.kind === "show" && webVideo.nlziet ? webVideo.nlzietSeriesUrl() : option.url
+        // Dienst staat aan bij Mijn diensten: begin bij het overzicht met series of films in plaats van op de startpagina
+        const url = option.how === "home" && webVideo.directUrl(option.home || "", t.kind) || option.url
         console.info("Stream open", option.how, url)
         if (selfTest !== "") return
         const open = () => {

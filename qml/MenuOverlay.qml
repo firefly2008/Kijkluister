@@ -93,16 +93,18 @@ FocusScope {
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.margins: panel.unit * 3
-            // Lange menu's: hooguit tien regels zichtbaar, de rest schuift mee
-            height: Math.min(count, 10) * panel.unit * 8
+            // Lange menu's: hooguit tien regels zichtbaar (minder als de uitleg anders niet past), de rest schuift mee
+            readonly property real used: titleLabel.height + (messageLabel.visible ? messageLabel.height + panel.unit * 1.5 : 0) + panel.unit * 13
+            readonly property int rows: Math.max(3, Math.min(10, Math.floor((overlay.height - used) / (panel.unit * 8))))
+            height: Math.min(count, rows) * panel.unit * 8
             model: overlay.entries
             focus: true
-            interactive: count > 10
-            clip: count > 10
+            interactive: count > rows
+            clip: count > rows
             highlightMoveDuration: 100
             preferredHighlightBegin: panel.unit * 8
             preferredHighlightEnd: height - panel.unit * 8
-            highlightRangeMode: count > 10 ? ListView.ApplyRange : ListView.NoHighlightRange
+            highlightRangeMode: count > rows ? ListView.ApplyRange : ListView.NoHighlightRange
             keyNavigationEnabled: true
 
             delegate: Rectangle {

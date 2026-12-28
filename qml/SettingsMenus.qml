@@ -113,7 +113,7 @@ QtObject {
                 { label: qsTr("Opnames opruimen…"), action: "cleanup-settings" },
                 { label: qsTr("Aanbevelingen op basis van wat je kijkt: ") + onOff(iptv.recommendEnabled), action: "recommend" },
                 { label: qsTr("Kijkgeschiedenis wissen"), action: "history-clear" },
-                { label: qsTr("Ik heb een abonnement op NLZIET: ") + onOff(webVideo.nlziet), action: "nlziet" },
+                { label: qsTr("Mijn diensten: ") + webVideo.directServices().filter(s => s.on).length + qsTr(" aan"), action: "direct" },
                 { label: qsTr("Sleutels voor films en foto's (TMDB, Movie of the Night, OpenSubtitles, Unsplash)…"), action: "keys" },
                 back
             ], root.menuFocus())
@@ -131,9 +131,18 @@ QtObject {
         }
     }
 
-    function toggleNlziet() {
-        webVideo.nlziet = !webVideo.nlziet
-        root.showToast(webVideo.nlziet ? qsTr("Achter de tegel NLZIET staat nu een tegel met alle series van NLZIET") : qsTr("De tegel met series van NLZIET is weg"), 5000)
+    // 4.28: welke diensten je hebt; die krijgen tegels die meteen het overzicht met series en films openen
+    function openDirectMenu(row) {
+        menu.open(qsTr("Mijn diensten"), webVideo.directServices().map(s => ({
+            label: (s.on ? "✓  " : "      ") + s.name + (s.subscription ? "" : qsTr("  (geen abonnement nodig)")), action: "direct-set:" + s.name }))
+            .concat([{ label: qsTr("Terug"), action: "direct-back" }]), root.menuFocus(),
+            qsTr("Kies wat je hebt. Achter de tegel van die dienst komen tegels die meteen de series en films openen."))
+        menu.currentIndex = row || 0
+    }
+    function toggleDirect(name) {
+        const on = !webVideo.directServices().find(s => s.name === name).on
+        webVideo.setDirect(name, on)
+        root.showToast((on ? qsTr("Achter de tegel %1 staat nu het overzicht van die dienst") : qsTr("De extra tegels van %1 zijn weg")).arg(name), 4000)
     }
 
     // Opent de groep waar je net in zat (na een schakelaar blijft het menu zo open)
@@ -630,11 +639,8 @@ QtObject {
                       [2, 3, 5, 8, 10, 15, 30].map(s => ({ label: (s === infoSeconds ? "✓  " : "") + s + qsTr(" seconden"), action: "info-s:" + s })),
                       root.menuFocus(), qsTr("De balk met zender en programma, bij live tv en terugkijken."))
         },
-        "nlziet": function(action) {
-            toggleNlziet()
-            openSettings("tv")
-        },
-        "nlziet-tile": function(action) { toggleNlziet() },
+        "direct": function(action) { openDirectMenu(0) },
+        "direct-back": function(action) { openSettings("tv") },
         "youtube-free": function(action) { root.openYoutubeFree() },
         "reserve": function(action) {
             appModel.setSetting("reserveChannel", reserveOn ? "off" : "on")
@@ -850,6 +856,12 @@ QtObject {
             : qsTr("Kijkluister zet op de gekozen tijd de radio aan, eerst zacht en daarna harder."))
     }
     readonly property var menuPrefixActions: [
+        ["direct-set:", function(action) {
+            const name = action.slice(11)
+            toggleDirect(name)
+            openDirectMenu(webVideo.directServices().findIndex(s => s.name === name))
+        }],
+        ["direct-tile:", function(action) { toggleDirect(action.slice(12)) }],
         ["speed-set:", function(action) {
             const [, kind, speed] = action.split(":")
             if (kind === "podcast") playback.podcastSpeed = Number(speed); else playback.recordingSpeed = Number(speed)
