@@ -60,7 +60,8 @@ private:
     QStringList favorites() const;
     bool use(const QByteArray &bytes);
     static QVariantMap toMap(const Channel &channel);
-    QString cacheFile() const { return m_dataDir + QStringLiteral("/youtube-gratis.md"); }
+    // De nagemaakte lijst van de zelftest komt niet door de echte heen
+    QString cacheFile() const { return m_dataDir + (qEnvironmentVariableIsEmpty("BIGSCREEN_TEST_YOUTUBE") ? QStringLiteral("/youtube-gratis.md") : QStringLiteral("/youtube-gratis-test.md")); }
 
     QString m_dataDir;
     mutable QSettings m_settings;
