@@ -617,6 +617,43 @@ QtObject {
             console.info("NLZIET ok", without && placed && locked && !parental.isLocked(path) && hidden && stays && names().indexOf("NLZIET series") > 0, without, placed, locked, hidden, stays)
             root.openStream({ kind: "show", title: "Test" }, { service: "NLZIET", how: "home", url: "https://app.nlziet.nl", home: "https://app.nlziet.nl" })
             Qt.callLater(() => root.openTileMenu(webVideo, names().indexOf("NLZIET"), quickRow))
+        } else if (selfTest === "youtube") {
+            // 4.28: gratis kanalen op YouTube, met een nagemaakte lijst (scripts/testyoutube.md)
+            const paths = Array.from({ length: webVideo.count }, (_, i) => webVideo.pathAt(i))
+            const tile = paths.indexOf("bigscreen:youtube-free")
+            console.info("YouTube tile ok", youtubeFree.selfTest() && tile > 0 && paths[tile - 1] === "https://www.youtube.com", tile)
+            root.launch(webVideo, tile)
+            testStep.run(2500, () => {
+                const ys = youtubeScreen, names = (list) => list.map(c => c.title).join()
+                youtubeFree.clips = false
+                const parsed = youtubeFree.categories.join() === "Movies,TV Shows,Documentaries,Kids Media,Anime,VFX Breakdown" && youtubeFree.count === 11
+                               && names(youtubeFree.items("Movies")) === "Western Bioscoop,Griezelfilms & meer,Klassiekers" && ys.browser.current.title === "Western Bioscoop"
+                youtubeFree.clips = true
+                const clips = youtubeFree.count === 13 && youtubeFree.items("Movies").length === 4
+                youtubeFree.clips = false
+                youtubeFree.kids = true
+                const kids = youtubeFree.categories.join() === "Kids Media" && youtubeFree.search("film").length === 0 && youtubeFree.count === 2
+                youtubeFree.kids = false
+                console.info("YouTube list ok", ys.visible && parsed && clips && kids, parsed, clips, kids, youtubeFree.categories.join(), youtubeFree.count)
+                const url = ys.browser.current.url
+                if (youtubeFree.isFavorite(url)) youtubeFree.toggleFavorite(url)
+                ys.toggleFavorite()
+                testStep.run(700, () => {
+                    ys.choose("favorites")
+                    const kept = ys.gridItems.length === 1 && ys.gridItems[0].url === url
+                    youtubeFree.toggleFavorite(url)
+                    const gone = ys.overview && youtubeFree.favoriteCount === 0
+                    ys.search = "sea"
+                    const found = names(ys.gridItems) === "Onder Water"
+                    ys.back()
+                    parental.setLocked("https://www.youtube.com", true)
+                    const locked = parental.isLocked("bigscreen:youtube-free")
+                    parental.setLocked("https://www.youtube.com", false)
+                    root.openYoutubeChannel(youtubeFree.items("Movies")[1], ys)
+                    const all = root.searchAll("griezel").filter(i => i.kind === "youtube").length === 1
+                    console.info("YouTube screen ok", kept && gone && found && ys.overview && ys.visible && locked && all, kept, gone, found, locked, all)
+                })
+            })
         } else if (selfTest === "streamkeys") {
             Qt.callLater(() => keysOverlay.open(quickRow, "streaming"))
         } else if (selfTest === "introskip") {

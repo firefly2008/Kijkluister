@@ -55,6 +55,7 @@
 #include "downloads.h"
 #include "streamproxy.h"
 #include "streamsearch.h"
+#include "youtubefree.h"
 #include "vod.h"
 #include "channeltest.h"
 #include "watchlistmodel.h"
@@ -552,6 +553,8 @@ int main(int argc, char *argv[])
     view.rootContext()->setContextProperty(QStringLiteral("subtitleFinder"), &subtitleFinder);
     view.rootContext()->setContextProperty(QStringLiteral("ratings"), &ratings);
     view.rootContext()->setContextProperty(QStringLiteral("streams"), &streams);
+    YoutubeFree youtubeFree(appDataDir());
+    view.rootContext()->setContextProperty(QStringLiteral("youtubeFree"), &youtubeFree);
     ArtColor artColor;
     view.rootContext()->setContextProperty(QStringLiteral("artColor"), &artColor);
     view.rootContext()->setContextProperty(QStringLiteral("vod"), &vod);
@@ -607,6 +610,7 @@ int main(int argc, char *argv[])
     Profiles profiles;
     view.rootContext()->setContextProperty(QStringLiteral("profiles"), &profiles);
     parental.setKids(profiles.kids());
+    youtubeFree.setKids(profiles.kids());
     UsageModel usage;
     usage.addSource(QStringLiteral("media"), &appModel);
     usage.addSource(QStringLiteral("video"), &webVideo);

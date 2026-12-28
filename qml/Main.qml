@@ -28,7 +28,7 @@ Rectangle {
         }
         const overlayOpen = iptvScreen.visible || libraryScreen.visible || frameScreen.visible || radioPlayer.visible || menu.visible
                             || picker.visible || welcomeOverlay.visible || addOverlay.visible || pinPad.visible || placesPicker.visible
-                            || resumeScreen.visible || releaseInfo.visible || helpOverlay.visible || weatherOverlay.visible || teletextScreen.visible || streamScreen.visible || remoteOverlay.visible || kidsLock.visible
+                            || resumeScreen.visible || releaseInfo.visible || helpOverlay.visible || weatherOverlay.visible || teletextScreen.visible || streamScreen.visible || youtubeScreen.visible || remoteOverlay.visible || kidsLock.visible
         // F3 (of Zoeken op de telefoon): zoekscherm
         if (!overlayOpen && (event.key === Qt.Key_F3 || event.key === Qt.Key_Search)) {
             root.openPicker("all", qsTr("Zoeken"), root.currentSection ? root.currentSection.grid : quickRow)
@@ -223,7 +223,7 @@ Rectangle {
     readonly property var webModels: [webVideo, webMusic, webPodcasts, webNews]
     // Rij "Verder kijken" verschijnt of verdwijnt: de rijen worden opnieuw gemaakt, focus terugzetten
     onSectionDefsChanged: Qt.callLater(() => {
-        if (!frameScreen.visible && !iptvScreen.visible && !libraryScreen.visible && !radioPlayer.visible && !weatherOverlay.visible && !teletextScreen.visible && !weatherLabel.activeFocus && root.currentSection === null
+        if (!frameScreen.visible && !iptvScreen.visible && !libraryScreen.visible && !radioPlayer.visible && !weatherOverlay.visible && !teletextScreen.visible && !youtubeScreen.visible && !weatherLabel.activeFocus && root.currentSection === null
                 && !quickRow.activeFocus && !tabList.activeFocus && !liveButton.activeFocus && !guideButton.activeFocus && !teletextButton.activeFocus
                 && !menu.visible && !welcomeOverlay.visible && !addOverlay.visible) {
             focusSection(0, 0, false)
@@ -242,7 +242,7 @@ Rectangle {
     function mouseActive() {
         // Muis boven een volledig scherm (schilderij, live tv, bibliotheek): de tegels
         // eronder mogen dan geen focus pakken, anders werken Esc/B niet meer
-        if (frameScreen.visible || iptvScreen.visible || libraryScreen.visible || radioPlayer.visible || weatherOverlay.visible || teletextScreen.visible) {
+        if (frameScreen.visible || iptvScreen.visible || libraryScreen.visible || radioPlayer.visible || weatherOverlay.visible || teletextScreen.visible || youtubeScreen.visible) {
             return false
         }
         return Date.now() - lastMouseMove < 400
@@ -466,11 +466,7 @@ Rectangle {
                 showToast(qsTr("Trailer kon niet worden geopend"), 5000)
             }
         }
-        if (parental.needsPin("https://www.youtube.com")) {
-            pinPad.ask(qsTr("YouTube is vergrendeld"), qsTr("Vul de pincode van het kinderslot in."), (pin) => { if (!parental.check(pin)) return false; open(); return true }, streamScreen.visible ? streamScreen : libraryScreen)
-        } else {
-            open()
-        }
+        withYoutube(streamScreen.visible ? streamScreen : libraryScreen, open)
     }
 
     function launch(model, row, pinOk) {
@@ -660,6 +656,9 @@ Rectangle {
         const entries = [{ label: qsTr("Pictogram wijzigen…"), action: "icon" }]
         if (model === webVideo && /^https:\/\/app\.nlziet\.nl/.test(model.pathAt(row))) {
             entries.unshift({ label: qsTr("Ik heb een abonnement op NLZIET: ") + (webVideo.nlziet ? qsTr("aan") : qsTr("uit")), action: "nlziet-tile" })
+        }
+        if (model === webVideo && model.pathAt(row) === "https://www.youtube.com") {
+            entries.unshift({ label: qsTr("Gratis films en series op YouTube"), action: "youtube-free" })
         }
         if (model.hasCustomIcon(row)) {
             entries.push({ label: qsTr("Standaardpictogram herstellen"), action: "icon-reset" })
@@ -1351,6 +1350,7 @@ Rectangle {
         pickerMode = mode
         streamQuery = ""
         if (mode === "all" && vod.available && !profiles.kids) vod.prepare()
+        if (mode === "all") youtubeFree.load()
         picker.busy = false
         picker.iconScale = mode === "photo" ? 2 : 1
         picker.voice = mode === "all" || mode === "radio" || mode === "photo"
@@ -1485,6 +1485,11 @@ Rectangle {
                 items.push({ name: v.title, detail: (v.kind === "show" ? qsTr("Serie") : qsTr("Film")) + (v.year ? " · " + v.year : "") + " · " + v.category,
                              icon: v.poster || "glyph:\uE8B2", section: qsTr("Van je tv-aanbieder"), kind: "vod", item: v })
             }
+        }
+        for (const c of youtubeFree.search(q, 10)) {
+            items.push({ name: c.title, detail: youtubeScreen.label(c.category) + (c.content ? " · " + youtubeScreen.contentLabel(c.content) : ""),
+                         icon: "glyph:\uE714", section: qsTr("Gratis op YouTube"), kind: "youtube", item: c,
+                         badge: parental.enabled && parental.isLocked("https://www.youtube.com") ? "🔒" : "" })
         }
         for (const r of iptv.searchAll(q, 25)) {
             const programme = r.kind === "programme"
@@ -1728,6 +1733,8 @@ Rectangle {
             radioPlayer.open(it.row, back || quickRow)
         } else if (it.kind === "library") {
             openLibraryItem(it.item, back)
+        } else if (it.kind === "youtube") {
+            openYoutubeChannel(it.item, back || quickRow)
         } else if (it.kind === "vod") {
             openVod(it.item.kind, back || quickRow, it.item)
         } else {
@@ -2010,6 +2017,38 @@ Rectangle {
         id: teletextScreen
     }
 
+    // --- 4.28: gratis officiële kanalen op YouTube (youtubefree.cpp) ---
+    YoutubeFreeScreen {
+        id: youtubeScreen
+        onChannelChosen: (channel) => root.openYoutubeChannel(channel, youtubeScreen)
+    }
+    function openYoutubeFree() {
+        const back = menuFocus()
+        withYoutube(back, () => youtubeScreen.open(back))
+    }
+    function openYoutubeChannel(channel, back) {
+        console.info("YouTube channel", channel.url)
+        if (selfTest !== "") return
+        withYoutube(back, () => {
+            radioPlayer.stopPlayback()
+            if (appModel.openWebsite(channel.url)) {
+                homeBridge.externalLaunched(youtubeScreen.visible)   // de Home-knop brengt je terug bij de lijst met kanalen
+                showToast(channel.title + qsTr(" wordt geopend…"), 12000)
+            } else {
+                showToast(channel.title + qsTr(" kon niet worden geopend. Probeer het opnieuw."), 5000)
+            }
+        })
+    }
+    // Is YouTube vergrendeld, dan eerst de pincode
+    function withYoutube(back, action) {
+        if (!parental.needsPin("https://www.youtube.com")) {
+            action()
+            return
+        }
+        pinPad.ask(qsTr("YouTube is vergrendeld"), qsTr("Vul de pincode van het kinderslot in."),
+                   (pin) => { if (!parental.check(pin)) return false; action(); return true }, back)
+    }
+
     // Nachtmodus: 22-7 uur (of altijd) gedimd en warmer beeld, radio zachter, slaaptimer in de bovenbalk
     property bool nightActive: false
     function updateNight() {
@@ -2290,6 +2329,7 @@ Rectangle {
         if (releaseInfo.visible) releaseInfo.close()
         if (weatherOverlay.visible) weatherOverlay.close()
         if (teletextScreen.visible) teletextScreen.close()
+        if (youtubeScreen.visible) youtubeScreen.close()
         Qt.callLater(() => focusSection(0, 0, false))
     }
 
@@ -2393,6 +2433,11 @@ Rectangle {
             root.vodFromTv = false
         }
     }
+    Connections {
+        target: webVideo
+        function onInternalRequested(target) { youtubeScreen.open(root.menuFocus()) }
+    }
+
     Connections {
         target: library
         function onTrailerReady(title, url) { root.openTrailer(title, url) }

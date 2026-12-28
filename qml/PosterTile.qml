@@ -11,12 +11,14 @@ Item {
     property real unit: 10
     property color ground: "#14161c"
     property real progress: -1             // 0..1, -1 = geen balkje
+    property bool wide: false              // liggend vlak, voor titels zonder poster
+    readonly property real ratio: wide ? 0.56 : 1.5
     readonly property bool more: modelData.more === true     // laatste tegel van een rij: alles bekijken
     signal activated()
     signal hovered()
     signal menuRequested()                 // rechtermuisknop of lang indrukken
 
-    implicitWidth: unit * 16
+    implicitWidth: unit * (wide ? 28 : 16)
     implicitHeight: frame.y + frame.height + unit + titleMetrics.height * 2
     z: selected ? 2 : 0
     Accessible.role: Accessible.Button
@@ -29,7 +31,7 @@ Item {
         x: tile.unit
         y: tile.unit
         width: tile.width - tile.unit * 2
-        height: width * 1.5
+        height: width * tile.ratio
         scale: tile.selected ? 1.07 : 1
         Behavior on scale { NumberAnimation { duration: 130; easing.type: Easing.OutCubic } }
 
@@ -49,7 +51,7 @@ Item {
             visible: !poster.ready
             horizontalAlignment: Text.AlignHCenter
             wrapMode: Text.Wrap
-            maximumLineCount: 6
+            maximumLineCount: tile.wide ? 3 : 6
             elide: Text.ElideRight
             color: "white"
             font.pixelSize: (tile.unit * 2.1) * appModel.fontScale
@@ -95,7 +97,8 @@ Item {
         color: tile.selected ? "white" : "#c8ccd3"
         font.pixelSize: (tile.unit * 1.8) * appModel.fontScale
         font.weight: Font.DemiBold
-        text: (tile.modelData.title || "") + (tile.modelData.year ? " (" + tile.modelData.year + ")" : "")
+        // caption: de titel staat al in het vlak (kanaal zonder poster)
+        text: tile.modelData.caption !== undefined ? tile.modelData.caption : (tile.modelData.title || "") + (tile.modelData.year ? " (" + tile.modelData.year + ")" : "")
     }
 
     MouseArea {
