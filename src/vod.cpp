@@ -390,7 +390,8 @@ QVariantMap Vod::toMap(const QString &kind, const Item &i) const
 {
     return {{QStringLiteral("key"), itemKey(kind, i.account, i.id)}, {QStringLiteral("kind"), kind}, {QStringLiteral("account"), i.account},
             {QStringLiteral("id"), i.id}, {QStringLiteral("title"), i.title}, {QStringLiteral("poster"), i.poster}, {QStringLiteral("category"), i.category},
-            {QStringLiteral("ext"), i.ext}, {QStringLiteral("year"), i.year > 0 ? QVariant(i.year) : QVariant()}, {QStringLiteral("rating"), i.rating}};
+            {QStringLiteral("ext"), i.ext}, {QStringLiteral("year"), i.year > 0 ? QVariant(i.year) : QVariant()}, {QStringLiteral("rating"), i.rating},
+            {QStringLiteral("adult"), i.adult}};
 }
 
 QVariantMap Vod::itemAt(int row) const

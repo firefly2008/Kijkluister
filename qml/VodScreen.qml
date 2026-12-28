@@ -14,6 +14,7 @@ FocusScope {
     readonly property var episodes: detail && detail.episodes ? detail.episodes : []
     readonly property bool playing: player.isOpen
     readonly property var player: vodPlayer
+    readonly property var downloadList: downloadPanel
     readonly property var shown: detail !== null ? detail : (vod.kind, vod.count, vod.itemAt(grid.currentIndex))
     readonly property var sortModes: ["added", "title", "year", "rating"]
     signal closed()
@@ -23,6 +24,9 @@ FocusScope {
     visible: false
     z: 30
 
+    Binding { target: downloads; property: "hideAdult"; value: parental.enabled && !parental.unlocked }
+    // Veel abonnementen staan maar één verbinding toe: kijken en opnemen gaan voor
+    Binding { target: downloads; property: "hold"; value: iptvScreen.playing || recorder.recording || deviceStream.active || channelTest.running || (vodPlayer.isOpen && !vodPlayer.local) }
     Binding { target: vod; property: "hideAdult"; value: parental.enabled && !parental.unlocked }
 
     function open(kind, item) {
@@ -38,12 +42,16 @@ FocusScope {
     }
     function shut() {
         vodPlayer.shutDown()
+        downloadMenu.visible = false
+        downloadPanel.visible = false
         searchBox.visible = false
         detail = null
         visible = false
     }
     function back() {
         if (vodPlayer.isOpen) vodPlayer.back()
+        else if (downloadMenu.visible) downloadMenu.close()
+        else if (downloadPanel.visible) downloadPanel.back()
         else if (searchBox.visible) searchBox.close()
         else if (detail !== null && !direct) {
             detail = null
@@ -112,10 +120,58 @@ FocusScope {
         vodPlayer.play(detail, e, !fromStart && progress.episode === e.id && !progress.finished ? progress.position || 0 : 0)
     }
     function afterPlaying() {
+        if (downloadPanel.visible) {
+            downloadPanel.focusList()
+            return
+        }
         progress = detail ? vod.progressFor(detail) : ({})
         if (episodes.length > 0) episodeList.forceActiveFocus()
         else playButton.forceActiveFocus()
     }
+    // --- Downloaden om zonder internet te kijken ---
+    function stateLabel(state) {
+        return state === "done" ? qsTr("gedownload") : state === "active" ? qsTr("wordt gedownload") : state === "waiting" ? qsTr("in de wachtrij") : ""
+    }
+    function askDownload(index) {
+        if (!detail) return
+        const entries = []
+        if (detail.kind !== "show") {
+            entries.push({ label: qsTr("Downloaden"), action: "film" })
+        } else {
+            const e = episodes[index]
+            if (!e) return
+            const season = episodes.filter(x => x.season === e.season)
+            entries.push({ label: qsTr("Aflevering ") + e.code, action: "episode:" + index })
+            entries.push({ label: qsTr("Seizoen %1 (%2 afleveringen)").arg(e.season).arg(season.length), action: "season:" + e.season })
+        }
+        entries.push({ label: qsTr("Downloads bekijken"), action: "list" })
+        entries.push({ label: qsTr("Terug"), action: "" })
+        downloadMenu.open(detail.title, entries, episodes.length > 0 && episodeList.activeFocus ? episodeList : downloadButton,
+                          qsTr("Download alleen als je abonnement dat toestaat. Het bestand komt in de map %1. Beveiligde titels kunnen niet.").arg(downloads.folder))
+    }
+    function handleDownload(action) {
+        if (action === "list") {
+            downloadPanel.open()
+            return
+        }
+        if (!detail || action === "") return
+        const wanted = action === "film" ? [{}] : action.startsWith("episode:") ? [episodes[parseInt(action.slice(8))]]
+                     : episodes.filter(e => e.season === parseInt(action.slice(7)))
+        let added = 0
+        for (const e of wanted) if (downloads.add(detail, e)) added += 1
+        root.showToast(added === 0 ? qsTr("Staat al bij je downloads") : added === 1 ? qsTr("Download toegevoegd") : qsTr("%1 downloads toegevoegd").arg(added), 4000)
+    }
+    function playDownload(job) {
+        const p = vod.progressFor(job.item)
+        const same = !job.episode.id || (p.episode === job.episode.id && !p.finished)
+        vodPlayer.play(job.item, job.episode, same ? p.position || 0 : 0)
+    }
+    Connections {
+        target: downloads
+        function onDone(title) { root.showToast(qsTr("Download klaar: ") + title, 5000) }
+        function onFailed(title, reason) { root.showToast(qsTr("Download mislukt: ") + title + ". " + reason, 7000) }
+    }
+
     function choose(index) {
         const name = vod.categories[index]
         if (name === undefined) return
@@ -286,7 +342,16 @@ FocusScope {
                     text: qsTr("Bijwerken")
                     onClicked: vod.reload()
                     KeyNavigation.left: sortButton
-                    KeyNavigation.right: foldersButton
+                    KeyNavigation.right: downloadsButton
+                    KeyNavigation.down: grid
+                }
+                FocusButton {
+                    id: downloadsButton
+                    unit: vs.unit * 0.75
+                    text: qsTr("Downloads") + (downloads.count > 0 ? " (" + downloads.count + ")" : "")
+                    onClicked: downloadPanel.open()
+                    KeyNavigation.left: reloadButton
+                    KeyNavigation.right: foldersButton.visible ? foldersButton : null
                     KeyNavigation.down: grid
                 }
                 FocusButton {
@@ -295,7 +360,7 @@ FocusScope {
                     visible: !library.configured
                     text: qsTr("Eigen mappen kiezen")
                     onClicked: vs.setupRequested()
-                    KeyNavigation.left: reloadButton
+                    KeyNavigation.left: downloadsButton
                     KeyNavigation.down: grid
                 }
                 Text {
@@ -482,6 +547,18 @@ FocusScope {
                     text: qsTr("Trailer")
                     onClicked: library.findTrailer({ kind: vs.detail.kind, title: vs.detail.title, year: String(vs.detail.year || "") })
                     KeyNavigation.left: beginButton.visible ? beginButton : playButton
+                    KeyNavigation.right: downloadButton
+                    KeyNavigation.down: episodeList.visible ? episodeList : null
+                }
+                FocusButton {
+                    id: downloadButton
+                    unit: vs.unit
+                    enabled: playButton.enabled && !vs.loadingDetail
+                    opacity: enabled ? 1 : 0.5
+                    readonly property string label: vs.detail && vs.detail.kind !== "show" ? vs.stateLabel((downloads.openCount, downloads.count, downloads.stateOf(vs.detail))) : ""
+                    text: label !== "" ? "⭳  " + label : qsTr("Downloaden")
+                    onClicked: vs.askDownload(Math.max(0, episodeList.currentIndex))
+                    KeyNavigation.left: trailerButton
                     KeyNavigation.down: episodeList.visible ? episodeList : null
                 }
             }
@@ -506,6 +583,10 @@ FocusScope {
                 required property int index
                 required property var modelData
                 readonly property bool current: episodeList.activeFocus && episodeList.currentIndex === index
+                readonly property string download: {
+                    const label = vs.detail ? vs.stateLabel((downloads.openCount, downloads.count, downloads.stateOf(vs.detail, modelData))) : ""
+                    return label !== "" ? "   ·   ⭳ " + label : ""
+                }
                 width: episodeList.width
                 height: vs.unit * (current && modelData.overview ? 9.6 : 5.8)
                 radius: vs.unit
@@ -521,7 +602,7 @@ FocusScope {
                         color: row.current ? "#111318" : "white"
                         font.pixelSize: (vs.unit * 2.3) * appModel.fontScale
                         text: (vs.progress.episode === row.modelData.id ? (vs.progress.finished ? "✓  " : "▶  ") : "") + row.modelData.code
-                              + (row.modelData.title ? "   " + row.modelData.title : "") + (row.modelData.runtime ? "   ·   " + qsTr("%1 min").arg(row.modelData.runtime) : "")
+                              + (row.modelData.title ? "   " + row.modelData.title : "") + row.download + (row.modelData.runtime ? "   ·   " + qsTr("%1 min").arg(row.modelData.runtime) : "")
                     }
                     Text {
                         textFormat: Text.PlainText
@@ -539,6 +620,7 @@ FocusScope {
             }
             Keys.onReturnPressed: vs.playEpisode(currentIndex, false)
             Keys.onEnterPressed: vs.playEpisode(currentIndex, false)
+            Keys.onMenuPressed: vs.askDownload(currentIndex)
             Keys.onUpPressed: (event) => {
                 if (currentIndex <= 0) playButton.forceActiveFocus()
                 else event.accepted = false
@@ -615,13 +697,26 @@ FocusScope {
         }
     }
 
+    VodDownloads {
+        id: downloadPanel
+        unit: vs.unit
+        z: 25
+        onPlayRequested: (job) => vs.playDownload(job)
+        onClosed: if (vs.detail !== null) downloadButton.forceActiveFocus(); else downloadsButton.forceActiveFocus()
+    }
+    MenuOverlay {
+        id: downloadMenu
+        z: 35
+        onChosen: (action) => vs.handleDownload(action)
+    }
+
     VodPlayer {
         id: vodPlayer
         unit: vs.unit
         z: 40
         onClosed: vs.afterPlaying()
         onEnded: {
-            const next = vs.detail && episode.id ? vs.episodes.findIndex(e => e.id === episode.id) + 1 : 0
+            const next = vs.detail && episode.id && !downloadPanel.visible ? vs.episodes.findIndex(e => e.id === episode.id) + 1 : 0
             if (next > 0 && next < vs.episodes.length) {
                 vs.progress = ({})
                 vs.playEpisode(next, true)

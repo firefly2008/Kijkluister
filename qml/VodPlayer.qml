@@ -13,6 +13,7 @@ FocusScope {
     property var episode: ({})         // leeg bij een film
     property bool isOpen: false
     property string errorText: ""
+    readonly property bool local: address.startsWith("file:")
     property string address: ""        // adres dat nu speelt; niet tonen of loggen
     property int attempt: 0
     property real startAt: 0           // hier beginnen (ms), 0 = vooraan
@@ -30,7 +31,8 @@ FocusScope {
     function play(newItem, newEpisode, seconds) {
         item = newItem
         episode = newEpisode || {}
-        address = vod.streamUrl(item, episode)
+        // Gedownload? Dan zonder internet en zonder verbinding met de aanbieder
+        address = downloads.localUrl(item, episode) || vod.streamUrl(item, episode)
         errorText = ""
         attempt = 0
         target = -1
@@ -109,7 +111,7 @@ FocusScope {
         const at = position
         console.warn("Vod: player error", message, "attempt", attempt)
         attempt += 1
-        if (attempt === 1) {
+        if (attempt === 1 && !local) {
             // Weigert de aanbieder deze speler? Dan met de User-Agent van VLC, via deze pc zelf (streamproxy.cpp)
             const local = streamProxy.serve(address)
             if (local !== "") {
@@ -153,8 +155,12 @@ FocusScope {
             target = -1
             player.position = 0
         } else if (action === "external") {
-            const url = address
+            const url = address, file = downloads.localPath(item, episode)
             stop()
+            if (file !== "") {
+                library.play(file)
+                return
+            }
             // De andere speler krijgt een adres op deze pc: zo komen je inloggegevens niet in zijn geschiedenis
             const local = streamProxy.serve(url)
             if (local !== "") iptv.openAddress(local)
@@ -199,7 +205,7 @@ FocusScope {
                             vp.startAt = 0
                         }
                         if (mediaStatus === MediaPlayer.BufferedMedia) {
-                            console.info("Vod playing", vp.item.kind, vp.episode.code || "", vp.attempt > 0 ? "(proxy)" : "", "duration", Math.round(duration / 1000))
+                            console.info("Vod playing", vp.item.kind, vp.episode.code || "", vp.local ? "(local)" : vp.attempt > 0 ? "(proxy)" : "", "duration", Math.round(duration / 1000))
                             const fps = Number(metaData.value(MediaMetaData.VideoFrameRate) || 0)
                             if (displayMode.enabled() && fps > 0) displayMode.match(fps)
                         }

@@ -1,6 +1,6 @@
 # Plan volgende versie
 
-Gebouwd voor 4.27.1: films en series van de tv-aanbieder (`vod.cpp`, `VodScreen.qml`, `VodPlayer.qml`), reservezender (`iptvreserve.cpp`, `tryReserve` in IptvScreen.qml) en extra regels in M3U-lijsten (`streamoptions.cpp`). Alleen getest met een nagebootste aanbieder. Niet gekozen: inloggen bij Stalker/Ministra-portalen. Zenders met kopieerbeveiliging (DRM) blijven onmogelijk.
+Gebouwd voor 4.27.1: films en series van de tv-aanbieder (`vod.cpp`, `VodScreen.qml`, `VodPlayer.qml`), reservezender (`iptvreserve.cpp`, `tryReserve` in IptvScreen.qml) extra regels in M3U-lijsten (`streamoptions.cpp`) en downloaden om offline te kijken (`downloads.cpp`, `VodDownloads.qml`). Een DRM-downloader is afgewezen: alleen onbeveiligde bestanden. Alleen getest met een nagebootste aanbieder. Niet gekozen: inloggen bij Stalker/Ministra-portalen. Zenders met kopieerbeveiliging (DRM) blijven onmogelijk.
 
 Gebouwd voor 4.27.0: streamingzoeker (`streamsearch.cpp`, `StreamScreen.qml`, in het gewone zoekscherm). TMDB levert geen prijzen en geen directe links; die komen van Movie of the Night met een eigen sleutel. Zonder die sleutel: Netflix direct via Wikidata, Prime Video/Apple TV/YouTube via hun zoekpagina, de rest via de startpagina. Alleen getest met nagemaakte antwoorden.
 
