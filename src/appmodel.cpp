@@ -296,9 +296,11 @@ void AppModel::fetchFavicons()
 // venster altijd schermvullend start en inloggegevens bewaard blijven.
 bool AppModel::launchWeb(const QString &address, bool trailer)
 {
-    // Ziggo GO: meteen naar het beginscherm van de app. Het adres van de tegel blijft gelijk, want daaraan
-    // hangen de volgorde, het kinderslot en een eigen pictogram.
-    const QString url = address == webDefaultUrl(QStringLiteral("Ziggo GO")) ? QStringLiteral("https://www.ziggogo.tv/nl/home") : address;
+    // Ziggo GO en Videoland: meteen naar het beginscherm van de app. Het adres van de tegel blijft gelijk, want
+    // daaraan hangen de volgorde, het kinderslot en een eigen pictogram.
+    const QString url = address == webDefaultUrl(QStringLiteral("Ziggo GO")) ? QStringLiteral("https://www.ziggogo.tv/nl/home")
+        : address == webDefaultUrl(QStringLiteral("Videoland"))              ? QStringLiteral("https://v2.videoland.com/")
+                                                                             : address;
     QStringList candidates;
     const QString pf86 = qEnvironmentVariable("ProgramFiles(x86)");
     const QString pf = qEnvironmentVariable("ProgramFiles");
