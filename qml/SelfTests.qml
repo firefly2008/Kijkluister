@@ -110,13 +110,13 @@ QtObject {
                     })
                 })
             })
-        } else if (selfTest === "vod" || selfTest === "reserve") {
+        } else if (selfTest === "vod" || selfTest === "download" || selfTest === "reserve") {
             // 4.27.1: films en series, reservezender en regels als #EXTVLCOPT (scripts/testtv.py)
             const add = (kind, name, url, user, pass) => { if (!iptv.sources.some(s => s.name === name)) iptv.addSource(kind, name, url, user, pass) }
-            if (selfTest === "vod") {
+            if (selfTest !== "reserve") {
                 // Een M3U-link met gebruikersnaam en wachtwoord moet net zo goed werken als losse inloggegevens
                 add("m3u-url", "Testaanbieder films", selfTestTv + "/get.php?username=u&password=w&type=m3u_plus&output=ts", "", "")
-                testStep.run(3000, testVod)
+                testStep.run(3000, selfTest === "vod" ? testVod : testDownload)
             } else {
                 add("m3u-url", "Eerste aanbieder", selfTestTv + "/uitval.m3u", "", "")
                 add("m3u-url", "Tweede aanbieder", selfTestTv + "/tweede.m3u", "", "")
@@ -837,6 +837,50 @@ QtObject {
                 until(45, () => live() && iptvScreen.onReserve, () => {
                     console.info("Reserve stall ok", live() && iptvScreen.channel.url === selfTestTv + "/live/2.ts?tweede")
                     iptvScreen.showInfo()
+                })
+            })
+        })
+    }
+
+    // Downloads: hervatten na een breuk, beveiligde en onbruikbare titels weigeren, daarna zonder aanbieder afspelen
+    function testDownload() {
+        const vs = libraryScreen.vodScreen, player = vs.player
+        const until = (left, test, next) => testStep.run(1000, () => { if (test() || left <= 0) next(); else until(left - 1, test, next) })
+        const running = () => player.isOpen && player.player !== null && player.player.hasVideo && player.player.position > 1500 && player.errorText === ""
+        const film = (name) => vod.searchAll(name)[0]
+        console.info("Download rules ok", downloads.selfTest())
+        while (downloads.count > 0) downloads.remove(0)
+        vod.prepare()
+        until(20, () => vod.searchAll("testserie").length > 0, () => {
+            root.openVod("movie", root.mediaGrid(), film("vuur"))
+            for (const name of ["vuur", "grijze", "nachtfilm"]) downloads.add(film(name))
+            const twice = downloads.add(film("vuur"))
+            until(40, () => downloads.openCount === 0, () => {
+                const states = ["vuur", "grijze", "nachtfilm"].map(n => downloads.stateOf(film(n)))
+                console.info("Download files ok", !twice && states.join() === "done,failed,failed" && downloads.jobAt(0).detail.length > 5, states.join(), downloads.jobAt(1).detail, "/", downloads.jobAt(2).detail)
+                vs.play(true)
+                until(20, running, () => {
+                    console.info("Download offline ok", running() && player.local && player.duration > 80000 && !downloads.hold)
+                    vs.back()
+                    vs.back()
+                    root.openVod("show", root.mediaGrid(), film("testserie"))
+                    until(10, () => vs.episodes.length === 3, () => {
+                        vs.handleDownload("season:1")
+                        until(20, () => downloads.openCount === 0, () => {
+                            const season = [0, 1, 2].map(i => downloads.stateOf(vs.detail, vs.episodes[i])).join()
+                            vs.playEpisode(2, true)         // niet gedownload: van de aanbieder, dus downloads wachten
+                            until(20, running, () => {
+                                const held = running() && !player.local && downloads.hold
+                                vs.back()
+                                downloads.remove(1)
+                                const path = downloads.localPath(film("vuur"))
+                                downloads.remove(0)
+                                console.info("Download series ok", season === "done,done," && held && !downloads.hold && path !== "" && downloads.localPath(film("vuur")) === ""
+                                             && downloads.count === 3, season, held, downloads.count)
+                                vs.downloadList.open()
+                            })
+                        })
+                    })
                 })
             })
         })
