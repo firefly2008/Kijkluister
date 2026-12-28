@@ -257,7 +257,7 @@ FocusScope {
             function selectedItem() { return items[posters.currentIndex] || null }
             function toStart() { posters.currentIndex = 0; posters.positionViewAtBeginning() }
             width: rowList.width
-            height: rowTitle.height + posters.height + browser.unit * 3
+            height: rowTitle.height + posters.height + browser.unit * 3.2
             onItemsChanged: posters.currentIndex = Math.min(rowList.places[modelData.key] || 0, Math.max(0, items.length - 1))
 
             Text {
@@ -288,6 +288,7 @@ FocusScope {
                 anchors.left: parent.left
                 anchors.right: parent.right
                 anchors.top: rowTitle.bottom
+                anchors.topMargin: browser.unit * 0.7      // ruimte voor de rand om de gekozen poster
                 height: sample.implicitHeight
                 orientation: ListView.Horizontal
                 focus: true
