@@ -373,7 +373,7 @@ public class Inp {
                'adskip' = @('Ads button ok true', 'Recording speed ok true', 'Ads skip in player ok true')
                'streaming' = @('Streaming merge ok true', 'Streaming search ok true', 'Streaming direct ok true'); 'nlziet' = @('Stream open home https://app.nlziet.nl/zoeken/bladeren/explore-series')
                'reserve' = @('Reserve headers ok true', 'Reserve error ok true', 'Reserve stall ok true')
-               'vod' = @('Media browse ok true', 'Vod list ok true', 'Vod film ok true', 'Vod resume ok true', 'Vod forget ok true', 'Vod refused player ok true', 'Vod series ok true')
+               'vod' = @('Media browse ok true', 'Vod list ok true', 'Vod film ok true', 'Vod resume ok true', 'Vod forget ok true', 'Vod trailer ok true', 'Vod refused player ok true', 'Vod series ok true')
                'download' = @('Download files ok true', 'Download offline ok true', 'Download series ok true')
                'manage' = @('Manage quality ok true', 'Manage groups ok true', 'Manage hold ok true', 'Manage test ok true', 'Manage off ok true', 'Manage guide ok true', 'Manage edit ok true') }
     foreach ($line in $more[$mode]) {

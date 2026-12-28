@@ -600,11 +600,13 @@ bool RemoteServer::command(const QString &key)
     else if (key == QLatin1String("ok")) sendKeys({VK_RETURN});
     else if (key == QLatin1String("back")) {
         // In een website: vorige pagina; in Kijkluister en spelers: Esc
-        if (browserInFront()) sendKeys({VK_MENU, VK_LEFT});
+        HomeBridge *home = HomeBridge::instance();
+        if (home && home->backLeaves()) QMetaObject::invokeMethod(home, &HomeBridge::leave, Qt::QueuedConnection);   // trailer
+        else if (browserInFront()) sendKeys({VK_MENU, VK_LEFT});
         else sendKeys({VK_ESCAPE});
     } else if (key == QLatin1String("home")) {
         if (HomeBridge *home = HomeBridge::instance()) {
-            QMetaObject::invokeMethod(home, &HomeBridge::goHome, Qt::QueuedConnection);
+            QMetaObject::invokeMethod(home, &HomeBridge::leave, Qt::QueuedConnection);
         }
     } else if (key == QLatin1String("menu")) sendKeys({VK_APPS});
     else if (key == QLatin1String("playpause")) sendKeys({VK_MEDIA_PLAY_PAUSE});

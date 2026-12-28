@@ -1067,6 +1067,12 @@ QtObject {
                             vs.back()
                             vs.showDetail(seen)
                             const gone = vod.categories.indexOf("Verder kijken") < 0 && vod.rowItems("Verder kijken", 9).length === 0 && !vs.canResume
+                            // Na een trailer staat dezelfde film er nog, met de focus op dezelfde knop
+                            const focused = root.Window.window.activeFocusItem
+                            homeBridge.externalLaunched(true, true)
+                            homeBridge.leave()
+                            console.info("Vod trailer ok", !homeBridge.external && libraryScreen.visible && vs.visible && vs.detail !== null && vs.detail.key === seen.key
+                                         && focused !== null && root.Window.window.activeFocusItem === focused)
                             vs.back()
                             console.info("Vod forget ok", listed && gone && vs.visible && vs.overview && vod.count === 4, listed, gone, vs.visible, vod.count)
                             vod.search = "water"

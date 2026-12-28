@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "pagetweaks.h"
+#include "homebridge.h"
 
 #include <QCoreApplication>
 #include <QJsonArray>
@@ -38,6 +39,20 @@ const char kNetflixScript[] = R"JS(
   }, true);
 })();
 )JS";
+
+// Einde van de video op een YouTube-pagina melden. Een reclame ervoor speelt in dezelfde speler (ad-showing);
+// voorbeeldjes in de zoekresultaten tellen niet mee.
+const char kTrailerScript[] = R"JS(
+(() => {
+  if (window.__kijkluister) return;
+  window.__kijkluister = true;
+  document.addEventListener('ended', (e) => {
+    const player = e.target.closest && e.target.closest('#movie_player');
+    if (location.pathname === '/watch' && player && !player.classList.contains('ad-showing') && window.kijkluisterEnded)
+      window.kijkluisterEnded('');
+  }, true);
+})();
+)JS";
 }
 
 QString PageTweaks::scriptFor(const QString &url)
@@ -49,18 +64,19 @@ QString PageTweaks::scriptFor(const QString &url)
     return {};
 }
 
-void PageTweaks::attach(const QString &url)
+void PageTweaks::attach(const QString &url, bool trailer)
 {
-    if (scriptFor(url).isEmpty()) {
+    if (!trailer && scriptFor(url).isEmpty()) {
         return;
     }
-    new PageTweaks(url, QCoreApplication::instance());
+    new PageTweaks(url, trailer, QCoreApplication::instance());
 }
 
-PageTweaks::PageTweaks(const QString &url, QObject *parent)
+PageTweaks::PageTweaks(const QString &url, bool trailer, QObject *parent)
     : QObject(parent)
     , m_url(url)
-    , m_script(scriptFor(url))
+    , m_script(trailer ? QString::fromUtf8(kTrailerScript) : scriptFor(url))
+    , m_trailer(trailer)
 {
     QTimer::singleShot(800, this, &PageTweaks::tryConnect);
 }
@@ -99,10 +115,28 @@ void PageTweaks::tryConnect()
                 socket->sendTextMessage(QString::fromUtf8(QJsonDocument(QJsonObject{
                     {QStringLiteral("id"), id}, {QStringLiteral("method"), method}, {QStringLiteral("params"), params}}).toJson(QJsonDocument::Compact)));
             };
+            // Zonder Page.enable geldt het script alleen voor de eerste pagina, niet na herladen of doorklikken
+            send(5, QStringLiteral("Page.enable"), {});
+            if (m_trailer) {
+                send(3, QStringLiteral("Runtime.enable"), {});
+                send(4, QStringLiteral("Runtime.addBinding"), {{QStringLiteral("name"), QStringLiteral("kijkluisterEnded")}});
+            }
             send(1, QStringLiteral("Page.addScriptToEvaluateOnNewDocument"), {{QStringLiteral("source"), m_script}});
             send(2, QStringLiteral("Runtime.evaluate"), {{QStringLiteral("expression"), m_script}});
             qInfo() << "PageTweaks: script added for" << m_url;
         });
+        if (m_trailer) {
+            connect(socket, &QWebSocket::textMessageReceived, this, [](const QString &message) {
+                if (!message.contains(QLatin1String("Runtime.bindingCalled"))
+                    || QJsonDocument::fromJson(message.toUtf8()).object().value(QStringLiteral("method")).toString() != QLatin1String("Runtime.bindingCalled")) {
+                    return;
+                }
+                qInfo() << "PageTweaks: trailer finished";
+                if (HomeBridge *home = HomeBridge::instance()) {
+                    home->trailerFinished();
+                }
+            });
+        }
         // Verbinding open houden: het script blijft dan ook na herladen actief. Browser dicht = klaar.
         connect(socket, &QWebSocket::disconnected, this, &QObject::deleteLater);
         socket->open(QUrl(wsUrl));
