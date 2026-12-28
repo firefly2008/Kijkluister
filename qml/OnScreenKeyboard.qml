@@ -10,10 +10,13 @@ FocusScope {
     property real unit: 10
     property int currentRow: 1
     property int currentCol: 0
+    // Voor namen: een hoofdletterknop op de plaats van het aanhalingsteken
+    property bool capsKey: false
+    property bool caps: false
     readonly property var rows: [
         ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"],
         ["q", "w", "e", "r", "t", "y", "u", "i", "o", "p"],
-        ["a", "s", "d", "f", "g", "h", "j", "k", "l", "'"],
+        ["a", "s", "d", "f", "g", "h", "j", "k", "l", capsKey ? "⇧" : "'"],
         ["z", "x", "c", "v", "b", "n", "m", "-", ".", "&"],
         ["Spatie", "⌫", "Wissen", "OK"]
     ]
@@ -41,11 +44,14 @@ FocusScope {
             }
         } else if (label === "Wissen") {
             target.text = ""
+        } else if (label === "⇧") {
+            caps = !caps
+            return
         } else if (label === "OK") {
             accepted()
             return
         } else {
-            target.text += label === "Spatie" ? " " : label
+            target.text += label === "Spatie" ? " " : caps ? label.toUpperCase() : label
         }
         typed()
     }
@@ -116,13 +122,13 @@ FocusScope {
                             anchors.fill: parent
                             anchors.margins: kb.unit * 0.35
                             radius: kb.unit * 0.8
-                            color: parent.current ? "#3d6fb4" : modelData === "OK" ? "#2f6b3a" : "#262b33"
+                            color: parent.current ? "#3d6fb4" : modelData === "OK" ? "#2f6b3a" : modelData === "⇧" && kb.caps ? "#5a6270" : "#262b33"
                             border.color: parent.current ? "white" : "#3a3f48"
                             border.width: parent.current ? kb.unit * 0.25 : 1
                             Text {
                                 textFormat: Text.PlainText   // geen HTML uit zenderlijsten/gidsen uitvoeren
                                 anchors.centerIn: parent
-                                text: qsTr(modelData)
+                                text: kb.caps && modelData.length === 1 ? modelData.toUpperCase() : qsTr(modelData)
                                 color: "white"
                                 font.pixelSize: kb.unit * (modelData.length > 1 ? 2.2 : 2.8) * appModel.fontScale
                             }

@@ -147,7 +147,8 @@ inline qint64 xmltvTime(const QString &value)
 inline QString guideName(const QString &name)
 {
     QString s = name.normalized(QString::NormalizationForm_D).toLower();
-    s.remove(QRegularExpression(QStringLiteral("[\\x{0300}-\\x{036f}]")));
+    static const QRegularExpression marks(QStringLiteral("[\\x{0300}-\\x{036f}]"));
+    s.remove(marks);
     static const QRegularExpression prefix(QStringLiteral("^\\s*[a-z]{2,3}\\s*[:|]\\s*"));
     static const QRegularExpression brackets(QStringLiteral("[\\[(][^\\])]*[\\])]"));
     static const QRegularExpression country(QStringLiteral("\\.(nl|be|uk|de|fr)$"));

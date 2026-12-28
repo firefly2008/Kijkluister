@@ -6,9 +6,8 @@
 
 using namespace iptvshared;
 
-namespace {
 // Land voor de naam ("NL: RTL 4", "DE | RTL") of aan het eind van de gids-id ("RTL4.nl"); leeg = onbekend
-QString countryOf(const QString &name, const QString &epgId)
+QString IptvModel::countryOf(const QString &name, const QString &epgId)
 {
     static const QRegularExpression prefix(QStringLiteral("^\\s*([a-z]{2,3})\\s*[:|]"), QRegularExpression::CaseInsensitiveOption);
     static const QRegularExpression suffix(QStringLiteral("\\.([a-z]{2})(?:@\\w+)?$"), QRegularExpression::CaseInsensitiveOption);
@@ -22,14 +21,13 @@ QString countryOf(const QString &name, const QString &epgId)
     const auto m = suffix.match(epgId);
     return m.hasMatch() ? m.captured(1).toLower() : QString();
 }
-}
 
 bool IptvModel::sameChannel(const Channel &a, const Channel &b)
 {
-    if (guideName(a.name) != guideName(b.name)) {
+    if (guideName(a.matchName()) != guideName(b.matchName())) {
         return false;
     }
-    const QString ca = countryOf(a.name, a.epgId), cb = countryOf(b.name, b.epgId);
+    const QString ca = countryOf(a.matchName(), a.epgId), cb = countryOf(b.matchName(), b.epgId);
     return ca.isEmpty() || cb.isEmpty() || ca == cb;
 }
 
@@ -43,7 +41,8 @@ QVariantMap IptvModel::reserveFor(const QString &url, const QStringList &tried, 
     int bestScore = -1;
     for (const Channel &c : m_all) {
         // Webzenders (NPO, RTL) staan alleen op de site van de omroep
-        if (c.url.startsWith(webPrefix) || tried.contains(c.url) || !sameChannel(*wanted, c)) {
+        if (c.url.startsWith(webPrefix) || tried.contains(c.url) || isOff(c)
+            || m_states.value(c.url).state == Dead || !sameChannel(*wanted, c)) {
             continue;
         }
         if (hideAdult && adultPattern().match(c.group + QLatin1Char('\n') + c.name).hasMatch()) {

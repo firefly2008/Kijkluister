@@ -9,6 +9,7 @@ FocusScope {
     property string message           // optionele uitleg onder de titel
     property var entries: []          // [{ label: "...", action: "..." }]
     property Item returnFocusTo: null
+    property alias currentIndex: list.currentIndex
     signal chosen(string action)
 
     anchors.fill: parent
@@ -118,6 +119,9 @@ FocusScope {
                     anchors.verticalCenter: parent.verticalCenter
                     anchors.left: parent.left
                     anchors.leftMargin: panel.unit * 2.5
+                    anchors.right: parent.right
+                    anchors.rightMargin: panel.unit * 2.5
+                    elide: Text.ElideRight
                     color: "white"
                     font.pixelSize: (panel.unit * 2.8) * appModel.fontScale
                     text: row.modelData.label

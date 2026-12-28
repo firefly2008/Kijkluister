@@ -126,6 +126,14 @@ QtObject {
                 })
                 ready(60)
             }
+        } else if (selfTest === "manage") {
+            // Zenderbeheer: testen, categorieën, gids koppelen, kwaliteit en zelf bewerken (scripts/testtv.py)
+            iptv.addSource("m3u-url", "Beheertest", selfTestTv + "/beheer.m3u", "", "")
+            const ready = (left) => testStep.run(1000, () => {
+                if (iptv.groups.indexOf("NL | BEHEER") < 0 && left > 0) ready(left - 1)
+                else testManage()
+            })
+            ready(60)
         } else if (["catchup", "zapbar", "teletext", "nosteletext", "devices", "recommend", "reminderswitch", "margins", "watchlist"].indexOf(selfTest) >= 0) {
             // 4.25: tegen de nagebootste aanbieder (scripts/testtv.py)
             if (!iptv.sources.some(s => s.name === "Testaanbieder")) iptv.addSource("m3u-url", "Testaanbieder", selfTestTv + (selfTestTv.indexOf("get.php") > 0 ? "" : "/lijst.m3u"), "", "")
@@ -837,6 +845,105 @@ QtObject {
                 until(45, () => live() && iptvScreen.onReserve, () => {
                     console.info("Reserve stall ok", live() && iptvScreen.channel.url === selfTestTv + "/live/2.ts?tweede")
                     iptvScreen.showInfo()
+                })
+            })
+        })
+    }
+
+    function testManage() {
+        const until = (left, test, next) => testStep.run(1000, () => { if (test() || left <= 0) next(); else until(left - 1, test, next) })
+        const names = () => { const l = []; for (let i = 0; i < iptv.count; ++i) l.push(iptv.channelAt(i).name); return l.join(",") }
+        const at = (path) => selfTestTv + path
+        console.info("Manage units ok", iptv.selfTestManage() && channelTest.selfTest())
+        iptvScreen.open(root.mediaGrid())
+        iptv.group = "NL | BEHEER"
+        // Zelfde zender: 4K boven SD, op de plaats van de eerste
+        const best = names() === "NL: Alfa 4K,NL: Alfa SD,NL: Dood TV,NL: Geweigerd,NL: Bravo" && iptv.qualityOf(at("/live/1.ts?b")) === "4K"
+        iptv.bestFirst = false
+        const plain = names().startsWith("NL: Alfa SD,NL: Dood TV,NL: Alfa 4K")
+        iptv.bestFirst = true
+        console.info("Manage quality ok", best && plain, names())
+
+        const all = () => { iptv.group = "Alle zenders"; return names() }
+        const before = all().indexOf("ES: Cine 1") >= 0
+        iptv.setGroupsHidden(iptv.groupsWithPrefix(iptv.groupPrefix("ES | CINE")), true)
+        const hidden = iptv.groups.indexOf("ES | CINE") < 0 && iptv.groups.indexOf("ES | LALIGA VIP") < 0 && all().indexOf("ES:") < 0 && iptv.searchAll("Cine", 10).length === 0
+        iptv.moveGroup("UIT", 0)
+        const top = iptv.groups[2] === "UIT" && iptv.groupSort === "own"
+        iptv.groupSort = "alpha"
+        const alpha = iptv.groups.indexOf("NL | BEHEER") < iptv.groups.indexOf("UIT")
+        iptv.groupSort = "provider"
+        // Een favoriet uit een verborgen categorie blijft te kiezen
+        const fav = iptv.showChannel(at("/live/3.ts?d")) === 0 && iptv.group === "ES | LALIGA VIP"
+        iptv.setGroupsHidden(["ES | LALIGA VIP"], false)
+        console.info("Manage groups ok", before && hidden && top && alpha && fav && iptv.hiddenGroupCount() === 1, before, hidden, top, alpha, fav)
+
+        iptv.group = "NL | BEHEER"
+        iptvScreen.testPanel.open("NL | BEHEER")
+        iptvScreen.testPanel.start("group")
+        // Halverwege gaan kijken: de test wacht en gaat daarna verder
+        until(20, () => channelTest.done >= 1, () => {
+            iptvScreen.testPanel.close()
+            iptvScreen.play(iptv.rowOf(at("/live/2.ts?c")))
+            const held = channelTest.held && channelTest.running && channelTest.current === ""
+            const doneThen = channelTest.done
+            until(15, () => iptvScreen.steadySeconds >= 6, () => {
+                const waited = channelTest.done === doneThen && iptvScreen.steadySeconds >= 6 && iptv.qualityOf(at("/live/2.ts?c")) === "SD"
+                iptvScreen.stop()
+                iptvScreen.testPanel.open("NL | BEHEER")
+                until(60, () => channelTest.finished, () => {
+                    console.info("Manage hold ok", held && waited && !channelTest.held, held, waited)
+                    const dead = iptv.deadChannels()
+                    console.info("Manage test ok", channelTest.done === 5 && channelTest.working === 3 && channelTest.dead === 1 && channelTest.refused === 1
+                                 && dead.length === 1 && dead[0].name === "NL: Dood TV" && iptv.qualityOf(at("/live/1.ts?b")) === "SD",
+                                 channelTest.done, channelTest.working, channelTest.dead, channelTest.refused)
+                    iptv.setChannelsOff(dead.map(d => d.url), true)
+                    const off = names().indexOf("Dood") < 0 && iptv.offChannels().length === 1 && iptv.searchAll("Dood TV", 5).length === 0
+                    iptvScreen.testPanel.group = "UIT"
+                    iptvScreen.testPanel.start("group")
+                    until(60, () => channelTest.finished, () => {
+                        console.info("Manage off ok", off && channelTest.silentProviders === 1 && channelTest.dead === 0 && iptv.deadChannels().length === 0, off, channelTest.silentProviders)
+                        iptvScreen.testPanel.close()
+                        testManageGuide(until, names, at)
+                    })
+                })
+            })
+        })
+    }
+    function testManageGuide(until, names, at) {
+        const url = at("/live/1.ts?a"), other = at("/live/1.ts?b")
+        iptv.group = "NL | BEHEER"
+        until(30, () => iptv.guideChoices(url, "Testzender", 10).length === 4, () => {
+            const none = !iptv.nowNext(iptv.rowOf(url)).nowTitle
+            const pick = iptv.guideChoices(url, "Testzender 2", 10)
+            const now = pick.length === 1 ? pick[0].now : ""
+            const n = iptv.setGuideLink(url, "t2")
+            until(30, () => !!iptv.nowNext(iptv.rowOf(url)).nowTitle, () => {
+                const linked = now !== "" && iptv.nowNext(iptv.rowOf(url)).nowTitle === now && iptv.nowNext(iptv.rowOf(other)).nowTitle === now
+                iptv.setGuideLink(url, "-")
+                const off = !iptv.nowNext(iptv.rowOf(url)).nowTitle
+                console.info("Manage guide ok", none && n === 2 && linked && off, none, n, linked, off, now)
+
+                const renamed = iptv.setChannelName(url, "Mijn zender") && iptv.nameForUrl(url) === "Mijn zender"
+                const moved = iptv.setChannelGroup(url, "Mijn lijst") && iptv.groups[2] === "Mijn lijst" && iptv.group === "NL | BEHEER" && names().indexOf("Mijn zender") < 0
+                iptv.setChannelGroup(at("/live/2.ts?c"), "Mijn lijst")
+                iptv.group = "Mijn lijst"
+                const first = names()
+                const row = iptv.moveChannel(0, 1)
+                iptv.saveChannelOrder()
+                const order = row === 1 && names() === first.split(",").reverse().join(",")
+                const logos = iptv.logoChoices(url, "Testzender", 10)
+                const logo = logos.length === 4 && iptv.setChannelLogo(url, logos[0].logo) && iptv.channelAt(iptv.rowOf(url)).logo === logos[0].logo
+                             && !iptv.setChannelLogo(url, "file:///etc/x.png")
+                const adult = !iptv.setChannelName(at("/live/4.ts?f"), "Kinderfilms") && !iptv.setChannelGroup(at("/live/4.ts?f"), "Mijn lijst")
+                // Alles moet een nieuwe start van de zenderlijst overleven
+                iptv.reload()
+                until(30, () => !iptv.busy, () => {
+                    iptv.group = "Mijn lijst"
+                    const kept = names() === first.split(",").reverse().join(",") && iptv.channelAt(iptv.rowOf(url)).logo === logos[0].logo
+                    iptv.resetChannel(url)
+                    const reset = iptv.nameForUrl(url) === "NL: Alfa SD" && names() === "NL: Bravo" && !iptv.isEdited(url)
+                    console.info("Manage edit ok", renamed && moved && order && logo && adult && kept && reset, renamed, moved, order, logo, adult, kept, reset)
                 })
             })
         })
