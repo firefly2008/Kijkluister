@@ -294,8 +294,11 @@ void AppModel::fetchFavicons()
 // Een eigen ingebouwde webweergave valt af: Netflix e.d. vereisen DRM (Widevine/
 // PlayReady) die alleen in de echte browsers zit. Eigen profielmap, zodat het
 // venster altijd schermvullend start en inloggegevens bewaard blijven.
-bool AppModel::launchWeb(const QString &url, bool trailer)
+bool AppModel::launchWeb(const QString &address, bool trailer)
 {
+    // Ziggo GO: meteen naar het beginscherm van de app. Het adres van de tegel blijft gelijk, want daaraan
+    // hangen de volgorde, het kinderslot en een eigen pictogram.
+    const QString url = address == webDefaultUrl(QStringLiteral("Ziggo GO")) ? QStringLiteral("https://www.ziggogo.tv/nl/home") : address;
     QStringList candidates;
     const QString pf86 = qEnvironmentVariable("ProgramFiles(x86)");
     const QString pf = qEnvironmentVariable("ProgramFiles");
