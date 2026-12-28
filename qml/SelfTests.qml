@@ -1095,6 +1095,17 @@ QtObject {
                             console.info("Vod resume ok", running(55000))
                             vs.back()
                             vs.back()
+                            // 4.28: uit Verder kijken halen; het was de enige, dus de rij verdwijnt en de film begint weer vooraan
+                            const seen = vod.itemAt(0)
+                            vs.choose("Verder kijken")
+                            const listed = vod.count === 1 && vod.categories.indexOf("Verder kijken") > 0
+                            vs.askForget(seen)
+                            vs.forgetTitle(seen)
+                            vs.back()
+                            vs.showDetail(seen)
+                            const gone = vod.categories.indexOf("Verder kijken") < 0 && vod.rowItems("Verder kijken", 9).length === 0 && !vs.canResume
+                            vs.back()
+                            console.info("Vod forget ok", listed && gone && vs.visible && vs.overview && vod.count === 4, listed, gone, vs.visible, vod.count)
                             vod.search = "water"
                             vs.showDetail(vod.itemAt(0))
                             vs.play(false)

@@ -1328,4 +1328,8 @@ a(
 "Bewaard","Saved",
 "Zoek een kanaal","Find a channel",
 "Zoekt in de namen en de uitleg. OK of Terug: naar de resultaten.","Searches names and descriptions. OK or Back: go to the results.",
+"Verwijderen uit Verder kijken","Remove from Continue watching",
+"Kijkluister vergeet dan ook waar je gebleven was.","Kijkluister will also forget where you left off.",
+"Uit Verder kijken gehaald","Removed from Continue watching",
+"Uit Verder kijken","Remove from list",
 )

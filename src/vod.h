@@ -75,6 +75,7 @@ public:
     Q_INVOKABLE void savePosition(const QVariantMap &item, const QVariantMap &episode, double seconds, double duration);
     // { position, duration, episode (id), code } of leeg
     Q_INVOKABLE QVariantMap progressFor(const QVariantMap &item) const;
+    // Uit Verder kijken halen; de plek is dan ook weg
     Q_INVOKABLE void forget(const QVariantMap &item);
     Q_INVOKABLE static bool selfTest();
 

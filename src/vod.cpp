@@ -706,6 +706,7 @@ void Vod::savePosition(const QVariantMap &item, const QVariantMap &episode, doub
         forget(item);   // film uit
         return;
     }
+    const bool added = !m_progress.contains(key);
     m_progress.insert(key, QJsonObject{{QStringLiteral("position"), finished ? 0 : seconds}, {QStringLiteral("duration"), duration},
                                        {QStringLiteral("episode"), episode.value(QStringLiteral("id")).toString()}, {QStringLiteral("finished"), finished},
                                        {QStringLiteral("code"), episode.value(QStringLiteral("code")).toString()},
@@ -722,6 +723,9 @@ void Vod::savePosition(const QVariantMap &item, const QVariantMap &episode, doub
         m_progress.remove(oldest);
     }
     saveProgress();
+    if (added) {
+        rebuildCategories();   // de eerste titel: nu bestaat "Verder kijken"
+    }
 }
 
 QVariantMap Vod::progressFor(const QVariantMap &item) const
@@ -731,8 +735,17 @@ QVariantMap Vod::progressFor(const QVariantMap &item) const
 
 void Vod::forget(const QVariantMap &item)
 {
-    m_progress.remove(item.value(QStringLiteral("key")).toString());
+    const QString key = item.value(QStringLiteral("key")).toString();
+    if (!m_progress.contains(key)) {
+        return;
+    }
+    m_progress.remove(key);
     saveProgress();
+    const bool listed = m_category == kContinue;
+    rebuildCategories();       // was het de laatste, dan verdwijnt "Verder kijken"
+    if (listed) {
+        applyFilter();
+    }
 }
 
 void Vod::saveProgress() const
