@@ -10,12 +10,6 @@
 using namespace iptvshared;
 
 namespace {
-const QRegularExpression &adultPattern()
-{
-    static const QRegularExpression adult(QStringLiteral("(?<!\\w)(xxx|adult|adults|18\\+|porn|erotic|erotiek|playboy|hustler|brazzers|private tv)(?!\\w)"),
-                                          QRegularExpression::CaseInsensitiveOption);
-    return adult;
-}
 constexpr int minimumSeconds = 300;   // korter dan vijf minuten is zappen, geen kijken
 }
 

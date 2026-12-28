@@ -1,5 +1,21 @@
 [
   {
+    "version": "4.27.1",
+    "date": "2026-12-28",
+    "notes": [
+      "Films en series van je tv-aanbieder: open ze met de knop Films en series bij Live tv, of in de Bibliotheek onder Van je tv-aanbieder. Zoeken, categorieën, ondertitels, audiotaal en verder kijken waar je was zitten erin, en bij series start de volgende aflevering vanzelf. Dit werkt met de inloggegevens van je abonnement en ook met een link waarin get.php en je gebruikersnaam en wachtwoord staan",
+      "Reservezender: valt een zender uit of blijft het beeld hangen, dan schakelt Kijkluister vanzelf over naar dezelfde zender op een ander adres, het liefst van een andere aanbieder. Uitzetten kan bij Instellingen → Tv, opnames en sleutels",
+      "Meer zenderlijsten werken: Kijkluister gebruikt nu ook de extra regels in M3U-lijsten (#EXTVLCOPT, #KODIPROP en #EXTHTTP) die sommige zenders nodig hebben",
+      "Het kinderslot geldt ook voor deze films en series, en in een kinderprofiel staan ze er niet"
+    ],
+    "notes_en": [
+      "Films and series from your TV provider: open them with the Films and series button in Live TV, or in the Library under From your TV provider. Search, categories, subtitles, audio language and continuing where you left off are included, and the next episode of a series starts by itself. This works with your subscription login and also with a link that contains get.php and your user name and password",
+      "Backup channel: if a channel fails or the picture freezes, Kijkluister switches by itself to the same channel at another address, preferably from another provider. You can turn this off under Settings → TV, recordings and keys",
+      "More channel lists work: Kijkluister now also uses the extra lines in M3U lists (#EXTVLCOPT, #KODIPROP and #EXTHTTP) that some channels need",
+      "The parental lock also applies to these films and series, and they are hidden in a kids profile"
+    ]
+  },
+  {
     "version": "4.27.0",
     "date": "2026-12-28",
     "notes": [

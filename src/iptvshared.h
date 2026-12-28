@@ -163,6 +163,14 @@ inline QString guideName(const QString &name)
     return s.isEmpty() ? name.toLower() : s;
 }
 
+// Groepen en zenders voor volwassenen (zelfde woorden als Parental::isAdultChannel)
+inline const QRegularExpression &adultPattern()
+{
+    static const QRegularExpression adult(QStringLiteral("(?<!\\w)(xxx|adult|adults|18\\+|porn|erotic|erotiek|playboy|hustler|brazzers|private tv)(?!\\w)"),
+                                          QRegularExpression::CaseInsensitiveOption);
+    return adult;
+}
+
 inline QString capture(const QRegularExpression &re, const QString &line)
 {
     return re.match(line).captured(1).trimmed();

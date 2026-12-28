@@ -20,6 +20,10 @@ public:
     Q_INVOKABLE void stop();
     Q_INVOKABLE bool running() const;
 
+Q_SIGNALS:
+    // ffmpeg is er zelf mee gestopt (zender onbereikbaar of geweigerd); message bevat geen adres
+    void failed(const QString &url, const QString &message);
+
 private:
     QProcess *m_process = nullptr;
 };

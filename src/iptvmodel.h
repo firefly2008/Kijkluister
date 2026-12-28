@@ -84,6 +84,7 @@ public:
     Q_INVOKABLE bool isFavorite(int row) const;
     Q_INVOKABLE QVariantMap channelAt(int row) const;
     Q_INVOKABLE bool openExternal(int row);
+    Q_INVOKABLE bool openAddress(const QString &url);     // film van de aanbieder, via streamproxy.cpp
     // NPO- en RTL-zenders (live kijken op de site van de omroep)
     Q_INVOKABLE bool isWebChannel(int row) const;
     Q_INVOKABLE bool openWeb(int row);
@@ -160,6 +161,16 @@ public:
     static QString titleKey(const QString &title);
     QHash<QString, QVariantMap> airings(const QHash<QString, QString> &wanted) const;
 
+    // --- 4.27.1: reservezender en extra regels uit M3U-lijsten (iptvreserve.cpp) ---
+    // Dezelfde zender op een ander adres, het liefst van een andere bron; tried = al geprobeerde adressen.
+    // {} = geen; anders zoals channelAt, met source = naam van de bron
+    Q_INVOKABLE QVariantMap reserveFor(const QString &url, const QStringList &tried, bool hideAdult = false) const;
+    // Heeft deze zender een eigen User-Agent of andere koppen nodig? Dan kijken via de doorgifte.
+    Q_INVOKABLE bool hasOptions(const QString &url) const;
+    // Adres uit het archief van dezelfde zender: zelfde koppen. Geeft het adres terug.
+    Q_INVOKABLE QString shareOptions(const QString &url, const QString &archive) const;
+    Q_INVOKABLE static bool selfTestReserve();
+
     // --- 4.25: zenderlijst voor de telefoon of een andere pc (zonder adressen: die bevatten inloggegevens) ---
     Q_INVOKABLE static QString channelId(const QString &url);
     QVariantList channelList(const QString &query, const QString &group, int limit, bool hideAdult) const;
@@ -193,6 +204,8 @@ private:
         QString catchup;
         QString catchupSource;
         int catchupDays = 0;
+        int source = -1;     // plaats in m_sources
+        QString options;     // extra HTTP-koppen uit de lijst (streamoptions.h)
     };
     struct Programme {
         qint64 start = 0;    // seconden sinds 1970 (UTC)
@@ -226,6 +239,8 @@ private:
     void loadHistory();
     void saveHistory() const;
     static void sortAndTrim(EpgData &data);
+    static bool sameChannel(const Channel &a, const Channel &b);
+    void registerOptions() const;
 
     void loadNext();
     void finishLoading();

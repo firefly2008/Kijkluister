@@ -112,7 +112,8 @@ FocusScope {
         sortMode = appModel.setting("librarySort", "title")
         visible = true
         if (!library.configured) {
-            setup.open(true)
+            if (vod.available && !profiles.kids) vodScreen.open(which === "shows" ? "show" : "movie")
+            else setup.open(true)
             return
         }
         if (!scannedThisSession) {
@@ -123,11 +124,25 @@ FocusScope {
         grid.forceActiveFocus()
     }
 
+    // 4.27.1: films en series van de tv-aanbieder; item = meteen deze titel
+    property alias vodScreen: vodScreen
+    property bool vodOnly: false
+    function openVod(kind, focusItem, item) {
+        returnFocusTo = focusItem
+        detail = null
+        vodOnly = true
+        visible = true
+        vodScreen.open(kind, item)
+    }
+
     function openSetup() {
         setup.open(!library.configured)
     }
 
+    signal vodLeft()                 // Terug vanuit films en series van de aanbieder
     function close() {
+        vodScreen.shut()
+        vodOnly = false
         visible = false
         detail = null
         if (returnFocusTo) {
@@ -258,7 +273,9 @@ FocusScope {
 
     // Esc/Terug: één stap terug (instellingen → detail → lijst → startscherm), waar de focus ook staat
     function back() {
-        if (searchBox.visible) {
+        if (vodScreen.visible) {
+            vodScreen.back()
+        } else if (searchBox.visible) {
             searchBox.close()
         } else if (setup.visible) {
             setup.close()
@@ -358,17 +375,20 @@ FocusScope {
                 keyNavigationEnabled: true
                 model: [
                     { label: qsTr("Films"), glyph: "", action: "movies" },
-                    { label: qsTr("Series"), glyph: "", action: "shows" },
+                    { label: qsTr("Series"), glyph: "", action: "shows" }
+                ].concat(vod.available && !profiles.kids ? [{ label: qsTr("Van je tv-aanbieder"), glyph: "\uE7F4", action: "vod" }] : [], [
                     { label: qsTr("Bijwerken"), glyph: "", action: "scan" },
                     { label: qsTr("Mappen kiezen"), glyph: "", action: "setup" },
                     { label: qsTr("Terug"), glyph: "", action: "back" }
-                ]
+                ])
 
                 function trigger(index) {
                     const action = model[index].action
                     if (action === "movies" || action === "shows") {
                         lib.switchSection(action)
                         grid.forceActiveFocus()
+                    } else if (action === "vod") {
+                        vodScreen.open(lib.section === "shows" ? "show" : "movie")
                     } else if (action === "scan") {
                         library.scan(false)
                     } else if (action === "setup") {
@@ -1079,6 +1099,21 @@ FocusScope {
                 text: qsTr("OK of Terug: naar de resultaten.  Wissen: alles tonen.")
             }
         }
+    }
+
+    VodScreen {
+        id: vodScreen
+        unit: lib.unit
+        // Zonder eigen mappen (of vanuit zoeken en live tv) is dit het hele scherm
+        onClosed: {
+            if (lib.vodOnly || !library.configured) {
+                lib.close()
+                lib.vodLeft()
+            } else {
+                menu.forceActiveFocus()
+            }
+        }
+        onSetupRequested: { vodScreen.shut(); lib.vodOnly = false; setup.open(!library.configured) }
     }
 
     LibrarySetup {

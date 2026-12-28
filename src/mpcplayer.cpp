@@ -61,6 +61,12 @@ HWND createApiWindow()
 }
 #endif
 
+// Adres op internet (live tv, film van de aanbieder) in plaats van een bestand
+bool isAddress(const QString &file)
+{
+    return file.contains(QLatin1String("://"));
+}
+
 // Zoek een ondertitelbestand bij een video. MPC-HC laadt gelijknamige subs in
 // dezelfde map zelf al; dit vindt ook afwijkend genoemde bestanden en veelgebruikte
 // submappen, met voorkeur voor Nederlands. Lege string = laat MPC-HC het zelf doen.
@@ -255,7 +261,8 @@ bool MpcPlayer::play(const QStringList &files, bool closeAtEnd, bool subtitlesCh
     // 4.26: nog geen Nederlandse ondertitels? Eerst even zoeken (hooguit tien seconden), dan afspelen
     SubtitleFinder *finder = SubtitleFinder::instance();
     const bool recording = AdSkip::instance() && AdSkip::instance()->isRecording(files.first());
-    if (finder && !subtitlesChecked && !recording && finder->wanted(files.first())) {
+    const bool online = isAddress(files.first());
+    if (finder && !online && !subtitlesChecked && !recording && finder->wanted(files.first())) {
         Q_EMIT finder->message(tr("Nederlandse ondertitels zoeken…"));
         finder->find(files.first(), [this, finder, files, closeAtEnd, request](const QString &file) {
             if (request != m_request) {
@@ -275,11 +282,11 @@ bool MpcPlayer::play(const QStringList &files, bool closeAtEnd, bool subtitlesCh
     }
     QStringList args;
     for (const QString &f : files) {
-        args << QDir::toNativeSeparators(f);
+        args << (isAddress(f) ? f : QDir::toNativeSeparators(f));   // een adres met \\ in plaats van / werkt niet
     }
     // Ondertitel erbij zoeken (submappen + taalvoorkeur nl); MPC-HC laadt
     // gelijknamige subs in dezelfde map anders zelf wel.
-    if (!files.isEmpty()) {
+    if (!files.isEmpty() && !online) {
         bool dutch = false;
         QString sub = findSubtitle(files.first(), &dutch);
         if (const QString own = finder ? finder->stored(files.first()) : QString(); !dutch && !own.isEmpty()) {
@@ -308,7 +315,7 @@ bool MpcPlayer::play(const QStringList &files, bool closeAtEnd, bool subtitlesCh
         playback->applyToMpc(QFileInfo(exe).absolutePath() + QStringLiteral("/mpc-hc64.ini"));
     }
     // 4.24: beeldfrequentie van het scherm laten passen bij de film (als dat aan staat)
-    if (DisplayMode *dm = DisplayMode::instance(); dm && dm->enabled()) {
+    if (DisplayMode *dm = DisplayMode::instance(); dm && dm->enabled() && !online) {
         dm->match(DisplayMode::probeFps(files.first()));
     }
     delete m_process;
@@ -336,12 +343,12 @@ bool MpcPlayer::play(const QStringList &files, bool closeAtEnd, bool subtitlesCh
         qWarning() << "MPC-HC: could not start" << exe << m_process->errorString();
         return false;
     }
-    qInfo().noquote() << "MPC-HC: playing" << files.size() << "file(s), first" << files.first();
+    qInfo().noquote() << "MPC-HC: playing" << files.size() << "file(s), first" << (online ? QStringLiteral("(stream)") : files.first());
 #ifdef Q_OS_WIN
     AllowSetForegroundWindow(DWORD(m_process->processId()));
 #endif
     Q_EMIT runningChanged();
-    if (!recording) {
+    if (!recording && !online) {
         prepareNext(files);
     }
     return true;

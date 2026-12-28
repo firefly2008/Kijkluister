@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "iptvshared.h"
+#include "streamoptions.h"
 
 using namespace iptvshared;
 
@@ -485,6 +486,7 @@ void IptvModel::parseM3u(const QByteArray &data)
     }
     QString info;
     QString extGroup;
+    StreamOptions::Headers options;   // #EXTVLCOPT, #KODIPROP en #EXTHTTP: horen bij het eerstvolgende adres
     const QList<QByteArray> lines = data.split('\n');
     for (const QByteArray &raw : lines) {
         const QString line = QString::fromUtf8(raw).trimmed();
@@ -500,9 +502,16 @@ void IptvModel::parseM3u(const QByteArray &data)
             extGroup = line.mid(8).trimmed();
             continue;
         }
-        if (line.startsWith(QLatin1Char('#')) || info.isEmpty()) {
+        if (line.startsWith(QLatin1Char('#'))) {
+            StreamOptions::readLine(line, options);
             continue;
         }
+        if (info.isEmpty()) {
+            options.clear();
+            continue;
+        }
+        StreamOptions::readInfo(info, options);
+        const QString address = StreamOptions::splitUrl(line, options);
         QString name = capture(nameAttr, info);
         if (name.isEmpty()) {
             // Naam na de komma, voorbij alle kenmerken (die zelf komma's kunnen bevatten)
@@ -520,11 +529,14 @@ void IptvModel::parseM3u(const QByteArray &data)
             group = extGroup.isEmpty() ? otherGroup : extGroup;
         }
         if (!name.isEmpty()) {
-            Channel channel{name, capture(logoAttr, info), group, line, capture(idAttr, info)};
+            Channel channel{name, capture(logoAttr, info), group, address, capture(idAttr, info)};
+            channel.source = m_loadIndex;
+            channel.options = StreamOptions::toText(options);
             readCatchup(channel, info, head);
             m_loading.append(channel);
         }
         info.clear();
+        options.clear();
     }
     qInfo() << "IPTV: M3U gave" << (m_loading.size() - before) << "channels";
 }
@@ -587,6 +599,7 @@ void IptvModel::loadXtream(const QVariantMap &source)
                     m_loadIndex,
                     id,
                 });
+                m_loading.last().source = m_loadIndex;
                 if (o.value(QStringLiteral("tv_archive")).toVariant().toInt() > 0) {
                     Channel &c = m_loading.last();
                     c.catchup = QStringLiteral("xc");
@@ -613,6 +626,7 @@ void IptvModel::finishLoading()
     // Zijn alle bronnen mislukt, dan de vorige lijst houden
     if (!m_loading.isEmpty() || m_errors.isEmpty()) {
         m_all = m_loading;
+        registerOptions();
         saveCache();
         m_loadingEpgUrls.removeDuplicates();
         m_epgUrls = m_loadingEpgUrls;
@@ -695,7 +709,11 @@ bool IptvModel::openWeb(int row)
 
 bool IptvModel::openExternal(int row)
 {
-    const QString url = channelAt(row).value(QStringLiteral("url")).toString();
+    return openAddress(channelAt(row).value(QStringLiteral("url")).toString());
+}
+
+bool IptvModel::openAddress(const QString &url)
+{
     if (url.isEmpty()) {
         return false;
     }
@@ -718,7 +736,7 @@ void IptvModel::saveCache() const
             continue;
         }
         array.append(QJsonArray{c.name, c.logo, c.group, c.url, c.epgId, c.xtreamSource, c.streamId,
-                                c.catchup, c.catchupSource, c.catchupDays});
+                                c.catchup, c.catchupSource, c.catchupDays, c.source, c.options});
     }
     // Versleuteld: de links bevatten bij Xtream en veel M3U-lijsten gebruikersnaam en wachtwoord
     SecureStore::writeFile(m_dataDir + QStringLiteral("/iptv-channels.json"), QJsonDocument(array).toJson(QJsonDocument::Compact));
@@ -734,9 +752,11 @@ void IptvModel::loadCache()
         if (a.size() >= 4) {
             m_all.append({a.at(0).toString(), a.at(1).toString(), a.at(2).toString(), a.at(3).toString(),
                           a.at(4).toString(), a.size() > 5 ? a.at(5).toInt(-1) : -1, a.at(6).toString(),
-                          a.at(7).toString(), a.at(8).toString(), a.at(9).toInt()});
+                          a.at(7).toString(), a.at(8).toString(), a.at(9).toInt(),
+                          a.size() > 10 ? a.at(10).toInt(-1) : -1, a.at(11).toString()});
         }
     }
+    registerOptions();
 }
 
 void IptvModel::setStatus(const QString &status, bool busy)

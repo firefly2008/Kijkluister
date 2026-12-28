@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "teletext.h"
+#include "streamoptions.h"
 
 #include <QDebug>
 #include <QProcess>
@@ -345,9 +346,8 @@ void TeletextSubtitles::launch(const QString &url, int stream)
 {
     const QString relay = QStringLiteral("udp://127.0.0.1:%1").arg(Components::freeUdpPort());
     const QString target = relay + QStringLiteral("?pkt_size=1316&localport=") + QString::number(Components::freeUdpPort());
-    const QStringList args{
-        QStringLiteral("-hide_banner"), QStringLiteral("-loglevel"), QStringLiteral("error"),
-        QStringLiteral("-user_agent"), QStringLiteral("VLC/3.0.9 LibVLC/3.0.9"),
+    const QStringList args = QStringList{
+        QStringLiteral("-hide_banner"), QStringLiteral("-loglevel"), QStringLiteral("error")} + StreamOptions::ffmpegArgs(url) + QStringList{
         QStringLiteral("-reconnect"), QStringLiteral("1"), QStringLiteral("-reconnect_streamed"), QStringLiteral("1"),
         QStringLiteral("-reconnect_delay_max"), QStringLiteral("10"),
         QStringLiteral("-rw_timeout"), QStringLiteral("20000000"),

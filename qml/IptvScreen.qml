@@ -10,6 +10,7 @@ FocusScope {
 
     readonly property real unit: height / 100
     property Item returnFocusTo: null
+    signal vodRequested(Item focusItem)        // films en series van de aanbieder (4.27.1)
     signal teletextRequested(Item focusItem)   // NOS Teletekst over het beeld (4.25)
     property bool autoPlay: false          // alleen voor de geautomatiseerde test
     property bool playing: false
@@ -19,6 +20,14 @@ FocusScope {
     property int attempt: 0            // 0 = eerste poging, 1 = nogmaals na 403, 2 = via doorgifte met VLC-agent
     property bool viaRelay: false
     property string relayUrl: ""
+    property string relayFor: ""       // adres dat de doorgifte nu ophaalt
+    // --- 4.27.1: reservezender ---
+    property var home: ({})            // de gekozen zender; channel is de zender die nu echt speelt
+    property var tried: []             // adressen die net niet lukten
+    property int steadySeconds: 0      // hoe lang het beeld al goed loopt
+    property int stuckSeconds: 0
+    property real lastPosition: -1
+    readonly property bool onReserve: playing && !!home.url && channel.url !== home.url
     property bool retrying: false
     property string errorRaw: ""       // technische tekst van de speler, klein onderaan getoond
     property bool pinInfo: false           // test: balk blijft staan
@@ -228,18 +237,22 @@ FocusScope {
         const list = []
         const add = (label, action) => list.push({ label: label, action: action })
         if (replayMode || tsMode) add(qsTr("Terug naar live"), "live")
-        if (replayMode || (nowNext.nowStart && iptv.archiveDays(channel.url) > 0)) add(qsTr("⏮  Vanaf het begin"), "begin")
-        add(iptv.archiveDays(channel.url) > 0 ? qsTr("Tv-gids en terugkijken") : qsTr("Tv-gids"), "guide")
+        if (replayMode || (nowNext.nowStart && iptv.archiveDays(home.url) > 0)) add(qsTr("⏮  Vanaf het begin"), "begin")
+        add(iptv.archiveDays(home.url) > 0 ? qsTr("Tv-gids en terugkijken") : qsTr("Tv-gids"), "guide")
         const subs = player.subtitleTracks.length, active = player.activeSubtitleTrack
         if (subs > 0) add(qsTr("Ondertitels: ") + (active >= 0 ? trackName(player.subtitleTracks[active], active) : qsTr("uit")), "subs")
         add(qsTr("Teletekst 888: ") + (ttxUrl !== "" ? qsTr("aan") : qsTr("uit")), "ttx")
         if (ttxUrl !== "") add(qsTr("888 eerder of later tonen: ") + (teletext.delayMs / 1000).toFixed(1).replace(".", Qt.locale().decimalPoint) + " s", "ttxdelay")
         add(qsTr("NOS Teletekst"), "nosttx")
         if (player.audioTracks.length > 1) add(qsTr("Audiotaal: ") + trackName(player.audioTracks[player.activeAudioTrack], player.activeAudioTrack), "audio")
-        add(iptv.isFavoriteUrl(channel.url) ? qsTr("Uit Favorieten halen") : qsTr("Toevoegen aan Favorieten"), "fav")
+        add(iptv.isFavoriteUrl(home.url) ? qsTr("Uit Favorieten halen") : qsTr("Toevoegen aan Favorieten"), "fav")
         add(qsTr("Opnemen"), "record")
+        if (!replayMode && !tsMode && settingsMenus.reserveOn) {
+            if (onReserve) add(qsTr("Terug naar de gewone zender"), "home")
+            else if (reserveNext([home.url]).url) add(qsTr("Reservezender proberen"), "reserve")
+        }
         add(qsTr("Openen in andere speler"), "external")
-        menuUrl = channel.url
+        menuUrl = home.url
         tvMenu.open(channel.name || "", list, playerView)
     }
     property string menuUrl: ""
@@ -269,6 +282,8 @@ FocusScope {
         else if (action === "fav") toggleFavorite(playingRow)
         else if (action === "record") openRecord(playingRow)
         else if (action === "external") { if (iptv.openExternal(playingRow)) stop() }
+        else if (action === "home") play(playingRow)
+        else if (action === "reserve") { tried = []; tryReserve(qsTr("Reservezender")) }
         else if (action === "nosttx") teletextRequested(playerView)
         else if (action === "ttx") setTeletext(ttxUrl === "")
         else if (action === "ttxdelay") {
@@ -316,7 +331,7 @@ FocusScope {
         interval: 60000
         repeat: true
         running: tv.playing && !tv.replayMode && tv.player !== null && tv.player.playbackState === MediaPlayer.PlayingState
-        onTriggered: iptv.noteWatching(tv.channel.url, 60)
+        onTriggered: iptv.noteWatching(tv.home.url, 60)
     }
 
     function togglePause() {
@@ -337,7 +352,7 @@ FocusScope {
         }
         if (ttxUrl !== "") stopTeletext()
         // Via de doorgifte of tijdens een opname van deze zender: gewoon de speler pauzeren
-        const shared = viaRelay || (recorder.recording && recorder.url === channel.url)
+        const shared = recorder.recording && recorder.url === channel.url
         if (!tsMode) {
             if (shared || !recorder.available) {
                 if (player.playbackState === MediaPlayer.PlayingState) player.pause(); else player.play()
@@ -352,6 +367,7 @@ FocusScope {
                 // Eerst de verbinding van de speler loslaten (veel aanbieders: één verbinding)
                 player.stop()
                 player.source = ""
+                stopRelay()
                 tsMode = true
                 tsPaused = true
                 tsPos = 0
@@ -426,7 +442,7 @@ FocusScope {
         }
         if (!tsMode) {
             if (delta < 0) {
-                toast(iptv.archiveDays(channel.url) > 0 ? qsTr("Vanaf het begin kijken: druk op B of kies het in het menu (☰)")
+                toast(iptv.archiveDays(home.url) > 0 ? qsTr("Vanaf het begin kijken: druk op B of kies het in het menu (☰)")
                                                         : qsTr("Terugspoelen kan nadat je op pauze hebt gedrukt (⏯ of spatie)"))
             }
             showInfo()
@@ -601,8 +617,8 @@ FocusScope {
             }
             return
         }
-        if (playing && channel.url && channel.url !== ch.url) {
-            previousUrl = channel.url
+        if (playing && home.url && home.url !== ch.url) {
+            previousUrl = home.url
         }
         // Kinderslot: zenders voor volwassenen alleen met de pincode
         if (parental.enabled && !parental.unlocked && parental.isAdultChannel(ch.group || "", ch.name || "")) {
@@ -618,12 +634,14 @@ FocusScope {
         }
         playingRow = row
         channel = ch
+        home = ch
+        tried = []
         errorText = ""
         errorRaw = ""
         attempt = 0
         viaRelay = false
-        relayUrl = ""
-        streamRelay.stop()
+        resetWatch()
+        stopRelay()
         playing = true
         // Bij zappen eerst de oude stream echt loslaten: veel aanbieders staan maar één verbinding toe
         if (replay) {
@@ -657,6 +675,7 @@ FocusScope {
         }
         player.stop()
         tracksApplied = false
+        resetWatch()
         if (delay <= 0) {
             retrying = false
             player.source = sourceFor(channel.url)
@@ -710,17 +729,17 @@ FocusScope {
             startPlayback(2000)
             return
         }
-        if (forbidden && attempt === 1 && !recorder.recording) {
-            const r = streamRelay.start(channel.url)
-            if (r !== "") {
-                attempt = 2
-                viaRelay = true
-                relayUrl = r
-                errorText = ""
-                startPlayback(1500)
-                return
-            }
+        if (forbidden && attempt === 1 && !recorder.recording && recorder.available) {
+            attempt = 2
+            viaRelay = true
+            errorText = ""
+            startPlayback(500)
+            return
         }
+        if (tryReserve()) return
+        // Niets lukte: weer de gekozen zender tonen, met de melding
+        if (onReserve) channel = home
+        stopRelay()
         retrying = false
         errorText = forbidden ? qsTr("Je aanbieder weigert deze zender (misschien kijkt er al iemand anders).")
                   : timeout ? qsTr("Zender reageert niet.")
@@ -728,6 +747,94 @@ FocusScope {
         // Meteen een uitweg aanbieden: knop "Volgende zender" krijgt focus
         if (playing) errorNext.forceActiveFocus()
     }
+    // --- 4.27.1: reservezender: dezelfde zender op een ander adres (iptvreserve.cpp) ---
+    function resetWatch() {
+        steadySeconds = 0
+        stuckSeconds = 0
+        lastPosition = -1
+    }
+    function reserveNext(skip) {
+        return iptv.reserveFor(home.url, skip, parental.enabled && !parental.unlocked)
+    }
+    // true = we proberen een ander adres. Hooguit vier keer achter elkaar; loopt een zender een minuut goed,
+    // dan mag alles daarna weer.
+    function tryReserve(reason) {
+        if (!playing || !settingsMenus.reserveOn || replayMode || tsMode) return false
+        if (recorder.recording && recorder.url === channel.url) return false
+        const skip = steadySeconds >= 60 ? [channel.url] : tried.concat([channel.url])
+        if (skip.length > 4) return false
+        const next = reserveNext(skip)
+        if (!next.url) return false
+        tried = skip
+        stopTeletext()
+        player.stop()
+        player.source = ""
+        stopRelay()
+        attempt = 0
+        viaRelay = false
+        errorText = ""
+        // Naam, logo en nummer blijven die van de gekozen zender; de gids ook (playingRow)
+        channel = next.url === home.url ? home
+                : Object.assign({}, next, { name: home.name, logo: home.logo || next.logo, number: home.number, favorite: home.favorite })
+        console.info("Reserve:", home.name, "via", next.source, "attempt", tried.length)
+        toast(next.url === home.url ? qsTr("Terug naar de gewone zender")
+                                    : (reason || qsTr("Deze zender hapert")) + qsTr(": nu via ") + (next.source || next.name))
+        startLive(500)
+        return true
+    }
+    // Beeld staat stil zonder foutmelding, of de aanbieder heeft de verbinding gesloten
+    Timer {
+        interval: 1000
+        repeat: true
+        running: tv.playing && !tv.tsMode && !tv.replayMode && !tv.retrying && !tv.ttxSearching && tv.errorText === ""
+                 && tv.player !== null && tv.player.playbackState === MediaPlayer.PlayingState
+        onTriggered: {
+            if (tv.player.position !== tv.lastPosition) {
+                tv.lastPosition = tv.player.position
+                tv.stuckSeconds = 0
+                tv.steadySeconds += 1
+                return
+            }
+            tv.stuckSeconds += 1
+            if (tv.stuckSeconds >= 15) {
+                console.warn("IPTV: no picture for 15 s", tv.channel.name)
+                tv.stuckSeconds = 0
+                tv.tryReserve()
+            }
+        }
+    }
+    function liveEnded() {
+        // Een film in een zenderlijst heeft een lengte en mag gewoon aflopen
+        if (tsMode || replayMode || retrying || ttxUrl !== "" || !player || player.duration > 0) return
+        console.warn("IPTV: channel closed the connection", channel.name)
+        if (steadySeconds >= 60) startPlayback(1000)      // liep goed: eerst gewoon opnieuw verbinden
+        else handleError("closed")
+    }
+
+    // Doorgifte met de User-Agent en koppen uit de lijst (streamoptions.cpp), of die van VLC na een weigering
+    function stopRelay() {
+        streamRelay.stop()
+        relayUrl = ""
+        relayFor = ""
+    }
+    function relaySource(url) {
+        if (relayFor !== url || !streamRelay.running()) {
+            relayUrl = streamRelay.start(url)
+            relayFor = relayUrl !== "" ? url : ""
+        }
+        return relayUrl !== "" ? relayUrl : url      // geen ffmpeg: rechtstreeks proberen
+    }
+    Connections {
+        target: streamRelay
+        function onFailed(url, message) {
+            if (!tv.playing || url !== tv.relayFor) return
+            tv.stopRelay()
+            if (tv.player) { tv.player.stop(); tv.player.source = "" }
+            tv.attempt = 2
+            tv.handleError(message)
+        }
+    }
+
     Timer {
         id: guideTestTimer
         interval: 6000
@@ -772,11 +879,14 @@ FocusScope {
             // Wat uitloop is prettig: programma's beginnen en eindigen zelden precies op tijd
             const now = Date.now() / 1000
             const stop = replayProg.stopSecs > now ? replayProg.stopSecs : Math.min(now, replayProg.stopSecs + 300)
-            return iptv.replayUrl(url, replayBase, stop, replayVariant)
+            const archive = iptv.replayUrl(url, replayBase, stop, replayVariant)
+            return iptv.hasOptions(url) && archive ? relaySource(iptv.shareOptions(url, archive)) : archive
         }
         if (ttxRelay !== "" && ttxUrl === url) return ttxRelay
-        if (viaRelay && relayUrl !== "" && !(recorder.recording && recorder.url === url)) {
-            return relayUrl
+        if (!(recorder.recording && recorder.url === url)) {
+            if (viaRelay || iptv.hasOptions(url)) return relaySource(url)
+        } else {
+            stopRelay()      // de opname heeft de verbinding
         }
         return recorder.recording && recorder.url === url && recorder.relayUrl !== ""
                ? recorder.relayUrl + "?overrun_nonfatal=1&fifo_size=1000000&timeout=15000000" : url
@@ -805,7 +915,7 @@ FocusScope {
         if (row >= 0 && iptv.isWebChannel(row)) {
             return   // NPO en RTL lopen via hun eigen site: niet op te nemen
         }
-        recordPanel.open(row >= 0 ? iptv.channelAt(row) : channel, playing ? playerView : grid)
+        recordPanel.open(onReserve && row === playingRow ? channel : row >= 0 ? iptv.channelAt(row) : channel, playing ? playerView : grid)
     }
 
     function openGuide(row) {
@@ -832,7 +942,7 @@ FocusScope {
         resetReplay()
         stopTeletext()
         retrying = false
-        streamRelay.stop()
+        stopRelay()
         tsStartTimer.stop(); tsRetry.stop(); timeShift.stop()
         tsMode = false; tsPaused = false; tsPos = 0; tsFrame = ""
         displayMode.restore()
@@ -1054,10 +1164,20 @@ FocusScope {
             anchors.margins: tv.unit * 3
             spacing: tv.unit * 1.2
             FocusButton {
+                id: vodButton
+                unit: tv.unit
+                visible: vod.available && !profiles.kids
+                text: qsTr("Films en series")
+                onClicked: tv.vodRequested(vodButton)
+                KeyNavigation.right: gridButton
+                KeyNavigation.down: grid
+            }
+            FocusButton {
                 id: gridButton
                 unit: tv.unit
                 text: qsTr("Gids")
                 onClicked: tv.openGrid()
+                KeyNavigation.left: vodButton.visible ? vodButton : null
                 KeyNavigation.right: recordingsButton
                 KeyNavigation.down: grid
             }
@@ -1251,6 +1371,7 @@ FocusScope {
                     }
                     onTracksChanged: tv.applyTracks()
                     onMediaStatusChanged: {
+                        if (mediaStatus === MediaPlayer.EndOfMedia && !tv.replayMode) Qt.callLater(tv.liveEnded)
                         if (mediaStatus === MediaPlayer.EndOfMedia && tv.replayMode && !replaySeekTimer.running) {
                             // Meteen klaar = de aanbieder heeft hier niets (meer) van
                             if (tv.replayPos - tv.replayBase < 5) {
@@ -1566,7 +1687,7 @@ FocusScope {
                             { pad: "A", key: qsTr("Enter"), label: qsTr("Tv-gids") },
                             { pad: qsTr("RB"), key: "R", label: qsTr("Opnemen") },
                             { pad: "☰", key: qsTr("Menu"), label: qsTr("888, taal, meer") },
-                            { pad: "", key: "B", label: iptv.archiveDays(tv.channel.url || "") > 0 ? qsTr("Vanaf het begin") : "" },
+                            { pad: "", key: "B", label: iptv.archiveDays(tv.home.url || "") > 0 ? qsTr("Vanaf het begin") : "" },
                             { pad: "", key: "0", label: qsTr("Vorige zender") },
                             { pad: "", key: "⏯", label: qsTr("Pauze") },
                             { pad: "", key: "G", label: qsTr("Gids") },
