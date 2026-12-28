@@ -55,12 +55,40 @@ FocusScope {
 
     // Resultaten in een ListModel: dan werken de kopjes (section) per soort
     onResultsChanged: {
+        if (inserting) return
         resultModel.clear()
         for (const r of results) {
-            resultModel.append({ name: r.name || "", detail: r.detail || "", icon: r.icon || "",
-                                 section: r.section || "", badge: r.badge || "" })
+            resultModel.append(rowFor(r))
         }
+        list.forceLayout()
+        list.currentIndex = 0
     }
+    function rowFor(r) {
+        return { name: r.name || "", detail: r.detail || "", icon: r.icon || "", section: r.section || "", badge: r.badge || "" }
+    }
+    // Resultaten die later binnenkomen ertussen zetten; de keuze van de gebruiker blijft staan
+    property bool inserting: false
+    function insertResults(position, rows, all) {
+        const at = list.currentIndex
+        inserting = true
+        results = all
+        inserting = false
+        for (let i = 0; i < rows.length; ++i) {
+            resultModel.insert(position + i, rowFor(rows[i]))
+        }
+        list.forceLayout()
+        list.currentIndex = !list.activeFocus || at < 0 ? 0 : at >= position ? at + rows.length : at
+    }
+    function setDetail(index, detail, badge) {
+        if (index < 0 || index >= resultModel.count) return
+        resultModel.setProperty(index, "detail", detail)
+        resultModel.setProperty(index, "badge", badge)
+    }
+    function focusResults() {
+        if (list.count > 0) list.forceActiveFocus()
+        else keyboard.forceActiveFocus()
+    }
+    readonly property Item resultList: list
     ListModel { id: resultModel }
 
     // Test: OK-toets van het schermtoetsenbord
@@ -248,7 +276,6 @@ FocusScope {
             font.pixelSize: picker.unit * 2.3 * appModel.fontScale
             font.weight: Font.DemiBold
         }
-        onCountChanged: currentIndex = 0
 
         delegate: Rectangle {
             id: resultRow

@@ -397,6 +397,16 @@ QHash<int, QByteArray> AppModel::roleNames() const
     return {{NameRole, "name"}, {PathRole, "path"}, {IconRole, "iconSource"}, {CustomIconRole, "customIcon"}, {AccentRole, "accent"}};
 }
 
+QString AppModel::webDefaultUrl(const QString &name)
+{
+    for (const WebDefault &w : webDefaults) {
+        if (name == QString::fromUtf8(w.name)) {
+            return QString::fromUtf8(w.url);
+        }
+    }
+    return {};
+}
+
 QList<QPair<QString, QString>> AppModel::builtinNames()
 {
     return {

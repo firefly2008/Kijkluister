@@ -542,6 +542,37 @@ QtObject {
             console.info("Trailer pick ok", library.selfTestTrailer())
             library.trailerReady.connect((title, url) => console.info("Trailer ok", title === "Testfilm" && url.indexOf("https://www.youtube.com/results?search_query=Testfilm") === 0))
             library.findTrailer({ kind: "movie", title: "Testfilm", year: "1999" })
+        } else if (selfTest === "streaming") {
+            // 4.27: nagemaakte diensten (scripts/teststreaming.py); de tweede sleutel (prijzen) komt er halverwege bij
+            console.info("Streaming merge ok", streams.selfTest())
+            const url = (name, type) => (streamScreen.title.options || []).filter(o => o.name === name && o.type === type).map(o => o.how + " " + o.url + " " + o.price)[0] || ""
+            const row = (key) => root.pickerItems.findIndex(it => it.kind === "stream" && it.data.key === key)
+            apiKeys.setStreamingKey("")
+            root.openPicker("all", qsTranslate("Main", "Zoeken"), quickRow, "vuur & vlam")
+            testStep.run(2500, () => {
+                const film = root.pickerItems[row("movie/101")], show = root.pickerItems[row("tv/202")]
+                console.info("Streaming search ok", root.pickerItems.filter(it => it.kind === "stream").length === 3 && picker.nameAt(row("tv/202")) === "Vuur aan de Kade"
+                             && film.detail.endsWith("2024 · Netflix") && show.detail.endsWith("2022 · Videoland, Netflix")
+                             && root.pickerItems[row("movie/303")].badge !== "", film.detail, "/", show.detail)
+                root.pickResult(row("tv/202"))
+                testStep.run(2000, () => {
+                    // Zonder tweede sleutel: Netflix toch direct (nummer uit Wikidata), Videoland via de startpagina, Engelse beschrijving
+                    console.info("Streaming direct ok", url("Netflix", "subscription") === "direct https://www.netflix.com/title/80000202 "
+                                 && url("Videoland", "subscription") === "home https://www.videoland.com " && streamScreen.title.overview.startsWith("Three"))
+                    streamScreen.close()
+                    const back = picker.resultList.activeFocus
+                    apiKeys.setStreamingKey("testsleutel2")
+                    root.pickResult(row("movie/101"))
+                    testStep.run(2000, () => {
+                        console.info("Streaming prices ok", back && url("Netflix", "subscription").startsWith("direct https://www.netflix.com/title/81000101/")
+                                     && url("Prime Video", "rent") === "direct https://www.primevideo.com/detail/TEST101 €\u00a03,99"
+                                     && url("Apple TV", "buy").endsWith("€\u00a09,99") && url("Pathé Thuis", "rent").startsWith("home "), JSON.stringify(streamScreen.title.options.map(o => o.name + " " + o.type)))
+                        root.openStream(streamScreen.title, streamScreen.optionAt(0))
+                    })
+                })
+            })
+        } else if (selfTest === "streamkeys") {
+            Qt.callLater(() => keysOverlay.open(quickRow, "streaming"))
         } else if (selfTest === "introskip") {
             // Twee afleveringen met dezelfde intro: 20-50 s en 8-38 s (scripts/testafleveringen.py)
             const near = (a, b) => Math.abs(a - b) <= 2.5

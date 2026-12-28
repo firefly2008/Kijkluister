@@ -52,7 +52,7 @@ $gz.Write($bytes, 0, $bytes.Length); $gz.Close(); $fs.Close()
 $env:BIGSCREEN_TEST_M3U = "$tv\test.m3u"
 $env:BIGSCREEN_TEST_RECORD_DIR = "$env:RUNNER_TEMP\opnames"
 Get-Content "$tv\test.m3u"
-$modes = 'home', 'podcasts', 'moveask', 'library', 'iptvbar', 'iptvepg', 'addtile', 'iptvfree', 'frame-chicago', 'frame-met', 'frame-nature', 'frame-unsplash', 'frame-lijst', 'frame-settings', 'frame-esc', 'frame-mouseesc', 'record', 'recordpanel', 'librarysetup', 'iptvsources', 'iptvfreeguide', 'mpcplay', 'resume', 'epgrecord', 'welcome', 'radio', 'radiohome', 'search', 'radioadd', 'sleep', 'weather', 'update', 'cec', 'radiobg', 'regional', 'nowplaying', 'sections', 'homekey', 'releaseinfo', 'news', 'photo', 'settingsmenu', 'usage', 'help', 'night', 'collapse', 'libraryesc', 'nowtv', 'guidegrid', 'reminder', 'series', 'prevchannel', 'ambient', 'audio', 'remote', 'backup', 'kidslimit', 'profiles', 'okkey', 'whoswatching', 'english', 'security', 'cleanup', 'parental', 'tabs', 'tabs-apps', 'tabs-tv', 'keys', 'settingsgroups', 'radiodrift', 'radioprogramme', 'nlchannels', 'libraryepisodes', 'radioidle', 'tilecolors', 'subtitles', 'continuefor', 'libraryfilter', 'logoopacity', 'voicesearch', 'rollback', 'volumeosd', 'recordlocal', 'timeshift', 'refreshrate', 'phonemedia', 'podcastfeed', 'voicecommand', 'wakeradio', 'recordingsrow', 'trailer', 'introskip', 'playback', 'tabs-teletext', 'subfind', 'podcastspeed', 'adskip', 'recommend', 'watchlist', 'catchup', 'zapbar', 'reminderswitch', 'devices', 'margins', 'teletext', 'nosteletext'
+$modes = 'home', 'podcasts', 'moveask', 'library', 'iptvbar', 'iptvepg', 'addtile', 'iptvfree', 'frame-chicago', 'frame-met', 'frame-nature', 'frame-unsplash', 'frame-lijst', 'frame-settings', 'frame-esc', 'frame-mouseesc', 'record', 'recordpanel', 'librarysetup', 'iptvsources', 'iptvfreeguide', 'mpcplay', 'resume', 'epgrecord', 'welcome', 'radio', 'radiohome', 'search', 'radioadd', 'sleep', 'weather', 'update', 'cec', 'radiobg', 'regional', 'nowplaying', 'sections', 'homekey', 'releaseinfo', 'news', 'photo', 'settingsmenu', 'usage', 'help', 'night', 'collapse', 'libraryesc', 'nowtv', 'guidegrid', 'reminder', 'series', 'prevchannel', 'ambient', 'audio', 'remote', 'backup', 'kidslimit', 'profiles', 'okkey', 'whoswatching', 'english', 'security', 'cleanup', 'parental', 'tabs', 'tabs-apps', 'tabs-tv', 'keys', 'settingsgroups', 'radiodrift', 'radioprogramme', 'nlchannels', 'libraryepisodes', 'radioidle', 'tilecolors', 'subtitles', 'continuefor', 'libraryfilter', 'logoopacity', 'voicesearch', 'rollback', 'volumeosd', 'recordlocal', 'timeshift', 'refreshrate', 'phonemedia', 'podcastfeed', 'voicecommand', 'wakeradio', 'recordingsrow', 'trailer', 'introskip', 'playback', 'tabs-teletext', 'subfind', 'podcastspeed', 'adskip', 'streaming', 'recommend', 'watchlist', 'catchup', 'zapbar', 'reminderswitch', 'devices', 'margins', 'teletext', 'nosteletext'
 $manual = $env:GH_REF -like 'refs/heads/screenshots/*'
 if ($manual) {
   $modes = 'm-home', 'm-channels', 'm-search', 'm-favorites', 'm-sources', 'm-xtream', 'm-bar', 'm-guide', 'm-guide2', 'm-guidelist'
@@ -215,6 +215,35 @@ foreach ($mode in $modes) {
     $env:BIGSCREEN_TEST_SUBTITLES = 'http://127.0.0.1:18091/api/v1'
     $env:BIGSCREEN_TEST_OPENSUBTITLES = 'testsleutel'
   }
+  if ($mode -eq 'streaming') {
+    # 4.27: nagemaakte antwoorden van TMDB, Movie of the Night en Wikidata op 127.0.0.1; alleen in deze test
+    $streaming = Start-Process python -ArgumentList 'scripts\teststreaming.py' -PassThru -WindowStyle Hidden
+    for ($w = 0; $w -lt 40; $w++) { try { Invoke-WebRequest -UseBasicParsing 'http://127.0.0.1:18092/klaar' -TimeoutSec 2 | Out-Null; break } catch { Start-Sleep 1 } }
+    "Nagemaakte streamingdiensten klaar na $w s"
+    $tmdbToken = $env:BIGSCREEN_TEST_TMDB
+    # De echte diensten alleen als waarschuwing: kloppen de vorm van de antwoorden en de adressen nog?
+    try {
+      $ask = @{ Uri = 'https://api.themoviedb.org/3/movie/27205?append_to_response=watch/providers,external_ids'; TimeoutSec = 15; Headers = @{} }
+      if ("$tmdbToken".Length -gt 40) { $ask.Headers.Authorization = "Bearer $tmdbToken" } else { $ask.Uri += "&api_key=$tmdbToken" }
+      $real = Invoke-RestMethod @ask
+      $nl = $real.'watch/providers'.results.NL
+      "TMDB echt: $($real.title), abonnement: $($nl.flatrate.provider_name -join ', '); huren: $($nl.rent.provider_name -join ', '); $($real.external_ids.wikidata_id)"
+      if (-not $nl) { "::warning::TMDB gaf geen diensten in Nederland" }
+      $claim = Invoke-RestMethod -UserAgent 'Kijkluister rooktest' -TimeoutSec 15 "https://www.wikidata.org/w/api.php?action=wbgetclaims&property=P1874&format=json&entity=$($real.external_ids.wikidata_id)"
+      "Wikidata echt: Netflix-nummer $($claim.claims.P1874[0].mainsnak.datavalue.value)"
+    } catch { "::warning::TMDB of Wikidata gaf vanaf de bouwmachine geen goed antwoord: $($_.Exception.Message)" }
+    foreach ($path in 'shows/movie/27205?country=nl', 'countries/nl') {
+      $code = try { (Invoke-WebRequest -UseBasicParsing -TimeoutSec 15 "https://api.movieofthenight.com/v4/$path").StatusCode } catch { $_.Exception.Response.StatusCode.value__ }
+      "Movie of the Night zonder sleutel, ${path}: $code (401 of 403 verwacht)"
+    }
+    $env:BIGSCREEN_TEST_TMDB = 'testsleutel'
+    $env:BIGSCREEN_TEST_STREAMING = 'http://127.0.0.1:18092'
+  } elseif ($streaming) {
+    if (-not $streaming.HasExited) { Stop-Process -Id $streaming.Id -Force }
+    $streaming = $null
+    $env:BIGSCREEN_TEST_TMDB = $tmdbToken
+    $env:BIGSCREEN_TEST_STREAMING = $null
+  }
   if ($mode -eq 'weather') {
     # Regen uit een vast bestand: droog, bui vanaf 18:20. De echte dienst alleen als waarschuwing.
     $values = 0, 0, 0, 0, 0, 60, 77, 90, 109, 120, 131, 125, 109, 90, 77, 0, 0, 0, 0, 0, 0, 85, 95, 100
@@ -241,7 +270,7 @@ foreach ($mode in $modes) {
     } catch { "::warning::NOS Teletekst niet bereikbaar vanaf de bouwmachine: $_" }
   }
   $tv425 = 'catchup', 'zapbar', 'teletext', 'nosteletext', 'devices', 'recommend', 'reminderswitch', 'margins', 'watchlist'
-  $new426 = 'playback', 'tabs-teletext', 'subfind', 'podcastspeed', 'adskip'
+  $new426 = 'playback', 'tabs-teletext', 'subfind', 'podcastspeed', 'adskip', 'streaming'
   if ($tv425 -contains $mode -and -not $testtv) {
     # 4.25: nagebootste tv-aanbieder (archief, gids, twee audiotalen, teletekst 888) op 127.0.0.1
     $testtv = Start-Process python -ArgumentList 'scripts\testtv.py', 'build\ffmpeg\ffmpeg.exe', "`"$env:RUNNER_TEMP\testtv`"" -PassThru -WindowStyle Hidden
@@ -265,7 +294,7 @@ foreach ($mode in $modes) {
   Start-Sleep $(if ($mode -eq 'u-guiderecord') { 13 } elseif ($mode -eq 'u-library') { 30 } elseif ($manual -or $mode -like 'frame*') { 20 } elseif ($mode -eq 'record' -or $mode -eq 'recordlocal') { 75 } elseif ($mode -eq 'timeshift') { 55 } elseif ($tv425 -contains $mode -or $new426 -contains $mode -or $mode -eq 'introskip') { 5 } elseif ($mode -eq 'podcastfeed') { 25 } elseif ($mode -eq 'iptvfreeguide' -or $mode -eq 'mpcplay' -or $mode -eq 'nlchannels' -or $mode -eq 'libraryepisodes') { 45 } elseif ($mode -eq 'epgrecord') { 30 } elseif ($mode -eq 'radio') { 75 } elseif ($mode -eq 'radioadd' -or $mode -eq 'sleep') { 22 } elseif ($mode -eq 'weather' -or $mode -eq 'search') { 16 } elseif ($mode -eq 'regional') { 25 } elseif ($mode -eq 'photo') { 18 } elseif ($mode -like 'tabs*') { 28 } else { 14 })
   if ($tv425 -contains $mode -or $new426 -contains $mode -or $mode -eq 'introskip') {
     # Wachten op de laatste regel van de test in plaats van een vaste tijd
-    $last = @{ 'catchup' = 'Catch-up from start ok'; 'zapbar' = 'Info bar ok'; 'teletext' = 'Teletext ok'; 'devices' = 'Devices ok'; 'recommend' = 'Recommend ok'; 'reminderswitch' = 'Reminder switch ok'; 'margins' = 'Margins ok'; 'watchlist' = 'Watchlist ok'; 'nosteletext' = 'NOS teletext over tv ok'; 'introskip' = 'Intro skip in player ok'; 'playback' = 'Subtitle look ok'; 'tabs-teletext' = 'Teletext tile ok'; 'subfind' = 'Subtitles once ok'; 'podcastspeed' = 'Podcast slow ok'; 'adskip' = 'Ads skip in player ok' }[$mode]
+    $last = @{ 'catchup' = 'Catch-up from start ok'; 'zapbar' = 'Info bar ok'; 'teletext' = 'Teletext ok'; 'devices' = 'Devices ok'; 'recommend' = 'Recommend ok'; 'reminderswitch' = 'Reminder switch ok'; 'margins' = 'Margins ok'; 'watchlist' = 'Watchlist ok'; 'nosteletext' = 'NOS teletext over tv ok'; 'introskip' = 'Intro skip in player ok'; 'playback' = 'Subtitle look ok'; 'tabs-teletext' = 'Teletext tile ok'; 'subfind' = 'Subtitles once ok'; 'podcastspeed' = 'Podcast slow ok'; 'adskip' = 'Ads skip in player ok'; 'streaming' = 'Streaming prices ok' }[$mode]
     for ($w = 0; $w -lt 120 -and -not (Select-String -Path $log -Pattern $last -SimpleMatch -Quiet -ErrorAction SilentlyContinue); $w++) {
       Start-Sleep 1
       if ($mode -eq 'adskip' -and $w -eq 10) {
@@ -326,11 +355,11 @@ public class Inp {
     'catchup' = 'Catch-up replay ok true'; 'zapbar' = 'Zap bar ok true'; 'teletext' = 'Teletext ok true'; 'nosteletext' = 'NOS teletext parse ok true'; 'devices' = 'Devices ok true';
     'recommend' = 'Recommend ok true'; 'reminderswitch' = 'Reminder switch ok true'; 'margins' = 'Margins ok true';
     'watchlist' = 'Watchlist ok true'; 'trailer' = 'Trailer pick ok true'; 'introskip' = 'Intro found ok true';
-    'playback' = 'Loudness ok true'; 'tabs-teletext' = 'Teletext button ok true'; 'subfind' = 'Subtitles found ok true'; 'podcastspeed' = 'Podcast speed ok true'; 'adskip' = 'Ads found ok true';
+    'playback' = 'Loudness ok true'; 'tabs-teletext' = 'Teletext button ok true'; 'subfind' = 'Subtitles found ok true'; 'podcastspeed' = 'Podcast speed ok true'; 'adskip' = 'Ads found ok true'; 'streaming' = 'Streaming prices ok true';
     'voicecommand' = 'Voice command ok true'; 'wakeradio' = 'Wake radio planned'; 'recordingsrow' = 'Recordings row ok true'
   }
   if ($checks.ContainsKey($mode)) {
-    Select-String -Path $log -Pattern "Search|Radio|Sleep|Weather|Update|CEC|Cleanup|Parental|Regional|IPTV play|Media first|Section order|Home|Usage|Help|Night|Collapsed|Profile|Library|Now tv|Guide|Reminder|Series|Previous|Ambient|Audio|Remote|Backup|Autostart|Kids|Keyboard|Who is|English|Translator|Security|SecureStore|blocked|Tabs|Timeshift|TimeShift|Podcast|Phone|Voice|Wake|Refresh|DisplayMode|Recordings|Catch-up|Replay|Zap|Channel|Teletext|teletext|NOS|Device|Recommend|Margins|Watchlist|Trailer|Intro|MPC-HC|Loudness|Playback|Ads|Subtitle|Rating|Tempo|Rain|Recorder|TypeError|ReferenceError" | ForEach-Object { $_.Line }
+    Select-String -Path $log -Pattern "Search|Streaming|Radio|Sleep|Weather|Update|CEC|Cleanup|Parental|Regional|IPTV play|Media first|Section order|Home|Usage|Help|Night|Collapsed|Profile|Library|Now tv|Guide|Reminder|Series|Previous|Ambient|Audio|Remote|Backup|Autostart|Kids|Keyboard|Who is|English|Translator|Security|SecureStore|blocked|Tabs|Timeshift|TimeShift|Podcast|Phone|Voice|Wake|Refresh|DisplayMode|Recordings|Catch-up|Replay|Zap|Channel|Teletext|teletext|NOS|Device|Recommend|Margins|Watchlist|Trailer|Intro|MPC-HC|Loudness|Playback|Ads|Subtitle|Rating|Tempo|Rain|Recorder|TypeError|ReferenceError" | ForEach-Object { $_.Line }
     if (-not (Select-String -Path $log -Pattern $checks[$mode] -SimpleMatch -Quiet)) {
       # De tests van 4.25 lopen allemaal door, zodat een run meteen alle fouten laat zien
       if ($tv425 -contains $mode -or $new426 -contains $mode) { $failed425 += "$mode ($($checks[$mode]))" } else { throw "Rooktest mislukt: $mode ($($checks[$mode]) niet in het log)" }
@@ -340,7 +369,8 @@ public class Inp {
                'margins' = @('Recorder: margin cut short'); 'recommend' = @('Recommend thumbs ok true')
                'playback' = @('Playback ok true', 'Ad blocks ok true', 'Subtitle finder ok true', 'Ratings ok true', 'Subtitle look ok true'); 'tabs-teletext' = @('Teletext tile ok true')
                'subfind' = @('Subtitles once ok true'); 'podcastspeed' = @('Podcast seek ok true', 'Podcast slow ok true')
-               'adskip' = @('Ads button ok true', 'Recording speed ok true', 'Ads skip in player ok true') }
+               'adskip' = @('Ads button ok true', 'Recording speed ok true', 'Ads skip in player ok true')
+               'streaming' = @('Streaming merge ok true', 'Streaming search ok true', 'Streaming direct ok true') }
     foreach ($line in $more[$mode]) {
       if ($line -and -not (Select-String -Path $log -Pattern $line -SimpleMatch -Quiet)) { $failed425 += "$mode ($line)" }
     }
