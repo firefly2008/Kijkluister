@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="512" height="512">
+<!-- Tegel Live tv (4.31): vlakke vormen met een zacht verloop, een dun randje en een kleine schaduw -->
+<defs>
+<linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#86e3ff"/><stop offset="1" stop-color="#36b7f0"/></linearGradient>
+<linearGradient id="r" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff6b63"/><stop offset="1" stop-color="#ec2436"/></linearGradient>
+<linearGradient id="k" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity=".8"/><stop offset=".35" stop-color="#ffffff" stop-opacity=".12"/><stop offset="1" stop-color="#00345c" stop-opacity=".35"/></linearGradient>
+<filter id="s" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="2.4" stdDeviation="2.2" flood-color="#020d1a" flood-opacity=".5"/></filter>
+</defs>
+<g filter="url(#s)">
+<path d="M34 11 L50 27 L66 11" fill="none" stroke="#7edfff" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="8" y="27" width="84" height="60" rx="13" fill="url(#g)"/>
+<rect x="8.6" y="27.6" width="82.8" height="58.8" rx="12.4" fill="none" stroke="url(#k)" stroke-width="1.2"/>
+<path d="M42 44.5 L64 57 L42 69.5 Z" fill="#0c2b4c" stroke="#0c2b4c" stroke-width="4" stroke-linejoin="round"/>
+</g>
+<g filter="url(#s)"><circle cx="86" cy="29" r="10" fill="url(#r)"/><circle cx="86" cy="29" r="9.4" fill="none" stroke="url(#k)" stroke-width="1.2"/></g>
+</svg>

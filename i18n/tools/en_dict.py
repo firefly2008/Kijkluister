@@ -1478,3 +1478,15 @@ T.update({
 "De video kon niet worden opgehaald":"The video could not be fetched",
 "Sleutels voor films en foto's (TMDB, Movie of the Night, OpenSubtitles, Unsplash, Pixabay)…":"Keys for films and photos (TMDB, Movie of the Night, OpenSubtitles, Unsplash, Pixabay)…",
 })
+# 4.31: thema's
+a("Zoeken, live tv, apps en instellingen","Search, live TV, apps and settings")
+a("Start","Home")
+a("Zenders en apps","Channels and apps")
+a("Meer","More")
+a("Nieuwste films en series als achtergrond: ","Newest movies and series as background: ")
+a("Apple TV en Google TV tonen de nieuwste films en series van je tv-aanbieder groot op de startpagina, met tabbladen erboven.","Apple TV and Google TV show the newest movies and series from your TV provider large on the home screen, with tabs above them.")
+a("Nieuw bij je tv-aanbieder","New from your TV provider")
+a("Speel af","Play")
+a("Op kijklijst","Add to watchlist")
+a("Meer informatie","More information")
+a("Volgende titel","Next title")

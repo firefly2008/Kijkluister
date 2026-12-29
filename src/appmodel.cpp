@@ -389,10 +389,10 @@ QVariant AppModel::data(const QModelIndex &index, int role) const
             return custom;
         }
         if (app.path == QLatin1String("bigscreen:movies")) {
-            return QStringLiteral("glyph:") + QChar(0xE8B2);
+            return QStringLiteral("qrc:/assets/logos/films-series.png");
         }
         if (app.path == QLatin1String("bigscreen:iptv")) {
-            return QStringLiteral("glyph:") + QChar(0xE714);
+            return QStringLiteral("qrc:/assets/logos/live-tv.png");
         }
         if (app.path == QLatin1String("bigscreen:frame")) {
             return QStringLiteral("glyph:") + QChar(0xEB9F);
@@ -571,12 +571,12 @@ QColor AppModel::accentFor(const App &app) const
     if (app.path == QLatin1String("bigscreen:radio-now") && !m_nowPlayingAccent.isEmpty()) {
         return QColor(m_nowPlayingAccent);
     }
-    // Vaste, levendige kleuren voor de twee hoofdtegels (wit blijft goed leesbaar)
+    // Vaste, donkere kleuren voor de twee hoofdtegels: daar komt het gekleurde logo goed op uit
     if (app.path == QLatin1String("bigscreen:movies")) {
-        return QColor(QStringLiteral("#8e24aa"));   // paars
+        return QColor(QStringLiteral("#4f2278"));   // paars
     }
     if (app.path == QLatin1String("bigscreen:iptv")) {
-        return QColor(QStringLiteral("#1976d2"));   // blauw
+        return QColor(QStringLiteral("#184672"));   // blauw
     }
     if (app.path == QLatin1String("bigscreen:regional")) {
         return QColor(QStringLiteral("#00897b"));   // groen-blauw

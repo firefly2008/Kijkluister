@@ -21,6 +21,8 @@ Item {
     property alias previewActive: previewLoader.active
     visible: root.tabsMode
     height: root.tabsMode ? tabBar.height + tabsHero.anchors.topMargin + tabsHero.height : 0
+    // Thema's: het grote vlak alleen nog op TV & Gids, en bij Voor jou zolang er geen films van de aanbieder zijn
+    readonly property bool bigArea: root.tabsMode && (!root.themed || root.tabId() === "tv" || (root.tabId() === "foryou" && !root.showcaseOn))
 
     // Geen voorbeeld van zenders die via de site van de omroep lopen of achter het kinderslot zitten
     function previewOk(url, name) {
@@ -39,19 +41,32 @@ Item {
             height: root.tabsMode ? root.unit * 6.5 : 0
             visible: root.tabsMode
 
+            // Apple TV: de tabbladen in een balk van melkglas, midden bovenin
+            Glass {
+                visible: root.skinApple
+                anchors.fill: tabList
+                anchors.topMargin: root.unit * 0.1
+                anchors.bottomMargin: root.unit * 0.1
+                behind: root.glassBehind
+                radius: height / 2
+                tint: "#33ffffff"
+            }
             ListView {
                 id: tabList
-                anchors.left: parent.left
+                x: root.skinApple ? (parent.width - width) / 2 : 0
                 anchors.verticalCenter: parent.verticalCenter
                 width: Math.min(parent.width, contentWidth)
                 height: parent.height
                 orientation: ListView.Horizontal
-                spacing: root.unit * 1.2
+                spacing: root.skinApple ? 0 : root.unit * 1.2
                 interactive: false
                 keyNavigationEnabled: false
                 model: root.visibleTabs
                 currentIndex: root.tab
-                Keys.onLeftPressed: root.selectTab(root.tab - 1)
+                Keys.onLeftPressed: {
+                    if (root.skinApple && root.tab === 0) quickRow.forceActiveFocus()   // knop van het zijmenu
+                    else root.selectTab(root.tab - 1)
+                }
                 Keys.onRightPressed: root.selectTab(root.tab + 1)
                 Keys.onUpPressed: quickRow.forceActiveFocus()
                 Keys.onDownPressed: root.enterTabContent()
@@ -65,29 +80,27 @@ Item {
                     readonly property bool current: index === root.tab
                     width: tabLabel.implicitWidth + root.unit * 4
                     height: tabList.height
-                    // Google TV: elke tab een "chip" (gevuld als gekozen, dun randje als niet).
-                    // Apple TV: geen vlak, alleen de tekst licht op; Standaard: zoals vanouds een vage pil bij focus.
+                    // Google TV en Apple TV: een lichte pil om het gekozen tabblad; Standaard: zoals vanouds een vage pil bij focus.
+                    readonly property bool lit: root.themed && current && (root.skinApple || tabList.activeFocus)
                     Rectangle {
                         anchors.fill: parent
                         anchors.margins: root.unit * 0.5
                         radius: height / 2
-                        color: root.skinGoogle ? (tabItem.current ? "#8ab4f8" : "#1c2028")
+                        color: root.themed ? (tabItem.lit ? (tabList.activeFocus ? "white" : "#d9ffffff") : tabItem.current ? "#40ffffff" : "transparent")
                              : tabList.activeFocus && tabItem.current ? "#40ffffff" : "transparent"
-                        border.width: root.skinGoogle && !tabItem.current ? Math.max(1, root.unit * 0.12) : 0
-                        border.color: "#343a46"
                     }
                     Text {
                         id: tabLabel
                         textFormat: Text.PlainText
                         anchors.centerIn: parent
-                        color: root.skinGoogle ? (tabItem.current ? "#0b0c0f" : "#aab0b8") : (tabItem.current ? "white" : "#aab0b8")
-                        font.pixelSize: (root.unit * (root.skinApple && tabItem.current ? 2.95 : 2.7)) * appModel.fontScale
-                        font.weight: tabItem.current ? Font.DemiBold : Font.Normal
+                        color: root.themed ? (tabItem.lit ? "#0b0c0f" : root.skinApple || tabItem.current ? "white" : "#c4c7cc") : (tabItem.current ? "white" : "#aab0b8")
+                        font.pixelSize: (root.unit * (root.themed ? 2.4 : 2.7)) * appModel.fontScale
+                        font.weight: tabItem.current || root.skinApple ? Font.DemiBold : Font.Normal
                         text: tabItem.modelData.label
                     }
                     // Onderstreping: alleen bij het standaardthema (Apple TV en Google TV laten dit weg)
                     Rectangle {
-                        visible: tabItem.current && !root.skinApple && !root.skinGoogle
+                        visible: tabItem.current && !root.themed
                         anchors.horizontalCenter: parent.horizontalCenter
                         anchors.bottom: parent.bottom
                         anchors.bottomMargin: root.unit * 0.3
@@ -109,14 +122,14 @@ Item {
         // --- Groot vlak boven de rijen in de tabbladen-layout: wat heeft focus (of de eerste tegel) ---
         Item {
             id: tabsHero
-            visible: root.tabsMode
+            visible: homeTabs.bigArea
             anchors.top: tabBar.bottom
-            anchors.topMargin: root.tabsMode ? root.unit * 1.5 : 0
+            anchors.topMargin: homeTabs.bigArea ? root.unit * 1.5 : 0
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.leftMargin: root.unit * 4
             anchors.rightMargin: root.unit * 4
-            height: root.tabsMode ? root.unit * 22 : 0
+            height: homeTabs.bigArea ? root.unit * 22 : 0
             clip: true
 
             readonly property var heroModel: root.focusModel ? root.focusModel : (root.sectionDefs.length > 0 ? root.sectionDefs[0].model : null)

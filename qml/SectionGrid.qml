@@ -15,6 +15,12 @@ Item {
     property bool strip: false
     // Thema voor de tegels: "standaard", "appletv" of "googletv" (zie Main.qml, skinName)
     property string skin: "standaard"
+    // Tegels van apps, zenders en diensten in een thema: "round" (Google TV) of "wide" (Apple TV); leeg = gewone tegels
+    property string appLook: ""
+    // Apple TV: de bovenste rij apps ligt in een balk van melkglas
+    property bool dock: false
+    property Item glassBehind: null
+    property var glassTrack: 0
     // Mag de muis de selectie overnemen? (bij open venster of stilstaande muis niet)
     property var canHover: function() { return true }
     readonly property alias grid: grid
@@ -28,6 +34,7 @@ Item {
     signal launchRequested(int index)
     signal menuRequested(int index)
     signal tileFocused()
+    signal exitLeft(var event)
 
     // Focus binnenkomen in een bepaalde kolom (van boven of van onder)
     function enter(column, fromBelow) {
@@ -36,7 +43,7 @@ Item {
         }
         const rows = strip ? 1 : Math.ceil(count / columns)
         const row = fromBelow ? rows - 1 : 0
-        grid.currentIndex = Math.min(count - 1, (strip ? 0 : row * columns) + Math.max(0, column))
+        grid.currentIndex = Math.min(count - 1, (strip ? 0 : row * columns) + Math.max(0, strip ? column : Math.min(columns - 1, column)))
         grid.forceActiveFocus()
         return true
     }
@@ -54,6 +61,19 @@ Item {
         font.weight: Font.DemiBold
         text: section.folded ? section.title + "   ▸ " + section.count : section.title
         opacity: section.folded ? 0.75 : 1
+        leftPadding: section.appLook !== "" || section.strip ? section.unit * 1.6 : 0
+    }
+
+    Glass {
+        visible: section.dock && !section.folded
+        x: section.unit * 1.2
+        y: grid.y + grid.topMargin - section.unit * 0.6
+        width: parent.width - section.unit * 2.4
+        height: grid.cellHeight - section.unit * 2.6
+        radius: section.unit * 4.4
+        behind: section.glassBehind
+        track: section.glassTrack
+        tint: "#4dffffff"
     }
 
     GridView {
@@ -68,8 +88,10 @@ Item {
         topMargin: pad * 0.6
         bottomMargin: pad * 0.6
         flow: section.strip ? GridView.FlowTopToBottom : GridView.FlowLeftToRight
-        cellWidth: section.strip ? Math.floor(section.unit * 30) : Math.floor((width - pad * 2) / section.columns)
-        cellHeight: section.strip ? Math.floor(section.unit * 30 * 0.5625 + section.unit * 7.5) : Math.floor(cellWidth * 0.46)
+        cellWidth: section.strip ? Math.floor(section.unit * (section.appLook === "round" ? 16.5 : section.appLook === "wide" ? 27 : 30)) : Math.floor((width - pad * 2) / section.columns)
+        cellHeight: section.appLook === "round" ? Math.floor(Math.min(cellWidth, section.unit * 16.5) + section.unit * 3)
+                    : section.appLook === "wide" ? Math.floor((cellWidth - section.unit * 3.4) * 0.58 + section.unit * 7.6)
+                    : section.strip ? Math.floor(section.unit * 30 * 0.5625 + section.unit * 7.5) : Math.floor(cellWidth * 0.46)
         // (strip: precies één rij; een paar pixels extra tegen afrondingsfouten)
         height: section.folded ? 0 : section.strip ? cellHeight + pad * 1.2 + 2
                                                    : Math.ceil(section.count / section.columns) * cellHeight + pad * 1.2
@@ -154,7 +176,42 @@ Item {
                 }
             }
         }
-        delegate: section.strip ? thumbDelegate : bannerDelegate
+        Component {
+            id: appDelegate
+            AppTile {
+                width: grid.cellWidth
+                height: grid.cellHeight
+                unit: section.unit
+                round: section.appLook === "round"
+                selected: grid.currentIndex === index && (grid.activeFocus || (Qt.application.state !== Qt.ApplicationActive && root.currentSection === section))
+                badge: section.model === appModel && appModel.pathAt(index) === "bigscreen:iptv"
+                       && (recorder.recording || recorder.schedule.length > 0)
+                onActivated: {
+                    grid.currentIndex = index
+                    grid.forceActiveFocus()
+                    section.launchRequested(index)
+                }
+                onHovered: {
+                    if (section.canHover()) {
+                        grid.currentIndex = index
+                        grid.forceActiveFocus()
+                    }
+                }
+                onMenuRequested: {
+                    grid.currentIndex = index
+                    section.menuRequested(index)
+                }
+                onDragMoved: (x, y) => {
+                    const pos = mapToItem(grid.contentItem, x, y)
+                    const to = grid.indexAt(pos.x, pos.y)
+                    if (to >= 0 && to !== index) {
+                        section.model.move(index, to)
+                        grid.currentIndex = to
+                    }
+                }
+            }
+        }
+        delegate: section.appLook !== "" ? appDelegate : section.strip ? thumbDelegate : bannerDelegate
 
         move: Transition { NumberAnimation { properties: "x,y"; duration: 160; easing.type: Easing.OutCubic } }
         displaced: Transition { NumberAnimation { properties: "x,y"; duration: 160; easing.type: Easing.OutCubic } }
@@ -187,6 +244,11 @@ Item {
                 section.menuRequested(currentIndex)
                 event.accepted = true
             }
+        }
+        Keys.onLeftPressed: (event) => {
+            // Eerste kolom: het zijmenu van het Apple TV-thema (Main.qml)
+            if (section.strip ? currentIndex === 0 : currentIndex % section.columns === 0) section.exitLeft(event)
+            else event.accepted = false
         }
         Keys.onUpPressed: (event) => {
             if (section.strip) {

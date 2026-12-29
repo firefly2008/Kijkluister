@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "vod.h"
 #include "playback.h"
+#include "streamsearch.h"
 
 #include "iptvshared.h"
 
@@ -589,6 +590,54 @@ QVariantList Vod::rowItems(const QString &category, int limit) const
     return result;
 }
 
+QVariantList Vod::newest(int limit) const
+{
+    // Een aanbieder voegt ook oude films toe: van de laatst toegevoegde titels gaan die van dit en vorig jaar voor
+    const int recent = QDate::currentDate().year() - 1;
+    const auto pick = [this, limit, recent](const QString &kind) {
+        const QList<Item> items = m_libraries.value(kind).items;
+        QList<int> rows;
+        for (int n = 0; n < items.size(); ++n) {
+            if (!items.at(n).adult) {
+                rows.append(n);
+            }
+        }
+        const auto end = rows.begin() + std::min<qsizetype>(150, rows.size());
+        std::partial_sort(rows.begin(), end, rows.end(), [&items](int a, int b) { return items.at(a).added != items.at(b).added ? items.at(a).added > items.at(b).added : a < b; });
+        rows.erase(end, rows.end());
+        std::stable_partition(rows.begin(), rows.end(), [&items, recent](int n) { return items.at(n).year >= recent; });
+        QVariantList out;
+        QSet<QString> seen;   // dezelfde film in 4K en HD telt één keer
+        for (int n : std::as_const(rows)) {
+            QVariantMap item = toMap(kind, items.at(n));
+            const QString name = StreamSearch::plainTitle(items.at(n).title);
+            if (out.size() < limit && !seen.contains(folded(name))) {
+                seen.insert(folded(name));
+                item.insert(QStringLiteral("name"), name);
+                out.append(item);
+            }
+        }
+        return out;
+    };
+    const QVariantList movies = pick(QStringLiteral("movie")), shows = pick(QStringLiteral("show"));
+    QVariantList out;
+    for (qsizetype n = 0; n < std::max(movies.size(), shows.size()) && out.size() < limit; ++n) {
+        if (n < movies.size()) {
+            out.append(movies.at(n));
+        }
+        if (n < shows.size() && out.size() < limit) {
+            out.append(shows.at(n));
+        }
+    }
+    return out;
+}
+
+bool Vod::hasAccount(const QString &id) const
+{
+    const QList<Account> list = accounts();
+    return std::any_of(list.begin(), list.end(), [&id](const Account &a) { return a.id == id; });
+}
+
 QVariantList Vod::searchAll(const QString &query, int limit) const
 {
     const QStringList words = folded(query).split(QLatin1Char(' '), Qt::SkipEmptyParts);
@@ -617,25 +666,31 @@ QVariantList Vod::searchAll(const QString &query, int limit) const
 
 void Vod::loadDetails(const QVariantMap &item)
 {
-    const QString key = item.value(QStringLiteral("key")).toString();
+    const QString key = keyOf(item);
+    m_detailKey = key;
+    details(item, [this, key](const QVariantMap &out) {
+        if (key == m_detailKey) {   // anders is er al iets anders gekozen
+            Q_EMIT detailsReady(out);
+        }
+    });
+}
+
+void Vod::details(const QVariantMap &item, const std::function<void(const QVariantMap &)> &done)
+{
     const QString kind = item.value(QStringLiteral("kind")).toString();
     const bool show = kind == QLatin1String("show");
-    m_detailKey = key;
     const QList<Account> list = accounts();
     const auto account = std::find_if(list.begin(), list.end(), [&item](const Account &a) { return a.id == item.value(QStringLiteral("account")).toString(); });
     if (account == list.end()) {
         QVariantMap out = item;
         out.insert(QStringLiteral("failed"), true);
-        QMetaObject::invokeMethod(this, [this, out] { Q_EMIT detailsReady(out); }, Qt::QueuedConnection);
+        QMetaObject::invokeMethod(this, [done, out] { done(out); }, Qt::QueuedConnection);
         return;
     }
     QNetworkReply *reply = m_network.get(request(apiUrl(account->server, account->user, account->password, show ? QStringLiteral("get_series_info") : QStringLiteral("get_vod_info"),
                                                         show ? QStringLiteral("series_id") : QStringLiteral("vod_id"), item.value(QStringLiteral("id")).toString())));
-    connect(reply, &QNetworkReply::finished, this, [this, reply, item, kind, key] {
+    connect(reply, &QNetworkReply::finished, this, [reply, item, kind, done] {
         reply->deleteLater();
-        if (key != m_detailKey) {
-            return;   // er is al iets anders gekozen
-        }
         QVariantMap out = item;
         const QVariantMap found = parseDetails(kind, reply->readAll());
         for (auto it = found.begin(); it != found.end(); ++it) {
@@ -643,7 +698,7 @@ void Vod::loadDetails(const QVariantMap &item)
         }
         out.insert(QStringLiteral("failed"), reply->error() != QNetworkReply::NoError);
         qInfo() << "Vod: details" << kind << reply->error() << "episodes" << out.value(QStringLiteral("episodes")).toList().size();
-        Q_EMIT detailsReady(out);
+        done(out);
     });
 }
 

@@ -65,6 +65,10 @@ public:
     // Zoeken in films en series die al geladen zijn (zoekscherm); prepare() laadt ze alvast
     Q_INVOKABLE QVariantList searchAll(const QString &query, int limit = 12) const;
     Q_INVOKABLE void prepare();
+    // Achtergrond van de startpagina (showcase.cpp): pas toegevoegd, films en series om en om, nooit titels voor volwassenen
+    QVariantList newest(int limit) const;
+    bool hasAccount(const QString &id) const;
+    void details(const QVariantMap &item, const std::function<void(const QVariantMap &)> &done);
 
     // Beschrijving, cast en (bij series) afleveringen; antwoord via detailsReady
     Q_INVOKABLE void loadDetails(const QVariantMap &item);

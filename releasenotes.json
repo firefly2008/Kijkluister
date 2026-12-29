@@ -1,5 +1,23 @@
 [
   {
+    "version": "4.31.0",
+    "date": "2026-12-29",
+    "notes": [
+      "Google TV-thema vernieuwd: ronde app-iconen, en de nieuwste films en series van je tv-aanbieder als achtergrond op de startpagina. De titel staat er groot bij, met knoppen om meteen te kijken, hem op je kijklijst te zetten of meer te lezen",
+      "Apple TV-thema vernieuwd: tabbladen in een glazen balk bovenin, brede app-tegels van zes op een rij, de nieuwste films en series schermvullend, en een zijmenu met zoeken, live tv, films en je apps. Het zijmenu open je met de knop Menu linksboven, of met links op de eerste tegel",
+      "Kies het thema bij Instellingen → Uiterlijk → Thema. Beide thema's werken met tabbladen; ga je terug naar Standaard, dan krijg je je oude indeling terug",
+      "Liever je eigen achtergrond in deze thema's? Zet Nieuwste films en series als achtergrond uit bij Instellingen → Uiterlijk. In het kinderprofiel, en zolang Films achter het kinderslot zit, zijn ze niet te zien",
+      "Nieuwe tegels voor Live tv en Films & Series, die beter bij de andere tegels passen"
+    ],
+    "notes_en": [
+      "Google TV theme renewed: round app icons, and the newest movies and series from your tv provider as the background of the home screen. The title is shown large, with buttons to watch right away, add it to your watchlist or read more",
+      "Apple TV theme renewed: tabs in a glass bar at the top, wide app tiles in rows of six, the newest movies and series full screen, and a side menu with search, live tv, movies and your apps. Open the side menu with the Menu button at the top left, or with left on the first tile",
+      "Choose the theme in Settings → Appearance → Theme. Both themes use tabs; if you go back to Standard, you get your old layout back",
+      "Prefer your own background in these themes? Turn off Newest movies and series as background in Settings → Appearance. They are not shown in the kids profile, or while Movies is behind the parental lock",
+      "New tiles for Live tv and Movies & Series that fit better with the other tiles"
+    ]
+  },
+  {
     "version": "4.30.0",
     "date": "2026-12-29",
     "notes": [
