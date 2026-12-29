@@ -1187,7 +1187,8 @@ QtObject {
         const until = (left, test, next) => testStep.run(1000, () => { if (test() || left <= 0) next(); else until(left - 1, test, next) })
         const running = (from) => player.isOpen && player.player !== null && player.player.hasVideo && player.player.position > from && player.errorText === ""
         const film = (name) => vod.searchAll(name)[0]
-        const vodRow = () => { for (let r = 0; r < resume.count; ++r) if (resume.isVod(r)) return r; return -1 }
+        // De vorige test (vod) laat een serie achter in Verder kijken: alleen naar deze film kijken
+        const vodRow = () => { const f = film("vuur"); for (let r = 0; f && r < resume.count; ++r) if (resume.isVod(r) && resume.nameAt(r).indexOf(f.title) === 0) return r; return -1 }
         const backup = systemTools.selfTestBackup()
         console.info("New units ok", iptv.selfTestAlternatives() && backup)
         appModel.setSetting("mediaStyle", "new")

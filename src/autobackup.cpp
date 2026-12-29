@@ -165,6 +165,7 @@ bool AutoBackup::selfTest()
     // Het bestand zelf mag niets leesbaars bevatten (op Linux is er geen DPAPI, maar wel compressie)
     QFile raw(folder(d) + QLatin1Char('/') + name);
     ok = ok && raw.open(QIODevice::ReadOnly) && !raw.readAll().contains("eerst");
+    raw.close();   // Windows vervangt geen bestand dat nog open staat
     ok = ok && put(QStringLiteral("settings.ini"), "[iptv]\nbron=stuk\n") && SecureStore::writeFile(d + QStringLiteral("/vod-seen.json"), "{}");
     ok = ok && stage(d, QStringLiteral("../backups/") + name) && applyStaged(d) && !applyStaged(d);
     ok = ok && get(QStringLiteral("settings.ini")).contains("eerst") && get(QStringLiteral("vod-seen.json")) == "{\"a\":1}" && get(QStringLiteral("iptv-epg.json")) == "gids";
