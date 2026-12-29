@@ -68,6 +68,7 @@
 #include "podcastmodel.h"
 #include "musiclibrary.h"
 #include "castreceiver.h"
+#include "videosearch.h"
 #include "photosearch.h"
 #include "profiles.h"
 #include "usagemodel.h"
@@ -658,6 +659,8 @@ int main(int argc, char *argv[])
     view.rootContext()->setContextProperty(QStringLiteral("podcasts"), &podcasts);
     MusicLibrary music(appDataDir());
     view.rootContext()->setContextProperty(QStringLiteral("music"), &music);
+    VideoSearch videoSearch(appDataDir());
+    view.rootContext()->setContextProperty(QStringLiteral("videoSearch"), &videoSearch);
     CastReceiver castReceiver(appSettingsFile());
     view.rootContext()->setContextProperty(QStringLiteral("castReceiver"), &castReceiver);
     SystemTools systemTools;

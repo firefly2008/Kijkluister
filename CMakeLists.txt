@@ -115,6 +115,8 @@ qt_add_executable(bigscreen-host WIN32
     src/musiclibrary.h
     src/castreceiver.cpp
     src/castreceiver.h
+    src/videosearch.cpp
+    src/videosearch.h
     src/livebuffer.h
     src/iptvreserve.cpp
     src/iptvalternatives.cpp

@@ -1460,3 +1460,21 @@ T.update({
 "Kies in de app op je telefoon het cast-teken en dan %1. Werkt met apps die DLNA kennen, zoals BubbleUPnP en Web Video Caster. Netflix en YouTube gebruiken Chromecast en werken hier niet mee.":"In the app on your phone, tap the cast icon and choose %1. Works with apps that support DLNA, such as BubbleUPnP and Web Video Caster. Netflix and YouTube use Chromecast and do not work with this.",
 "Stuur films, muziek en foto's van je telefoon naar dit scherm. Iedereen op je eigen wifi kan dan iets afspelen.":"Send films, music and photos from your phone to this screen. Anyone on your own Wi-Fi can then play something.",
 })
+T.update({
+"gratis video van Pixabay zoeken…":"search free video from Pixabay…",
+"Voor Pixabay heb je een eigen gratis sleutel nodig":"For Pixabay you need your own free key",
+"Gratis video van Pixabay":"Free video from Pixabay",
+"Video wordt opgehaald… %1%":"Fetching video… %1%",
+"Video wordt opgehaald…":"Fetching video…",
+"Waar wil je een video van? Bv. zee, bos, sneeuw":"What should the video show? E.g. sea, forest, snow",
+"Pixabay: video's als bewegende achtergrond":"Pixabay: videos as moving background",
+"Meld je gratis aan bij Pixabay en open dit adres: je sleutel staat dan bij \"key\". Zonder sleutel blijven de vier eigen achtergronden en je eigen video over.":"Sign up for free at Pixabay and open this address: your key is then shown at \"key\". Without a key you still have the four built-in backgrounds and your own video.",
+"Pixabay weigert de sleutel. Kijk hem na bij Instellingen → Tv, opnames en sleutels.":"Pixabay refuses the key. Check it in Settings → TV, recordings and keys.",
+"Pixabay vraagt om even te wachten. Probeer het over een minuut opnieuw.":"Pixabay asks you to wait. Try again in a minute.",
+"Pixabay is niet bereikbaar":"Pixabay cannot be reached",
+"Video: %1 (Pixabay) · %2 s":"Video: %1 (Pixabay) · %2 s",
+"Video: %1 via Pixabay":"Video: %1 via Pixabay",
+"De video kon niet worden opgeslagen":"The video could not be saved",
+"De video kon niet worden opgehaald":"The video could not be fetched",
+"Sleutels voor films en foto's (TMDB, Movie of the Night, OpenSubtitles, Unsplash, Pixabay)…":"Keys for films and photos (TMDB, Movie of the Night, OpenSubtitles, Unsplash, Pixabay)…",
+})

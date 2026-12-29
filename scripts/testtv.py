@@ -12,6 +12,7 @@
              501 breekt de eerste download halverwege af, 503 is een beveiligde mp4, 504 geeft een afspeellijst
 /uitval.m3u  zenders die niet werken (404), blijven hangen of eigen koppen vragen (#EXTVLCOPT)
 /tweede.m3u  een tweede aanbieder met dezelfde zenders, die wel werken
+/pixabay/    nagebootst antwoord van Pixabay (4.30)
 /muziek.txt  de map met muziekbestanden voor Mijn muziek (4.30)
 /hapert.m3u  een zender die elke 8 seconden 2,5 seconde stokt en het gemiste dan ineens nastuurt (4.30)
 /beheer.m3u  zenderbeheer: versies van een zender, een dode en een geweigerde, Spaanse categorieën en een aanbieder die er uit ligt
@@ -25,6 +26,7 @@ import struct
 import subprocess
 import sys
 import time
+import urllib.parse
 import zlib
 
 # Een effen oranje plaatje van 64 x 64
@@ -284,6 +286,18 @@ class Handler(http.server.BaseHTTPRequestHandler):
                                   '#EXTINF:-1 group-title="Uitval",Hapert TV', f"{base}/stil/2.ts",
                                   '#EXTINF:-1 group-title="Uitval",Koppen TV', "#EXTVLCOPT:http-user-agent=Testspeler/1.0",
                                   "#EXTVLCOPT:http-referrer=http://voorbeeld.test/", f"{base}/koppen/3.ts"]).encode(), "audio/x-mpegurl")
+        elif path == "/pixabay/":
+            asked = urllib.parse.parse_qs(query)
+            self.note("pixabay " + query)
+            if asked.get("key") != ["test+sleutel"]:
+                self.send_error(400)
+            elif asked.get("q") == ["golven & zee"] and asked.get("safesearch") == ["true"]:
+                size = lambda n, s: {"url": f"{base}/movie/u/w/{n}.mkv", "width": 1920, "height": 1080, "size": s, "thumbnail": f"{base}/logo.png"}
+                self.reply(json.dumps({"total": 2, "totalHits": 2, "hits": [
+                    {"id": 77, "tags": "golven, zee, strand, zon", "duration": 20, "user": "Noor", "videos": {"large": {"url": "", "size": 0}, "medium": size(502, 900000000), "small": size(501, 5000)}},
+                    {"id": 78, "tags": "vreemd", "duration": 5, "user": "X", "videos": {"medium": {"url": "http://elders.test/a.mp4", "size": 5}}}]}).encode(), "application/json")
+            else:
+                self.reply(b'{"total":0,"totalHits":0,"hits":[]}', "application/json")
         elif path == "/muziek.txt":
             self.reply(os.path.abspath(Handler.music).replace("\\", "/").encode("utf-8"), "text/plain; charset=utf-8")
         elif path == "/hapert.m3u":

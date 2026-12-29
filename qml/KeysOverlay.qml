@@ -1,4 +1,4 @@
-// Eigen sleutels voor gratis diensten (TMDB: films en series, OpenSubtitles: ondertitels, Movie of the Night: prijzen bij streamingdiensten, Unsplash: achtergrondfoto's).
+// Eigen sleutels voor gratis diensten (TMDB: films en series, OpenSubtitles: ondertitels, Movie of the Night: prijzen bij streamingdiensten, Unsplash: achtergrondfoto's, Pixabay: bewegende achtergrond).
 // Per dienst: waar je de sleutel aanmaakt (adres + QR-code voor de telefoon), een invoerveld en een testknop.
 // SPDX-License-Identifier: GPL-2.0-or-later
 import QtQuick
@@ -19,12 +19,14 @@ FocusScope {
         unsplashBlock.field.text = apiKeys.unsplashKey
         subtitlesBlock.field.text = apiKeys.openSubtitlesKey
         streamingBlock.field.text = apiKeys.streamingKey
+        pixabayBlock.field.text = apiKeys.pixabayKey
+        pixabayBlock.result = ""
         streamingBlock.result = ""
         subtitlesBlock.result = ""
         tmdbBlock.result = ""
         unsplashBlock.result = ""
         visible = true
-        ;(kind === "streaming" ? streamingBlock : tmdbBlock).field.forceActiveFocus()
+        ;(kind === "streaming" ? streamingBlock : kind === "pixabay" ? pixabayBlock : tmdbBlock).field.forceActiveFocus()
     }
     function close() {
         visible = false
@@ -35,6 +37,7 @@ FocusScope {
         apiKeys.setUnsplashKey(unsplashBlock.field.text)
         apiKeys.setOpenSubtitlesKey(subtitlesBlock.field.text)
         apiKeys.setStreamingKey(streamingBlock.field.text)
+        apiKeys.setPixabayKey(pixabayBlock.field.text)
         close()
     }
 
@@ -43,7 +46,7 @@ FocusScope {
     Connections {
         target: apiKeys
         function onTested(kind, ok, message) {
-            const b = kind === "tmdb" ? tmdbBlock : kind === "opensubtitles" ? subtitlesBlock : kind === "streaming" ? streamingBlock : unsplashBlock
+            const b = kind === "tmdb" ? tmdbBlock : kind === "opensubtitles" ? subtitlesBlock : kind === "streaming" ? streamingBlock : kind === "pixabay" ? pixabayBlock : unsplashBlock
             b.result = message
             b.ok = ok
         }
@@ -98,7 +101,7 @@ FocusScope {
                 font.pixelSize: (overlay.unit * 2) * appModel.fontScale
                 text: block.purpose
             }
-            // Na het testen staat de uitslag op de plek van het adres: zo passen vier diensten op één scherm
+            // Na het testen staat de uitslag op de plek van het adres: zo passen vijf diensten op één scherm
             Text {
                 textFormat: Text.PlainText
                 width: parent.width
@@ -222,6 +225,14 @@ FocusScope {
                 title: qsTr("Unsplash: natuurfoto's voor achtergrond en schilderij")
                 purpose: qsTr("Zonder sleutel zoekt Achtergrond → Gratis foto via Openverse, en is de bron Unsplash in Schilderij niet beschikbaar.")
                 upTarget: subtitlesBlock.field
+                downTarget: pixabayBlock.field
+            }
+            KeyBlock {
+                id: pixabayBlock
+                kind: "pixabay"
+                title: qsTr("Pixabay: video's als bewegende achtergrond")
+                purpose: qsTr("Meld je gratis aan bij Pixabay en open dit adres: je sleutel staat dan bij \"key\". Zonder sleutel blijven de vier eigen achtergronden en je eigen video over.")
+                upTarget: unsplashBlock.field
                 downTarget: saveButton
             }
             Row {
@@ -231,7 +242,7 @@ FocusScope {
                     unit: overlay.unit
                     text: qsTr("Bewaren")
                     onClicked: overlay.save()
-                    KeyNavigation.up: unsplashBlock.field
+                    KeyNavigation.up: pixabayBlock.field
                     KeyNavigation.right: cancelButton
                 }
                 FocusButton {
@@ -239,7 +250,7 @@ FocusScope {
                     unit: overlay.unit
                     text: qsTr("Terug")
                     onClicked: overlay.close()
-                    KeyNavigation.up: unsplashBlock.field
+                    KeyNavigation.up: pixabayBlock.field
                     KeyNavigation.left: saveButton
                 }
             }

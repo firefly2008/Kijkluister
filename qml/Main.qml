@@ -1291,6 +1291,7 @@ Rectangle {
         nameFilters: [qsTr("Video's (*.mp4 *.mkv *.mov *.webm *.avi *.m4v *.ts)")]
         onAccepted: {
             appModel.setSetting("livingVideo", String(selectedFile))
+            appModel.setSetting("livingCredit", "")
             appModel.setSetting("livingBackground", "video")
         }
     }
@@ -1496,14 +1497,15 @@ Rectangle {
         if (mode === "all" && vod.available && !profiles.kids) vod.prepare()
         if (mode === "all") youtubeFree.load()
         picker.busy = false
-        picker.iconScale = mode === "photo" ? 2 : 1
-        picker.voice = mode === "all" || mode === "radio" || mode === "photo"
+        picker.iconScale = mode === "photo" || mode === "living" ? 2 : 1
+        picker.voice = mode === "all" || mode === "radio" || mode === "photo" || mode === "living"
         picker.placeholder = mode === "radio" ? qsTr("Naam van de zender, bv. Omroep Gelderland")
                            : mode === "podcast" ? qsTr("Naam van de podcast, of een RSS-adres")
                            : mode === "photo" ? qsTr("Waar wil je een foto van? Bv. bos, zee, bergen")
+                           : mode === "living" ? qsTr("Waar wil je een video van? Bv. zee, bos, sneeuw")
                            : mode === "place" ? qsTr("Naam van je woonplaats")
                            : qsTr("Zoek een app, zender, programma, film of radiozender")
-        picker.pickLabel = mode === "radio" || mode === "podcast" ? qsTr("Toevoegen") : mode === "place" || mode === "photo" ? qsTr("Kiezen") : qsTr("Openen")
+        picker.pickLabel = mode === "radio" || mode === "podcast" ? qsTr("Toevoegen") : mode === "place" || mode === "photo" || mode === "living" ? qsTr("Kiezen") : qsTr("Openen")
         picker.emptyText = mode === "radio" ? qsTr("Geen zender gevonden. Probeer een ander woord.")
                          : mode === "podcast" ? qsTr("Geen podcast gevonden. Probeer een ander woord.") : qsTr("Niets gevonden")
         picker.open(title, focusItem, startText)
@@ -1744,6 +1746,9 @@ Rectangle {
                 radio.searchStations(q)
             } else if (root.pickerMode === "photo") {
                 photos.search(q)
+            } else if (root.pickerMode === "living") {
+                pixabayTimer.query = q         // pas zoeken als je even niet typt (Pixabay telt elke vraag)
+                pixabayTimer.restart()
             } else if (root.pickerMode === "name") {
                 picker.results = q.length > 0 ? [{ name: qsTr("Opslaan als “") + q + "”", detail: qsTr("Enter om het profiel te maken"), icon: "glyph:\uE77B" }] : []
             } else if (root.pickerMode === "place") {
@@ -1798,6 +1803,24 @@ Rectangle {
         }
         function onFailed(message) { root.showToast(message, 5000) }
     }
+    Timer { id: pixabayTimer; property string query; interval: 600; onTriggered: if (root.pickerMode === "living") videoSearch.search(query) }
+    Connections {
+        target: videoSearch
+        function onResultsChanged() {
+            if (root.pickerMode !== "living") return
+            picker.busy = videoSearch.busy
+            picker.results = videoSearch.results.map(p => ({ name: p.name, detail: p.detail, icon: p.thumb }))
+        }
+        function onProgress(percent) { root.showToast(qsTr("Video wordt opgehaald… %1%").arg(percent), 20000) }
+        function onDownloaded(file, credit) {
+            appModel.setSetting("livingVideo", String(file))
+            appModel.setSetting("livingCredit", credit)
+            appModel.setSetting("livingBackground", "video")
+            if (root.pickerMode === "living" && picker.visible) picker.close()
+            root.showToast(qsTr("Nieuwe achtergrond. ") + credit, 6000)
+        }
+        function onFailed(message) { root.showToast(message, 6000) }
+    }
     Connections {
         target: weather
         function onPlacesChanged() {
@@ -1839,6 +1862,11 @@ Rectangle {
         if (pickerMode === "photo") {
             showToast(qsTr("Foto wordt opgehaald…"), 20000)
             photos.download(index)
+            return
+        }
+        if (pickerMode === "living") {
+            showToast(qsTr("Video wordt opgehaald…"), 20000)
+            videoSearch.download(index)
             return
         }
         if (pickerMode === "place") {

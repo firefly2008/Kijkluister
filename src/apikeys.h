@@ -18,6 +18,7 @@ class ApiKeys : public QObject
     Q_PROPERTY(QString unsplashKey READ unsplashKey NOTIFY changed)
     Q_PROPERTY(QString openSubtitlesKey READ openSubtitlesKey NOTIFY changed)
     Q_PROPERTY(QString streamingKey READ streamingKey NOTIFY changed)
+    Q_PROPERTY(QString pixabayKey READ pixabayKey NOTIFY changed)
 public:
     explicit ApiKeys(const QString &dataDir, QObject *parent = nullptr);
     static ApiKeys *instance();
@@ -29,13 +30,16 @@ public:
     QString openSubtitlesKey() const;
     // Movie of the Night: prijzen en directe links (leeg = geen). Alleen voor tests: BIGSCREEN_TEST_STREAMINGKEY
     QString streamingKey() const;
+    // Pixabay: video's voor de bewegende achtergrond (leeg = geen)
+    QString pixabayKey() const { return m_pixabay; }
     // TMDB-sleutel alleen voor tests: BIGSCREEN_TEST_TMDB (de echte staat in MediaLibrary)
     static QString testTmdbKey();
 
     Q_INVOKABLE void setUnsplashKey(const QString &key);
     Q_INVOKABLE void setOpenSubtitlesKey(const QString &key);
     Q_INVOKABLE void setStreamingKey(const QString &key);
-    // kind: "tmdb", "unsplash", "opensubtitles" of "streaming". Antwoord via tested()
+    Q_INVOKABLE void setPixabayKey(const QString &key);
+    // kind: "tmdb", "unsplash", "opensubtitles", "streaming" of "pixabay". Antwoord via tested()
     Q_INVOKABLE void test(const QString &kind, const QString &key);
     // Adres waar de sleutel wordt aangemaakt
     Q_INVOKABLE QString signupUrl(const QString &kind) const;
@@ -52,5 +56,6 @@ private:
     QString m_unsplash;
     QString m_openSubtitles;
     QString m_streaming;
+    QString m_pixabay;
     QString m_dataDir;
 };

@@ -124,7 +124,7 @@ QtObject {
                 { label: qsTr("Aanbevelingen op basis van wat je kijkt: ") + onOff(iptv.recommendEnabled), action: "recommend" },
                 { label: qsTr("Kijkgeschiedenis wissen"), action: "history-clear" },
                 { label: qsTr("Mijn diensten: ") + webVideo.directServices().filter(s => s.on).length + qsTr(" aan"), action: "direct" },
-                { label: qsTr("Sleutels voor films en foto's (TMDB, Movie of the Night, OpenSubtitles, Unsplash)…"), action: "keys" },
+                { label: qsTr("Sleutels voor films en foto's (TMDB, Movie of the Night, OpenSubtitles, Unsplash, Pixabay)…"), action: "keys" },
                 back
             ], root.menuFocus())
         } else {
@@ -160,10 +160,11 @@ QtObject {
         return ({ off: qsTr("uit"), aurora: qsTr("noorderlicht"), sea: qsTr("zee bij zonsondergang"), clouds: qsTr("wolken"), lights: qsTr("zachte lichtjes"), video: qsTr("eigen video") })[id] || id
     }
     function openLivingMenu() {
-        const now = root.livingScene
+        const now = root.livingScene, credit = appModel.setting("livingCredit", "")
         menu.open(qsTr("Bewegende achtergrond"), ["off", "aurora", "sea", "clouds", "lights"].map(id => ({ label: (id === now ? "✓  " : "      ") + livingLabel(id), action: "living-set:" + id }))
-                  .concat([{ label: (now === "video" ? "✓  " : "      ") + qsTr("eigen video kiezen…"), action: "living-video" }, { label: qsTr("Terug"), action: "grp:look" }]), root.menuFocus(),
-                  qsTr("Beweegt alleen als je op de startpagina bent. Gaat voor een eigen foto; zet hem uit om je foto weer te zien."))
+                  .concat([{ label: (now === "video" ? "✓  " : "      ") + qsTr("eigen video kiezen…"), action: "living-video" },
+                           { label: "      " + qsTr("gratis video van Pixabay zoeken…"), action: "living-pixabay" }, { label: qsTr("Terug"), action: "grp:look" }]), root.menuFocus(),
+                  qsTr("Beweegt alleen als je op de startpagina bent. Gaat voor een eigen foto; zet hem uit om je foto weer te zien.") + (now === "video" && credit !== "" ? "\n" + credit : ""))
         menu.currentIndex = Math.max(0, ["off", "aurora", "sea", "clouds", "lights", "video"].indexOf(now))
     }
     // Tijdelijk niets onthouden: na opnieuw starten staat het vanzelf weer uit
@@ -644,6 +645,14 @@ QtObject {
         },
         "living": function(action) { openLivingMenu() },
         "living-video": function(action) { livingVideoDialog.open() },
+        "living-pixabay": function(action) {
+            if (apiKeys.pixabayKey === "") {
+                keysOverlay.open(root.menuFocus(), "pixabay")
+                root.showToast(qsTr("Voor Pixabay heb je een eigen gratis sleutel nodig"), 6000)
+            } else {
+                root.openPicker("living", qsTr("Gratis video van Pixabay"), root.menuFocus(), "natuur")
+            }
+        },
         "cast": function(action) {
             menu.open(qsTr("Casten vanaf je telefoon"), [
                 { label: castReceiver.enabled ? qsTr("Uitzetten") : qsTr("Aanzetten"), action: "cast-toggle" },

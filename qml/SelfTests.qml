@@ -976,6 +976,28 @@ QtObject {
             castReceiver.selfTest(selfTestTv + "/movie/u/w/501.mkv")
             testStep.run(28000, () => console.info("Round 430 done", phoneMedia.visible))
         }
+        const pixabay = () => {
+            let refused = ""
+            const no = (kind, ok, message) => { if (kind === "pixabay") refused = String(ok) }
+            apiKeys.tested.connect(no)
+            apiKeys.test("pixabay", "fout")
+            until(10, () => refused !== "", () => {
+                apiKeys.tested.disconnect(no)
+                apiKeys.setPixabayKey("test+sleutel")
+                root.openPicker("living", "Gratis video van Pixabay", root.menuFocus(), "golven & zee")
+                until(20, () => videoSearch.results.length > 0, () => {
+                    const r = videoSearch.results, found = r.length === 1 && r[0].name === "Golven, zee, strand" && r[0].detail.indexOf("Noor") > 0
+                    root.pickResult(0)
+                    until(30, () => root.livingScene === "video" && (livingBackground.videoRuns || !root.homeInFront), () => {
+                        console.info("Pixabay ok", refused === "false" && found && root.livingScene === "video" && !picker.visible && String(appModel.setting("livingVideo", "")).endsWith("/backgrounds/pixabay-77.mp4")
+                                     && String(appModel.setting("livingCredit", "")).indexOf("Noor") > 0 && (livingBackground.videoRuns || !root.homeInFront), refused, found, livingBackground.videoRuns, root.homeInFront)
+                        appModel.setSetting("livingBackground", "off")
+                        apiKeys.setPixabayKey("")
+                        songs()
+                    })
+                })
+            })
+        }
         const songs = () => {
             const ask = new XMLHttpRequest()
             ask.onreadystatechange = () => {
@@ -1030,7 +1052,7 @@ QtObject {
                 console.info("Connection info ok", c.visible && ["provider", "silent"].indexOf(c.verdict) >= 0 && c.fps > 10 && c.stats.rate > 100000 && c.stats.stock >= 0, c.verdict, JSON.stringify(c.stats), c.fps)
                 iptvScreen.showConnection = false
                 iptvScreen.close()
-                songs()
+                pixabay()
             })
         }
         iptv.group = "Hapert"
