@@ -189,6 +189,11 @@ foreach ($mode in $modes) {
   if ($mode -eq 'recordlocal' -or $mode -eq 'timeshift') {
     # Geplande opnames van eerdere tests weg: op het hele of halve uur begint er anders een, en dan wordt deze test niet opgenomen
     Remove-Item "$env:LOCALAPPDATA\Kijkluister\recordings-schedule.json" -ErrorAction SilentlyContinue
+    # Ook de serie die de test 'series' laat opnemen: die plant bij het starten meteen weer een opname
+    $ini = Join-Path $env:LOCALAPPDATA 'Kijkluister\settings.ini'
+    $rules = '^series(_dpapi)?='
+    "Series-regels gewist: $(@(Select-String -Path $ini -Pattern $rules).Count)"
+    [IO.File]::WriteAllLines($ini, [string[]]@([IO.File]::ReadAllLines($ini) | Where-Object { $_ -notmatch $rules }))
     # 4.23: opnemen van een lokale stream (geen internet nodig): ffmpeg maakt een live HLS-stream
     # van de testaflevering, Python serveert die op 127.0.0.1 (meerdere verbindingen tegelijk)
     $live = "$env:RUNNER_TEMP\live"; New-Item -ItemType Directory -Force $live | Out-Null
