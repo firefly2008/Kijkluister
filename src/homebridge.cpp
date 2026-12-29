@@ -381,11 +381,12 @@ HomeBridge::~HomeBridge()
 #endif
 }
 
-void HomeBridge::externalLaunched(bool returnHere, bool backLeaves)
+void HomeBridge::externalLaunched(bool returnHere, bool backLeaves, bool keepBrowser)
 {
     m_external = true;
     m_returnHere = returnHere;
     m_backLeaves = backLeaves;
+    m_keepBrowser = keepBrowser;
     m_launchedAt = QDateTime::currentMSecsSinceEpoch();
     m_browserFront = false;
     m_justOpened = true;
@@ -621,7 +622,7 @@ void HomeBridge::closeExternal()
     const HWND ours = m_main ? reinterpret_cast<HWND>(m_main->winId()) : nullptr;
     if (foreground && foreground != ours && m_external) {
         const QString exe = processNameOf(foreground);
-        if (exe == QLatin1String("msedge.exe") || exe == QLatin1String("chrome.exe") || exe.startsWith(QLatin1String("mpc-hc"))) {
+        if (!m_keepBrowser && (exe == QLatin1String("msedge.exe") || exe == QLatin1String("chrome.exe") || exe.startsWith(QLatin1String("mpc-hc")))) {
             qInfo() << "Home: closing" << exe;
             PostMessageW(foreground, WM_CLOSE, 0, 0);
         } else if (!exe.isEmpty() && exe != QLatin1String("explorer.exe")) {

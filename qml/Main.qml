@@ -1498,6 +1498,26 @@ Rectangle {
 
     KeysOverlay {
         id: keysOverlay
+        onSignupRequested: (kind, item) => {
+            console.info("Key link", kind, apiKeys.signupUrl(kind))
+            if (selfTest !== "") return
+            const open = () => {
+                if (apiKeys.openSignup(kind)) {
+                    // Daarna terug bij de sleutels; de eigen browser blijft open
+                    homeBridge.externalLaunched(true, false, true)
+                    showToast(qsTr("De link wordt geopend in je browser…"), 6000)
+                } else {
+                    showToast(qsTr("De link kon niet worden geopend. Scan de QR-code met je telefoon."), 6000)
+                }
+            }
+            // Een gewone browser geeft toegang tot alles, dus met kinderslot eerst de pincode
+            if (parental.enabled && !parental.unlocked) {
+                pinPad.ask(qsTr("Link openen"), qsTr("Vul de pincode van het kinderslot in."),
+                           (pin) => { if (!parental.check(pin)) return false; open(); return true }, item)
+            } else {
+                open()
+            }
+        }
     }
 
     AddTileOverlay {

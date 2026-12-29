@@ -8,6 +8,8 @@ FocusScope {
 
     property Item returnFocusTo: null
     readonly property real unit: height / 100
+    // Adres van een dienst aangeklikt: openen in de browser. item: hier komt de focus terug
+    signal signupRequested(string kind, Item item)
 
     anchors.fill: parent
     visible: false
@@ -41,6 +43,22 @@ FocusScope {
         close()
     }
 
+    // Alleen voor de test: van veld naar veld via de pijltjes, en elke link openen
+    function testLinks() {
+        const blocks = [tmdbBlock, streamingBlock, subtitlesBlock, unsplashBlock, pixabayBlock]
+        const ok = blocks.every((b, i) => {
+            b.result = "test"
+            b.link.forceActiveFocus()
+            const fine = b.link.visible && b.link.activeFocus && b.link.KeyNavigation.down === b.field && b.field.KeyNavigation.up === b.link
+                && (i === 0 || blocks[i - 1].downTarget === b.link)
+            b.link.open()
+            b.result = ""
+            return fine
+        })
+        tmdbBlock.field.forceActiveFocus()
+        return ok
+    }
+
     Keys.onEscapePressed: close()
 
     Connections {
@@ -64,6 +82,7 @@ FocusScope {
         property string title
         property string purpose
         property alias field: input
+        property alias link: link
         property string result: ""
         property bool ok: false
         property Item upTarget: null
@@ -93,22 +112,74 @@ FocusScope {
                 font.weight: Font.DemiBold
                 text: block.title
             }
-            Text {
-                textFormat: Text.PlainText
+            // Na het testen staat de uitslag op de plek van de uitleg: zo passen vijf diensten op één scherm en
+            // blijft de link staan, juist als de sleutel niet werkt
+            Item {
                 width: parent.width
-                wrapMode: Text.Wrap
-                color: "#9fb4d0"
-                font.pixelSize: (overlay.unit * 2) * appModel.fontScale
-                text: block.purpose
+                height: Math.max(purposeText.height, resultText.height)
+                Text {
+                    id: purposeText
+                    textFormat: Text.PlainText
+                    width: parent.width
+                    wrapMode: Text.Wrap
+                    visible: block.result === ""
+                    color: "#9fb4d0"
+                    font.pixelSize: (overlay.unit * 2) * appModel.fontScale
+                    text: block.purpose
+                }
+                Text {
+                    id: resultText
+                    textFormat: Text.PlainText
+                    width: parent.width
+                    wrapMode: Text.Wrap
+                    visible: block.result !== ""
+                    color: block.ok ? "#7ee2a8" : "#ffb4a8"
+                    font.pixelSize: (overlay.unit * 2) * appModel.fontScale
+                    text: block.result
+                }
             }
-            // Na het testen staat de uitslag op de plek van het adres: zo passen vijf diensten op één scherm
-            Text {
-                textFormat: Text.PlainText
-                width: parent.width
-                wrapMode: Text.WrapAnywhere
-                color: block.result === "" ? "#c4c7cc" : block.ok ? "#7ee2a8" : "#ffb4a8"
-                font.pixelSize: (overlay.unit * 2) * appModel.fontScale
-                text: block.result !== "" ? block.result : qsTr("Sleutel aanmaken: ") + apiKeys.signupUrl(block.kind)
+            Row {
+                Text {
+                    id: linkLabel
+                    textFormat: Text.PlainText
+                    color: "#c4c7cc"
+                    font.pixelSize: (overlay.unit * 2) * appModel.fontScale
+                    text: qsTr("Sleutel aanmaken: ")
+                }
+                // Aanklikbaar met de muis, en met pijltjes + OK op de afstandsbediening
+                Text {
+                    id: link
+                    function open() { overlay.signupRequested(block.kind, link) }
+                    textFormat: Text.PlainText
+                    width: Math.min(implicitWidth, col.width - linkLabel.width)
+                    elide: Text.ElideRight
+                    activeFocusOnTab: true
+                    color: activeFocus ? "#111318" : linkMouse.containsMouse ? "white" : "#8ab4ff"
+                    font.pixelSize: linkLabel.font.pixelSize
+                    font.underline: true
+                    text: apiKeys.signupUrl(block.kind)
+                    Keys.onReturnPressed: open()
+                    Keys.onEnterPressed: open()
+                    Keys.onSpacePressed: open()
+                    KeyNavigation.up: block.upTarget
+                    KeyNavigation.down: input
+                    Rectangle {
+                        z: -1
+                        anchors.fill: parent
+                        anchors.margins: -overlay.unit * 0.4
+                        radius: overlay.unit * 0.6
+                        color: "#e8eaed"
+                        visible: link.activeFocus
+                    }
+                    MouseArea {
+                        id: linkMouse
+                        anchors.fill: parent
+                        anchors.margins: -overlay.unit * 0.5
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: { link.forceActiveFocus(); link.open() }
+                    }
+                }
             }
             Item {
                 width: parent.width
@@ -134,7 +205,7 @@ FocusScope {
                         selectByMouse: true
                         echoMode: TextInput.PasswordEchoOnEdit
                         KeyNavigation.down: testButton
-                        KeyNavigation.up: block.upTarget
+                        KeyNavigation.up: link
                         onAccepted: testButton.forceActiveFocus()
                         onTextChanged: block.result = ""
                     }
@@ -194,14 +265,14 @@ FocusScope {
                 wrapMode: Text.Wrap
                 color: "#c4c7cc"
                 font.pixelSize: (overlay.unit * 2.1) * appModel.fontScale
-                text: qsTr("Kijkluister heeft geen eigen sleutels meer. Maak gratis een eigen sleutel aan (scan de QR-code met je telefoon). Ze worden versleuteld op deze pc bewaard.")
+                text: qsTr("Kijkluister heeft geen eigen sleutels meer. Maak gratis een eigen sleutel aan (klik op de link, of scan de QR-code met je telefoon). Ze worden versleuteld op deze pc bewaard.")
             }
             KeyBlock {
                 id: tmdbBlock
                 kind: "tmdb"
                 title: qsTr("TMDB: films en series, ook bij streamingdiensten")
                 purpose: qsTr("Zonder sleutel komen series van TVmaze, tonen films alleen hun titel en zoekt Kijkluister alleen in wat je zelf hebt.")
-                downTarget: streamingBlock.field
+                downTarget: streamingBlock.link
             }
             KeyBlock {
                 id: streamingBlock
@@ -209,7 +280,7 @@ FocusScope {
                 title: qsTr("Movie of the Night: prijzen en directe links")
                 purpose: qsTr("Voor streamingdiensten; hoeft niet. Met een sleutel zie je wat huren en kopen kost en opent elke dienst meteen de goede titel (gratis tot 1000 titels per maand).")
                 upTarget: tmdbBlock.field
-                downTarget: subtitlesBlock.field
+                downTarget: subtitlesBlock.link
             }
             KeyBlock {
                 id: subtitlesBlock
@@ -217,7 +288,7 @@ FocusScope {
                 title: qsTr("OpenSubtitles: ontbrekende Nederlandse ondertitels")
                 purpose: qsTr("Met een sleutel haalt Kijkluister ondertitels vanzelf op zodra je een film of serie start die ze nog niet heeft.")
                 upTarget: streamingBlock.field
-                downTarget: unsplashBlock.field
+                downTarget: unsplashBlock.link
             }
             KeyBlock {
                 id: unsplashBlock
@@ -225,7 +296,7 @@ FocusScope {
                 title: qsTr("Unsplash: natuurfoto's voor achtergrond en schilderij")
                 purpose: qsTr("Zonder sleutel zoekt Achtergrond → Gratis foto via Openverse, en is de bron Unsplash in Schilderij niet beschikbaar.")
                 upTarget: subtitlesBlock.field
-                downTarget: pixabayBlock.field
+                downTarget: pixabayBlock.link
             }
             KeyBlock {
                 id: pixabayBlock

@@ -51,8 +51,9 @@ public:
     Q_INVOKABLE void testMouse();
 
     // Na het openen van een app/website/film aanroepen. returnHere (trailer): leave() gaat terug naar het scherm
-    // waar je was; backLeaves: kort Terug of Esc doet dat ook, in plaats van de vorige pagina
-    Q_INVOKABLE void externalLaunched(bool returnHere = false, bool backLeaves = false);
+    // waar je was; backLeaves: kort Terug of Esc doet dat ook, in plaats van de vorige pagina; keepBrowser: het is de
+    // eigen browser van de gebruiker, dus bij teruggaan verkleinen en niet sluiten (daar staan ook andere tabbladen open)
+    Q_INVOKABLE void externalLaunched(bool returnHere = false, bool backLeaves = false, bool keepBrowser = false);
     // App sluiten/minimaliseren en Kijkluister naar voren, op het startscherm
     Q_INVOKABLE void goHome();
     // Home-knop, Home-toets, Terug of Esc vasthouden: als goHome, maar na een trailer blijft het scherm eronder staan
@@ -138,6 +139,7 @@ private:
     bool m_external = false;
     bool m_returnHere = false;
     bool m_backLeaves = false;
+    bool m_keepBrowser = false;
     bool m_showButton = false;
     bool m_escDown = false;
     bool m_escLeft = false;
