@@ -386,12 +386,13 @@ QtObject {
                 apiKeys.setUnsplashKey("")
             })
         } else if (selfTest === "settingsgroups") {
+            if (parental.enabled) parental.check("2468")   // de test parental laat de pincode aan staan; dat die gevraagd wordt test "menus"
             const groups = ["home", "look", "family", "devices", "play", "tv", "radio", "services", "system"]
             let n = 0
             const next = () => {
                 if (n >= groups.length) return
                 settingsMenus.openSettings(groups[n++])
-                testStep.run(1200, next)
+                testStep.run(700, next)
             }
             Qt.callLater(next)
         } else if (selfTest === "settingsmenu") {
@@ -775,6 +776,7 @@ QtObject {
             ratings.rate(film, -1)
             console.info("Ratings ok", up === 1 && down === -1 && ratings.rating(film) === 0)
             playback.setSubtitle("size", "large"); playback.setSubtitle("color", "yellow"); playback.setSubtitle("background", "black")
+            if (parental.enabled) parental.check("2468")
             settingsMenus.openSettings("play")
             subtitleSample.show()
             console.info("Subtitle look ok", subtitleSample.visible && playback.subScale > 1 && Qt.colorEqual(subtitleSample.color, "black"))
@@ -922,6 +924,7 @@ QtObject {
             quickRow.forceActiveFocus()
             quickRow.trigger(quit)
         } else if (mode === "u-personalize") {
+            if (parental.enabled) parental.check("2468")
             settingsMenus.openPersonalizeMenu()
         } else if (mode === "u-welcome") {
             welcomeOverlay.open(root.mediaGrid())
