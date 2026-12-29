@@ -641,6 +641,18 @@ QtObject {
                             const t = moreScreen.titles[0]
                             console.info("More like ok", moreScreen.visible && moreScreen.count === 1 && t.key === "movie/101" && moreScreen.noteFor(t).indexOf("Netflix") >= 0,
                                          moreScreen.count, t ? moreScreen.noteFor(t) : moreScreen.message)
+                            moreScreen.visible = false; picker.visible = false
+                            // Titel van de aanbieder zonder jaar en met alleen namen: acteurs met foto van TMDB, voorletters waar geen foto is
+                            libraryScreen.visible = true
+                            const vodScreen = libraryScreen.vodScreen
+                            vodScreen.visible = true
+                            vodScreen.showDetail({ key: "zelftest|movie|1", kind: "movie", account: "zelftest", id: "1", title: "NL | De Laatste Vuurtoren", castText: "An de Vries, Cor Smit" })
+                            const before = vodScreen.castNow.map(c => c.name).join()
+                            testStep.run(2500, () => {
+                                const c = vodScreen.castNow
+                                console.info("Cast photos ok", before === "An de Vries,Cor Smit" && c.length === 2 && c[1].name === "Bo Jansen" && c[0].role === "De wachter"
+                                             && vodScreen.castPhotoReady(0) && !vodScreen.castPhotoReady(1), before, JSON.stringify(c))
+                            })
                         })
                     })
                 })

@@ -42,7 +42,7 @@ public:
     Q_INVOKABLE void load(const QVariantMap &title);
     // 4.29: "Meer zoals dit" bij een titel { kind, title, year, tmdbId }; antwoord via moreFound(), daarna updated() per titel
     Q_INVOKABLE void more(const QVariantMap &item);
-    // 4.29: beschrijving en genres in de gekozen taal bij een titel van de aanbieder; antwoord via infoFound() als er iets is
+    // 4.29: beschrijving, genres en acteurs met foto in de gekozen taal bij een titel van de aanbieder; antwoord via infoFound() als er iets is
     Q_INVOKABLE void info(const QVariantMap &item);
     // 4.29: trailer van een titel van de aanbieder: eerst het TMDB-nummer erbij zoeken (antwoord via MediaLibrary::trailerReady)
     Q_INVOKABLE void trailer(const QVariantMap &item);
@@ -78,6 +78,7 @@ private:
     static int bestMatch(const QJsonArray &results, const QString &title, int year, bool show);
     static QVariantMap titleFrom(const QJsonObject &o, const QString &mediaType);
     static QJsonArray providersFrom(const QJsonObject &details);
+    static QVariantList castFrom(const QJsonObject &details);   // [{ name, role, photo }], zoals in de eigen bibliotheek
     static QJsonArray exactFrom(const QJsonObject &show);
     static QVariantList merge(const QVariantMap &title, const QJsonArray &providers, const QJsonArray &exact, const QString &netflixId);
     static QStringList serviceNames(const QJsonArray &providers);

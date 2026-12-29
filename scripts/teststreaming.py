@@ -99,6 +99,9 @@ class Handler(http.server.BaseHTTPRequestHandler):
                         full["overview"] = "Three families run the harbour."
                     if "watch/providers" in query.get("append_to_response", ""):
                         full["watch/providers"] = {"results": {"NL": PROVIDERS[title["id"]], "SE": {"flatrate": [provider(1, "Zweedse Dienst")]}} if title["id"] in PROVIDERS else {}}
+                        if "credits" in query.get("append_to_response", ""):
+                            full["credits"] = {"cast": [{"name": "An de Vries", "character": "De wachter", "profile_path": "/blauw.png"},
+                                                        {"name": "Bo Jansen", "character": "De schipper", "profile_path": None}]}
                         full["external_ids"] = {"wikidata_id": f"Q{title['id']}"}
                     return self.answer(200, full)
         if url.path.startswith("/v4/"):

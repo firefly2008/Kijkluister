@@ -20,6 +20,7 @@
 
 namespace {
 constexpr int kTitles = 10;                      // zoveel titels tonen we, met diensten erbij
+constexpr int kCast = 12;                        // acteurs op de titelpagina, evenveel als in de eigen bibliotheek
 constexpr int kMore = 18;                        // "Meer zoals dit"
 constexpr qint64 kDetailsSecs = 6 * 3600;
 constexpr qint64 kExactSecs = 7 * 24 * 3600;
@@ -300,6 +301,26 @@ QStringList StreamSearch::serviceNames(const QJsonArray &providers)
     return names;
 }
 
+QVariantList StreamSearch::castFrom(const QJsonObject &details)
+{
+    QVariantList cast;
+    const QJsonArray source = details.value(QStringLiteral("credits")).toObject().value(QStringLiteral("cast")).toArray();
+    for (const QJsonValue &v : source) {
+        const QJsonObject c = v.toObject();
+        const QString name = c.value(QStringLiteral("name")).toString();
+        if (name.isEmpty()) {
+            continue;
+        }
+        cast.append(QVariantMap{{QStringLiteral("name"), name},
+                                {QStringLiteral("role"), c.value(QStringLiteral("character")).toString()},
+                                {QStringLiteral("photo"), image(c.value(QStringLiteral("profile_path")).toString(), "w185")}});
+        if (cast.size() >= kCast) {
+            break;
+        }
+    }
+    return cast;
+}
+
 void StreamSearch::details(const QVariantMap &title, const std::function<void(const QVariantMap &, bool)> &done)
 {
     const QString key = keyOf(title);
@@ -313,7 +334,7 @@ void StreamSearch::details(const QVariantMap &title, const std::function<void(co
         done(known, true);
         return;
     }
-    tmdb(key, {{QStringLiteral("language"), m_library->tmdbLanguage()}, {QStringLiteral("append_to_response"), QStringLiteral("watch/providers,external_ids")}},
+    tmdb(key, {{QStringLiteral("language"), m_library->tmdbLanguage()}, {QStringLiteral("append_to_response"), QStringLiteral("watch/providers,external_ids,credits")}},
          [this, title, key, done](const QJsonObject &o, int status) {
              if (status != 200) {
                  done(title, false);
@@ -334,6 +355,7 @@ void StreamSearch::details(const QVariantMap &title, const std::function<void(co
              full[QStringLiteral("runtime")] = o.value(QStringLiteral("runtime")).toInt();
              full[QStringLiteral("seasons")] = o.value(QStringLiteral("number_of_seasons")).toInt();
              full[QStringLiteral("providers")] = providers.toVariantList();
+             full[QStringLiteral("cast")] = castFrom(o);
              full[QStringLiteral("services")] = names;
              full[QStringLiteral("paidOnly")] = paid && !names.isEmpty();
              full[QStringLiteral("wikidata")] = o.value(QStringLiteral("external_ids")).toObject().value(QStringLiteral("wikidata_id")).toString();
@@ -657,6 +679,10 @@ void StreamSearch::info(const QVariantMap &item)
                     out.insert(name, found.value(name));
                 }
             }
+            if (const QVariantList cast = found.value(QStringLiteral("cast")).toList(); !cast.isEmpty()) {
+                out.insert(QStringLiteral("cast"), cast);
+            }
+            qInfo() << "Streaming: info with cast" << out.value(QStringLiteral("cast")).toList().size();
             Q_EMIT infoFound(key, out);
         });
     });

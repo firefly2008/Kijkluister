@@ -16,6 +16,8 @@ FocusScope {
     readonly property var player: vodPlayer
     readonly property var downloadList: downloadPanel
     readonly property alias browser: browser
+    readonly property alias castNow: page.cast   // test
+    function castPhotoReady(i) { const p = page.castView.itemAtIndex(i); return p !== null && p.photoReady }
     property bool overview: true        // rijen per categorie, of alles van een categorie
     property int revision: 0            // omhoog = rijen opnieuw vullen
     property var extra: ({})            // al opgehaalde beschrijving en beeld, per titel
@@ -155,6 +157,7 @@ FocusScope {
         return parts.join("    ·    ")
     }
 
+    property bool infoAsked: false
     property string listed: ""          // categorie waar de titel in gekozen is
     function showDetail(item) {
         if (!item || !item.key) return
@@ -164,7 +167,9 @@ FocusScope {
         loadingDetail = true
         progress = vod.progressFor(item)
         vod.loadDetails(item)
-        if (!item.adult) streams.info(item)
+        // Zonder jaar kan TMDB een andere film met dezelfde naam geven: dan eerst de gegevens van de aanbieder afwachten
+        infoAsked = Number(item.year) > 0
+        if (infoAsked && !item.adult) streams.info(item)
         playButton.forceActiveFocus()
     }
     Connections {
@@ -176,6 +181,8 @@ FocusScope {
             if (vs.detail === null || item.key !== vs.detail.key || !vs.loadingDetail) return
             vs.loadingDetail = false
             vs.detail = vs.enriched(item)
+            if (!vs.infoAsked && !item.adult) streams.info(item)
+            vs.infoAsked = true
             vod.clearFresh(item)
             page.showEpisode(vs.resumeIndex())
             console.info("Vod detail", item.kind, "episodes", vs.episodes.length)
@@ -483,7 +490,9 @@ FocusScope {
             return out
         }
         episodes: vs.episodes
-        cast: vs.detail && vs.detail.castText ? String(vs.detail.castText).split(",").map(n => ({ name: n.trim() })).filter(c => c.name !== "") : []
+        // Van TMDB met foto (streams.info); de aanbieder geeft alleen namen
+        cast: vs.detail && vs.detail.cast && vs.detail.cast.length > 0 ? vs.detail.cast
+            : vs.detail && vs.detail.castText ? String(vs.detail.castText).split(",").map(n => ({ name: n.trim() })).filter(c => c.name !== "") : []
         episodeTitle: (e) => ((vod.watchRevision, vs.detail !== null && vod.isSeen(vs.detail, e.id)) ? "✓  " : "") + e.code + (e.title ? "   " + e.title : "")
         episodeMeta: (e) => {
             const label = vs.detail ? vs.stateLabel((downloads.openCount, downloads.count, downloads.stateOf(vs.detail, e))) : ""
