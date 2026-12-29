@@ -17,5 +17,9 @@ public:
     // { ambient, accent }: op ambient is witte tekst altijd leesbaar, op accent donkere tekst.
     // Leeg bij een onbruikbaar plaatje
     Q_INVOKABLE static QVariantMap of(const QImage &image);
+    // Kleur van de rand van een logo dat zijn eigen effen vlak heeft; leeg bij een doorzichtig logo.
+    // Een tegel in die kleur loopt naadloos over in het logo (thema's Google TV en Apple TV)
+    Q_INVOKABLE static QString plateOf(const QString &source);
+    static QString plate(const QImage &image);
     Q_INVOKABLE static bool selfTest();
 };

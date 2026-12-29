@@ -32,7 +32,7 @@ Rectangle {
         }
         const overlayOpen = iptvScreen.visible || libraryScreen.visible || frameScreen.visible || radioPlayer.visible || musicScreen.visible || menu.visible
                             || picker.visible || welcomeOverlay.visible || addOverlay.visible || pinPad.visible || placesPicker.visible
-                            || resumeScreen.visible || releaseInfo.visible || helpOverlay.visible || weatherOverlay.visible || teletextScreen.visible || streamScreen.visible || moreScreen.visible || powerOffCard.visible || youtubeScreen.visible || remoteOverlay.visible || kidsLock.visible
+                            || resumeScreen.visible || releaseInfo.visible || helpOverlay.visible || weatherOverlay.visible || teletextScreen.visible || streamScreen.visible || moreScreen.visible || powerOffCard.visible || youtubeScreen.visible || remoteOverlay.visible || kidsLock.visible || sidebar.shown
         // F3 (of Zoeken op de telefoon): zoekscherm
         if (!overlayOpen && (event.key === Qt.Key_F3 || event.key === Qt.Key_Search)) {
             root.openPicker("all", qsTr("Zoeken"), root.currentSection ? root.currentSection.grid : quickRow)
@@ -75,8 +75,8 @@ Rectangle {
     ]
     // Layout: "classic" (rijen onder elkaar) of "tabs" (tabbladen bovenin, rijen die zijwaarts scrollen).
     // Per profiel instelbaar via Instellingen; in de rooktests gebruiken alleen de tabs-tests de tabbladen.
-    property string layoutName: appModel.setting("layout", "classic")
-    readonly property bool tabsMode: (selfTest === "" || selfTest.indexOf("tabs") === 0) && layoutName === "tabs"
+    property string layoutName: appModel.setting("layout", themed ? "tabs" : "classic")   // de thema's horen bij tabbladen
+    readonly property bool tabsMode: (selfTest === "" || selfTest === "thema" || selfTest.indexOf("tabs") === 0) && layoutName === "tabs"
     property int tab: 0
 
     // Thema (skin): verandert kleuren en vorm van de balken en tegels, los van de layout
@@ -84,6 +84,37 @@ Rectangle {
     property string skinName: appModel.setting("skin", "standaard")
     readonly property bool skinApple: skinName === "appletv"
     readonly property bool skinGoogle: skinName === "googletv"
+    readonly property bool themed: skinApple || skinGoogle
+    // 4.31: de nieuwste films en series van de tv-aanbieder als achtergrond (showcase.cpp), met de titel groot erboven.
+    // Niet in het kinderprofiel, en niet zolang Films achter het kinderslot zit
+    property int parentalRevision: 0
+    Connections { target: parental; function onChanged() { root.parentalRevision++ } }
+    readonly property bool showcaseWanted: {
+        settingsRevision; parentalRevision
+        return themed && !profiles.kids && (selfTest === "" || selfTest === "thema") && appModel.setting("showcase", true) && !parental.needsPin("bigscreen:movies")
+    }
+    Binding { target: showcase; property: "active"; value: root.showcaseWanted }
+    readonly property bool showcaseOn: showcaseWanted && showcase.items.length > 0
+    readonly property bool heroHere: showcaseOn && (!tabsMode || tabId() === "foryou")
+    // Lager op de pagina klapt de grote titel in, zodat er meer rijen in beeld zijn
+    readonly property bool heroOpen: heroHere && !(currentSection !== null && currentSection.index > 0
+                                                   && !themeHero.activeFocus && !tabList.activeFocus && !quickRow.activeFocus && !weatherLabel.activeFocus)
+    // Wat er achter melkglas te zien is
+    readonly property Item glassBehind: !skinApple ? null : showcaseOn ? showcaseBackdrop : livingBackground.shown ? livingBackground : null
+    // Rijen met apps, zenders en diensten krijgen in een thema ronde iconen of brede logotegels; de rest zijn kaarten met beeld
+    function appLook(model) {
+        const apps = model === usage || model === radio || model === podcasts || model === appModel || webModels.indexOf(model) >= 0
+        return !themed || !apps ? "" : skinGoogle ? "round" : "wide"
+    }
+    // Eén rij die zijwaarts schuift. Apps staan onder elkaar bij Apple TV, en bij Google TV op het tabblad Apps
+    function stripFor(model) {
+        const look = appLook(model)
+        return look === "" ? tabsMode || themed : look === "round" && !(tabsMode && tabId() === "apps")
+    }
+    function columnsFor(model) {
+        const look = appLook(model)
+        return look === "" ? columns : look === "wide" ? Math.max(3, Math.min(6, Math.floor(width / (unit * 24)))) : Math.max(4, Math.floor(width / (unit * 17.5)))
+    }
     readonly property color skinBg: skinApple ? "#000000" : skinGoogle ? "#10131a" : "#0b0c0f"
     function skinLabel(name) {
         const n = name === undefined ? skinName : name
@@ -99,9 +130,9 @@ Rectangle {
     readonly property var tabPool: allSectionDefs.concat([{ title: "Verder kijken", label: qsTr("Verder kijken"), model: resume }])
     function sectionShown(d) {
         return d.model === usage ? usage.count >= 3 && (selfTest === "" || selfTest === "usage")
-             : d.model === nowTv ? nowTv.count > 0 && (selfTest === "" || selfTest === "nowtv" || selfTest.indexOf("tabs") === 0)
+             : d.model === nowTv ? nowTv.count > 0 && (selfTest === "" || selfTest === "nowtv" || selfTest === "thema" || selfTest.indexOf("tabs") === 0)
              : d.model === recommended ? recommended.count > 0 && (selfTest === "" || selfTest === "recommend")
-             : d.model === watchlist ? watchlist.count > 0 && (selfTest === "" || selfTest === "watchlist")
+             : d.model === watchlist ? watchlist.count > 0 && (selfTest === "" || selfTest === "watchlist" || selfTest === "thema")
              : d.model === recordings ? recordings.count > 0 && (selfTest === "" || selfTest === "recordingsrow")
              : d.model === podcasts ? selfTest === "" || selfTest === "podcastfeed"
              : d.model.count > 0
@@ -139,11 +170,13 @@ Rectangle {
     // Van de tabbalk naar de inhoud van het tabblad
     function enterTabContent() {
         if (tabId() === "tv") liveButton.forceActiveFocus()
+        else if (heroHere) themeHero.enter()
         else focusSection(0, 0, false)
     }
     // Boven de eerste rij: terug naar de tabbalk (of de knoppen op het tv-tabblad)
     function focusTabTop() {
         if (tabId() === "tv") liveButton.forceActiveFocus()
+        else if (heroHere) themeHero.enter()
         else tabList.forceActiveFocus()
     }
     function openLiveTv() {
@@ -228,7 +261,7 @@ Rectangle {
     // Rij "Verder kijken" verschijnt of verdwijnt: de rijen worden opnieuw gemaakt, focus terugzetten
     onSectionDefsChanged: Qt.callLater(() => {
         if (!frameScreen.visible && !iptvScreen.visible && !libraryScreen.visible && !radioPlayer.visible && !musicScreen.visible && !weatherOverlay.visible && !teletextScreen.visible && !youtubeScreen.visible && !weatherLabel.activeFocus && root.currentSection === null
-                && !quickRow.activeFocus && !tabList.activeFocus && !liveButton.activeFocus && !guideButton.activeFocus && !teletextButton.activeFocus
+                && !quickRow.activeFocus && !themeHero.activeFocus && !sidebar.shown && !tabList.activeFocus && !liveButton.activeFocus && !guideButton.activeFocus && !teletextButton.activeFocus
                 && !menu.visible && !welcomeOverlay.visible && !addOverlay.visible) {
             focusSection(0, 0, false)
         }
@@ -243,24 +276,27 @@ Rectangle {
     // Muis telt alleen als hij echt bewogen is, niet als tegels onder een stilstaande
     // cursor doorschuiven tijdens het scrollen met pijltjes of controller
     property double lastMouseMove: 0
+    function mouseMoved() { return Date.now() - lastMouseMove < 400 }
     function mouseActive() {
         // Muis boven een volledig scherm (schilderij, live tv, bibliotheek): de tegels
         // eronder mogen dan geen focus pakken, anders werken Esc/B niet meer
-        if (frameScreen.visible || iptvScreen.visible || libraryScreen.visible || radioPlayer.visible || musicScreen.visible || weatherOverlay.visible || teletextScreen.visible || youtubeScreen.visible) {
+        if (sidebar.shown || frameScreen.visible || iptvScreen.visible || libraryScreen.visible || radioPlayer.visible || musicScreen.visible || weatherOverlay.visible || teletextScreen.visible || youtubeScreen.visible) {
             return false
         }
-        return Date.now() - lastMouseMove < 400
+        return mouseMoved()
     }
 
     // Naam en soort van de tegel die nu focus heeft (voor het grote tekstvlak bovenaan)
     readonly property string focusName: focusModel ? focusModel.nameAt(focusRow)
-                                       : quickRow.activeFocus ? quickModel.get(quickRow.currentIndex).label : ""
+                                       : quickRow.activeFocus ? quickRow.model.get(quickRow.currentIndex).label : ""
     readonly property string focusKind: focusModel ? currentSection.title
-                                       : quickRow.activeFocus ? quickModel.get(quickRow.currentIndex).about : ""
+                                       : quickRow.activeFocus ? quickRow.model.get(quickRow.currentIndex).about : ""
     // (revision in de binding: opnieuw opvragen zodra een logo binnen is of wijzigt)
     readonly property string focusIconRaw: focusModel ? (focusModel.revision, focusModel.iconAt(focusRow)) : ""
     // Pictogrammen uit het lettertype (Films, Series) niet als afbeelding laden
     readonly property string focusIcon: focusIconRaw.startsWith("glyph:") ? "" : focusIconRaw
+    // Vaag achter de rijen: niet voor onze eigen getekende tegels (Live tv, Films & Series), dat wordt een vlek
+    readonly property string focusArt: focusIcon.startsWith("qrc:") ? "" : focusIcon
     // Achtergrondkleur: de kleur van het logo van de dienst met focus
     readonly property color accent: focusIsWeb && focusRow >= 0 ? (focusModel.revision, focusModel.accentAt(focusRow)) : "#1d3557"
 
@@ -287,7 +323,7 @@ Rectangle {
             anchors.rightMargin: -parent.width * 0.05
             width: parent.width * 0.55
             height: width
-            source: root.focusIcon
+            source: root.focusArt
             fillMode: Image.PreserveAspectFit
             sourceSize: Qt.size(256, 256)
             asynchronous: true
@@ -299,7 +335,7 @@ Rectangle {
             anchors.fill: ambientIcon
             visible: !(iptvScreen.visible || libraryScreen.visible || frameScreen.visible || radioPlayer.visible || musicScreen.visible)
             layer.enabled: visible
-            opacity: root.focusIcon !== "" ? 0.28 : 0
+            opacity: root.focusArt !== "" ? 0.28 : 0
             Behavior on opacity { NumberAnimation { duration: 450 } }
             MultiEffect {
                 anchors.fill: parent
@@ -363,6 +399,7 @@ Rectangle {
         }
         if (i < 0) {
             if (root.tabsMode) root.focusTabTop()
+            else if (root.heroHere) themeHero.enter()
             else quickRow.forceActiveFocus()
             page.contentY = 0
         }
@@ -371,7 +408,7 @@ Rectangle {
     // Pagina zo scrollen dat de gekozen tegel (en bij de eerste rij de titel) in beeld is
     function scrollTo(section) {
         const g = section.grid
-        const row = section.strip ? 0 : Math.floor(Math.max(0, g.currentIndex) / root.columns)
+        const row = section.strip ? 0 : Math.floor(Math.max(0, g.currentIndex) / section.columns)
         const top = row === 0 ? section.y : section.y + g.y + g.topMargin + row * g.cellHeight - root.unit * 2
         const bottom = section.y + g.y + g.topMargin + (row + 1) * g.cellHeight + root.unit * 2
         if (top < page.contentY) {
@@ -899,13 +936,33 @@ Rectangle {
         anchors.fill: parent
         scene: root.livingScene
         video: { root.settingsRevision; return appModel.setting("livingVideo", "") }
-        moving: root.homeInFront
+        moving: root.homeInFront && !root.showcaseOn
         onVideoFailed: {
             appModel.setSetting("livingBackground", "aurora")
             root.showToast(qsTr("Deze video kan niet worden afgespeeld"), 5000)
         }
     }
 
+    // 4.31: Google TV- en Apple TV-thema: film of serie van de aanbieder achter de hele startpagina.
+    // Sta je lager op een kaart met een eigen beeld, dan zie je dat
+    ShowcaseBackdrop {
+        id: showcaseBackdrop
+        readonly property string tileArt: root.heroHere && !root.heroOpen && root.focusModel && root.appLook(root.focusModel) === "" && root.focusModel.backdropAt
+                                          ? (root.focusModel.revision, root.focusModel.backdropAt(root.focusRow)) : ""
+        anchors.fill: parent
+        visible: root.showcaseOn
+        wide: root.skinApple
+        ground: root.skinBg
+        source: !root.showcaseOn ? "" : tileArt !== "" ? tileArt : themeHero.item && themeHero.item.backdrop ? themeHero.item.backdrop : ""
+        poster: root.showcaseOn && themeHero.item && themeHero.item.poster ? themeHero.item.poster : ""
+        calm: !root.heroOpen
+    }
+
+    // Apple TV: in plaats van de snelknoppen één knop voor het zijmenu
+    ListModel {
+        id: sideModel
+        ListElement { label: qsTr("Menu"); code: 0xE700; uri: "sidebar"; about: qsTr("Zoeken, live tv, apps en instellingen") }
+    }
     ListModel {
         id: quickModel
         ListElement { label: qsTr("Zoeken"); code: 0xE721; uri: "search"; about: qsTr("Zoek apps, zenders, programma's, films en radio") }
@@ -926,6 +983,7 @@ Rectangle {
 
         Image {
             id: brandIcon
+            visible: !root.skinApple
             anchors.left: parent.left
             anchors.verticalCenter: parent.verticalCenter
             width: root.unit * 4.4
@@ -938,6 +996,7 @@ Rectangle {
         Text {
             textFormat: Text.PlainText   // geen HTML uit zenderlijsten/gidsen uitvoeren
             id: brand
+            visible: !root.skinApple
             anchors.left: brandIcon.right
             anchors.leftMargin: root.unit * 1.2
             anchors.verticalCenter: parent.verticalCenter
@@ -962,13 +1021,14 @@ Rectangle {
             anchors.right: clock.left
             anchors.rightMargin: root.unit * 2
             anchors.baseline: clock.baseline
+            visible: !(root.skinApple && root.tabsMode)   // daar staan de tabbladen in het midden
             color: "#c4c7cc"
             font.pixelSize: (root.unit * 2.4) * appModel.fontScale
         }
         // Weer (Open-Meteo) en de slaaptimer naast de datum
         Row {
             id: statusRow
-            anchors.right: dateLabel.left
+            anchors.right: dateLabel.visible ? dateLabel.left : clock.left
             anchors.rightMargin: root.unit * 2
             anchors.verticalCenter: parent.verticalCenter
             spacing: root.unit * 1.6
@@ -1036,17 +1096,22 @@ Rectangle {
         z: 5   // labeltje onder een knop valt over het tekstvlak eronder
         anchors.verticalCenter: header.verticalCenter
         anchors.left: header.left
-        anchors.leftMargin: brand.x + brand.width + root.unit * 3
-        width: Math.min(root.unit * 19 * quickModel.count,
+        anchors.leftMargin: root.skinApple ? 0 : brand.x + brand.width + root.unit * 3
+        width: root.skinApple ? root.unit * 15 : Math.min(root.unit * 19 * quickModel.count,
                         header.width - brand.x - brand.width - clock.width - dateLabel.width - statusRow.width - root.unit * 12)
         height: root.unit * 5.6
         orientation: ListView.Horizontal
-        model: quickModel
+        model: root.skinApple ? sideModel : quickModel
+        onModelChanged: currentIndex = 0
         keyNavigationEnabled: true
         interactive: false
 
         function trigger(index) {
-            const item = quickModel.get(index)
+            const item = model.get(index)
+            if (item.uri === "sidebar") root.openSidebar(quickRow)
+            else run(item)
+        }
+        function run(item) {
             if (item.uri === "") {
                 // Eerst vragen: de computer blijft aan, geplande opnames gaan niet door
                 menu.open(qsTr("Kijkluister sluiten?"), [
@@ -1080,9 +1145,9 @@ Rectangle {
         delegate: QuickTile {
             required property int code
             glyph: String.fromCharCode(code)
-            width: quickRow.width / quickModel.count
+            width: quickRow.width / Math.max(1, quickRow.count)
             height: quickRow.height
-            compact: width < root.unit * 16
+            compact: !root.skinApple && width < root.unit * 16
             skin: root.skinName
             selected: quickRow.activeFocus && quickRow.currentIndex === index
             onActivated: { quickRow.currentIndex = index; quickRow.trigger(index) }
@@ -1091,10 +1156,15 @@ Rectangle {
 
         Keys.onReturnPressed: trigger(currentIndex)
         Keys.onEnterPressed: trigger(currentIndex)
-        function goDown() { if (root.tabsMode) tabList.forceActiveFocus(); else root.focusSection(0, 0, false) }
+        function goDown() { if (root.skinApple && root.tabsMode) root.enterTabContent(); else if (!root.tabsMode && root.heroHere) themeHero.enter(); else if (root.tabsMode) tabList.forceActiveFocus(); else root.focusSection(0, 0, false) }
         Keys.onDownPressed: goDown()
+        Keys.onLeftPressed: (event) => {
+            if (root.skinApple) root.openSidebar(quickRow)
+            else event.accepted = false
+        }
         Keys.onRightPressed: (event) => {
-            if (currentIndex === count - 1 && weatherLabel.visible) weatherLabel.forceActiveFocus()
+            if (root.skinApple && root.tabsMode) tabList.forceActiveFocus()
+            else if (currentIndex === count - 1 && weatherLabel.visible) weatherLabel.forceActiveFocus()
             else event.accepted = false
         }
     }
@@ -1102,7 +1172,9 @@ Rectangle {
     // --- Tabbladen-layout: tabbalk en groot vlak (qml/HomeTabs.qml) ---
     HomeTabs {
         id: homeTabs
-        anchors.top: header.bottom
+        // Apple TV: op dezelfde hoogte als de klok, tenzij het scherm daar te smal voor is
+        readonly property bool inHeader: root.skinApple && root.width > root.unit * 150 * appModel.fontScale
+        anchors.top: inHeader ? header.top : header.bottom
         anchors.left: parent.left
         anchors.right: parent.right
     }
@@ -1110,6 +1182,90 @@ Rectangle {
     property alias liveButton: homeTabs.liveButton
     property alias guideButton: homeTabs.guideButton
     property alias teletextButton: homeTabs.teletextButton
+
+    // --- 4.31: zijmenu van het Apple TV-thema ---
+    Sidebar {
+        id: sidebar
+        unit: root.unit
+        behind: root.glassBehind
+        profile: profiles.currentName
+        time: clock.text
+        entries: {
+            if (!root.skinApple) return []
+            const extra = []
+            for (let i = 0; i < quickModel.count; ++i) {
+                const q = quickModel.get(i)
+                if (q.uri !== "search" && q.uri !== "personalize") extra.push({ label: q.uri === "profile" ? qsTr("Ander profiel") : q.label, glyph: String.fromCharCode(q.code), action: "quick:" + i })
+            }
+            const apps = []
+            webVideo.revision
+            for (let r = 0; r < Math.min(8, webVideo.count); ++r) {
+                const icon = webVideo.iconAt(r)
+                apps.push({ label: webVideo.nameAt(r), icon: icon.startsWith("glyph:") ? "" : icon, glyph: icon.startsWith("glyph:") ? icon.substring(6) : "\uE714",
+                            accent: webVideo.accentAt(r), action: "app:" + r })
+            }
+            return [{ label: qsTr("Zoeken"), glyph: "\uE721", action: "search" },
+                    { label: qsTr("Start"), glyph: "\uE80F", action: "home" },
+                    { label: qsTr("Live tv"), glyph: "\uE7F4", action: "live" },
+                    { label: qsTr("Tv-gids"), glyph: "\uE787", action: "guide" },
+                    { label: qsTr("Films"), glyph: "\uE8B2", action: "movies" },
+                    { label: qsTr("Series"), glyph: "\uE8FD", action: "shows" },
+                    { label: qsTr("Instellingen"), glyph: "\uE713", action: "settings" }]
+                .concat(apps.length > 0 ? [{ header: qsTr("Zenders en apps") }] : [], apps, [{ header: qsTr("Meer") }], extra)
+        }
+        onChosen: (action) => {
+            console.info("Sidebar:", action)
+            if (action === "search") root.openPicker("all", qsTr("Zoeken"), root.menuFocus())
+            else if (action === "home") { root.tab = 0; root.goHomeScreen() }
+            else if (action === "live") root.openLiveTv()
+            else if (action === "guide") root.openTvGuide()
+            else if (action === "movies" || action === "shows") {
+                if (vod.available && !profiles.kids) root.openVod(action === "shows" ? "show" : "movie", root.menuFocus())
+                else root.openOwnLibrary(action)
+            }
+            else if (action === "settings") settingsMenus.openPersonalizeMenu()
+            else if (action.startsWith("quick:")) quickRow.run(quickModel.get(parseInt(action.substring(6))))
+            else if (action.startsWith("app:")) root.launch(webVideo, parseInt(action.substring(4)))
+        }
+    }
+    function openSidebar(back) { sidebar.open(back) }
+    function openOwnLibrary(kind) {
+        const go = () => libraryScreen.open(kind, menuFocus())
+        if (parental.needsPin("bigscreen:" + kind)) {
+            pinPad.ask(qsTr("Films en series") + qsTr(" zijn vergrendeld"), qsTr("Vul de pincode van het kinderslot in."), (pin) => { if (!parental.check(pin)) return false; go(); return true }, menuFocus())
+        } else {
+            go()
+        }
+    }
+
+    // --- 4.31: uitgelichte titel van de aanbieder (Google TV- en Apple TV-thema) ---
+    ThemeHero {
+        id: themeHero
+        anchors.top: root.tabsMode ? homeTabs.bottom : header.bottom
+        anchors.left: parent.left
+        anchors.right: parent.right
+        unit: root.unit
+        apple: root.skinApple
+        items: root.showcaseOn ? showcase.items : []
+        turning: root.homeInFront && root.heroOpen && !menu.visible && !picker.visible && !sidebar.shown
+        visible: root.heroHere
+        opacity: root.heroOpen ? 1 : 0
+        // Precies zo hoog dat de eerste rij eronder past, met een stukje van de volgende
+        height: root.heroOpen ? Math.max(root.unit * 38, root.height - y - root.unit * 36) : 0
+        clip: height < root.unit * 36
+        Behavior on height { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
+        Behavior on opacity { NumberAnimation { duration: 200 } }
+        onExitUp: if (root.tabsMode) tabList.forceActiveFocus(); else quickRow.forceActiveFocus()
+        onExitDown: root.focusSection(0, 0, false)
+        onPlayRequested: (item) => { if (item) root.openVod(item.kind, playItem, item, true) }
+        onInfoRequested: (item) => { if (item) root.openVod(item.kind, playItem, item) }
+        onListRequested: (item) => root.showToast(watchlist.toggleTitle(item) ? qsTr("Op je kijklijst gezet") : qsTr("Van je kijklijst gehaald"), 3000)
+        Keys.onLeftPressed: (event) => {
+            if (root.skinApple) root.openSidebar(playItem)
+            else event.accepted = false
+        }
+        onVisibleChanged: if (!visible && activeFocus) root.focusSection(0, 0, false)
+    }
 
     // --- Groot tekstvlak: wat heeft nu focus ---
     Item {
@@ -1120,7 +1276,7 @@ Rectangle {
         anchors.leftMargin: root.unit * 4
         anchors.rightMargin: root.unit * 4
         // Ingeklapt als er (nog) niets te tonen is, zodat er geen leeg vlak boven de rijen staat
-        readonly property bool filled: !root.tabsMode && root.heroShown && root.focusName !== ""
+        readonly property bool filled: !root.tabsMode && !root.showcaseOn && root.heroShown && root.focusName !== ""
         height: filled ? root.unit * 21 : root.unit * 1
         opacity: filled ? 1 : 0
         clip: true
@@ -1169,8 +1325,8 @@ Rectangle {
     // --- Rijen onder elkaar: Video, Muziek, Podcasts, Media (scrollt) ---
     Flickable {
         id: page
-        anchors.top: root.tabsMode ? homeTabs.bottom : hero.bottom
-        anchors.bottom: hint.top
+        anchors.top: root.heroHere ? themeHero.bottom : root.tabsMode ? homeTabs.bottom : hero.bottom
+        anchors.bottom: root.themed ? parent.bottom : hint.top
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.topMargin: root.unit
@@ -1201,11 +1357,19 @@ Rectangle {
                     title: modelData.label || modelData.title
                     model: modelData.model
                     collapsed: !root.tabsMode && root.isCollapsed(modelData.title, modelData.model)
-                    strip: root.tabsMode
-                    columns: root.columns
+                    strip: root.stripFor(modelData.model)
+                    columns: root.columnsFor(modelData.model)
+                    appLook: root.appLook(modelData.model)
+                    dock: root.skinApple && index === 0 && appLook === "wide"
+                    glassBehind: root.glassBehind
+                    glassTrack: page.contentY + page.y
                     unit: root.unit
                     skin: root.skinName
                     canHover: () => !menu.visible && !addOverlay.visible && !placesPicker.visible && !picker.visible && !pinPad.visible && root.mouseActive()
+                    onExitLeft: (event) => {
+                        event.accepted = root.skinApple
+                        if (root.skinApple) root.openSidebar(sectionItem.grid)
+                    }
                     onExitUp: (column) => root.focusSection(index - 1, column, true)
                     onExitDown: (column) => root.focusSection(index + 1, column, false)
                     onLaunchRequested: (row) => root.launch(sectionItem.model, row)
@@ -1221,6 +1385,7 @@ Rectangle {
 
     HintBar {
         id: hint
+        visible: !root.themed
         anchors.bottom: parent.bottom
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottomMargin: root.unit * 1.5
@@ -2063,7 +2228,7 @@ Rectangle {
             const minutes = selfTest === "ambient" ? 0.05 : appModel.setting("ambientMinutes", 10)
             if (minutes <= 0 || systemTools.idleSeconds() < minutes * 60) return
             if (Qt.application.state !== Qt.ApplicationActive && selfTest !== "ambient") return
-            if (homeBridge.external || frameScreen.visible || iptvScreen.visible || libraryScreen.visible || mpc.running
+            if (homeBridge.external || sidebar.shown || frameScreen.visible || iptvScreen.visible || libraryScreen.visible || mpc.running
                 || menu.visible || picker.visible || pinPad.visible || welcomeOverlay.visible || resumeScreen.visible
                 || remoteOverlay.visible || kidsLock.visible || reminderCard.visible || recorder.recording && iptvScreen.visible) return
             console.info("Ambient mode: frame after", systemTools.idleSeconds(), "s")
@@ -2496,6 +2661,7 @@ Rectangle {
 
     function goHomeScreen() {
         console.info("Home screen")
+        if (sidebar.shown) sidebar.close()
         if (menu.visible) menu.close()
         if (streamScreen.visible) streamScreen.close()
         if (moreScreen.visible) moreScreen.close()

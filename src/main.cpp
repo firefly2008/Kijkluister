@@ -57,6 +57,7 @@
 #include "downloads.h"
 #include "streamproxy.h"
 #include "livebuffer.h"
+#include "showcase.h"
 #include "streamsearch.h"
 #include "youtubefree.h"
 #include "vod.h"
@@ -573,6 +574,8 @@ int main(int argc, char *argv[])
     ArtColor artColor;
     view.rootContext()->setContextProperty(QStringLiteral("artColor"), &artColor);
     view.rootContext()->setContextProperty(QStringLiteral("vod"), &vod);
+    Showcase showcase(appDataDir(), &vod, &streams);
+    view.rootContext()->setContextProperty(QStringLiteral("showcase"), &showcase);
     view.rootContext()->setContextProperty(QStringLiteral("downloads"), &downloads);
     view.rootContext()->setContextProperty(QStringLiteral("streamProxy"), &streamProxy);
     view.rootContext()->setContextProperty(QStringLiteral("liveBuffer"), &liveBuffer);

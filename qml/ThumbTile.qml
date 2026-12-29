@@ -1,6 +1,7 @@
 // Tegel voor de tabbladen-layout: plaatje (of logo op een gekleurd vlak) met de naam eronder.
 // SPDX-License-Identifier: GPL-2.0-or-later
 import QtQuick
+import QtQuick.Effects
 
 Item {
     id: tile
@@ -27,17 +28,38 @@ Item {
 
     readonly property real gap: width * 0.04
 
+    readonly property bool themed: skin !== "standaard"
+    SoftShadow {
+        anchors.fill: card
+        visible: tile.themed && tile.selected
+        scale: card.scale
+        radius: card.radius
+        blur: card.height * 0.18
+        offsetY: card.height * 0.07
+    }
+    // Google TV: lichte ring met een randje lucht
+    Rectangle {
+        visible: tile.skin === "googletv" && tile.selected
+        anchors.fill: card
+        anchors.margins: -card.height * 0.045
+        radius: card.radius + card.height * 0.045
+        scale: card.scale
+        color: "transparent"
+        border.width: card.height * 0.022
+        border.color: "#e8eaed"
+    }
+
     Rectangle {
         id: card
         x: tile.gap
         y: tile.gap
         width: tile.width - tile.gap * 2
         height: width * 0.5625
-        radius: height * (tile.skin === "appletv" ? 0.18 : tile.skin === "googletv" ? 0.1 : 0.06)
+        radius: height * (tile.themed ? 0.11 : 0.06)
         color: tile.accent
-        border.width: tile.selected ? Math.max(4, height * 0.035) : 0
-        border.color: tile.skin === "googletv" ? "#8ab4f8" : "white"
-        scale: tile.selected ? (tile.skin === "appletv" ? 1.14 : tile.skin === "googletv" ? 1.08 : 1.06) : 1.0
+        border.width: tile.selected && !tile.themed ? Math.max(4, height * 0.035) : 0
+        border.color: "white"
+        scale: tile.selected ? (tile.skin === "appletv" ? 1.1 : 1.06) : 1.0
         Behavior on scale { NumberAnimation { duration: 130; easing.type: Easing.OutCubic } }
 
         Rectangle {
@@ -58,6 +80,21 @@ Item {
             sourceSize.width: 640
             fillMode: Image.PreserveAspectCrop
             asynchronous: true
+            // Thema's: ronde hoeken, ook van het plaatje zelf
+            layer.enabled: tile.themed && visible
+            layer.effect: MultiEffect {
+                maskEnabled: true
+                maskSource: corners
+                maskThresholdMin: 0.5
+                maskSpreadAtMin: 1
+            }
+        }
+        Rectangle {
+            id: corners
+            anchors.fill: backdropImage
+            radius: card.radius
+            visible: false
+            layer.enabled: tile.themed && backdropImage.visible
         }
 
         // Geen plaatje: logo (of pictogram, of beginletter) in het midden

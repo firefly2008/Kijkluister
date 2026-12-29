@@ -169,6 +169,39 @@ def make_film(ffmpeg, folder):
 MOVIES = [("501", "Testfilm Vuur (2021)", "11"), ("502", "Testfilm Water (2019)", "11"), ("503", "Grijze lucht - 1998", "12"), ("504", "Nachtfilm XXX", "13")]
 
 
+# Aanbieder met gebruikersnaam "thema" (4.31): nieuwe en oude titels door elkaar, met breed beeld, voor de achtergrond van de startpagina
+THEMA_FILMS = [("NL | Sintel [4K] ({y})", 1, "Fantasy, Avontuur", "Een jonge vrouw zoekt overal naar de babydraak die ze ooit verzorgde, en betaalt daar een hoge prijs voor."),
+               ("NL | Sintel [HD] ({y})", 1, "Fantasy", ""), ("Oude film (1961)", 0, "Drama", "Pas toegevoegd, maar oud."), ("Nieuw XXX ({y})", 1, "", ""),
+               ("EN - Tears of Steel ({y})", 2, "Sciencefiction, Actie", "Een groep strijders en wetenschappers komt samen in de Oude Kerk in Amsterdam om de wereld te redden van losgeslagen robots."),
+               ("Zonder beeld ({y})", 0, "Drama", "Deze film heeft geen breed beeld.")]
+THEMA_SERIES = [("Cosmos Laundromat ({y})", 3, "Animatie, Komedie", "Op een verlaten eiland ontmoet het schaap Franck een vreemde verkoper die hem elk leven belooft dat hij maar wil."),
+                ("Big Buck Bunny", 4, "Animatie, Familie", "Een groot en goedaardig konijn neemt wraak op drie pestkoppen uit het bos.")]
+
+
+def vod_thema(action, query, base):
+    year = datetime.date.today().year
+    show = "series" in action
+    titles = THEMA_SERIES if show else THEMA_FILMS
+    if action.endswith("categories"):
+        return [{"category_id": "1", "category_name": "Nieuw"}]
+    if action in ("get_vod_streams", "get_series"):
+        return [{"name": name.format(y=year), "series_id" if show else "stream_id": 700 + n, "rating": "7.8", "last_modified" if show else "added": str(1800000000 - n),
+                 "category_id": "1", "container_extension": "mkv", "stream_icon": "", "cover": ""} for n, (name, *_) in enumerate(titles)]
+    found = re.search(r"(?:vod|series)_id=7(\d\d)", query)
+    if not found:
+        return None
+    name, picture, genre, plot = titles[int(found[1])]
+    return {"info": {"plot": plot, "genre": genre, "releasedate": f"{year}-02-01", "duration_secs": 5400, "backdrop_path": [f"{base}/beeld/{picture}.jpg"] if picture else []},
+            "movie_data": {"container_extension": "mkv"}, "episodes": {}}
+
+
+def make_pictures(ffmpeg, folder):
+    for n, colours in enumerate([("0x3a1c71", "0xffaf7b"), ("0x0f2027", "0x2c9cb4"), ("0x134e5e", "0x71b280"), ("0x42275a", "0xe08e79")], 1):
+        out = os.path.join(folder, f"beeld{n}.jpg")
+        if not os.path.exists(out):
+            subprocess.run([ffmpeg, "-v", "error", "-y", "-f", "lavfi", "-i", f"gradients=s=1280x720:c0={colours[0]}:c1={colours[1]}:x0=0:y0=0:x1=1280:y1=720", "-frames:v", "1", out], check=True)
+
+
 def vod(action, query):
     if action == "get_vod_categories":
         return [{"category_id": "11", "category_name": "Actie"}, {"category_id": "12", "category_name": "Drama"}, {"category_id": "13", "category_name": "XXX"}]
@@ -273,6 +306,9 @@ class Handler(http.server.BaseHTTPRequestHandler):
             elif action == "get_live_streams":
                 body = [{"num": c, "name": f"Testzender {c}", "stream_id": c, "stream_icon": "", "epg_channel_id": f"t{c}", "category_id": "1",
                          "tv_archive": 1, "tv_archive_duration": 3} for c in range(1, 5)]
+            elif "username=thema&" in query and vod_thema(action, query, base) is not None:
+                self.note("thema " + action)
+                body = vod_thema(action, query, base)
             elif vod(action, query) is not None:
                 body = vod(action, query)
             elif action:
@@ -280,6 +316,9 @@ class Handler(http.server.BaseHTTPRequestHandler):
             else:
                 body = {"user_info": {"auth": 1, "status": "Active"}, "server_info": {"timezone": "Europe/London"}}
             self.reply(json.dumps(body).encode(), "application/json")
+        elif re.match(r"^/beeld/[1-4]\.jpg$", path):
+            with open(os.path.join(os.path.dirname(Handler.log), "beeld" + path[7] + ".jpg"), "rb") as f:
+                self.reply(f.read(), "image/jpeg")
         elif path == "/uitval.m3u":
             self.reply("\n".join(["#EXTM3U",
                                   '#EXTINF:-1 group-title="Uitval",Uitvalzender', f"{base}/dood/1.ts",
@@ -402,6 +441,7 @@ def main():
     Handler.data = make_channel(ffmpeg, folder)
     Handler.film = make_film(ffmpeg, folder)
     Handler.music = make_music(ffmpeg, folder)
+    make_pictures(ffmpeg, folder)
     Handler.log = os.path.join(folder, "aanvragen.log")
     open(Handler.log, "w").close()
     server = http.server.ThreadingHTTPServer(("127.0.0.1", port), Handler)

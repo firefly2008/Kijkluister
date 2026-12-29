@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="512" height="512">
+<!-- Tegel Films & Series (4.31): vlakke vormen met een zacht verloop, een dun randje en een kleine schaduw -->
+<defs>
+<linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffdc82"/><stop offset="1" stop-color="#fdb52c"/></linearGradient>
+<linearGradient id="k" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity=".75"/><stop offset=".35" stop-color="#ffffff" stop-opacity=".1"/><stop offset="1" stop-color="#8a4b00" stop-opacity=".35"/></linearGradient>
+<filter id="s" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="2.4" stdDeviation="2.2" flood-color="#12021f" flood-opacity=".5"/></filter>
+<clipPath id="c"><rect x="8" y="22" width="84" height="18" rx="4.5"/></clipPath>
+</defs>
+<g filter="url(#s)">
+<rect x="8" y="43" width="84" height="46" rx="8" fill="url(#g)"/>
+<rect x="8.6" y="43.6" width="82.8" height="44.8" rx="7.4" fill="none" stroke="url(#k)" stroke-width="1.2"/>
+<path d="M43 55.5 L62 66 L43 76.5 Z" fill="#43186a" stroke="#43186a" stroke-width="4" stroke-linejoin="round"/>
+</g>
+<g filter="url(#s)"><g transform="rotate(-13 8 40)">
+<rect x="8" y="22" width="84" height="18" rx="4.5" fill="url(#g)"/>
+<path clip-path="url(#c)" d="M21 22h14l-9 18h-14z M49 22h14l-9 18h-14z M77 22h14l-9 18h-14z" fill="#43186a"/>
+<rect x="8.6" y="22.6" width="82.8" height="16.8" rx="3.9" fill="none" stroke="url(#k)" stroke-width="1.2"/>
+</g></g>
+</svg>

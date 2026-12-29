@@ -14,8 +14,8 @@ Item {
     property bool compact: false
     // Thema: "standaard", "appletv" of "googletv" (zie Main.qml, skinName)
     property string skin: "standaard"
-    readonly property color selectedFill: skin === "googletv" ? "#8ab4f8" : "#e8eaed"
-    readonly property color selectedText: skin === "googletv" ? "#0b0c0f" : "#111318"
+    readonly property color selectedFill: "#e8eaed"
+    readonly property color selectedText: "#111318"
     signal activated()
     signal hovered()
 
@@ -23,7 +23,7 @@ Item {
         anchors.fill: parent
         anchors.margins: 6
         radius: height / 2
-        color: tile.selected ? tile.selectedFill : "#33ffffff"
+        color: tile.selected ? tile.selectedFill : tile.skin === "googletv" ? "#1fffffff" : "#33ffffff"
         Behavior on color { ColorAnimation { duration: 120 } }
 
         Row {

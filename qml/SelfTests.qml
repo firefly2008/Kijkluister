@@ -126,6 +126,14 @@ QtObject {
                 })
                 ready(60)
             }
+        } else if (selfTest === "thema") {
+            // 4.31: Google TV- en Apple TV-thema met de nieuwste films en series van de aanbieder (scripts/testtv.py, gebruiker "thema")
+            appModel.setSetting("livingBackground", "")
+            appModel.setSetting("layout", "classic")
+            root.layoutName = "classic"
+            appModel.setSetting("showcase", true)
+            if (!iptv.sources.some(s => s.name === "Testaanbieder thema")) iptv.addSource("m3u-url", "Testaanbieder thema", selfTestTv + "/get.php?username=thema&password=w&type=m3u_plus&output=ts", "", "")
+            testStep.run(3000, testThemes)
         } else if (selfTest === "nieuw430") {
             iptv.addSource("m3u-url", "Hapertest", selfTestTv + "/hapert.m3u", "", "")
             const ready = (left) => testStep.run(1000, () => {
@@ -1667,5 +1675,76 @@ QtObject {
             recorder.toggleSchedule("Testzender 2", iptv.channelAt(1).url, "Tweede", now + 8, now + 1800)
             testStep.run(33000, () => console.info("Margins ok", recorder.recording && recorder.channel === "Testzender 2", recorder.channel))
         }
+    }
+
+    // --- 4.31: thema's ---
+    function testThemes() {
+        const steps = []
+        const say = (name, ok, ...more) => console.info("Theme " + name + " ok", ok, ...more)
+        const focus = () => root.Window.window ? root.Window.window.activeFocusItem : null
+        const seen = () => { const f = focus(); return f !== null && f.visible }
+        const tabOf = (id) => root.visibleTabs.findIndex(t => t.id === id)
+        const go = (id) => { tabList.forceActiveFocus(); root.selectTab(tabOf(id)); root.enterTabContent() }
+        const add = (ms, fn) => steps.push([ms, fn])
+        const next = () => { const s = steps.shift(); if (s) testStep.run(s[0], () => { s[1](); next() }) }
+        const wait = (left, ready, then) => testStep.run(500, () => { if (ready() || left <= 0) then(); else wait(left - 1, ready, then) })
+        const newTiles = () => root.sectionDefs.length > 1 && root.sectionDefs[1].model === appModel
+        settingsMenus.handleMenuAction("skin-set:googletv")
+        wait(60, () => showcase.items.length >= 4 && showcaseBackdrop.ready, () => {
+            const names = showcase.items.map(i => i.name)
+            say("showcase", names.length === 4 && names.filter(n => n === "Sintel").length === 1 && names.indexOf("Nieuw XXX") < 0 && names.indexOf("Zonder beeld") < 0
+                            && showcase.items.every(i => String(i.backdrop).startsWith("http")), names.join("|"))
+            add(1500, () => {
+                say("google", root.tabsMode && root.heroHere && root.heroOpen && themeHero.fits && root.appLook(webVideo) === "round" && seen(), root.sectionDefs.map(d => d.title).join(","))
+                themeHero.enter()
+            })
+            add(2500, () => {
+                const before = themeHero.index
+                themeHero.step(1)
+                say("hero", themeHero.activeFocus && themeHero.index !== before && themeHero.playItem.activeFocus)
+            })
+            add(2500, () => { say("google hero shot", true); go("apps") })
+            add(2500, () => { say("google apps", !root.heroHere && root.currentSection !== null && root.currentSection.grid.activeFocus && !root.currentSection.strip); root.focusSection(1, 0, false) })
+            add(2500, () => { say("google tiles", newTiles() && root.currentSection.index === 1 && seen()); settingsMenus.handleMenuAction("skin-set:appletv") })
+            add(3000, () => { say("apple", root.tabsMode && root.heroHere && themeHero.fits && root.appLook(webVideo) === "wide" && seen()); themeHero.enter() })
+            add(2500, () => { say("apple hero shot", true); go("apps") })
+            add(2500, () => {
+                say("apple apps", root.currentSection !== null && root.currentSection.columns === (root.width >= root.unit * 144 ? 6 : root.columnsFor(webVideo)) && root.currentSection.columns >= 3 && root.currentSection.dock && seen(), root.currentSection ? root.currentSection.columns : 0)
+                root.openSidebar(root.currentSection.grid)
+            })
+            add(2500, () => {
+                const open = sidebar.shown && sidebar.activeFocus
+                sidebar.move(1)
+                sidebar.close()
+                say("sidebar", open && !sidebar.shown && root.currentSection.grid.activeFocus && sidebar.entries.some(e => e.action === "settings"))
+                root.focusSection(1, 0, false)
+            })
+            add(2500, () => {
+                say("apple tiles", newTiles() && root.currentSection.index === 1 && seen())
+                go("tv")
+            })
+            add(2500, () => { say("apple tv", liveButton.activeFocus && liveButton.visible); go("foryou") })
+            add(1500, () => themeHero.infoRequested(themeHero.item))
+            add(3000, () => {
+                const there = libraryScreen.visible && libraryScreen.vodScreen.detail !== null && libraryScreen.vodScreen.detail.key === themeHero.item.key
+                libraryScreen.vodScreen.back()
+                say("open title", there)
+            })
+            add(1500, () => {
+                say("back", !libraryScreen.visible && themeHero.activeFocus, String(focus()))
+                settingsMenus.handleMenuAction("layout")
+            })
+            add(2500, () => { say("apple classic", !root.tabsMode && root.heroHere && seen(), String(focus())); settingsMenus.handleMenuAction("skin-set:googletv") })
+            add(2500, () => { say("google classic", !root.tabsMode && root.heroHere && seen()); root.focusSection(1, 0, false) })
+            add(2000, () => { say("fold", !root.heroOpen && root.currentSection.index === 1); settingsMenus.handleMenuAction("showcase"); menu.close() })
+            add(2500, () => { say("off", !root.showcaseOn && !themeHero.visible && seen()); settingsMenus.handleMenuAction("skin-set:standaard") })
+            add(2500, () => {
+                // Op Windows delen de tests hun instellingen: de volgende test (vod) verwacht alleen zijn eigen aanbieder
+                appModel.setSetting("showcase", true)
+                iptv.removeSource(iptv.sources.findIndex(s => s.name === "Testaanbieder thema"))
+                say("standard", !root.themed && root.layoutName === "classic" && seen() && !iptv.sources.some(s => s.name === "Testaanbieder thema"), root.layoutName)
+            })
+            next()
+        })
     }
 }

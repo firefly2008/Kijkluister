@@ -60,6 +60,7 @@ QtObject {
             menu.open(qsTr("Uiterlijk"), [
                 { label: qsTr("Layout: ") + (root.layoutName === "tabs" ? qsTr("tabbladen") : qsTr("klassiek")), action: "layout" },
                 { label: qsTr("Thema: ") + root.skinLabel(), action: "skin" },
+                ...(root.themed ? [{ label: qsTr("Nieuwste films en series als achtergrond: ") + onOff(appModel.setting("showcase", true)), action: "showcase" }] : []),
                 { label: qsTr("Bewegende achtergrond: ") + livingLabel(root.livingScene), action: "living" },
                 { label: qsTr("Achtergrond wijzigen…"), action: "background-menu" },
                 { label: qsTr("Tekstgrootte: ") + (appModel.fontScale > 1 ? qsTr("groter") : qsTr("normaal")), action: "font-scale" },
@@ -479,7 +480,11 @@ QtObject {
                 label: (id === root.skinName ? "✓  " : "      ") + root.skinLabel(id),
                 action: id === root.skinName ? "" : "skin-set:" + id
             })).concat([{ label: qsTr("Sluiten"), action: "" }]), root.menuFocus(),
-            qsTr("Kleuren en vorm van tegels en balken; de indeling (Layout) blijft hetzelfde."))
+            qsTr("Apple TV en Google TV tonen de nieuwste films en series van je tv-aanbieder groot op de startpagina, met tabbladen erboven."))
+        },
+        "showcase": function(action) {
+            appModel.setSetting("showcase", !appModel.setting("showcase", true))
+            openSettings("look")
         },
         "release-info": function(action) {
             releaseInfo.open(root.menuFocus())
@@ -1053,8 +1058,24 @@ QtObject {
             Qt.callLater(() => { wakeRadio.plan(); openWakeMenu() })
         }],
         ["skin-set:", function(action) {
-            root.skinName = action.substring(9)
-            appModel.setSetting("skin", root.skinName)
+            const was = root.skinName, next = action.substring(9)
+            const layout = root.layoutName
+            root.currentSection = null       // de rijen worden opnieuw gemaakt
+            root.skinName = next
+            appModel.setSetting("skin", next)
+            // De thema's zijn gemaakt voor tabbladen; terug naar Standaard geeft je oude indeling terug
+            if (was === "standaard") {
+                appModel.setSetting("layoutBefore", layout)
+                root.layoutName = "tabs"
+            } else if (next === "standaard") {
+                root.layoutName = appModel.setting("layoutBefore", layout)
+            } else {
+                root.layoutName = layout
+            }
+            appModel.setSetting("layout", root.layoutName)
+            root.tab = 0
+            page.contentY = 0
+            Qt.callLater(() => root.focusSection(0, 0, false))
             root.showToast(qsTr("Thema: ") + root.skinLabel())
         }],
         ["profile-switch:", function(action) {
