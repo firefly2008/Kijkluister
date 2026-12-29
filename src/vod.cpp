@@ -8,8 +8,28 @@ using namespace iptvshared;
 namespace {
 const QString kAll = QStringLiteral("Alles");
 const QString kContinue = QStringLiteral("Verder kijken");
+const QString kFollowed = QStringLiteral("Gevolgd");
 constexpr qint64 kFresh = 12 * 3600;
 constexpr int kMaxProgress = 200;
+constexpr qint64 kFollowEvery = 6 * 3600;
+
+QString keyOf(const QVariantMap &item)
+{
+    return item.value(QStringLiteral("key")).toString();
+}
+
+// Genoeg om een titel later te tonen en af te spelen, ook als de lijst nog niet geladen is
+QJsonObject snapshot(const QVariantMap &item)
+{
+    QJsonObject o;
+    for (const char *name : {"title", "poster", "backdrop", "year", "ext", "category", "adult"}) {
+        const QVariant v = item.value(QLatin1String(name));
+        if (!v.toString().isEmpty()) {
+            o.insert(QLatin1String(name), QJsonValue::fromVariant(v));
+        }
+    }
+    return o;
+}
 
 QString text(const QJsonObject &o, std::initializer_list<const char *> keys)
 {
@@ -86,6 +106,17 @@ Vod::Vod(const QString &dataDir, IptvModel *iptv, QObject *parent)
     , m_iptv(iptv)
 {
     m_progress = QJsonDocument::fromJson(SecureStore::readFile(m_dataDir + QStringLiteral("/vod-progress.json"))).object();
+    m_seen = QJsonDocument::fromJson(SecureStore::readFile(m_dataDir + QStringLiteral("/vod-seen.json"))).object();
+    m_follow = QJsonDocument::fromJson(SecureStore::readFile(m_dataDir + QStringLiteral("/vod-follow.json"))).object();
+    if (m_seen.isEmpty()) {
+        // Van voor 4.29: alleen de laatst uitgekeken aflevering was bekend
+        for (auto it = m_progress.begin(); it != m_progress.end(); ++it) {
+            const QJsonObject p = it.value().toObject();
+            if (p.value(QStringLiteral("finished")).toBool()) {
+                m_seen.insert(it.key(), QJsonObject{{p.value(QStringLiteral("episode")).toString(), p.value(QStringLiteral("when"))}});
+            }
+        }
+    }
     m_category = kAll;
     connect(&m_watcher, &QFutureWatcher<QList<Item>>::finished, this, [this] {
         if (m_parseRun == m_run) {
@@ -438,6 +469,7 @@ void Vod::setHideAdult(bool hide)
         rebuildCategories();
         applyFilter();
         Q_EMIT filterChanged();
+        changed();
     }
 }
 
@@ -445,17 +477,21 @@ void Vod::rebuildCategories()
 {
     QStringList list{kAll};
     QSet<QString> seen;
-    bool started = false;
+    bool started = false, followed = false;
     const QList<Item> items = m_libraries.value(m_kind).items;
     for (const Item &i : items) {
         if (m_hideAdult && i.adult) {
             continue;
         }
-        started = started || m_progress.contains(itemKey(m_kind, i.account, i.id));
+        started = started || !going(itemKey(m_kind, i.account, i.id)).isEmpty();
+        followed = followed || (!m_follow.isEmpty() && m_follow.contains(itemKey(m_kind, i.account, i.id)));
         if (!seen.contains(i.category)) {
             seen.insert(i.category);
             list << i.category;
         }
+    }
+    if (followed) {
+        list.insert(1, kFollowed);
     }
     if (started) {
         list.insert(1, kContinue);
@@ -474,7 +510,7 @@ void Vod::applyFilter()
 {
     const QList<Item> items = m_libraries.value(m_kind).items;
     const QStringList words = folded(m_search).split(QLatin1Char(' '), Qt::SkipEmptyParts);
-    const bool going = words.isEmpty() && m_category == kContinue;
+    const bool resuming = words.isEmpty() && m_category == kContinue;
     QList<int> visible;
     QHash<int, qint64> watched;
     for (int n = 0; n < items.size(); ++n) {
@@ -488,18 +524,22 @@ void Vod::applyFilter()
             if (!std::all_of(words.begin(), words.end(), [&hay](const QString &w) { return hay.contains(w); })) {
                 continue;
             }
-        } else if (going) {
-            const QJsonObject p = m_progress.value(itemKey(m_kind, i.account, i.id)).toObject();
+        } else if (resuming) {
+            const QJsonObject p = going(itemKey(m_kind, i.account, i.id));
             if (p.isEmpty()) {
                 continue;
             }
             watched.insert(n, qint64(p.value(QStringLiteral("when")).toDouble()));
+        } else if (m_category == kFollowed) {
+            if (!m_follow.contains(itemKey(m_kind, i.account, i.id))) {
+                continue;
+            }
         } else if (m_category != kAll && i.category != m_category) {
             continue;
         }
         visible.append(n);
     }
-    if (going) {
+    if (resuming) {
         std::stable_sort(visible.begin(), visible.end(), [&watched](int a, int b) { return watched.value(a) > watched.value(b); });
     } else if (m_sort == QLatin1String("title")) {
         std::stable_sort(visible.begin(), visible.end(), [&items](int a, int b) { return items.at(a).title.compare(items.at(b).title, Qt::CaseInsensitive) < 0; });
@@ -526,9 +566,14 @@ QVariantList Vod::rowItems(const QString &category, int limit) const
             continue;
         }
         if (category == kContinue) {
-            const QJsonObject p = m_progress.value(itemKey(m_kind, i.account, i.id)).toObject();
+            const QJsonObject p = going(itemKey(m_kind, i.account, i.id));
             if (!p.isEmpty()) {
                 found.append({qint64(p.value(QStringLiteral("when")).toDouble()), n});
+            }
+        } else if (category == kFollowed) {
+            // Eerst de series waar iets bij is gekomen
+            if (const QJsonObject f = m_follow.value(itemKey(m_kind, i.account, i.id)).toObject(); !f.isEmpty()) {
+                found.append({i.added + (f.value(QStringLiteral("fresh")).toArray().isEmpty() ? 0 : qint64(1) << 40), n});
             }
         } else if (category == kAll || i.category == category) {
             found.append({i.added, n});
@@ -695,22 +740,39 @@ QString Vod::streamUrl(const QVariantMap &item, const QVariantMap &episode) cons
 
 // ---------------------------------------------------------------- verder kijken
 
+QJsonObject Vod::going(const QString &key) const
+{
+    const QJsonObject p = m_progress.value(key).toObject();
+    return p.value(QStringLiteral("gone")).toBool() ? QJsonObject() : p;
+}
+
 void Vod::savePosition(const QVariantMap &item, const QVariantMap &episode, double seconds, double duration)
 {
-    const QString key = item.value(QStringLiteral("key")).toString();
+    const QString key = keyOf(item);
     if (key.isEmpty()) {
         return;
     }
     const bool finished = duration > 0 && seconds > duration - qMax(duration * 0.04, qMin(60.0, duration * 0.1));
+    const QString id = episode.value(QStringLiteral("id")).toString();
+    if (finished && !isSeen(item, id)) {
+        setSeen(item, {id}, true);
+    }
     if (episode.isEmpty() && finished) {
         forget(item);   // film uit
         return;
     }
-    const bool added = !m_progress.contains(key);
-    m_progress.insert(key, QJsonObject{{QStringLiteral("position"), finished ? 0 : seconds}, {QStringLiteral("duration"), duration},
-                                       {QStringLiteral("episode"), episode.value(QStringLiteral("id")).toString()}, {QStringLiteral("finished"), finished},
-                                       {QStringLiteral("code"), episode.value(QStringLiteral("code")).toString()},
-                                       {QStringLiteral("when"), double(QDateTime::currentSecsSinceEpoch())}});
+    const bool added = going(key).isEmpty();
+    QJsonObject p{{QStringLiteral("position"), finished ? 0 : seconds}, {QStringLiteral("duration"), duration}, {QStringLiteral("episode"), id},
+                  {QStringLiteral("finished"), finished}, {QStringLiteral("code"), episode.value(QStringLiteral("code")).toString()},
+                  {QStringLiteral("when"), double(QDateTime::currentSecsSinceEpoch())}, {QStringLiteral("item"), snapshot(item)}};
+    // Wat hierna komt: het startscherm toont dan de volgende aflevering, en niets meer als de serie uit is
+    const QVariantList episodes = item.value(QStringLiteral("episodes")).toList();
+    for (qsizetype n = 0; finished && n + 1 < episodes.size(); ++n) {
+        if (episodes.at(n).toMap().value(QStringLiteral("id")).toString() == id) {
+            p.insert(QStringLiteral("next"), episodes.at(n + 1).toMap().value(QStringLiteral("code")).toString());
+        }
+    }
+    m_progress.insert(key, p);
     if (m_progress.size() > kMaxProgress) {
         QString oldest;
         double when = 1e18;
@@ -730,17 +792,25 @@ void Vod::savePosition(const QVariantMap &item, const QVariantMap &episode, doub
 
 QVariantMap Vod::progressFor(const QVariantMap &item) const
 {
-    return m_progress.value(item.value(QStringLiteral("key")).toString()).toObject().toVariantMap();
+    QJsonObject p = going(keyOf(item));
+    p.remove(QStringLiteral("item"));
+    return p.toVariantMap();
+}
+
+void Vod::dropProgress(const QString &key)
+{
+    // Niet weggooien maar afvinken: anders zet een andere pc hem weer terug
+    m_progress.insert(key, QJsonObject{{QStringLiteral("gone"), true}, {QStringLiteral("when"), double(QDateTime::currentSecsSinceEpoch())}});
+    saveProgress();
 }
 
 void Vod::forget(const QVariantMap &item)
 {
-    const QString key = item.value(QStringLiteral("key")).toString();
-    if (!m_progress.contains(key)) {
+    const QString key = keyOf(item);
+    if (going(key).isEmpty()) {
         return;
     }
-    m_progress.remove(key);
-    saveProgress();
+    dropProgress(key);
     const bool listed = m_category == kContinue;
     rebuildCategories();       // was het de laatste, dan verdwijnt "Verder kijken"
     if (listed) {
@@ -748,9 +818,349 @@ void Vod::forget(const QVariantMap &item)
     }
 }
 
-void Vod::saveProgress() const
+// Titel bij een sleutel "soort/abonnement/nummer": wat we bewaarden, aangevuld uit de lijst als die geladen is
+QVariantMap Vod::known(const QString &key, const QJsonObject &snapshot) const
+{
+    const QStringList parts = key.split(QLatin1Char('/'));
+    if (parts.size() != 3) {
+        return {};
+    }
+    QVariantMap item = snapshot.toVariantMap();
+    if (item.value(QStringLiteral("title")).toString().isEmpty() || item.value(QStringLiteral("poster")).toString().isEmpty()) {
+        const auto library = m_libraries.constFind(parts.at(0));
+        if (library != m_libraries.constEnd()) {
+            for (const Item &i : library->items) {
+                if (i.id == parts.at(2) && i.account == parts.at(1)) {
+                    QVariantMap full = toMap(parts.at(0), i);
+                    if (item.contains(QStringLiteral("backdrop"))) {
+                        full.insert(QStringLiteral("backdrop"), item.value(QStringLiteral("backdrop")));
+                    }
+                    return full;
+                }
+            }
+        }
+    }
+    if (item.value(QStringLiteral("title")).toString().isEmpty()) {
+        return {};
+    }
+    item.insert(QStringLiteral("key"), key);
+    item.insert(QStringLiteral("kind"), parts.at(0));
+    item.insert(QStringLiteral("account"), parts.at(1));
+    item.insert(QStringLiteral("id"), parts.at(2));
+    return item;
+}
+
+QVariantList Vod::resumeItems(int limit) const
+{
+    QSet<QString> mine;   // van een opgezegd abonnement valt niets meer af te spelen
+    const QList<Account> list = accounts();
+    for (const Account &a : list) {
+        mine.insert(a.id);
+    }
+    QList<std::pair<double, QVariantMap>> found;
+    const auto add = [&](const QString &key, const QJsonObject &from, double when, QVariantMap extra) {
+        const QVariantMap item = known(key, from.value(QStringLiteral("item")).toObject());
+        if (item.isEmpty() || !mine.contains(item.value(QStringLiteral("account")).toString()) || (m_hideAdult && item.value(QStringLiteral("adult")).toBool())) {
+            return;
+        }
+        extra.insert(QStringLiteral("item"), item);
+        extra.insert(QStringLiteral("when"), when);
+        found.append({when, extra});
+    };
+    for (auto it = m_follow.begin(); it != m_follow.end(); ++it) {
+        const QJsonObject f = it.value().toObject();
+        const QJsonArray fresh = f.value(QStringLiteral("fresh")).toArray();
+        if (!fresh.isEmpty()) {
+            add(it.key(), f, f.value(QStringLiteral("freshAt")).toDouble(), {{QStringLiteral("fresh"), fresh.first().toString()}, {QStringLiteral("freshCount"), int(fresh.size())}});
+        }
+    }
+    for (auto it = m_progress.begin(); it != m_progress.end(); ++it) {
+        const QJsonObject p = going(it.key());
+        const bool finished = p.value(QStringLiteral("finished")).toBool();
+        const QString next = p.value(QStringLiteral("next")).toString();
+        if (p.isEmpty() || (finished ? next.isEmpty() : p.value(QStringLiteral("position")).toDouble() < 60)
+            || !m_follow.value(it.key()).toObject().value(QStringLiteral("fresh")).toArray().isEmpty()) {
+            continue;   // net begonnen, helemaal uit, of hierboven al genoemd
+        }
+        add(it.key(), p, p.value(QStringLiteral("when")).toDouble(),
+            {{QStringLiteral("position"), p.value(QStringLiteral("position")).toDouble()}, {QStringLiteral("duration"), p.value(QStringLiteral("duration")).toDouble()},
+             {QStringLiteral("code"), p.value(QStringLiteral("code")).toString()}, {QStringLiteral("next"), finished ? next : QString()}});
+    }
+    std::sort(found.begin(), found.end(), [](const auto &a, const auto &b) { return a.first > b.first; });
+    QVariantList out;
+    for (qsizetype n = 0; n < found.size() && n < limit; ++n) {
+        out.append(found.at(n).second);
+    }
+    return out;
+}
+
+void Vod::changed()
+{
+    ++m_watchRevision;
+    Q_EMIT watchChanged();
+}
+
+void Vod::saveProgress()
 {
     SecureStore::writeFile(m_dataDir + QStringLiteral("/vod-progress.json"), QJsonDocument(m_progress).toJson(QJsonDocument::Compact));
+    changed();
+}
+
+// ---------------------------------------------------------------- gezien
+
+bool Vod::isSeen(const QVariantMap &item, const QString &episode) const
+{
+    const auto title = m_seen.constFind(keyOf(item));
+    return title != m_seen.constEnd() && title->toObject().value(episode).toDouble() > 0;
+}
+
+void Vod::setSeen(const QVariantMap &item, const QStringList &episodes, bool seen)
+{
+    const QString key = keyOf(item);
+    if (key.isEmpty()) {
+        return;
+    }
+    QJsonObject title = m_seen.value(key).toObject();
+    const double now = double(QDateTime::currentSecsSinceEpoch());
+    for (const QString &id : episodes.isEmpty() ? QStringList{QString()} : episodes) {
+        title.insert(id, seen ? now : -now);
+    }
+    m_seen.insert(key, title);
+    saveSeen();
+}
+
+void Vod::saveSeen()
+{
+    SecureStore::writeFile(m_dataDir + QStringLiteral("/vod-seen.json"), QJsonDocument(m_seen).toJson(QJsonDocument::Compact));
+    changed();
+}
+
+// ---------------------------------------------------------------- series volgen
+
+bool Vod::follows(const QVariantMap &item) const
+{
+    return m_follow.contains(keyOf(item));
+}
+
+bool Vod::toggleFollow(const QVariantMap &item)
+{
+    const QString key = keyOf(item);
+    if (key.isEmpty() || follows(item)) {
+        m_follow.remove(key);
+        saveFollow();
+        return false;
+    }
+    QJsonArray ids;
+    const QVariantList episodes = item.value(QStringLiteral("episodes")).toList();
+    for (const QVariant &e : episodes) {
+        ids.append(e.toMap().value(QStringLiteral("id")).toString());
+    }
+    m_follow.insert(key, QJsonObject{{QStringLiteral("item"), snapshot(item)}, {QStringLiteral("known"), ids},
+                                     {QStringLiteral("checked"), ids.isEmpty() ? 0.0 : double(QDateTime::currentSecsSinceEpoch())}});
+    saveFollow();
+    return true;
+}
+
+QStringList Vod::freshCodes(const QVariantMap &item) const
+{
+    return m_follow.value(keyOf(item)).toObject().value(QStringLiteral("fresh")).toVariant().toStringList();
+}
+
+void Vod::clearFresh(const QVariantMap &item)
+{
+    QJsonObject f = m_follow.value(keyOf(item)).toObject();
+    const QVariantList episodes = item.value(QStringLiteral("episodes")).toList();
+    if (f.isEmpty() || episodes.isEmpty()) {
+        return;
+    }
+    // Wat je nu voor je ziet, is geen nieuws meer
+    QJsonArray ids;
+    for (const QVariant &e : episodes) {
+        ids.append(e.toMap().value(QStringLiteral("id")).toString());
+    }
+    f.insert(QStringLiteral("known"), ids);
+    f.insert(QStringLiteral("checked"), double(QDateTime::currentSecsSinceEpoch()));
+    f.remove(QStringLiteral("fresh"));
+    m_follow.insert(keyOf(item), f);
+    saveFollow();
+}
+
+void Vod::dismissFresh(const QVariantMap &item)
+{
+    QJsonObject f = m_follow.value(keyOf(item)).toObject();
+    f.remove(QStringLiteral("fresh"));
+    m_follow.insert(keyOf(item), f);
+    saveFollow();
+}
+
+void Vod::saveFollow()
+{
+    SecureStore::writeFile(m_dataDir + QStringLiteral("/vod-follow.json"), QJsonDocument(m_follow).toJson(QJsonDocument::Compact));
+    const bool listed = m_category == kFollowed;
+    rebuildCategories();
+    if (listed) {
+        applyFilter();
+    }
+    changed();
+}
+
+void Vod::checkFollowed(bool now)
+{
+    if (!m_checkQueue.isEmpty()) {
+        return;   // loopt al
+    }
+    const double before = double(QDateTime::currentSecsSinceEpoch() - (now ? -1 : kFollowEvery));
+    for (auto it = m_follow.begin(); it != m_follow.end(); ++it) {
+        if (it.value().toObject().value(QStringLiteral("checked")).toDouble() < before) {
+            m_checkQueue << it.key();
+        }
+    }
+    if (!m_checkQueue.isEmpty()) {
+        checkNext();
+    }
+}
+
+// Eén serie tegelijk, met een seconde ertussen: niet drammen bij de aanbieder
+void Vod::checkNext()
+{
+    if (m_checkQueue.isEmpty()) {
+        return;
+    }
+    const QString key = m_checkQueue.first();
+    const QStringList parts = key.split(QLatin1Char('/'));
+    const auto done = [this] {
+        if (!m_checkQueue.isEmpty()) {
+            m_checkQueue.removeFirst();
+        }
+        QTimer::singleShot(1000, this, &Vod::checkNext);
+    };
+    const QList<Account> list = accounts();
+    const auto account = std::find_if(list.begin(), list.end(), [&parts](const Account &a) { return a.id == parts.value(1); });
+    if (parts.size() != 3 || account == list.end()) {
+        done();
+        return;
+    }
+    QNetworkReply *reply = m_network.get(request(apiUrl(account->server, account->user, account->password, QStringLiteral("get_series_info"), QStringLiteral("series_id"), parts.at(2))));
+    connect(reply, &QNetworkReply::finished, this, [this, reply, key, done] {
+        reply->deleteLater();
+        done();
+        const QVariantList episodes = parseDetails(QStringLiteral("show"), reply->readAll()).value(QStringLiteral("episodes")).toList();
+        if (!m_follow.contains(key) || reply->error() != QNetworkReply::NoError || episodes.isEmpty()) {
+            return;   // straks opnieuw
+        }
+        QJsonObject f = m_follow.value(key).toObject();
+        const QStringList before = f.value(QStringLiteral("known")).toVariant().toStringList();
+        const QSet<QString> old(before.begin(), before.end());
+        QStringList codes;
+        QJsonArray ids;
+        for (const QVariant &v : episodes) {
+            const QVariantMap e = v.toMap();
+            const QString id = e.value(QStringLiteral("id")).toString();
+            ids.append(id);
+            if (!old.isEmpty() && !old.contains(id)) {
+                codes << e.value(QStringLiteral("code")).toString();
+            }
+        }
+        const double now = double(QDateTime::currentSecsSinceEpoch());
+        f.insert(QStringLiteral("known"), ids);
+        f.insert(QStringLiteral("checked"), now);
+        if (!codes.isEmpty()) {
+            QJsonArray fresh = f.value(QStringLiteral("fresh")).toArray();
+            for (const QString &code : std::as_const(codes)) {
+                fresh.append(code);
+            }
+            f.insert(QStringLiteral("fresh"), fresh);
+            f.insert(QStringLiteral("freshAt"), now);
+        }
+        m_follow.insert(key, f);
+        saveFollow();
+        qInfo() << "Vod: followed series checked, new episodes" << codes.size();
+        if (!codes.isEmpty()) {
+            Q_EMIT newEpisodes(known(key, f.value(QStringLiteral("item")).toObject()), codes);
+        }
+    });
+}
+
+// ---------------------------------------------------------------- verder op een andere pc
+
+QJsonObject Vod::exportState() const
+{
+    QJsonObject progress = m_progress;
+    for (auto it = progress.begin(); it != progress.end(); ++it) {
+        QJsonObject p = it.value().toObject();
+        QJsonObject item = p.value(QStringLiteral("item")).toObject();
+        if (item.value(QStringLiteral("adult")).toBool()) {
+            it.value() = QJsonObject();   // titels voor volwassenen blijven op deze pc
+        } else if (!item.isEmpty()) {
+            // Plaatjes staan vaak op de server van de aanbieder: dat adres hoort niet in een gedeelde map
+            item.remove(QStringLiteral("poster"));
+            item.remove(QStringLiteral("backdrop"));
+            p.insert(QStringLiteral("item"), item);
+            it.value() = p;
+        }
+    }
+    for (auto it = progress.begin(); it != progress.end();) {
+        it = it.value().toObject().isEmpty() ? progress.erase(it) : std::next(it);
+    }
+    return {{QStringLiteral("progress"), progress}, {QStringLiteral("seen"), m_seen}};
+}
+
+void Vod::mergeState(const QJsonObject &state)
+{
+    static const QRegularExpression valid(QStringLiteral("^(movie|show)/[0-9a-f]{12}/[A-Za-z0-9_-]{1,40}$"));
+    // Loopt een klok een eind voor, dan mag die niet eeuwig winnen
+    const double limit = double(QDateTime::currentSecsSinceEpoch() + 600);
+    bool moved = false, ticked = false;
+    const QJsonObject progress = state.value(QStringLiteral("progress")).toObject();
+    for (auto it = progress.begin(); it != progress.end(); ++it) {
+        QJsonObject theirs = it.value().toObject();
+        const QJsonObject ours = m_progress.value(it.key()).toObject();
+        const double when = theirs.value(QStringLiteral("when")).toDouble();
+        if (!valid.match(it.key()).hasMatch() || when <= ours.value(QStringLiteral("when")).toDouble() || when > limit) {
+            continue;
+        }
+        QJsonObject item = theirs.value(QStringLiteral("item")).toObject();
+        const QJsonObject mine = ours.value(QStringLiteral("item")).toObject();
+        for (const QString &name : {QStringLiteral("poster"), QStringLiteral("backdrop")}) {
+            item.remove(name);
+            if (mine.contains(name)) {
+                item.insert(name, mine.value(name));
+            }
+        }
+        theirs.insert(QStringLiteral("item"), item);
+        m_progress.insert(it.key(), theirs);
+        moved = true;
+    }
+    const QJsonObject seen = state.value(QStringLiteral("seen")).toObject();
+    for (auto it = seen.begin(); it != seen.end(); ++it) {
+        if (!valid.match(it.key()).hasMatch()) {
+            continue;
+        }
+        QJsonObject title = m_seen.value(it.key()).toObject();
+        const QJsonObject theirs = it.value().toObject();
+        bool here = false;
+        for (auto e = theirs.begin(); e != theirs.end(); ++e) {
+            const double when = std::abs(e.value().toDouble());
+            if (when > std::abs(title.value(e.key()).toDouble()) && when <= limit) {
+                title.insert(e.key(), e.value());
+                here = true;
+            }
+        }
+        if (here) {
+            m_seen.insert(it.key(), title);
+            ticked = true;
+        }
+    }
+    if (ticked) {
+        saveSeen();
+    }
+    if (moved) {
+        saveProgress();
+        rebuildCategories();
+        if (m_category == kContinue) {
+            applyFilter();
+        }
+    }
 }
 
 bool Vod::selfTest()

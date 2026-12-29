@@ -35,6 +35,8 @@ class MediaLibrary : public QObject
     Q_PROPERTY(QStringList showsFolders READ showsFolders NOTIFY settingsChanged)
     Q_PROPERTY(QString apiKey READ apiKey NOTIFY settingsChanged)          // eigen sleutel (leeg = ingebouwde)
     Q_PROPERTY(bool configured READ configured NOTIFY settingsChanged)
+    // 4.29: taal van beschrijvingen en genres: "nl" (Engels waar geen Nederlands is) of "en"
+    Q_PROPERTY(QString infoLanguage READ infoLanguage WRITE setInfoLanguage NOTIFY settingsChanged)
     Q_PROPERTY(bool busy READ busy NOTIFY statusChanged)
     Q_PROPERTY(QString status READ status NOTIFY statusChanged)
     Q_PROPERTY(QVariantList movies READ movies NOTIFY itemsChanged)
@@ -52,6 +54,9 @@ public:
     // Ontgrendelen met de pincode; daarna is de sleutel te zien en te wijzigen
     Q_INVOKABLE void setApiKey(const QString &key);   // eigen TMDB-sleutel (leeg = geen)
     bool configured() const { return !m_moviesFolders.isEmpty() || !m_showsFolders.isEmpty(); }
+    QString infoLanguage() const { return m_language; }
+    void setInfoLanguage(const QString &language);
+    QString tmdbLanguage() const { return m_language == QLatin1String("en") ? QStringLiteral("en-US") : QStringLiteral("nl-NL"); }
     bool busy() const { return m_busy; }
     QString status() const { return m_status; }
     QVariantList movies() const { return m_movies; }
@@ -100,6 +105,7 @@ private:
     QStringList m_moviesFolders;
     QStringList m_showsFolders;
     QString m_apiKey;       // de sleutel die gebruikt wordt
+    QString m_language;
     QString m_userKey;      // zelf ingevulde sleutel (leeg: de ingebouwde)
     QJsonObject m_cache; // sleutel: pad van film of seriemap
     QStringList m_queue;

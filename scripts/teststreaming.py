@@ -82,6 +82,14 @@ class Handler(http.server.BaseHTTPRequestHandler):
             if url.path == "/3/search/multi":
                 good = query.get("language") == "nl-NL" and query.get("include_adult") == "false" and query.get("query") == "vuur & vlam"
                 return self.answer(200, {"results": [FILM, PERSON, SHOW, NOWHERE] if good else []})
+            # 4.29: titel van een andere bron herkennen, en "Meer zoals dit"
+            if url.path in ("/3/search/movie", "/3/search/tv"):
+                kind = url.path.rsplit("/", 1)[1]
+                wanted = query.get("query", "").lower()
+                return self.answer(200, {"results": [{k: v for k, v in t.items() if k != "media_type"} for t in (FILM, SHOW, NOWHERE)
+                                                     if t["media_type"] == kind and wanted == (t.get("title") or t.get("name")).lower()]})
+            if url.path == "/3/movie/303/recommendations":
+                return self.answer(200, {"results": [{k: v for k, v in FILM.items() if k != "media_type"}]})
             for title in (FILM, SHOW, NOWHERE):
                 if url.path == f"/3/{title['media_type']}/{title['id']}":
                     full = {k: v for k, v in title.items() if k != "media_type"}

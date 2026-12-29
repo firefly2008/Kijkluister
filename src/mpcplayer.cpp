@@ -303,6 +303,9 @@ bool MpcPlayer::play(const QStringList &files, bool closeAtEnd, bool subtitlesCh
     if (closeAtEnd) {
         args << QStringLiteral("/close");
     }
+    if (const qint64 start = m_starts.value(QDir::toNativeSeparators(files.first()).toLower()); start > 0) {
+        args << QStringLiteral("/start") << QString::number(start);
+    }
     // 4.25: stuurkanaal, om te weten waar de aflevering is en de intro over te kunnen slaan
     if (m_host) {
         args << QStringLiteral("/slave") << QString::number(m_host);

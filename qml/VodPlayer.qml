@@ -23,6 +23,12 @@ FocusScope {
     readonly property bool paused: player !== null && player.playbackState === MediaPlayer.PausedState
     readonly property real position: target >= 0 ? target : startAt > 0 ? startAt : player ? player.position : 0
     readonly property real duration: player ? player.duration : 0
+    // 4.29: Nederlandse ondertitels van OpenSubtitles, als de titel ze zelf niet heeft
+    readonly property string subKey: item.key ? item.key + (episode.id ? "/" + episode.id : "") : ""
+    property var cues: []              // [{ from, to (ms), text }], leeg = niet in gebruik
+    property int cueShift: 0           // ms later (+) of eerder (-)
+    property bool subAsked: false      // al gezocht voor deze titel
+    property string cueText: ""
     signal ended()                     // helemaal afgespeeld
     signal closed()
 
@@ -36,6 +42,10 @@ FocusScope {
         address = downloads.localUrl(item, episode) || vod.streamUrl(item, episode)
         errorText = ""
         attempt = 0
+        cues = []
+        cueShift = 0
+        cueText = ""
+        subAsked = false
         target = -1
         startAt = Math.max(0, seconds || 0) * 1000
         radioPlayer.stopPlayback()
@@ -73,6 +83,8 @@ FocusScope {
         }
         streamProxy.stop()
         displayMode.restore()
+        cues = []
+        cueText = ""
         isOpen = false
         address = ""
     }
@@ -128,10 +140,70 @@ FocusScope {
     }
     Timer { id: retryTimer; interval: 1200; property string url: ""; onTriggered: vp.start(url) }
 
+    // --- Ondertitels van OpenSubtitles ---
+    function isDutch(track) {
+        return /^(dutch|nederlands|dut|nld|nl)\b/i.test(String(track.stringValue(MediaMetaData.Language) || ""))
+    }
+    // Vanzelf zoeken: alleen zonder Nederlandse ondertitels of Nederlands geluid
+    function autoSubtitles() {
+        if (subAsked || !player) return
+        subAsked = true
+        const has = list => { for (let i = 0; i < list.length; ++i) if (isDutch(list[i])) return true; return false }
+        if (has(player.subtitleTracks) || has(player.audioTracks)) return
+        const stored = subtitleFinder.storedOnline(subKey)
+        if (stored !== "") useSubtitles(stored)
+        else if (!item.adult && subtitleFinder.wantedOnline(subKey)) searchSubtitles()
+    }
+    function searchSubtitles() {
+        subtitleFinder.findOnline({ key: subKey, kind: item.kind, title: item.title, year: Number(item.year) || 0, tmdbId: item.tmdbId || 0,
+                                    season: episode.season || 0, episode: episode.episode || 0 })
+    }
+    function useSubtitles(file) {
+        cues = subtitleFinder.cues(file)
+        if (cues.length > 0 && player) player.activeSubtitleTrack = -1
+        console.info("Vod subtitles", cues.length, "lines")
+    }
+    Connections {
+        target: subtitleFinder
+        function onOnline(key, file) {
+            if (!vp.isOpen || key !== vp.subKey) return
+            if (file !== "") vp.useSubtitles(file)
+            else if (vp.askedByHand) root.showToast(qsTr("Geen Nederlandse ondertitels gevonden"), 4000)
+            vp.askedByHand = false
+        }
+    }
+    property bool askedByHand: false
+    // De regel die nu in beeld hoort; de lijst staat op tijd
+    function cueAt(ms) {
+        let low = 0, high = cues.length - 1
+        while (low <= high) {
+            const mid = (low + high) >> 1
+            if (cues[mid].to <= ms) low = mid + 1
+            else if (cues[mid].from > ms) high = mid - 1
+            else return cues[mid].text
+        }
+        return ""
+    }
+    Timer {
+        interval: 100
+        repeat: true
+        running: vp.isOpen && vp.cues.length > 0
+        onTriggered: vp.cueText = vp.player && vp.target < 0 ? vp.cueAt(vp.player.position - vp.cueShift) : ""
+    }
+    function shiftLabel() {
+        return cueShift === 0 ? qsTr("gelijk") : (cueShift > 0 ? "+" : "−") + Number(Math.abs(cueShift) / 1000).toFixed(1).replace(".", uiLanguage === "en" ? "." : ",") + " s"
+    }
+
     function openMenu() {
         if (!player) return
         const list = []
         if (player.subtitleTracks.length > 0) list.push({ label: qsTr("Ondertitels"), action: "subs" })
+        if (cues.length > 0) {
+            list.push({ label: qsTr("Ondertitels van OpenSubtitles uitzetten"), action: "online:off" })
+            list.push({ label: qsTr("Ondertitels eerder of later: ") + shiftLabel(), action: "online:shift" })
+        } else {
+            list.push({ label: qsTr("Nederlandse ondertitels zoeken"), action: "online:find" })
+        }
         if (player.audioTracks.length > 1) list.push({ label: qsTr("Audiotaal"), action: "audio" })
         list.push({ label: qsTr("Vanaf het begin"), action: "begin" })
         list.push({ label: qsTr("Openen in andere speler"), action: "external" })
@@ -139,6 +211,32 @@ FocusScope {
     }
     function handleMenu(action) {
         if (!player) return
+        if (action.startsWith("online:")) {
+            if (action === "online:off") {
+                cues = []
+                cueText = ""
+            } else if (action === "online:find") {
+                const stored = subtitleFinder.storedOnline(subKey)
+                if (stored !== "") {
+                    useSubtitles(stored)
+                } else if (apiKeys.openSubtitlesKey === "") {
+                    root.showToast(qsTr("Vul eerst een gratis sleutel van OpenSubtitles in: Instellingen > Tv, opnames en sleutels"), 7000)
+                } else {
+                    askedByHand = true
+                    root.showToast(qsTr("Ondertitels zoeken…"), 3000)
+                    searchSubtitles()
+                }
+            } else {
+                if (action !== "online:shift") cueShift += action === "online:later" ? 500 : -500
+                tracks.open(qsTr("Ondertitels eerder of later: ") + shiftLabel(), [
+                    { label: qsTr("Halve seconde eerder"), action: "online:earlier" },
+                    { label: qsTr("Halve seconde later"), action: "online:later" },
+                    { label: qsTr("Klaar"), action: "" }
+                ], keys)
+                tracks.currentIndex = action === "online:later" ? 1 : 0
+            }
+            return
+        }
         if (action === "subs" || action === "audio") {
             const audio = action === "audio", names = [], from = audio ? player.audioTracks : player.subtitleTracks
             const current = audio ? player.activeAudioTrack : player.activeSubtitleTrack
@@ -149,6 +247,8 @@ FocusScope {
             tracks.open(audio ? qsTr("Audiotaal") : qsTr("Ondertitels"), names, keys)
         } else if (action.startsWith("subs:")) {
             player.activeSubtitleTrack = parseInt(action.slice(5))
+            cues = []                  // niet twee ondertitels door elkaar
+            cueText = ""
         } else if (action.startsWith("audio:")) {
             player.activeAudioTrack = parseInt(action.slice(6))
         } else if (action === "begin") {
@@ -209,12 +309,39 @@ FocusScope {
                             console.info("Vod playing", vp.item.kind, vp.episode.code || "", vp.local ? "(local)" : vp.attempt > 0 ? "(proxy)" : "", "duration", Math.round(duration / 1000))
                             const fps = Number(metaData.value(MediaMetaData.VideoFrameRate) || 0)
                             if (displayMode.enabled() && fps > 0) displayMode.match(fps)
+                            vp.autoSubtitles()
                         }
                     }
                 }
             }
             LoudnessMeter { id: loudness; player: media; active: playback.loudness }
             VideoOutput { id: video; anchors.fill: parent; fillMode: VideoOutput.PreserveAspectFit }
+        }
+    }
+
+    // Ondertitels van OpenSubtitles, in het gekozen uiterlijk; schuift omhoog als de knoppen in beeld zijn
+    Rectangle {
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: vp.unit * (controls.opacity > 0.5 ? 25 : 6)
+        visible: vp.cueText !== "" && vp.errorText === ""
+        width: cueLabel.width + vp.unit * 3
+        height: cueLabel.height + vp.unit * 1.2
+        radius: vp.unit * 0.6
+        color: playback.subBackgroundValue
+        Text {
+            id: cueLabel
+            anchors.centerIn: parent
+            width: Math.min(implicitWidth, vp.width * 0.8)
+            horizontalAlignment: Text.AlignHCenter
+            wrapMode: Text.Wrap
+            textFormat: Text.PlainText   // van internet
+            color: playback.subColorValue
+            style: playback.subBackground === "none" ? Text.Outline : Text.Normal
+            styleColor: "black"
+            font.pixelSize: (vp.unit * 4.4 * playback.subScale) * appModel.fontScale
+            font.weight: Font.Medium
+            text: vp.cueText
         }
     }
 
@@ -303,6 +430,7 @@ FocusScope {
         MouseArea { id: glassMouse; anchors.fill: parent; hoverEnabled: true; onPositionChanged: vp.showBar(); onClicked: glass.pressed() }
     }
     Item {
+        id: controls
         anchors.fill: parent
         opacity: (barTimer.running || vp.paused || vp.target >= 0) && vp.errorText === "" ? 1 : 0
         visible: opacity > 0

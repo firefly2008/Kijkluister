@@ -73,6 +73,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 return self.answer(403, {"message": "You cannot consume this service"})
             good = query.get("languages") == "nl" and query.get("query") == "testfilm" and query.get("year") == "2020" \
                 and re.fullmatch("[0-9a-f]{16}", query.get("moviehash", ""))
+            # 4.29: een film van de tv-aanbieder heeft geen bestand en dus geen kenmerk
+            good = good or (query.get("languages") == "nl" and query.get("query") == "testfilm vuur" and query.get("year") == "2021" and "moviehash" not in query)
             entry = lambda number, release, match: {"attributes": {
                 "language": "nl", "release": release, "download_count": 5, "moviehash_match": match, "files": [{"file_id": number}]}}
             return self.answer(200, {"data": [entry(1, "Iets.anders", False), entry(2, "Testfilm", True)] if good else []})

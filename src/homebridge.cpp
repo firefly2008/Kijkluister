@@ -148,7 +148,7 @@ void tapKey(WORD vk)
 
 // Volume van het standaard geluidsapparaat een stap omhoog/omlaag (zoals de volumetoetsen van Windows)
 // step 0 = dempen aan/uit. Geeft het nieuwe niveau (0-100) of -1 zonder geluidsapparaat.
-int stepVolume(int step, bool *mutedOut)
+int stepVolume(int step, bool *mutedOut, int most = 100)
 {
     int result = -1;
     IMMDeviceEnumerator *enumerator = nullptr;
@@ -175,11 +175,40 @@ int stepVolume(int step, bool *mutedOut)
             }
             float level = 0;
             volume->GetMasterVolumeLevelScalar(&level);
+            if (step > 0 && level * 100 > float(most) + 0.5F) {
+                level = float(most) / 100;
+                volume->SetMasterVolumeLevelScalar(level, nullptr);
+            }
             result = qRound(level * 100);
             if (mutedOut) {
                 *mutedOut = muted;
             }
             qInfo() << "Volume:" << (step > 0 ? "up" : step < 0 ? "down" : "mute") << result << "muted" << bool(muted);
+            volume->Release();
+        }
+        device->Release();
+    }
+    enumerator->Release();
+    return result;
+}
+
+// Harder dan toegestaan? Dan terug naar de grens. Geeft het niveau als er iets veranderde, anders -1
+int capVolume(int most)
+{
+    int result = -1;
+    IMMDeviceEnumerator *enumerator = nullptr;
+    if (FAILED(CoCreateInstance(__uuidof(MMDeviceEnumerator), nullptr, CLSCTX_ALL, __uuidof(IMMDeviceEnumerator), reinterpret_cast<void **>(&enumerator)))) {
+        return -1;
+    }
+    IMMDevice *device = nullptr;
+    if (SUCCEEDED(enumerator->GetDefaultAudioEndpoint(eRender, eConsole, &device))) {
+        IAudioEndpointVolume *volume = nullptr;
+        if (SUCCEEDED(device->Activate(__uuidof(IAudioEndpointVolume), CLSCTX_ALL, nullptr, reinterpret_cast<void **>(&volume)))) {
+            float level = 0;
+            if (SUCCEEDED(volume->GetMasterVolumeLevelScalar(&level)) && level * 100 > float(most) + 0.5F
+                && SUCCEEDED(volume->SetMasterVolumeLevelScalar(float(most) / 100, nullptr))) {
+                result = most;
+            }
             volume->Release();
         }
         device->Release();
@@ -224,13 +253,40 @@ void HomeBridge::changeVolume(int step)
 {
 #ifdef Q_OS_WIN
     bool muted = false;
-    const int level = stepVolume(step, &muted);
+    const int level = stepVolume(step, &muted, m_maxVolume);
     if (level >= 0) {
         Q_EMIT volumeChanged(level, muted);
     }
 #else
     Q_UNUSED(step)
 #endif
+}
+
+void HomeBridge::setMaxVolume(int percent)
+{
+    percent = qBound(5, percent, 100);
+    if (percent == m_maxVolume) {
+        return;
+    }
+    m_maxVolume = percent;
+    qInfo() << "Volume: maximum" << percent;
+    const auto guard = [this] {
+#ifdef Q_OS_WIN
+        // Ook als het volume buiten Kijkluister om omhoog gaat, of een andere geluidsuitgang harder staat
+        if (const int level = capVolume(m_maxVolume); level >= 0) {
+            qInfo() << "Volume: back to the maximum" << level;
+            Q_EMIT volumeChanged(level, false);
+        }
+#endif
+    };
+    m_volumeGuard.disconnect();
+    if (percent >= 100) {
+        m_volumeGuard.stop();
+        return;
+    }
+    connect(&m_volumeGuard, &QTimer::timeout, this, guard);
+    m_volumeGuard.start(2000);
+    guard();
 }
 
 int HomeBridge::closeOwnBrowserWindows()

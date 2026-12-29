@@ -28,7 +28,7 @@ Rectangle {
         }
         const overlayOpen = iptvScreen.visible || libraryScreen.visible || frameScreen.visible || radioPlayer.visible || menu.visible
                             || picker.visible || welcomeOverlay.visible || addOverlay.visible || pinPad.visible || placesPicker.visible
-                            || resumeScreen.visible || releaseInfo.visible || helpOverlay.visible || weatherOverlay.visible || teletextScreen.visible || streamScreen.visible || youtubeScreen.visible || remoteOverlay.visible || kidsLock.visible
+                            || resumeScreen.visible || releaseInfo.visible || helpOverlay.visible || weatherOverlay.visible || teletextScreen.visible || streamScreen.visible || moreScreen.visible || powerOffCard.visible || youtubeScreen.visible || remoteOverlay.visible || kidsLock.visible
         // F3 (of Zoeken op de telefoon): zoekscherm
         if (!overlayOpen && (event.key === Qt.Key_F3 || event.key === Qt.Key_Search)) {
             root.openPicker("all", qsTr("Zoeken"), root.currentSection ? root.currentSection.grid : quickRow)
@@ -402,6 +402,8 @@ Rectangle {
             const found = (it.kind === "show" ? library.shows : library.movies).find(m => m.path === it.key)
             if (found) openLibraryItem(found, back)
             else showToast(it.title + qsTr(" staat niet meer in Films & Series"), 5000)
+        } else if (it.kind === "vod") {
+            openVod(it.item.kind, back, it.item)
         } else if (it.isNow) {
             watchChannel(it.url, back)
         } else if (it.found && it.canReplay) {
@@ -428,12 +430,12 @@ Rectangle {
 
     // 4.27.1: films en series van de tv-aanbieder; item = meteen deze titel
     property bool vodFromTv: false
-    function openVod(kind, back, item) {
+    function openVod(kind, back, item, playNow) {
         const fromTv = iptvScreen.visible
         const open = () => {
             if (fromTv) iptvScreen.close()
             vodFromTv = fromTv
-            libraryScreen.openVod(kind, fromTv ? mediaGrid() : back, item)
+            libraryScreen.openVod(kind, fromTv ? mediaGrid() : back, item, playNow)
         }
         if (parental.needsPin("bigscreen:movies")) {
             pinPad.ask((item ? item.title : qsTr("Films en series")) + (item ? qsTr(" is vergrendeld") : qsTr(" zijn vergrendeld")), qsTr("Vul de pincode van het kinderslot in."),
@@ -442,6 +444,70 @@ Rectangle {
             open()
         }
     }
+
+    // 4.29: titel van de tv-aanbieder uit Verder kijken. Een nieuwe aflevering kies je zelf, de rest speelt meteen verder
+    Connections {
+        target: resume
+        function onVodRequested(item) {
+            const back = resumeScreen.visible ? mediaGrid() : root.menuFocus()
+            resumeScreen.visible = false
+            root.openVod(item.kind, back, item, vod.freshCodes(item).length === 0)
+        }
+    }
+    Binding { target: resume; property: "withVod"; value: !profiles.kids }
+    Binding { target: watchlist; property: "hideAdult"; value: parental.enabled && !parental.unlocked }
+    // 4.29: gevolgde series: is er een nieuwe aflevering bij de aanbieder?
+    Timer {
+        interval: 30 * 60000
+        repeat: true
+        running: selfTest === "" && !profiles.kids
+        onTriggered: vod.checkFollowed()
+        Component.onCompleted: if (running) followStart.start()
+    }
+    Timer { id: followStart; interval: 20000; onTriggered: vod.checkFollowed() }
+    Connections {
+        target: vod
+        function onNewEpisodes(item, codes) {
+            if (profiles.kids || (item.adult && vod.hideAdult)) return
+            root.showToast(codes.length === 1 ? qsTr("Nieuwe aflevering van %1: %2").arg(item.title).arg(codes[0])
+                                              : qsTr("%1 nieuwe afleveringen van %2").arg(codes.length).arg(item.title), 12000)
+        }
+    }
+    // 4.29: live zender die uitvalt: dezelfde zender bij een andere dienst. Daarna kom je terug bij live tv
+    function openLiveService(alternative, channel) {
+        console.info("Live alternative", alternative.service, alternative.url)
+        if (selfTest !== "") return
+        const home = alternative.service === "NLZIET" ? "https://app.nlziet.nl" : alternative.service === "NPO Start" ? "https://npo.nl/start" : alternative.url
+        const open = () => {
+            if (!appModel.openWebsite(alternative.url)) {
+                showToast(alternative.service + qsTr(" kon niet worden geopend. Probeer het opnieuw."), 5000)
+                return
+            }
+            homeBridge.externalLaunched(true)
+            showToast(alternative.direct ? qsTr("%1 wordt geopend bij %2…").arg(channel).arg(alternative.service)
+                                         : qsTr("%1 wordt geopend. Kies daar %2.").arg(alternative.service).arg(channel), 12000)
+        }
+        if (parental.needsPin(home)) {
+            pinPad.ask(alternative.service + qsTr(" is vergrendeld"), qsTr("Vul de pincode van het kinderslot in."),
+                       (pin) => { if (!parental.check(pin)) return false; open(); return true }, iptvScreen)
+        } else {
+            open()
+        }
+    }
+    // 4.29: "Meer zoals dit"
+    function openMore(item, back) {
+        moreScreen.open({ key: item.key || item.path || "", kind: item.kind, title: item.title, year: Number(item.year) || 0, tmdbId: Number(item.tmdbId) || 0 }, back)
+    }
+    MoreLike {
+        id: moreScreen
+        onTitleChosen: (title, back) => {
+            const own = (title.kind === "show" ? library.shows : library.movies).find(m => m.tmdbId === title.tmdbId)
+            streamScreen.open(title, own, back)
+        }
+        onKeysRequested: keysOverlay.open(moreScreen)
+    }
+    // Weekelijkse back-up op een rustig moment na het starten
+    Timer { interval: 5 * 60000; running: selfTest === ""; repeat: true; onTriggered: { interval = 6 * 3600000; systemTools.autoBackupIfDue() } }
 
     // Programma op de kijklijst zetten of eraf halen (tegelmenu's; de gids doet het zelf)
     function toggleWatchProgramme(title, channel, url, logo) {
@@ -466,7 +532,7 @@ Rectangle {
                 showToast(qsTr("Trailer kon niet worden geopend"), 5000)
             }
         }
-        withYoutube(streamScreen.visible ? streamScreen : libraryScreen, open)
+        withYoutube(streamScreen.visible ? streamScreen : moreScreen.visible ? moreScreen : libraryScreen, open)
     }
 
     function launch(model, row, pinOk) {
@@ -501,6 +567,12 @@ Rectangle {
                 iptv.toggleReminder(it.channel, it.url, it.logo || "", it.title, it.startSecs)
                 showToast(iptv.isReminder(it.url, it.startSecs) ? qsTr("🔔 Herinnering: ") + it.title + "  ·  " + it.time : qsTr("Herinnering weg: ") + it.title, 5000)
             }
+            return
+        }
+        // 4.29: titel van de tv-aanbieder: speelt in Kijkluister zelf
+        if (model === resume && resume.isVod(row)) {
+            radioPlayer.stopPlayback()
+            resume.launch(row)
             return
         }
         // 4.25: Kijklijst: film of serie in de bibliotheek; programma kijken, terugkijken of een herinnering
@@ -1174,6 +1246,15 @@ Rectangle {
         }
     }
 
+    // 4.29: gedeelde map voor verder kijken op een andere pc
+    FolderDialog {
+        id: syncFolderDialog
+        title: qsTr("Gedeelde map kiezen")
+        onAccepted: {
+            watchSync.folder = watchSync.localPath(selectedFolder)
+            root.showToast(qsTr("Kies op je andere pc dezelfde map"), 6000)
+        }
+    }
     FileDialog {
         id: programDialog
         title: qsTr("Programma kiezen")
@@ -1299,6 +1380,8 @@ Rectangle {
     // --- Slaaptimer: na de gekozen tijd stopt alles wat speelt ---
     Item {
         id: sleepTimer
+        // 4.29: daarna ook de pc uitzetten
+        readonly property bool powerOff: { root.settingsRevision; return appModel.setting("sleepPowerOff", false) }
         property double endAt: 0
         property double now: Date.now()
         readonly property bool active: endAt > 0
@@ -1307,12 +1390,14 @@ Rectangle {
 
         function set(minutes) {
             setSeconds(minutes * 60)
-            root.showToast(minutes > 0 ? qsTr("Slaaptimer: over ") + minutes + qsTr(" minuten stopt alles") : qsTr("Slaaptimer staat uit"))
+            root.showToast(minutes <= 0 ? qsTr("Slaaptimer staat uit") : powerOff ? qsTr("Slaaptimer: over %1 minuten gaat de pc uit").arg(minutes)
+                                                                                  : qsTr("Slaaptimer: over ") + minutes + qsTr(" minuten stopt alles"))
         }
         function setSeconds(seconds) {
             endAt = seconds > 0 ? Date.now() + seconds * 1000 : 0
             now = Date.now()
             warned = false
+            powerOffCard.cancel()
             console.info("Sleep timer", seconds, "s")
         }
         property bool warned: false
@@ -1326,7 +1411,7 @@ Rectangle {
                 const left = sleepTimer.endAt - sleepTimer.now
                 if (!sleepTimer.warned && left < 60000 && left > 5000) {
                     sleepTimer.warned = true
-                    root.showToast(qsTr("Slaaptimer: over een minuut stopt alles"), 8000)
+                    root.showToast(sleepTimer.powerOff ? qsTr("Slaaptimer: over een minuut stopt alles en gaat de pc uit") : qsTr("Slaaptimer: over een minuut stopt alles"), 8000)
                 }
                 if (left <= 0) {
                     sleepTimer.endAt = 0
@@ -1340,9 +1425,12 @@ Rectangle {
         console.info("Sleep timer fired")
         radioPlayer.stopPlayback()
         if (iptvScreen.visible) iptvScreen.close()
+        if (libraryScreen.vodScreen.player.isOpen) libraryScreen.vodScreen.player.stop()
         mpc.stop()
-        showToast(qsTr("Slaaptimer: alles is gestopt. Welterusten!"), 10000)
+        if (sleepTimer.powerOff) powerOffCard.start(root.menuFocus())
+        else showToast(qsTr("Slaaptimer: alles is gestopt. Welterusten!"), 10000)
     }
+    PowerOff { id: powerOffCard }
 
     // --- Zoeken (alles, radiozenders, plaats voor het weer) ---
     property string pickerMode: ""
@@ -2053,10 +2141,14 @@ Rectangle {
 
     // Nachtmodus: 22-7 uur (of altijd) gedimd en warmer beeld, radio zachter, slaaptimer in de bovenbalk
     property bool nightActive: false
+    // 4.29: Films en series in de nieuwe stijl of die van voor 4.28
+    readonly property bool classicMedia: { settingsRevision; return appModel.setting("mediaStyle", "new") === "classic" }
     function updateNight() {
         const mode = appModel.setting("night", "auto")
         const h = new Date().getHours()
         nightActive = selfTest === "night" || mode === "on" || (mode === "auto" && (h >= 22 || h < 7))
+        // 4.29: maximaal volume 's nachts; geldt ook als het beeld niet wordt gedimd
+        homeBridge.setMaxVolume(nightActive || h >= 22 || h < 7 ? Number(systemTools.globalSetting("nightVolume", 100)) || 100 : 100)
     }
     Timer {
         interval: 60000
@@ -2321,6 +2413,7 @@ Rectangle {
         console.info("Home screen")
         if (menu.visible) menu.close()
         if (streamScreen.visible) streamScreen.close()
+        if (moreScreen.visible) moreScreen.close()
         if (picker.visible) picker.close()
         if (pinPad.visible) pinPad.close()
         if (radioPlayer.visible) radioPlayer.close()

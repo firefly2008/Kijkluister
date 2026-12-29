@@ -824,10 +824,22 @@ FocusScope {
         errorText = forbidden ? qsTr("Je aanbieder weigert deze zender (misschien kijkt er al iemand anders).")
                   : timeout ? qsTr("Zender reageert niet.")
                   : qsTr("Soms zendt een zender even niet uit, of is hij alleen in een ander land te zien.")
-        // Meteen een uitweg aanbieden: knop "Volgende zender" krijgt focus
-        if (playing) errorNext.forceActiveFocus()
+        showWayOut()
+    }
+    // --- 4.29: dezelfde zender bij een dienst die je hebt (iptvalternatives.cpp) ---
+    property var alternatives: []
+    function showWayOut() {
+        // Kinderprofiel: geen diensten van buiten
+        alternatives = profiles.kids || !home.url ? [] : iptv.alternativesForUrl(home.url).filter(a => webVideo.liveOn(a.service)).slice(0, 4)
+        console.info("IPTV: alternatives", alternatives.map(a => a.service + (a.direct ? " (channel)" : "")).join(", ") || "none")
+        // Meteen een uitweg aanbieden: de eerste dienst, of anders "Volgende zender", krijgt de focus
+        if (!playing) return
+        const first = altRow.children.length > 0 && alternatives.length > 0 ? altButtons.itemAt(0) : null
+        if (first) first.forceActiveFocus()
+        else errorNext.forceActiveFocus()
     }
     // --- 4.27.1: reservezender: dezelfde zender op een ander adres (iptvreserve.cpp) ---
+    property int stalls: 0
     function resetWatch() {
         steadySeconds = 0
         stuckSeconds = 0
@@ -873,6 +885,7 @@ FocusScope {
                 tv.lastPosition = tv.player.position
                 tv.stuckSeconds = 0
                 tv.steadySeconds += 1
+                if (tv.steadySeconds > 20) tv.stalls = 0
                 // Hij doet het: onthouden, met hoe scherp het beeld echt is
                 if (tv.steadySeconds === 5) iptv.noteWorking(tv.channel.url, playerLoader.item ? playerLoader.item.pictureHeight : 0)
                 return
@@ -881,7 +894,20 @@ FocusScope {
             if (tv.stuckSeconds >= 15) {
                 console.warn("IPTV: no picture for 15 s", tv.channel.name)
                 tv.stuckSeconds = 0
-                tv.tryReserve()
+                if (tv.tryReserve()) return
+                // Geen reservezender: nog een keer verbinden, en blijft het beeld dan stilstaan, de uitweg tonen
+                tv.stalls += 1
+                if (tv.stalls === 1) {
+                    startPlayback(500)
+                } else {
+                    tv.stalls = 0
+                    if (tv.onReserve) tv.channel = tv.home
+                    tv.player.stop()
+                    tv.stopRelay()
+                    tv.errorRaw = ""
+                    tv.errorText = qsTr("Zender reageert niet.")
+                    tv.showWayOut()
+                }
             }
         }
     }
@@ -1548,6 +1574,26 @@ FocusScope {
                 text: tv.errorText
             }
             Row {
+                id: altRow
+                anchors.horizontalCenter: parent.horizontalCenter
+                visible: tv.errorText !== "" && tv.alternatives.length > 0
+                spacing: tv.unit * 1.5
+                Repeater {
+                    id: altButtons
+                    model: tv.alternatives
+                    FocusButton {
+                        required property var modelData
+                        required property int index
+                        unit: tv.unit
+                        text: modelData.direct ? qsTr("Kijk via %1").arg(modelData.service) : qsTr("Open %1").arg(modelData.service)
+                        onClicked: root.openLiveService(modelData, tv.home.name)
+                        Keys.onLeftPressed: { const b = altButtons.itemAt(index - 1); if (b) b.forceActiveFocus() }
+                        Keys.onRightPressed: { const b = altButtons.itemAt(index + 1); if (b) b.forceActiveFocus() }
+                        KeyNavigation.down: errorNext
+                    }
+                }
+            }
+            Row {
                 anchors.horizontalCenter: parent.horizontalCenter
                 visible: tv.errorText !== ""
                 spacing: tv.unit * 1.5
@@ -1557,6 +1603,7 @@ FocusScope {
                     text: qsTr("Volgende zender")
                     onClicked: tv.zap(1)
                     KeyNavigation.right: errorExternal
+                    Keys.onUpPressed: (event) => { const b = altButtons.itemAt(0); if (b) b.forceActiveFocus(); else event.accepted = false }
                 }
                 FocusButton {
                     id: errorExternal

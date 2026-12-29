@@ -40,6 +40,16 @@ public:
     Q_INVOKABLE void search(const QString &query);
     // Alles over één titel, met prijzen en links. Antwoord via loaded()
     Q_INVOKABLE void load(const QVariantMap &title);
+    // 4.29: "Meer zoals dit" bij een titel { kind, title, year, tmdbId }; antwoord via moreFound(), daarna updated() per titel
+    Q_INVOKABLE void more(const QVariantMap &item);
+    // 4.29: beschrijving en genres in de gekozen taal bij een titel van de aanbieder; antwoord via infoFound() als er iets is
+    Q_INVOKABLE void info(const QVariantMap &item);
+    // 4.29: trailer van een titel van de aanbieder: eerst het TMDB-nummer erbij zoeken (antwoord via MediaLibrary::trailerReady)
+    Q_INVOKABLE void trailer(const QVariantMap &item);
+    // TMDB-nummer bij een titel; 0 = niet zeker genoeg. Ook voor de ondertitels
+    void identify(const QVariantMap &item, const std::function<void(int tmdbId)> &done);
+    // "NL | De Film [4K] (2019)" -> "De Film"
+    static QString plainTitle(const QString &title);
     Q_INVOKABLE static bool selfTest();
 
     static QUrl exactUrl(const QString &path);   // adres van de dienst met prijzen en links
@@ -52,6 +62,8 @@ Q_SIGNALS:
     void updated(const QVariantMap &title);
     // title.options: [{ service, name, type, price, url, how, home, logo }]; title.note: waarom prijzen ontbreken
     void loaded(const QVariantMap &title);
+    void moreFound(const QVariantMap &item, const QVariantList &titles, const QString &error);   // error: leeg, "key", "none" of "net"
+    void infoFound(const QString &key, const QVariantMap &info);
 
 private:
     using JsonCallback = std::function<void(const QJsonObject &, int httpStatus)>;
@@ -63,6 +75,7 @@ private:
     void finish(QVariantMap title, const QJsonArray &exact, const QString &netflixId);
     void setSearching(bool on);
 
+    static int bestMatch(const QJsonArray &results, const QString &title, int year, bool show);
     static QVariantMap titleFrom(const QJsonObject &o, const QString &mediaType);
     static QJsonArray providersFrom(const QJsonObject &details);
     static QJsonArray exactFrom(const QJsonObject &show);
@@ -75,6 +88,9 @@ private:
     QNetworkAccessManager m_network;
     QHash<QString, QVariantMap> m_details;   // "movie/123" -> titel met diensten (zolang Kijkluister draait, hooguit zes uur)
     QJsonObject m_exact;                     // "movie/123" -> { at, options }: een week bewaard
+    QHash<QString, int> m_ids;               // "movie|titel|jaar" -> TMDB-nummer
+    QString m_language;
     QString m_query;
+    QString m_moreKey;
     bool m_searching = false;
 };

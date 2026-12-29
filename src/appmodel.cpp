@@ -334,7 +334,7 @@ bool AppModel::launchWeb(const QString &address, bool trailer)
             QStringLiteral("--no-default-browser-check"),
             QStringLiteral("--user-data-dir=") + QDir::toNativeSeparators(dataDir() + profile),
         };
-        if (url.startsWith(QLatin1String("https://www.youtube.com/watch"))) {
+        if (trailer || url.startsWith(QLatin1String("https://www.youtube.com/watch"))) {
             args << QStringLiteral("--autoplay-policy=no-user-gesture-required");   // trailer begint vanzelf
         }
         if (news) {
@@ -840,6 +840,28 @@ void AppModel::setDirect(const QString &service, bool on)
     }
     refresh();
     qInfo() << "Direct tiles" << service << on;
+}
+
+QVariantList AppModel::liveServices() const
+{
+    QVariantList out;
+    for (const char *name : {"Ziggo GO", "NLZIET", "KPN TV", "NPO Start", "Odido TV", "Delta TV"}) {
+        const QString service = QString::fromUtf8(name);
+        out.append(QVariantMap{{QStringLiteral("name"), service}, {QStringLiteral("on"), liveOn(service)}});
+    }
+    return out;
+}
+
+bool AppModel::liveOn(const QString &service) const
+{
+    // Zonder eigen keuze: wat bij Mijn diensten aan staat, en Ziggo GO zolang de tegel op de startpagina staat
+    const bool standard = service == QLatin1String("Ziggo GO") ? !m_hidden.contains(webDefaultUrl(service)) : directOn(service);
+    return m_settings.value(key("live/") + service, standard).toBool();
+}
+
+void AppModel::setLive(const QString &service, bool on)
+{
+    m_settings.setValue(key("live/") + service, on);
 }
 
 QVariantMap AppModel::directServiceFor(const QString &path) const

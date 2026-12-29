@@ -275,6 +275,8 @@ MediaLibrary::MediaLibrary(const QString &dataDir, QObject *parent)
     m_userKey = SecureStore::value(m_settings, QStringLiteral("library/tmdbKey")).toString();
     m_apiKey = m_userKey.isEmpty() ? ApiKeys::testTmdbKey() : m_userKey;
 
+    m_language = m_settings.value(QStringLiteral("library/infoLanguage")).toString() == QLatin1String("en") ? QStringLiteral("en") : QStringLiteral("nl");
+
     QFile file(m_dataDir + QStringLiteral("/library.json"));
     if (file.open(QIODevice::ReadOnly)) {
         m_cache = QJsonDocument::fromJson(file.readAll()).object();
@@ -286,6 +288,29 @@ MediaLibrary::MediaLibrary(const QString &dataDir, QObject *parent)
 
     publish();
     m_status = summary();
+}
+
+void MediaLibrary::setInfoLanguage(const QString &language)
+{
+    const QString wanted = language == QLatin1String("en") ? QStringLiteral("en") : QStringLiteral("nl");
+    if (wanted == m_language) {
+        return;
+    }
+    m_language = wanted;
+    m_settings.setValue(QStringLiteral("library/infoLanguage"), wanted);
+    m_settings.sync();
+    Q_EMIT settingsChanged();
+    // Wat er al stond, is in de andere taal opgehaald
+    if (configured() && !m_apiKey.isEmpty() && !m_keyRejected) {
+        for (const QString &key : m_cache.keys()) {
+            QJsonObject entry = m_cache.value(key).toObject();
+            if (entry.value(QStringLiteral("source")).toString() == QLatin1String("tmdb")) {
+                entry[QStringLiteral("otherLanguage")] = true;
+                m_cache.insert(key, entry);
+            }
+        }
+        scan(false);
+    }
 }
 
 QString MediaLibrary::moviesFolder() const
@@ -418,6 +443,8 @@ void MediaLibrary::scan(bool refreshAll)
                     {QStringLiteral("year"), name.year},
                 };
                 queue << key;
+            } else if (entry.contains(QStringLiteral("otherLanguage"))) {
+                queue << key;   // taal gewijzigd: gegevens laten staan tot de nieuwe er zijn
             }
             QStringList posters{base + QStringLiteral("-poster")};
             QStringList fanart{base + QStringLiteral("-fanart")};
@@ -465,7 +492,7 @@ void MediaLibrary::scan(bool refreshAll)
                     {QStringLiteral("year"), name.year},
                 };
                 queue << key;
-            } else if (wantsEpisodeInfo(entry)) {
+            } else if (wantsEpisodeInfo(entry) || entry.contains(QStringLiteral("otherLanguage"))) {
                 // Bestaande serie bijwerken: gegevens behouden, alleen opnieuw ophalen
                 queue << key;
             }
@@ -524,7 +551,11 @@ void MediaLibrary::next()
 void MediaLibrary::finish(const QString &key, QJsonObject entry, const QString &source)
 {
     if (m_cache.contains(key)) { // kan intussen verdwenen zijn door een nieuwe scan
-        entry[QStringLiteral("source")] = source;
+        // Lukt het in de andere taal nu niet, dan blijft staan wat er was en probeert de volgende ronde het weer
+        if (source == QLatin1String("tmdb") || !entry.contains(QStringLiteral("otherLanguage"))) {
+            entry[QStringLiteral("source")] = source;
+            entry.remove(QStringLiteral("otherLanguage"));
+        }
         m_cache.insert(key, entry);
         if (!m_publishTimer.isActive()) {
             m_publishTimer.start();
@@ -649,7 +680,7 @@ void MediaLibrary::scrapeMovie(const QString &key, bool withYear)
     const QString year = start.value(QStringLiteral("year")).toString();
     QList<QPair<QString, QString>> query{
         {QStringLiteral("query"), start.value(QStringLiteral("searchTitle")).toString()},
-        {QStringLiteral("language"), QStringLiteral("nl-NL")},
+        {QStringLiteral("language"), tmdbLanguage()},
         {QStringLiteral("include_adult"), QStringLiteral("false")},
     };
     if (withYear && !year.isEmpty()) {
@@ -673,7 +704,7 @@ void MediaLibrary::scrapeMovie(const QString &key, bool withYear)
         }
         const int id = results.first().toObject().value(QStringLiteral("id")).toInt();
         tmdb(QStringLiteral("movie/%1").arg(id),
-             {{QStringLiteral("language"), QStringLiteral("nl-NL")}, {QStringLiteral("append_to_response"), QStringLiteral("credits")}},
+             {{QStringLiteral("language"), tmdbLanguage()}, {QStringLiteral("append_to_response"), QStringLiteral("credits")}},
              [this, key, id](const QJsonDocument &doc, int status) {
                  QJsonObject entry = m_cache.value(key).toObject();
                  if (status != 200) {
@@ -727,7 +758,7 @@ void MediaLibrary::scrapeShowTmdb(const QString &key, bool withYear)
     const QString year = start.value(QStringLiteral("year")).toString();
     QList<QPair<QString, QString>> query{
         {QStringLiteral("query"), start.value(QStringLiteral("searchTitle")).toString()},
-        {QStringLiteral("language"), QStringLiteral("nl-NL")},
+        {QStringLiteral("language"), tmdbLanguage()},
     };
     if (withYear && !year.isEmpty()) {
         query.append({QStringLiteral("first_air_date_year"), year});
@@ -769,7 +800,7 @@ void MediaLibrary::scrapeShowTmdb(const QString &key, bool withYear)
             }
         }
         tmdb(QStringLiteral("tv/%1").arg(id),
-             {{QStringLiteral("language"), QStringLiteral("nl-NL")}, {QStringLiteral("append_to_response"), appends.join(QLatin1Char(','))}},
+             {{QStringLiteral("language"), tmdbLanguage()}, {QStringLiteral("append_to_response"), appends.join(QLatin1Char(','))}},
              [this, key, id, sorted, appends](const QJsonDocument &doc, int status) {
                  QJsonObject entry = m_cache.value(key).toObject();
                  if (status != 200) {
@@ -798,7 +829,7 @@ void MediaLibrary::scrapeShowTmdb(const QString &key, bool withYear)
                  entry[QStringLiteral("episodeTitles")] = titles;
                  entry[QStringLiteral("episodeInfo")] = info;
                  // Veel Nederlandse afleveringsplots zijn leeg: dan Engels bijhalen en lege velden invullen.
-                 if (!hasEmptyOverview(entry, info)) {
+                 if (!entry.value(QStringLiteral("overview")).toString().isEmpty() && !hasEmptyOverview(entry, info)) {
                      finish(key, entry, QStringLiteral("tmdb"));
                      return;
                  }
@@ -811,6 +842,9 @@ void MediaLibrary::scrapeShowTmdb(const QString &key, bool withYear)
                       [this, key, sorted](const QJsonDocument &enDoc, int enStatus) {
                           QJsonObject entry = m_cache.value(key).toObject();
                           if (enStatus == 200) {
+                              if (entry.value(QStringLiteral("overview")).toString().isEmpty()) {
+                                  entry[QStringLiteral("overview")] = enDoc.object().value(QStringLiteral("overview")).toString();
+                              }
                               QJsonObject titles = entry.value(QStringLiteral("episodeTitles")).toObject();
                               QJsonObject info = entry.value(QStringLiteral("episodeInfo")).toObject();
                               QJsonObject titles2;

@@ -16,6 +16,7 @@ class WatchlistModel : public QAbstractListModel
     Q_OBJECT
     Q_PROPERTY(int count READ count NOTIFY countChanged)
     Q_PROPERTY(int revision READ revision NOTIFY revisionChanged)
+    Q_PROPERTY(bool hideAdult READ hideAdult WRITE setHideAdult NOTIFY revisionChanged)   // kinderslot dicht
 
 public:
     enum Roles { NameRole = Qt::UserRole + 1, IconRole, AccentRole, PathRole };
@@ -27,6 +28,8 @@ public:
 
     int count() const { return int(m_items.size()); }
     int revision() const { return m_revision; }
+    bool hideAdult() const { return m_hideAdult; }
+    void setHideAdult(bool hide) { if (hide != m_hideAdult) { m_hideAdult = hide; refresh(); } }
     Q_INVOKABLE QString nameAt(int row) const;
     Q_INVOKABLE QString iconAt(int row) const;        // poster of zenderlogo
     Q_INVOKABLE QString accentAt(int) const { return QStringLiteral("#1f4a44"); }
@@ -34,13 +37,13 @@ public:
     Q_INVOKABLE QString backdropAt(int row) const;
     Q_INVOKABLE QString subtitleAt(int row) const;    // "Film · 1999", "Morgen 20:30 · NPO 1"
     Q_INVOKABLE double progressAt(int row) const;    // -1 bij films en series: geen balkje
-    // kind: movie, show of tv; bij tv met de uitzending: url, startSecs, stopSecs, isNow, canReplay
+    // kind: movie, show, vod (titel van de aanbieder, zie item) of tv; bij tv met de uitzending: url, startSecs, stopSecs, isNow, canReplay
     Q_INVOKABLE QVariantMap itemAt(int row) const;
     Q_INVOKABLE bool hasCustomIcon(int) const { return false; }
     Q_INVOKABLE void move(int, int) {}
     Q_INVOKABLE void refresh();
 
-    Q_INVOKABLE bool hasTitle(const QString &path) const;                    // film of serie (pad in de bibliotheek)
+    Q_INVOKABLE bool hasTitle(const QString &path) const;                    // film of serie (pad in de bibliotheek, of vod:sleutel)
     Q_INVOKABLE bool toggleTitle(const QVariantMap &item);                   // true = staat er nu op
     Q_INVOKABLE bool hasProgramme(const QString &title) const;
     Q_INVOKABLE bool toggleProgramme(const QString &title, const QString &channel, const QString &url, const QString &logo);
@@ -65,4 +68,5 @@ private:
     QTimer m_timer;
     QTimer m_soon;
     int m_revision = 0;
+    bool m_hideAdult = false;
 };

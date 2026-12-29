@@ -20,10 +20,13 @@ FocusScope {
     property var gridModel: []
     property var gridItemAt: (index) => null
     property var progressOf: (item) => -1
+    property var badgeOf: (item) => ""     // klein label op de poster, bijvoorbeeld een vinkje
+    property int badgeRevision: 0          // omhoog = labels opnieuw bepalen
     property var metaFor: (item) => ""
     property var details: null             // meer gegevens bij de gekozen titel (beeld, beschrijving)
     property string emptyText: ""
     property bool hoverSelects: true
+    property bool classic: false           // 4.29, de stijl van voor 4.28: vaste lijst met categorieën links en alles in een raster
     property bool wide: false              // liggende vlakken in plaats van posters
     property alias gridIndex: grid.currentIndex
     readonly property alias gridCount: grid.count
@@ -57,13 +60,17 @@ FocusScope {
         if (overview && rowList.count > 0) rowList.forceActiveFocus()
         else if (!overview && grid.count > 0) grid.forceActiveFocus()
         else {
-            if (chipList.count > 0) chipList.forceActiveFocus()
+            if (chipList.count > 0 && !classic) chipList.forceActiveFocus()
             else focusRail()
             waiting = true
         }
     }
     function focusRail() {
         waiting = false
+        if (classic && catList.count > 0) {
+            catList.forceActiveFocus()
+            return
+        }
         rail.currentIndex = Math.max(0, railItems.findIndex(r => r.active === true))
         rail.forceActiveFocus()
     }
@@ -82,33 +89,37 @@ FocusScope {
         chipList.positionViewAtBeginning()
         refresh()
     }
+    function focusChips() {
+        if (classic) toolRow.enter()
+        else chipList.forceActiveFocus()
+    }
     readonly property bool contentFocused: rowList.activeFocus || grid.activeFocus
 
     MediaBackdrop {
         id: art
         anchors.fill: parent
-        source: browser.shown ? browser.shown.backdrop || "" : ""
-        poster: browser.shown ? browser.shown.poster || "" : ""
+        source: browser.shown && !browser.classic ? browser.shown.backdrop || "" : ""
+        poster: browser.shown && !browser.classic ? browser.shown.poster || "" : ""
         pictureHeight: chipList.y + chipList.height + browser.unit
     }
 
     // --- Gekozen titel ---
     Column {
         id: hero
-        x: browser.unit * 13
+        x: browser.unit * (browser.classic ? 39 : 13)
         anchors.bottom: chipList.top
         anchors.bottomMargin: browser.unit * 2.2
-        width: parent.width * 0.52
+        width: browser.classic ? parent.width - x - browser.unit * 4 : parent.width * 0.52
         spacing: browser.unit * 1.3
         readonly property bool large: appModel.fontScale > 1.1
         Text {
             textFormat: Text.PlainText   // geen HTML uit zenderlijsten/gidsen uitvoeren
             width: parent.width
             wrapMode: Text.Wrap
-            maximumLineCount: hero.large ? 1 : 2
+            maximumLineCount: hero.large || browser.classic ? 1 : 2
             elide: Text.ElideRight
             color: "white"
-            font.pixelSize: (browser.unit * 5.4) * appModel.fontScale
+            font.pixelSize: (browser.unit * (browser.classic ? 3.8 : 5.4)) * appModel.fontScale
             font.weight: Font.Bold
             lineHeight: 0.95
             text: browser.shown ? browser.shown.title || "" : ""
@@ -133,7 +144,7 @@ FocusScope {
             color: "#d6d9de"
             font.pixelSize: (browser.unit * 2) * appModel.fontScale
             lineHeight: 1.12
-            text: browser.shown ? browser.shown.overview || "" : ""
+            text: browser.shown && !browser.classic ? browser.shown.overview || "" : ""
         }
         Row {
             id: toolRow
@@ -152,7 +163,7 @@ FocusScope {
             }
             Keys.onLeftPressed: move(-1)
             Keys.onRightPressed: move(1)
-            Keys.onDownPressed: chipList.forceActiveFocus()
+            Keys.onDownPressed: browser.classic ? browser.focusContent() : chipList.forceActiveFocus()
             Keys.onUpPressed: (event) => { event.accepted = true }
             PillButton {
                 id: watchButton
@@ -194,9 +205,10 @@ FocusScope {
     ListView {
         id: chipList
         x: browser.unit * 8
-        y: browser.unit * 42
+        y: browser.unit * (browser.classic ? 22 : 42)
         width: parent.width - x
-        height: browser.unit * 5
+        height: browser.classic ? 0 : browser.unit * 5
+        visible: !browser.classic
         orientation: ListView.Horizontal
         // Geen leftMargin: die telt niet mee in positionViewAtBeginning
         header: Item { width: browser.unit * 5; height: 1 }
@@ -234,7 +246,7 @@ FocusScope {
         property string key: ""           // rij waar je het laatst op stond
         property var places: ({})          // per rij de gekozen poster, ook als de rij even weg is
         anchors.left: parent.left
-        anchors.leftMargin: browser.unit * 8
+        anchors.leftMargin: browser.unit * (browser.classic ? 34 : 8)
         anchors.right: parent.right
         anchors.top: chipList.bottom
         anchors.topMargin: browser.unit * 1.8
@@ -251,7 +263,7 @@ FocusScope {
         model: browser.rows
         onCurrentItemChanged: Qt.callLater(browser.refresh)
         Keys.onUpPressed: (event) => {
-            if (currentIndex <= 0) chipList.forceActiveFocus()
+            if (currentIndex <= 0) browser.focusChips()
             else event.accepted = false
         }
         delegate: FocusScope {
@@ -322,6 +334,7 @@ FocusScope {
                     height: posters.height
                     selected: posters.activeFocus && posters.currentIndex === index
                     progress: more ? -1 : (browser.revision, browser.progressOf(modelData))
+                    badge: more ? "" : (browser.badgeRevision, browser.badgeOf(modelData))
                     onActivated: { posters.currentIndex = index; posters.forceActiveFocus(); section.choose(index) }
                     onMenuRequested: { posters.currentIndex = index; posters.forceActiveFocus(); section.menu(index) }
                     onHovered: if (browser.hoverSelects) { posters.currentIndex = index; posters.forceActiveFocus() }
@@ -376,6 +389,7 @@ FocusScope {
             height: grid.cellHeight
             selected: grid.activeFocus && grid.currentIndex === index
             progress: (browser.revision, browser.progressOf(modelData))
+            badge: (browser.badgeRevision, browser.badgeOf(modelData))
             onActivated: { grid.currentIndex = index; grid.forceActiveFocus(); browser.activated(modelData) }
             onMenuRequested: { grid.currentIndex = index; grid.forceActiveFocus(); browser.menuRequested(modelData) }
             onHovered: if (browser.hoverSelects) { grid.currentIndex = index; grid.forceActiveFocus() }
@@ -384,7 +398,7 @@ FocusScope {
         Keys.onEnterPressed: if (count > 0) browser.activated(browser.gridItemAt(currentIndex))
         Keys.onMenuPressed: if (count > 0) browser.menuRequested(browser.gridItemAt(currentIndex))
         Keys.onUpPressed: (event) => {
-            if (currentIndex < columns) chipList.forceActiveFocus()
+            if (currentIndex < columns) browser.focusChips()
             else event.accepted = false
         }
         Keys.onLeftPressed: (event) => {
@@ -415,7 +429,7 @@ FocusScope {
     // --- Menu: smal met pictogrammen, met de namen erbij zodra je erin staat ---
     Rectangle {
         id: railBox
-        readonly property bool wide: rail.activeFocus || railHover.hovered
+        readonly property bool wide: browser.classic || rail.activeFocus || railHover.hovered
         width: browser.unit * (wide ? 34 : 8)
         height: parent.height
         clip: true
@@ -427,11 +441,11 @@ FocusScope {
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.margins: browser.unit
-            y: browser.unit * 6
+            y: browser.unit * (browser.classic ? 3 : 6)
             height: contentHeight
             interactive: false
             keyNavigationEnabled: true
-            spacing: browser.unit * 0.8
+            spacing: browser.unit * (browser.classic ? 0.2 : 0.8)
             model: browser.railItems
             delegate: Rectangle {
                 id: entry
@@ -439,7 +453,7 @@ FocusScope {
                 required property var modelData
                 readonly property bool focused: rail.activeFocus && rail.currentIndex === index
                 width: rail.width
-                height: browser.unit * 6
+                height: browser.unit * (browser.classic ? 4.8 : 6)
                 radius: browser.unit * 1.4
                 color: focused ? "white" : modelData.active || entryMouse.containsMouse ? "#2cffffff" : "transparent"
                 border.width: modelData.active && !focused ? 1 : 0
@@ -478,8 +492,68 @@ FocusScope {
             Keys.onReturnPressed: browser.railChosen(browser.railItems[currentIndex].action)
             Keys.onEnterPressed: browser.railChosen(browser.railItems[currentIndex].action)
             Keys.onRightPressed: browser.focusContent()
+            Keys.onDownPressed: (event) => {
+                if (browser.classic && currentIndex === count - 1 && catList.count > 0) catList.forceActiveFocus()
+                else event.accepted = false
+            }
+        }
+        // Klassieke stijl: alle categorieën onder elkaar
+        ListView {
+            id: catList
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.leftMargin: browser.unit
+            anchors.rightMargin: browser.unit
+            anchors.top: rail.bottom
+            anchors.topMargin: browser.unit * 2.5
+            anchors.bottom: creditText.visible ? creditText.top : parent.bottom
+            anchors.bottomMargin: browser.unit * 2
+            visible: browser.classic
+            clip: true
+            keyNavigationEnabled: true
+            highlightMoveDuration: 100
+            model: browser.classic ? browser.chips : []
+            onActiveFocusChanged: if (activeFocus) currentIndex = Math.max(0, browser.chips.findIndex(c => c.key === browser.chip))
+            delegate: Rectangle {
+                id: cat
+                required property int index
+                required property var modelData
+                readonly property bool focused: catList.activeFocus && catList.currentIndex === index
+                width: catList.width
+                height: browser.unit * 4.6
+                radius: browser.unit * 0.8
+                color: focused ? "white" : modelData.key === browser.chip ? "#2cffffff" : catMouse.containsMouse ? "#18ffffff" : "transparent"
+                Accessible.role: Accessible.Button
+                Accessible.name: modelData.label
+                Text {
+                    textFormat: Text.PlainText   // naam van de aanbieder
+                    anchors.verticalCenter: parent.verticalCenter
+                    x: browser.unit * 2
+                    width: parent.width - browser.unit * 3
+                    elide: Text.ElideRight
+                    color: cat.focused ? "#111318" : "white"
+                    font.pixelSize: (browser.unit * 2.1) * appModel.fontScale
+                    font.weight: cat.modelData.key === browser.chip ? Font.Bold : Font.Normal
+                    text: cat.modelData.label
+                }
+                MouseArea {
+                    id: catMouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    onClicked: { catList.currentIndex = cat.index; browser.chipChosen(cat.modelData.key) }
+                }
+            }
+            Keys.onReturnPressed: if (currentIndex >= 0) browser.chipChosen(browser.chips[currentIndex].key)
+            Keys.onEnterPressed: if (currentIndex >= 0) browser.chipChosen(browser.chips[currentIndex].key)
+            Keys.onRightPressed: browser.focusContent()
+            Keys.onUpPressed: (event) => {
+                if (currentIndex > 0) { event.accepted = false; return }
+                rail.currentIndex = rail.count - 1
+                rail.forceActiveFocus()
+            }
         }
         Text {
+            id: creditText
             textFormat: Text.PlainText
             anchors.bottom: parent.bottom
             anchors.bottomMargin: browser.unit * 3
