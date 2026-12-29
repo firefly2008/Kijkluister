@@ -10,6 +10,7 @@
 #include <QFutureWatcher>
 #include <QJsonObject>
 #include <QNetworkAccessManager>
+#include <QSet>
 #include <QStringList>
 #include <QVariantMap>
 
@@ -27,7 +28,9 @@ class Vod : public QAbstractListModel
     Q_PROPERTY(QStringList categories READ categories NOTIFY categoriesChanged)
     Q_PROPERTY(QString category READ category WRITE setCategory NOTIFY filterChanged)
     Q_PROPERTY(QString search READ search WRITE setSearch NOTIFY filterChanged)
-    Q_PROPERTY(QString sort READ sort WRITE setSort NOTIFY filterChanged)   // "added", "title", "year" of "rating"
+    Q_PROPERTY(QString sort READ sort WRITE setSort NOTIFY filterChanged)   // "added", "title", "year", "rating" of "genre"
+    Q_PROPERTY(QString genre READ genre WRITE setGenre NOTIFY filterChanged)   // sleutel uit genres; leeg = alle genres
+    Q_PROPERTY(QVariantList genres READ genres NOTIFY countChanged)     // in de gekozen categorie of zoekopdracht: { key, label, count }
     Q_PROPERTY(bool hideAdult READ hideAdult WRITE setHideAdult NOTIFY filterChanged)
     Q_PROPERTY(int count READ count NOTIFY countChanged)
 
@@ -52,6 +55,9 @@ public:
     void setSearch(const QString &search);
     QString sort() const { return m_sort; }
     void setSort(const QString &sort);
+    QString genre() const { return m_genre; }
+    void setGenre(const QString &genre);
+    QVariantList genres() const { return genreList(m_genreCounts); }
     bool hideAdult() const { return m_hideAdult; }
     void setHideAdult(bool hide);
     int count() const { return int(m_visible.size()); }
@@ -65,8 +71,17 @@ public:
     // Zoeken in films en series die al geladen zijn (zoekscherm); prepare() laadt ze alvast
     Q_INVOKABLE QVariantList searchAll(const QString &query, int limit = 12) const;
     Q_INVOKABLE void prepare();
+    // Genres (eigen vaste lijst, los van taal en schrijfwijze van de aanbieder); LibraryScreen zet ze naast de eigen bestanden
+    Q_INVOKABLE QVariantList allGenres() const;                      // van alles van deze soort, zoals genres
+    Q_INVOKABLE static QStringList genreKeys(const QString &text);   // "Action & Adventure" -> Actie, Avontuur
+    Q_INVOKABLE QVariantList genreItems(const QString &genre, const QString &search = {}) const;
+    Q_INVOKABLE int genreCount(const QString &genre) const;
     // Achtergrond van de startpagina (showcase.cpp): pas toegevoegd, films en series om en om, nooit titels voor volwassenen
     QVariantList newest(int limit) const;
+    // Aanbevolen (ratings.cpp): films en series die het best bij de smaak passen (taste: -1 tot 1 per genretekst), nog niet
+    // begonnen of gezien, nooit voor volwassenen. Titels uit de categorieën in liked gaan voor
+    QVariantList bestFor(const std::function<double(const QString &)> &taste, const QSet<QString> &liked,
+                         const std::function<bool(const QVariantMap &)> &wanted, int limit) const;
     bool hasAccount(const QString &id) const;
     void details(const QVariantMap &item, const std::function<void(const QVariantMap &)> &done);
 
@@ -126,6 +141,7 @@ private:
         double rating = 0;
         qint64 added = 0;
         bool adult = false;
+        quint32 genres = 0;  // bits uit de vaste lijst in vod.cpp; 0 = onbekend
     };
     struct Account {
         QString id;
@@ -143,6 +159,9 @@ private:
     static QList<Item> parseList(const QString &kind, const QString &account, const QByteArray &categories, const QByteArray &list);
     static QVariantMap parseDetails(const QString &kind, const QByteArray &data);
     static QString itemKey(const QString &kind, const QString &account, const QString &id) { return kind + QLatin1Char('/') + account + QLatin1Char('/') + id; }
+    static QVariantList genreList(const QHash<int, int> &counts);
+    static void countGenres(const Item &item, QHash<int, int> &counts);
+    QList<int> genreRows(const QString &genre, const QString &search) const;
     QVariantMap toMap(const QString &kind, const Item &item) const;
     void fetch(const QString &kind);
     void fetchNext();
@@ -171,6 +190,8 @@ private:
     QString m_kind = QStringLiteral("movie");
     QString m_category;
     QString m_search;
+    QString m_genre;
+    QHash<int, int> m_genreCounts;          // plek in de vaste lijst (-1 = onbekend) -> aantal titels
     QString m_sort = QStringLiteral("added");
     bool m_hideAdult = false;
 

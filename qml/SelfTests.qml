@@ -911,7 +911,8 @@ QtObject {
             const g = libraryScreen.viewOf(list, "", "rating", "Horror").map(i => i.title).join(",")
             const n = libraryScreen.viewOf(list, "", "added", "").map(i => i.title).join(",")
             const y = libraryScreen.viewOf(list, "19", "year", "").map(i => i.title).join(",")
-            const ok = t === "Alien,Amélie,Zorro" && s1 === "Amélie" && g === "Alien"
+            const byGenre = libraryScreen.viewOf(list, "", "genre", "").map(i => i.title).join(",")
+            const ok = t === "Alien,Amélie,Zorro" && s1 === "Amélie" && g === "Alien" && byGenre === "Zorro,Alien,Amélie"
                        && n === "Amélie,Alien,Zorro" && y === "Zorro,Alien"
                        && libraryScreen.genresOf(list).length === 5
             console.info("Library filter", ok ? "ok" : "fail", t, s1, g, n, y)
@@ -1292,6 +1293,19 @@ QtObject {
             const chosen = !vs.overview && browse.gridCount === 1 && browse.current.category === "Drama"
             vs.back()
             console.info("Media browse ok", artColor.selfTest() && rows.startsWith("Alles,") && newest && chosen && vs.visible && vs.overview && vod.count === all, rows, newest, chosen)
+            // 4.32: genre kiezen vanuit het overzicht, sorteren op genre, en Terug haalt de keuze weer weg
+            vs.askGenre()
+            const offered = vs.genreEntries(vod.genres, vod.genre).map(e => e.action).join()
+            vs.back()
+            vs.chooseGenre("genre:Actie")
+            const action = !vs.overview && vod.count === 2 && browse.gridCount === 2 && [0, 1].every(r => vod.itemAt(r).category === "Actie")
+            vs.back()
+            const oldSort = vod.sort
+            vod.sort = "genre"
+            const byGenre = [0, 1, 2, 3].map(r => vod.itemAt(r).genres || "?").join()
+            vod.sort = oldSort
+            console.info("Vod genre ok", offered === "genre:,genre:Actie,genre:Drama,genre:?," && action && vs.overview && vod.genre === "" && vod.count === all && byGenre.replace(/Action/g, "Actie") === "Actie,Actie,Drama,?",
+                         offered, action, byGenre)
             vod.hideAdult = true
             const safe = vod.count
             vod.hideAdult = false
@@ -1393,6 +1407,20 @@ QtObject {
             if (watchlist.hasTitle("vod:" + fire.key)) watchlist.toggleTitle(fire)
             const listed = watchlist.toggleTitle(fire) && watchlist.hasTitle("vod:" + fire.key) && watchlist.nameAt(0) === fire.title
             console.info("New seen ok", seen && !vod.isSeen(fire) && listed, seen, listed)
+            // 4.32: een duim bij een titel van de aanbieder; dan komt een andere film in dat genre bij Aanbevolen
+            const water = film("water")
+            const tips = () => { recommended.refresh(); const out = []; for (let i = 0; i < recommended.count; ++i) if (recommended.itemAt(i).vod) out.push(recommended.nameAt(i)); return out.join() }
+            vod.forget(water)
+            vod.setSeen(water, [], false)
+            for (const f of [fire, water]) ratings.rate(f, 0)
+            const none = tips()
+            ratings.rate(fire, 1)
+            const same = ratings.rating({ key: "x", kind: "movie", title: "NL | Testfilm Vuur [4K]" }) === 1
+            const tip = tips()
+            ratings.rate(water, -1)
+            const without = tips()
+            for (const f of [fire, water]) ratings.rate(f, 0)
+            console.info("New thumbs ok", none.indexOf("Testfilm") < 0 && same && tip === "Testfilm Water" && without === "", none, same, tip, without)
             // Klassieke stijl: alles in een raster, met de categorieën links
             const rowsBefore = vs.browser.overview
             appModel.setSetting("mediaStyle", "classic")
@@ -1782,7 +1810,10 @@ QtObject {
             const keys = libraryScreen.rows.map(r => r.key)
             libraryScreen.setView("vuur", "title", "")
             const found = libraryScreen.items.some(i => i.key && /vuur/i.test(i.title))
-            say("films together", libraryScreen.visible && libraryScreen.combined && keys.indexOf("vod:Alles") >= 0 && found, keys.join(), found)
+            libraryScreen.setView("", "genre", "Actie")
+            const both = libraryScreen.items.filter(i => i.key).length
+            say("films together", libraryScreen.visible && libraryScreen.combined && keys.indexOf("vod:Alles") >= 0 && found && both === 2, keys.join(), found, both)
+            libraryScreen.setView("", "title", "")
             libraryScreen.choose("overview")
             libraryScreen.openProvider(vod.searchAll("vuur")[0])
             soon(1500, () => {

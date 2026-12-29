@@ -15,9 +15,9 @@ FocusScope {
     readonly property var allItems: section === "movies" ? library.movies : library.shows
     // Zoeken, sorteren en genre-filter (alleen in de weergave; de bibliotheek zelf blijft gelijk)
     property string searchText: ""
-    property string sortMode: "title"     // title | year | rating | added
+    property string sortMode: "title"     // title | year | rating | added | genre
     property string genreFilter: ""       // "" = alle genres
-    readonly property var sortModes: ["title", "added", "year", "rating"]
+    readonly property var sortModes: ["title", "added", "year", "rating", "genre"]
     readonly property var genres: genresOf(allItems)
     // Ook films en series van de tv-aanbieder in dit scherm
     readonly property bool combined: library.configured && vod.available && !profiles.kids && !root.classicMedia
@@ -25,9 +25,11 @@ FocusScope {
     property int vodRevision: 0
     readonly property var vodMatches: {
         vodRevision
+        if (combined && genreFilter !== "" && vod.kind === vodKind) return vod.genreItems(genreFilter, searchText)
         return combined && searchText !== "" && genreFilter === "" ? vod.searchAll(searchText, 60).filter(i => i.kind === vodKind) : []
     }
-    readonly property var items: viewOf(allItems, searchText, sortMode, genreFilter).concat(vodMatches)
+    readonly property var items: genreFilter !== "" && vodMatches.length > 0 ? viewOf(viewOf(allItems, searchText, sortMode, genreFilter).concat(vodMatches), "", sortMode, "")
+                                                                            : viewOf(allItems, searchText, sortMode, genreFilter).concat(vodMatches)
     readonly property bool filtered: searchText !== "" || genreFilter !== ""
 
     function normalize(text) {
@@ -45,12 +47,44 @@ FocusScope {
         return Object.keys(seen).sort((a, b) => a.localeCompare(b))
     }
 
+    // De eigen genres heten zoals bij TMDB; die van de aanbieder (vod.cpp) kunnen anders heten: "Action & Adventure" is ook Actie
+    function genreTest(genre) {
+        if (genre === "") return () => true
+        if (genre === "?") return it => !it.genres
+        const exact = it => String(it.genres || "").split(" / ").indexOf(genre) >= 0
+        if (genres.includes(genre)) return exact
+        const keys = vod.genreKeys(genre)
+        return it => exact(it) || vod.genreKeys(String(it.genres || "")).some(k => keys.includes(k))
+    }
+    function genreName(key) {
+        const found = genres.includes(key) ? undefined : vod.allGenres().find(g => g.key === key)
+        return found ? found.label : key
+    }
+    function askGenre() {
+        const list = genres.map(g => ({ key: g, label: g, count: viewOf(allItems, "", "title", g).length + (combined ? vod.genreCount(g) : 0) }))
+        const more = combined && vod.kind === vodKind ? vod.allGenres().filter(g => !genres.includes(g.label)) : []
+        for (const g of more) list.push({ key: g.key, label: g.label, count: g.count + viewOf(allItems, "", "title", g.key).length })
+        list.sort((a, b) => (a.key === "?") - (b.key === "?") || a.label.localeCompare(b.label))
+        genreMenu.open(qsTr("Genre"), vodScreen.genreEntries(list, genreFilter), browser)
+    }
+    function chooseGenre(action) {
+        if (!action.startsWith("genre:")) return
+        const key = action.slice(6)
+        if (key === "" && searchText === "") {
+            choose("overview")
+            return
+        }
+        setView(searchText, sortMode, key)
+        browser.focusContent()
+    }
+
     function viewOf(list, search, sort, genre) {
+        const fits = genreTest(genre)
         const words = normalize(search).split(/\s+/).filter(w => w !== "")
         const out = []
         for (let i = 0; i < (list ? list.length : 0); ++i) {
             const it = list[i]
-            if (genre !== "" && String(it.genres || "").split(" / ").indexOf(genre) < 0) continue
+            if (!fits(it)) continue
             if (words.length > 0) {
                 const hay = normalize((it.title || "") + " " + (it.year || "") + " " + (it.genres || ""))
                 if (!words.every(w => hay.indexOf(w) >= 0)) continue
@@ -64,6 +98,9 @@ FocusScope {
             out.sort((a, b) => (Number(b.rating) || 0) - (Number(a.rating) || 0) || byTitle(a, b))
         } else if (sort === "added") {
             out.sort((a, b) => (Number(b.added) || 0) - (Number(a.added) || 0) || byTitle(a, b))
+        } else if (sort === "genre") {
+            const first = (it) => String(it.genres || "").split(" / ")[0]
+            out.sort((a, b) => (first(a) === "") - (first(b) === "") || first(a).localeCompare(first(b)) || byTitle(a, b))
         } else {
             out.sort(byTitle)
         }
@@ -72,7 +109,7 @@ FocusScope {
 
     function sortLabel(mode) {
         return mode === "year" ? qsTr("Jaar") : mode === "rating" ? qsTr("Score")
-             : mode === "added" ? qsTr("Nieuw toegevoegd") : qsTr("Titel")
+             : mode === "added" ? qsTr("Nieuw toegevoegd") : mode === "genre" ? qsTr("Genre") : qsTr("Titel")
     }
 
     // Rijen op het overzicht; pas bij drie titels krijgt een genre een eigen rij
@@ -419,6 +456,8 @@ FocusScope {
             vodScreen.back()
         } else if (titleMenu.visible) {
             titleMenu.back()
+        } else if (genreMenu.visible) {
+            genreMenu.back()
         } else if (searchBox.visible) {
             searchBox.close()
         } else if (setup.visible) {
@@ -514,26 +553,19 @@ FocusScope {
         }
         PillButton {
             unit: lib.unit * 0.85
+            visible: lib.genres.length > 0 || lib.genreFilter !== "" || (lib.combined && vod.genres.length > 0)
+            checked: lib.genreFilter !== ""
+            accent: browser.backdrop.accent
+            icon: "\uE71C"
+            text: lib.genreFilter === "" ? qsTr("Genre") : qsTr("Genre: ") + lib.genreName(lib.genreFilter)
+            onClicked: lib.askGenre()
+        }
+        PillButton {
+            unit: lib.unit * 0.85
             visible: !lib.overview || browser.classic
             icon: "\uE8CB"
             text: qsTr("Sorteren: ") + lib.sortLabel(lib.sortMode)
             onClicked: lib.cycleSort()
-        }
-    }
-
-    // 4.26: duim omhoog of omlaag; telt mee bij Aanbevolen
-    component ThumbButton: PillButton {
-        property int value: 1
-        unit: lib.unit
-        readonly property bool chosen: lib.detail !== null && (ratings.revision, ratings.rating(lib.detail)) === value
-        checked: chosen
-        accent: page.accent
-        icon: value > 0 ? "\uE8E1" : "\uE8E0"
-        Accessible.name: value > 0 ? qsTr("Duim omhoog") : qsTr("Duim omlaag")
-        onClicked: {
-            ratings.rate(lib.detail, value)
-            message.text = !chosen ? qsTr("Duim weggehaald") : value > 0 ? qsTr("Je ziet hier vaker iets van bij Aanbevolen") : qsTr("Je ziet hier minder van bij Aanbevolen")
-            messageTimer.restart()
         }
     }
 
@@ -610,8 +642,20 @@ FocusScope {
             text: qsTr("Uit Verder kijken")
             onClicked: lib.forgetTitle(lib.detail)
         }
-        ThumbButton { value: 1 }
-        ThumbButton { value: -1 }
+        ThumbButton {
+            unit: lib.unit
+            value: 1
+            item: lib.detail
+            accent: page.accent
+            onRated: (text) => { message.text = text; messageTimer.restart() }
+        }
+        ThumbButton {
+            unit: lib.unit
+            value: -1
+            item: lib.detail
+            accent: page.accent
+            onRated: (text) => { message.text = text; messageTimer.restart() }
+        }
         PillButton {
             unit: lib.unit
             icon: "\uE72B"
@@ -727,6 +771,11 @@ FocusScope {
         }
     }
 
+    MenuOverlay {
+        id: genreMenu
+        z: 35
+        onChosen: (action) => lib.chooseGenre(action)
+    }
     MenuOverlay {
         id: titleMenu
         property var item: null

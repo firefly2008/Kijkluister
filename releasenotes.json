@@ -1,5 +1,19 @@
 [
   {
+    "version": "4.32.0",
+    "date": "2026-12-29",
+    "notes": [
+      "Films en series op genre: kies met de knop Genre bijvoorbeeld Actie of Komedie, ook bij je tv-aanbieder. Sorteren op genre kan ook",
+      "Duim omhoog of omlaag bij films en series van je tv-aanbieder, en titels van je aanbieder bij Aanbevolen",
+      "Foto's van de acteurs bij films en series van je tv-aanbieder (met je eigen TMDB-sleutel)"
+    ],
+    "notes_en": [
+      "Movies and series by genre: use the Genre button to pick Action or Comedy, for example, also for your TV provider. You can sort by genre too",
+      "Thumbs up or down for movies and series from your TV provider, and titles from your provider in Recommended",
+      "Photos of the actors for movies and series from your TV provider (with your own TMDB key)"
+    ]
+  },
+  {
     "version": "4.31.1",
     "date": "2026-12-29",
     "notes": [

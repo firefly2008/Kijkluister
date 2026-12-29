@@ -4,22 +4,25 @@
 #pragma once
 
 #include <QAbstractListModel>
+#include <QElapsedTimer>
 #include <QTimer>
 #include <QVariantList>
 
 class IptvModel;
 
 class Ratings;
+class Vod;
 
 class RecommendModel : public QAbstractListModel
 {
     Q_OBJECT
     Q_PROPERTY(int count READ count NOTIFY countChanged)
+    Q_PROPERTY(bool withVod READ withVod WRITE setWithVod NOTIFY withVodChanged)   // titels van de tv-aanbieder; niet in een kinderprofiel
     Q_PROPERTY(int revision READ revision NOTIFY revisionChanged)
 
 public:
     enum Roles { NameRole = Qt::UserRole + 1, IconRole, AccentRole, PathRole };
-    explicit RecommendModel(IptvModel *iptv, Ratings *ratings, QObject *parent = nullptr);
+    explicit RecommendModel(IptvModel *iptv, Ratings *ratings, Vod *vod, QObject *parent = nullptr);
 
     int rowCount(const QModelIndex &parent = {}) const override;
     QVariant data(const QModelIndex &index, int role) const override;
@@ -27,6 +30,8 @@ public:
 
     int count() const { return int(m_items.size()); }
     int revision() const { return m_revision; }
+    bool withVod() const { return m_withVod; }
+    void setWithVod(bool on);
     Q_INVOKABLE QString nameAt(int row) const;        // titel van het programma
     Q_INVOKABLE QString iconAt(int row) const;        // logo van de zender
     Q_INVOKABLE QString accentAt(int) const { return QStringLiteral("#3b2a5c"); }
@@ -42,10 +47,14 @@ public:
 Q_SIGNALS:
     void countChanged();
     void revisionChanged();
+    void withVodChanged();
 
 private:
     IptvModel *m_iptv;
     Ratings *m_ratings;
+    Vod *m_vod;
+    bool m_withVod = false;
+    QElapsedTimer m_prepared;
     QVariantList m_items;
     QTimer m_timer;
     QTimer m_soon;

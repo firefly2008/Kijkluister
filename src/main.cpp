@@ -652,7 +652,7 @@ int main(int argc, char *argv[])
                      });
     NowTvModel nowTv(&iptv);
     view.rootContext()->setContextProperty(QStringLiteral("nowTv"), &nowTv);
-    RecommendModel recommended(&iptv, &ratings);
+    RecommendModel recommended(&iptv, &ratings, &vod);
     view.rootContext()->setContextProperty(QStringLiteral("recommended"), &recommended);
     WatchlistModel watchlist(appDataDir(), &iptv, &library);
     view.rootContext()->setContextProperty(QStringLiteral("watchlist"), &watchlist);
