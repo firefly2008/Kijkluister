@@ -297,12 +297,15 @@ FocusScope {
     }
     function openManageMenu() {
         const off = iptv.offChannels().length, hidden = iptv.hiddenGroupCount()
-        tvMenu.open(qsTr("Zenders beheren"), [
+        const list = [{ label: qsTr("Bronnen: je zenderlijsten en tv-abonnement…"), action: "manage-sources" }]
+        if (!profiles.kids) list.push(
             { label: channelTest.running ? qsTr("Zenders testen (bezig: %1 van %2)").arg(channelTest.done).arg(channelTest.total)
                                          : qsTr("Zenders testen") + (off > 0 ? "  ·  " + off + qsTr(" uitgezet") : ""), action: "manage-test" },
             { label: qsTr("Categorieën beheren") + (hidden > 0 ? "  ·  " + hidden + qsTr(" verborgen") : ""), action: "manage-groups" },
-            { label: qsTr("Beste kwaliteit bovenaan: ") + (iptv.bestFirst ? qsTr("aan") : qsTr("uit")), action: "manage-best" }
-        ], manageButton, qsTr("Naam, logo of gids van één zender wijzigen kan met Menu (☰) op die zender."))
+            { label: qsTr("Beste kwaliteit bovenaan: ") + (iptv.bestFirst ? qsTr("aan") : qsTr("uit")), action: "manage-best" })
+        list.push({ label: qsTr("Zenders en gids opnieuw ophalen"), action: "manage-reload" }, { label: qsTr("Terug"), action: "" })
+        tvMenu.open(qsTr("Zenders beheren"), list, manageButton,
+                    profiles.kids ? "" : qsTr("Naam, logo of gids van één zender wijzigen kan met Menu (☰) op die zender."))
     }
     function openGroupMenu(index) {
         const name = iptv.groups[index]
@@ -319,13 +322,14 @@ FocusScope {
     function handleManage(action) {
         if (action === "manage-test") channelTestPanel.open(menuGroup || iptv.group)
         else if (action === "manage-groups") categoryPanel.open()
+        else if (action === "manage-sources") sources.open()
+        else if (action === "manage-reload") iptv.reload()
         else if (action === "manage-best") {
             iptv.bestFirst = !iptv.bestFirst
             openManageMenu()
-            tvMenu.currentIndex = 2
         } else if (action === "group-hide") {
             iptv.setGroupsHidden([menuGroup], true)
-            toast(qsTr("%1 verborgen. Terughalen kan bij Beheer.").arg(menuGroup))
+            toast(qsTr("%1 verborgen. Terughalen kan bij Zenders beheren.").arg(menuGroup))
         } else if (action === "group-reset") {
             iptv.resetChannelOrder(menuGroup)
         } else {
@@ -359,7 +363,7 @@ FocusScope {
             toast(qsTr("Pijltjes: verplaatsen.  OK: klaar."))
         }
         else if (action === "off") {
-            toast(qsTr("%1 uitgezet. Weer aanzetten kan bij Beheer → Zenders testen.").arg(iptv.nameForUrl(menuUrl)))
+            toast(qsTr("%1 uitgezet. Weer aanzetten kan bij Zenders beheren → Zenders testen.").arg(iptv.nameForUrl(menuUrl)))
             iptv.setChannelsOff([menuUrl], true)
             grid.currentIndex = Math.min(Math.max(0, row), iptv.count - 1)
         }
@@ -1301,7 +1305,7 @@ FocusScope {
                 id: vodButton
                 unit: tv.unit
                 visible: vod.available && !profiles.kids
-                text: qsTr("Films en series")
+                text: qsTr("Films & Series")
                 onClicked: tv.vodRequested(vodButton)
                 KeyNavigation.right: gridButton
                 KeyNavigation.down: grid
@@ -1321,34 +1325,15 @@ FocusScope {
                 text: recorder.recording ? qsTr("●  Opnames") : qsTr("Opnames")
                 onClicked: recordPanel.open(iptv.channelAt(Math.max(0, grid.currentIndex)), recordingsButton)
                 KeyNavigation.left: gridButton
-                KeyNavigation.right: sourcesButton
-                KeyNavigation.down: grid
-            }
-            FocusButton {
-                id: sourcesButton
-                unit: tv.unit
-                text: qsTr("Bronnen")
-                onClicked: sources.open()
-                KeyNavigation.left: recordingsButton
-                KeyNavigation.right: manageButton.visible ? manageButton : reloadButton
+                KeyNavigation.right: manageButton
                 KeyNavigation.down: grid
             }
             FocusButton {
                 id: manageButton
                 unit: tv.unit
-                visible: !profiles.kids
-                text: qsTr("Beheer")
+                text: qsTr("Zenders beheren")
                 onClicked: tv.openManageMenu()
-                KeyNavigation.left: sourcesButton
-                KeyNavigation.right: reloadButton
-                KeyNavigation.down: grid
-            }
-            FocusButton {
-                id: reloadButton
-                unit: tv.unit
-                text: qsTr("Vernieuwen")
-                onClicked: iptv.reload()
-                KeyNavigation.left: manageButton.visible ? manageButton : sourcesButton
+                KeyNavigation.left: recordingsButton
                 KeyNavigation.right: backButton
                 KeyNavigation.down: grid
             }
@@ -1357,7 +1342,7 @@ FocusScope {
                 unit: tv.unit
                 text: qsTr("Terug")
                 onClicked: tv.close()
-                KeyNavigation.left: reloadButton
+                KeyNavigation.left: manageButton
                 KeyNavigation.down: grid
             }
         }
@@ -1500,7 +1485,7 @@ FocusScope {
                 color: "#9fb4d0"
                 font.pixelSize: (tv.unit * 2.6) * appModel.fontScale
                 text: iptv.busy ? qsTr("Zenders laden…")
-                      : iptv.sources.length === 0 ? qsTr("Nog geen bron: kies Bronnen om een M3U-lijst of Xtream-account toe te voegen")
+                      : iptv.sources.length === 0 ? qsTr("Nog geen bron: kies Zenders beheren → Bronnen om een M3U-lijst of Xtream-account toe te voegen")
                       : iptv.search !== "" ? qsTr("Geen zender gevonden")
                       : iptv.group === "Favorieten" ? qsTr("Nog geen favorieten: druk F2 of X op een zender")
                       : qsTr("Geen zenders in deze groep")
@@ -1787,13 +1772,13 @@ FocusScope {
             }
         }
 
-        // Zenderbalk onderaan, verschijnt bij wisselen of Enter
+        // Zenderbalk onderaan, verschijnt bij wisselen of OK
         Rectangle {
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.bottom: parent.bottom
             height: tv.unit * 26
-            opacity: infoTimer.running || tv.pinInfo || tv.errorText !== "" ? 1 : 0
+            opacity: infoTimer.running || tv.pinInfo || playerBar.visible || tv.errorText !== "" ? 1 : 0
             visible: opacity > 0 && !zapBar.visible
             Behavior on opacity { NumberAnimation { duration: 250 } }
             gradient: Gradient {
@@ -1884,17 +1869,14 @@ FocusScope {
                         font.pixelSize: (tv.unit * 2.2) * appModel.fontScale
                         text: iptv.epgStatus === qsTr("Gids laden…") ? qsTr("Gids laden…") : qsTr("Geen gidsinformatie voor deze zender")
                     }
+                    Item { visible: playerBar.visible; width: 1; height: playerBar.height + tv.unit * 0.6 }   // plek voor de knoppen
                     HintBar {
+                        visible: !playerBar.visible
                         unit: tv.unit * 0.85
                         items: [
                             { pad: "✛", key: "↑ ↓", label: qsTr("Zapbalk") },
-                            { pad: "A", key: qsTr("Enter"), label: qsTr("Tv-gids") },
-                            { pad: qsTr("RB"), key: "R", label: qsTr("Opnemen") },
+                            { pad: "A", key: qsTr("Enter"), label: qsTr("Knoppen") },
                             { pad: "☰", key: qsTr("Menu"), label: qsTr("888, taal, meer") },
-                            { pad: "", key: "B", label: iptv.archiveDays(tv.home.url || "") > 0 ? qsTr("Vanaf het begin") : "" },
-                            { pad: "", key: "0", label: qsTr("Vorige zender") },
-                            { pad: "", key: "⏯", label: qsTr("Pauze") },
-                            { pad: "", key: "G", label: qsTr("Gids") },
                             { pad: "B", key: qsTr("Esc"), label: qsTr("Terug") }
                         ].filter(it => it.label !== "")
                     }
@@ -1909,8 +1891,8 @@ FocusScope {
         Keys.onDownPressed: zapBar.open(tv.playingRow, 1)
         Keys.onLeftPressed: tv.tsMode || tv.replayMode ? tv.seek(-10) : tv.showInfo()
         Keys.onRightPressed: tv.tsMode || tv.replayMode ? tv.seek(30) : tv.showInfo()
-        Keys.onReturnPressed: if (!tv.commitNumber()) tv.openGuide(tv.playingRow)
-        Keys.onEnterPressed: if (!tv.commitNumber()) tv.openGuide(tv.playingRow)
+        Keys.onReturnPressed: if (!tv.commitNumber()) tv.openBar()
+        Keys.onEnterPressed: if (!tv.commitNumber()) tv.openBar()
         Keys.onMenuPressed: tv.openPlayerMenu()
         Keys.onPressed: (event) => {
             if (event.text.length === 1 && event.text >= "0" && event.text <= "9") {
@@ -1980,6 +1962,7 @@ FocusScope {
             anchors.fill: parent
             hoverEnabled: true
             onPositionChanged: tv.showInfo()
+            onClicked: tv.openBar()
             onDoubleClicked: tv.stop()
         }
     }
@@ -2032,6 +2015,28 @@ FocusScope {
         onNotify: (text) => tv.toast(text)
         onNumberTyped: (digit) => tv.digit(digit)
     }
+
+    // OK tijdens het kijken: knoppen onder de infobalk
+    function openBar() {
+        if (!playing || errorText !== "" || !player) return
+        playerBar.open()
+    }
+    readonly property alias bar: playerBar         // test
+    PlayerBar {
+        id: playerBar
+        tv: tv
+        unit: tv.unit
+        anchors.left: parent.left
+        anchors.leftMargin: tv.unit * 20
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: tv.unit * 4
+        z: 45
+        returnFocusTo: playerView
+        onDigitTyped: (digit) => tv.digit(digit)
+    }
+    onPlayingChanged: if (!playing) playerBar.visible = false
+    onErrorTextChanged: if (errorText !== "") playerBar.close()
 
     MenuOverlay {
         id: tvMenu

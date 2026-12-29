@@ -182,7 +182,14 @@ int ResumeModel::rowOf(const QVariantMap &item) const
 {
     const QString path = QDir::toNativeSeparators(item.value(QStringLiteral("path")).toString()).toLower();
     const bool show = item.value(QStringLiteral("kind")) == QLatin1String("show");
+    const QString key = item.value(QStringLiteral("key")).toString();   // alleen titels van de tv-aanbieder
     for (int row = 0; row < m_items.size(); ++row) {
+        if (!key.isEmpty()) {
+            if (m_items.at(row).value(QStringLiteral("file")).toString() == QLatin1String("vod:") + key) {
+                return row;
+            }
+            continue;
+        }
         const QVariantMap &m = m_items.at(row);
         if (m.value(QStringLiteral("kind")) == QLatin1String("vod")) {
             continue;

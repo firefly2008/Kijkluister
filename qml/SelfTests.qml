@@ -134,6 +134,13 @@ QtObject {
             appModel.setSetting("showcase", true)
             if (!iptv.sources.some(s => s.name === "Testaanbieder thema")) iptv.addSource("m3u-url", "Testaanbieder thema", selfTestTv + "/get.php?username=thema&password=w&type=m3u_plus&output=ts", "", "")
             testStep.run(3000, testThemes)
+        } else if (selfTest === "menus") {
+            // 4.31: menu's, tabblad Films & Series, het gezamenlijke filmscherm en de knoppen onder de infobalk
+            appModel.setSetting("layout", "classic")
+            root.layoutName = "classic"
+            if (!iptv.sources.some(s => s.name === "Testaanbieder Xtream")) iptv.addSource("m3u-url", "Testaanbieder Xtream", selfTestTv + "/get.php?username=u&password=w&type=m3u_plus&output=ts", "", "")
+            library.configureFolders([selfTestRecordDir], [], "")
+            testStep.run(3000, testMenus)
         } else if (selfTest === "nieuw430") {
             iptv.addSource("m3u-url", "Hapertest", selfTestTv + "/hapert.m3u", "", "")
             const ready = (left) => testStep.run(1000, () => {
@@ -379,7 +386,7 @@ QtObject {
                 apiKeys.setUnsplashKey("")
             })
         } else if (selfTest === "settingsgroups") {
-            const groups = ["home", "look", "family", "devices", "tv", "system"]
+            const groups = ["home", "look", "family", "devices", "play", "tv", "radio", "services", "system"]
             let n = 0
             const next = () => {
                 if (n >= groups.length) return
@@ -1675,6 +1682,124 @@ QtObject {
             recorder.toggleSchedule("Testzender 2", iptv.channelAt(1).url, "Tweede", now + 8, now + 1800)
             testStep.run(33000, () => console.info("Margins ok", recorder.recording && recorder.channel === "Testzender 2", recorder.channel))
         }
+    }
+
+    // --- 4.31: menu's ---
+    function testMenus() {
+        const steps = []
+        const add = (ms, fn) => steps.push([ms, fn])
+        const next = () => { const s = steps.shift(); if (s) testStep.run(s[0], () => { s[1](); next() }) }
+        // Vanuit een stap: eerst dit nog, dan pas de volgende stap
+        const soon = (ms, fn) => steps.unshift([ms, fn])
+        const wait = (left, ready, then) => soon(500, () => { if (ready() || left <= 0) then(); else wait(left - 1, ready, then) })
+        const say = (name, ok, ...more) => console.info("Menu " + name + " ok", ok, ...more)
+        const focus = () => root.Window.window ? root.Window.window.activeFocusItem : null
+        const pick = (action) => menu.choose(menu.entries.findIndex(e => e.action === action))
+        const at = () => menu.visible ? menu.title + ">" + menu.entries[menu.currentIndex].action : "-"
+        const seen = []
+        const note = () => seen.push(at())
+        const vs = libraryScreen.vodScreen
+
+        // Kinderslot: ook via het menu op een tegel en via een omweg naar een groep
+        add(100, () => {
+            parental.setPin("2468")
+            parental.lockNow()
+            root.focusSection(0, 0, false)
+            root.openTileMenu(webVideo, 0, root.mediaGrid())
+        })
+        add(600, () => {
+            const list = menu.entries.map(e => e.action)
+            say("tile", list[0] === "tile-open" && list.indexOf("move-menu") > 0 && !list.some(a => /^(row|move)-(up|down|left|right)$/.test(a)) && list.length <= 9, list.join())
+            pick("personalize-menu")
+        })
+        add(600, () => {
+            const asked = pinPad.visible && !menu.visible
+            pinPad.close()
+            settingsMenus.handleMenuAction("grp:tv")
+            soon(600, () => {
+                const again = pinPad.visible && !menu.visible
+                for (const digit of ["2", "4", "6", "8"]) pinPad.press(digit)
+                soon(900, () => {
+                    say("pin", asked && again && menu.visible && !pinPad.visible, asked, again, at())
+                    menu.close()
+                    parental.disable("2468")
+                    settingsMenus.openPersonalizeMenu()
+                })
+            })
+        })
+        // Blijven staan na een schakelaar, en Esc is één stap terug
+        add(2500, () => { note(); pick("grp:look") })
+        add(500, () => { note(); pick("font-scale") })
+        add(500, () => { note(); pick("font-scale") })
+        add(500, () => { note(); menu.back() })
+        add(500, () => { note(); pick("grp:play") })
+        add(500, () => pick("intro-skip"))
+        add(500, () => { note(); menu.back() })
+        add(500, () => { note(); menu.back() })
+        add(500, () => { note(); menu.back() })
+        add(500, () => {
+            note()
+            say("steps", seen[1].endsWith(">layout") && seen[2].endsWith(">font-scale") && seen[3] === seen[2] && seen[4].endsWith(">grp:look")
+                         && seen[6].endsWith(">intro-skip") && seen[7].endsWith(">grp:play") && seen[8] === "-", seen.join(" | "))
+            // Tabblad Films & Series
+            settingsMenus.handleMenuAction("layout")
+        })
+        add(1500, () => {
+            if (menu.visible) menu.close()
+            tabList.forceActiveFocus()
+            root.selectTab(root.visibleTabs.findIndex(t => t.id === "films"))
+            root.enterTabContent()
+        })
+        add(1500, () => {
+            const button = homeTabs.filmsButton
+            say("films tab", root.tabId() === "films" && button.activeFocus && button.visible, root.tabId(), String(button), String(focus()), focus() ? focus().text : "")
+            button.clicked()
+        })
+        add(2500, () => wait(20, () => libraryScreen.rows.some(r => String(r.key).startsWith("vod:")), together))
+        const together = () => {
+            const keys = libraryScreen.rows.map(r => r.key)
+            libraryScreen.setView("vuur", "title", "")
+            const found = libraryScreen.items.some(i => i.key && /vuur/i.test(i.title))
+            say("films together", libraryScreen.visible && libraryScreen.combined && keys.indexOf("vod:Alles") >= 0 && found, keys.join(), found)
+            libraryScreen.choose("overview")
+            libraryScreen.openProvider(vod.searchAll("vuur")[0])
+            soon(1500, () => {
+                const there = vs.visible && vs.detail !== null
+                vs.back()
+                soon(700, () => {
+                    const overview = libraryScreen.visible && !vs.visible
+                    libraryScreen.close()
+                    soon(700, () => {
+                        say("films back", there && overview && !libraryScreen.visible && homeTabs.filmsButton.activeFocus, there, overview, String(focus()))
+                        settingsMenus.handleMenuAction("layout")
+                        menu.close()
+                        playPart()
+                    })
+                })
+            })
+        }
+        // OK tijdens live tv
+        const playPart = () => {
+            iptv.group = iptv.groups.indexOf("Test") >= 0 ? "Test" : iptv.groups[0]
+            iptvScreen.open(root.mediaGrid())
+            iptvScreen.play(0)
+            soon(5000, () => {
+                iptvScreen.openBar()
+                soon(700, () => {
+                    const bar = iptvScreen.bar, shown = bar.visible && bar.width > 500
+                    const names = bar.buttons().map(b => b.text)
+                    bar.move(1)
+                    const moved = bar.buttons()[1].activeFocus
+                    bar.close()
+                    soon(500, () => {
+                        say("player bar", shown && moved && !bar.visible && iptvScreen.playing, shown, moved, bar.width, String(focus()), focus() ? focus().text : "", names.join())
+                        iptvScreen.openBar()
+                        soon(700, () => console.info("Menu test done"))
+                    })
+                })
+            })
+        }
+        next()
     }
 
     // --- 4.31: thema's ---

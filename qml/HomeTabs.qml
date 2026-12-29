@@ -12,6 +12,8 @@ Item {
     property alias liveButton: liveButton
     property alias guideButton: guideButton
     property alias teletextButton: teletextButton
+    property alias filmsButton: filmsButton
+    readonly property bool buttonFocused: filmsButton.activeFocus || showsButton.activeFocus || findButton.activeFocus || freeButton.activeFocus
     function heroNumbers() { return [heroText.mapToItem(tabsHero, 0, 0).y, openButton.mapToItem(tabsHero, 0, openButton.height).y, tabsHero.height, heroText.implicitHeight, heroText.scale].map(n => n.toFixed(2)).join(" ") }
     // Staat de knop Openen helemaal in het vlak? (zelftest)
     function openButtonFits() {
@@ -21,8 +23,8 @@ Item {
     property alias previewActive: previewLoader.active
     visible: root.tabsMode
     height: root.tabsMode ? tabBar.height + tabsHero.anchors.topMargin + tabsHero.height : 0
-    // Thema's: het grote vlak alleen nog op TV & Gids, en bij Voor jou zolang er geen films van de aanbieder zijn
-    readonly property bool bigArea: root.tabsMode && (!root.themed || root.tabId() === "tv" || (root.tabId() === "foryou" && !root.showcaseOn))
+    // Thema's: het grote vlak alleen nog op TV & Gids en Films & Series, en bij Voor jou zolang er geen films van de aanbieder zijn
+    readonly property bool bigArea: root.tabsMode && (!root.themed || root.tabId() === "tv" || root.tabId() === "films" || (root.tabId() === "foryou" && !root.showcaseOn))
 
     // Geen voorbeeld van zenders die via de site van de omroep lopen of achter het kinderslot zitten
     function previewOk(url, name) {
@@ -138,10 +140,11 @@ Item {
             readonly property string heroKind: root.focusModel ? root.focusKind : (root.sectionDefs.length > 0 ? (root.sectionDefs[0].label || root.sectionDefs[0].title) : "")
             readonly property string heroSub: heroModel && heroRow >= 0 && heroModel.subtitleAt ? (heroModel.revision, heroModel.subtitleAt(heroRow)) : ""
             readonly property string ownBackdrop: heroModel && heroRow >= 0 && heroModel.backdropAt ? (heroModel.revision, heroModel.backdropAt(heroRow)) : ""
-            // Geen eigen plaatje: bij Voor jou het plaatje van het laatste wat je keek
-            readonly property string heroBackdrop: ownBackdrop !== "" ? ownBackdrop
-                                                  : (root.tabId() === "foryou" && resume.count > 0 ? resume.backdropAt(0) : "")
+            // Alleen beeld dat bij de getoonde titel hoort
+            readonly property string heroBackdrop: filmsTab && !root.focusModel ? "" : ownBackdrop
             readonly property bool tvTab: root.tabId() === "tv"
+            readonly property bool filmsTab: root.tabId() === "films"
+            readonly property bool buttonTab: tvTab || filmsTab     // vaste tekst met knoppen
 
             // 4.24: klein live beeld op TV & Gids (zonder geluid). Alleen als niets anders de verbinding
             // met de aanbieder nodig heeft (live tv, opname), en pas na even stilstaan op het tabblad.
@@ -265,7 +268,7 @@ Item {
                     color: "#c4c7cc"
                     font.pixelSize: (root.unit * 2.2) * appModel.fontScale
                     elide: Text.ElideRight
-                    text: tabsHero.tvTab ? qsTr("TV & Gids") : tabsHero.heroKind
+                    text: tabsHero.tvTab ? qsTr("TV & Gids") : tabsHero.filmsTab ? qsTr("Films & Series") : tabsHero.heroKind
                 }
                 Text {
                     textFormat: Text.PlainText
@@ -274,25 +277,30 @@ Item {
                     font.pixelSize: (root.unit * 6.2) * appModel.fontScale
                     font.weight: Font.DemiBold
                     elide: Text.ElideRight
-                    text: tabsHero.tvTab ? qsTr("Kijk live of bekijk de gids") : tabsHero.heroName
+                    text: tabsHero.tvTab ? qsTr("Kijk live of bekijk de gids")
+                          : tabsHero.filmsTab ? (vod.available && !profiles.kids ? qsTr("Van jezelf en van je tv-aanbieder") : qsTr("Al je films en series")) : tabsHero.heroName
                 }
                 Text {
                     textFormat: Text.PlainText
                     width: parent.width
-                    visible: text !== "" && !tabsHero.tvTab
+                    visible: text !== "" && !tabsHero.buttonTab
                     color: "#d5d8dc"
                     font.pixelSize: (root.unit * 2.4) * appModel.fontScale
                     elide: Text.ElideRight
                     text: tabsHero.heroSub
                 }
-                // Op elk tabblad behalve TV & Gids: aanwijzing dat Enter de tegel opent
+                // De tegel die hier staat: OK op de tegel zelf, of met de muis op deze knop
                 Rectangle {
                     id: openButton
-                    visible: !tabsHero.tvTab && tabsHero.heroName !== ""
+                    visible: !tabsHero.buttonTab && tabsHero.heroName !== ""
                     width: openLabel.implicitWidth + root.unit * 3.6
                     height: root.unit * 4.2
                     radius: height / 2
-                    color: "#3d6fb4"
+                    color: openMouse.containsMouse ? "#5486cc" : "#3d6fb4"
+                    function run() { root.launch(tabsHero.heroModel, tabsHero.heroRow) }
+                    Accessible.role: Accessible.Button
+                    Accessible.name: openLabel.text
+                    MouseArea { id: openMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: openButton.run() }
                     Text {
                         id: openLabel
                         textFormat: Text.PlainText
@@ -332,6 +340,50 @@ Item {
                         text: qsTr("Teletekst")
                         onClicked: root.openTeletext(teletextButton)
                         KeyNavigation.left: guideButton
+                        Keys.onUpPressed: tabList.forceActiveFocus()
+                        Keys.onDownPressed: root.focusSection(0, 0, false)
+                    }
+                }
+                // Tabblad Films & Series
+                Row {
+                    visible: tabsHero.filmsTab
+                    spacing: root.unit * 1.5
+                    FocusButton {
+                        id: filmsButton
+                        unit: root.unit
+                        text: qsTr("Films")
+                        onClicked: root.openFilms("movies", filmsButton)
+                        KeyNavigation.right: showsButton
+                        Keys.onUpPressed: tabList.forceActiveFocus()
+                        Keys.onDownPressed: root.focusSection(0, 0, false)
+                    }
+                    FocusButton {
+                        id: showsButton
+                        unit: root.unit
+                        text: qsTr("Series")
+                        onClicked: root.openFilms("shows", showsButton)
+                        KeyNavigation.left: filmsButton
+                        KeyNavigation.right: findButton
+                        Keys.onUpPressed: tabList.forceActiveFocus()
+                        Keys.onDownPressed: root.focusSection(0, 0, false)
+                    }
+                    FocusButton {
+                        id: findButton
+                        unit: root.unit
+                        text: qsTr("Zoeken")
+                        onClicked: root.openPicker("all", qsTr("Zoeken"), findButton)
+                        KeyNavigation.left: showsButton
+                        KeyNavigation.right: freeButton.visible ? freeButton : null
+                        Keys.onUpPressed: tabList.forceActiveFocus()
+                        Keys.onDownPressed: root.focusSection(0, 0, false)
+                    }
+                    FocusButton {
+                        id: freeButton
+                        unit: root.unit
+                        visible: !profiles.kids
+                        text: qsTr("Gratis op YouTube")
+                        onClicked: root.openYoutubeFree()
+                        KeyNavigation.left: findButton
                         Keys.onUpPressed: tabList.forceActiveFocus()
                         Keys.onDownPressed: root.focusSection(0, 0, false)
                     }

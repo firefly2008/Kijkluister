@@ -7,14 +7,30 @@
       "Apple TV-thema vernieuwd: tabbladen in een glazen balk bovenin, brede app-tegels van zes op een rij, de nieuwste films en series schermvullend, en een zijmenu met zoeken, live tv, films en je apps. Het zijmenu open je met de knop Menu linksboven, of met links op de eerste tegel",
       "Kies het thema bij Instellingen → Uiterlijk → Thema. Beide thema's werken met tabbladen; ga je terug naar Standaard, dan krijg je je oude indeling terug",
       "Liever je eigen achtergrond in deze thema's? Zet Nieuwste films en series als achtergrond uit bij Instellingen → Uiterlijk. In het kinderprofiel, en zolang Films achter het kinderslot zit, zijn ze niet te zien",
-      "Nieuwe tegels voor Live tv en Films & Series, die beter bij de andere tegels passen"
+      "Nieuwe tegels voor Live tv en Films & Series, die beter bij de andere tegels passen",
+      "Rustiger menu's: na het omzetten van een instelling blijf je op dezelfde regel staan, en met Terug of Esc ga je één stap terug in plaats van helemaal eruit",
+      "Instellingen opnieuw ingedeeld, met eigen onderdelen voor radio en podcasts en voor diensten en sleutels. Hulp en Geluid staan nu alleen daar; bovenin zie je nog Zoeken, Slaaptimer, Instellingen en Sluiten",
+      "Het menu op een tegel is korter: Openen staat bovenaan, en alles om te schuiven zit onder Verplaatsen",
+      "Films en series van jezelf en van je tv-aanbieder staan bij elkaar in één scherm. In de layout met tabbladen hebben ze ook een eigen tabblad",
+      "Druk op OK tijdens live tv en je krijgt knoppen in beeld: pauze, vanaf het begin, gids, opnemen, vorige zender en meer. Voor de zenderlijst en de gids blijven de andere toetsen werken",
+      "Live tv heeft één knop Zenders beheren, voor je bronnen, het testen van zenders, categorieën en opnieuw ophalen",
+      "De knop Openen op de startpagina werkt nu ook met de muis, en de foto erbij hoort altijd bij de tegel die er staat",
+      "Het kinderslot vraagt nu ook de pincode als je via het menu op een tegel naar Instellingen gaat"
     ],
     "notes_en": [
       "Google TV theme renewed: round app icons, and the newest movies and series from your tv provider as the background of the home screen. The title is shown large, with buttons to watch right away, add it to your watchlist or read more",
       "Apple TV theme renewed: tabs in a glass bar at the top, wide app tiles in rows of six, the newest movies and series full screen, and a side menu with search, live tv, movies and your apps. Open the side menu with the Menu button at the top left, or with left on the first tile",
       "Choose the theme in Settings → Appearance → Theme. Both themes use tabs; if you go back to Standard, you get your old layout back",
       "Prefer your own background in these themes? Turn off Newest movies and series as background in Settings → Appearance. They are not shown in the kids profile, or while Movies is behind the parental lock",
-      "New tiles for Live tv and Movies & Series that fit better with the other tiles"
+      "New tiles for Live tv and Movies & Series that fit better with the other tiles",
+      "Calmer menus: after changing a setting you stay on the same line, and Back or Esc goes one step back instead of leaving the menu altogether",
+      "Settings rearranged, with separate sections for radio and podcasts and for services and keys. Help and Sound are now only there; the top bar keeps Search, Sleep timer, Settings and Close",
+      "The menu on a tile is shorter: Open is at the top, and everything for moving is under Move",
+      "Your own movies and series and those from your tv provider are together on one screen. In the layout with tabs they also have their own tab",
+      "Press OK during live tv for on-screen buttons: pause, from the start, guide, record, previous channel and more. The other keys for the channel list and guide keep working",
+      "Live tv has one button Manage channels, for your sources, testing channels, categories and reloading",
+      "The Open button on the home screen now also works with the mouse, and the picture always belongs to the tile shown",
+      "The parental lock now also asks for the PIN when you go to Settings through the menu on a tile"
     ]
   },
   {

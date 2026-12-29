@@ -199,7 +199,7 @@ FocusScope {
             font.pixelSize: (picker.unit * 2.6) * appModel.fontScale
             text: iptv.epgStatus === qsTr("Gids laden…") ? qsTr("Gids laden…")
                   : picker.query !== "" ? qsTr("Niets gevonden. Probeer een korter stukje van de naam.")
-                  : qsTr("Er is nog geen gids geladen. Een extra gidsadres toevoegen kan bij Bronnen.")
+                  : qsTr("Er is nog geen gids geladen. Een extra gidsadres toevoegen kan bij Zenders beheren → Bronnen.")
         }
     }
     KeyboardSearch {

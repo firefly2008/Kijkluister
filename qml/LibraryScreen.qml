@@ -1,5 +1,7 @@
 // Bibliotheek: films en series uit de eigen mappen, met informatie die op dezelfde
 // manier wordt opgehaald als de Kodi-scrapers dat doen (zie medialibrary.h).
+// 4.31: staat er ook een tv-aanbieder klaar, dan staan diens films en series in hetzelfde overzicht (combined);
+// alles van één categorie, de details en het afspelen daarvan doet VodScreen.qml.
 // Indeling: MediaBrowser.qml (menu links, groot beeld boven, rijen posters onder); Enter
 // opent MediaDetail.qml met achtergrond, cast en (bij series) afleveringen.
 // SPDX-License-Identifier: GPL-2.0-or-later
@@ -17,7 +19,15 @@ FocusScope {
     property string genreFilter: ""       // "" = alle genres
     readonly property var sortModes: ["title", "added", "year", "rating"]
     readonly property var genres: genresOf(allItems)
-    readonly property var items: viewOf(allItems, searchText, sortMode, genreFilter)
+    // Ook films en series van de tv-aanbieder in dit scherm
+    readonly property bool combined: library.configured && vod.available && !profiles.kids && !root.classicMedia
+    readonly property string vodKind: section === "shows" ? "show" : "movie"
+    property int vodRevision: 0
+    readonly property var vodMatches: {
+        vodRevision
+        return combined && searchText !== "" && genreFilter === "" ? vod.searchAll(searchText, 60).filter(i => i.kind === vodKind) : []
+    }
+    readonly property var items: viewOf(allItems, searchText, sortMode, genreFilter).concat(vodMatches)
     readonly property bool filtered: searchText !== "" || genreFilter !== ""
 
     function normalize(text) {
@@ -67,7 +77,55 @@ FocusScope {
 
     // Rijen op het overzicht; pas bij drie titels krijgt een genre een eigen rij
     property bool overview: true
-    readonly property var rows: rowsOf(allItems, (resume.revision, started()))
+    readonly property var rows: combinedRows(rowsOf(allItems, (resume.revision, vodRevision, started())), combined ? (vodRevision, vod.categories) : [])
+    // Verder kijken, dan het nieuwste van jezelf en van de aanbieder, en daarna alle genres en categorieën
+    function combinedRows(own, categories) {
+        const rest = categories.filter(c => !["Alles", "Verder kijken", "Gevolgd"].includes(c))
+        if (!combined || vod.kind !== vodKind || categories.length === 0) return own
+        const label = (key) => key === "added" ? qsTr("Nieuw in je eigen mappen") : ""
+        const out = own.map(r => label(r.key) !== "" ? { title: label(r.key), key: r.key } : r)
+        const extra = [{ title: qsTr("Nieuw bij je tv-aanbieder"), key: "vod:Alles" }]
+        if (categories.includes("Gevolgd")) extra.unshift({ title: qsTr("Je volgt"), key: "vod:Gevolgd" })
+        const at = out.findIndex(r => r.key === "added") + 1
+        out.splice(at, 0, ...extra)
+        if (out[0].key !== "going" && going().length > 0) out.unshift({ title: qsTr("Verder kijken"), key: "going" })
+        return out.concat(rest.map(c => ({ title: c, key: "vod:" + c })))
+    }
+    // Begonnen titels van jezelf en van de aanbieder door elkaar; het laatst bekeken eerst
+    function going() {
+        const own = started()
+        if (!combined || vod.kind !== vodKind) return own
+        const place = (i) => { const r = resume.rowOf(i); return r >= 0 ? r : 1000 }
+        return own.concat(vod.rowItems("Verder kijken", 20)).map((item, n) => ({ item: item, place: place(item), n: n }))
+                  .sort((a, b) => a.place - b.place || a.n - b.n).map(f => f.item)
+    }
+    Connections {
+        target: vod
+        function onLoaded(kind) { lib.vodRevision += 1 }
+        function onWatchChanged() { lib.vodRevision += 1 }
+    }
+    readonly property bool adultHidden: vod.hideAdult
+    onAdultHiddenChanged: vodRevision += 1
+    // De lijst van de aanbieder hoort bij Films of Series, net als de eigen bestanden
+    function loadProvider() {
+        if (!combined) return
+        vod.open(vodKind)
+        vod.category = "Alles"
+        vodRevision += 1
+    }
+    // Eén titel, of alles van een categorie, van de aanbieder
+    function openProvider(item, category) {
+        vodScreen.open(vodKind, item || undefined, false, category || "")
+    }
+    // Blijf je even op een titel van de aanbieder staan, dan komen beeld en beschrijving erbij
+    Timer {
+        id: extraTimer
+        interval: 900
+        onTriggered: {
+            const item = browser.current
+            if (lib.visible && lib.detail === null && !vodScreen.visible && item && item.key && !vodScreen.extra[item.key]) vod.loadDetails(item)
+        }
+    }
     function started() {
         const found = []
         for (const item of allItems) {
@@ -84,16 +142,23 @@ FocusScope {
         return out.concat(genresOf(list).filter(g => viewOf(list, "", "title", g).length >= 3).map(g => ({ title: g, key: "genre:" + g })))
     }
     function rowItems(key, limit) {
-        const list = key === "going" ? started() : key.startsWith("genre:") ? viewOf(allItems, "", "added", key.slice(6)) : viewOf(allItems, "", key, "")
+        if (key.startsWith("vod:")) return vod.rowItems(key.slice(4), limit)
+        const list = key === "going" ? going() : key.startsWith("genre:") ? viewOf(allItems, "", "added", key.slice(6)) : viewOf(allItems, "", key, "")
         return list.slice(0, limit)
     }
     function progressOf(item) {
+        if (item && item.key) return vodScreen.progressOf(item)
         const row = resume.rowOf(item)
         return row >= 0 ? resume.progressAt(row) : -1
     }
     // 4.29: Menu op een poster
     function askTitle(item) {
         if (!item) return
+        if (item.key) {
+            titleMenu.item = item
+            titleMenu.open(item.title, vodScreen.titleEntries(item), browser)
+            return
+        }
         const entries = [{ label: watchlist.hasTitle(item.path) ? qsTr("Van kijklijst halen") : qsTr("＋  Op kijklijst"), action: "watchlist" }]
         if (!profiles.kids) entries.push({ label: qsTr("Meer zoals dit"), action: "more" })
         if (resume.rowOf(item) >= 0) entries.push({ label: qsTr("Verwijderen uit Verder kijken"), action: "forget" })
@@ -104,6 +169,7 @@ FocusScope {
     function handleTitle(action, item) {
         if (action === "forget") forgetTitle(item)
         else if (action === "more") root.openMore(item, browser)
+        else if (action === "follow" || action === "seen" || item.key) vodScreen.handleTitle(action, item)
         else if (action === "watchlist") toggleWatchlist(item)
     }
     function toggleWatchlist(item) {
@@ -111,6 +177,14 @@ FocusScope {
         messageTimer.restart()
     }
     function forgetTitle(item) {
+        if (item.key) {
+            vod.forget(item)
+            vodRevision += 1
+            message.text = qsTr("Uit Verder kijken gehaald")
+            messageTimer.restart()
+            browser.focusContent()
+            return
+        }
         const row = resume.rowOf(item)
         if (row < 0) return
         resume.remove(row)
@@ -124,6 +198,9 @@ FocusScope {
             searchText = ""
             genreFilter = ""
             overview = true
+        } else if (key === "provider" || key.startsWith("vod:")) {
+            openProvider(null, key === "provider" ? "Alles" : key.slice(4))
+            return
         } else {
             setView("", key === "added" || key === "rating" ? key : sortMode, key.startsWith("genre:") ? key.slice(6) : "")
         }
@@ -173,6 +250,7 @@ FocusScope {
             scannedThisSession = true
             library.scan(false)
         }
+        loadProvider()
         browser.reset()
         browser.focusContent()
     }
@@ -201,12 +279,14 @@ FocusScope {
         if (returnFocusTo) {
             returnFocusTo.forceActiveFocus()
         }
+        vodLeft()
     }
 
     function switchSection(which) {
         if (section !== which) {
             section = which
             savedIndex = 0
+            loadProvider()
             browser.reset()
         }
         choose("overview")
@@ -216,6 +296,10 @@ FocusScope {
 
     function showDetail(item) {
         if (!item) {
+            return
+        }
+        if (item.key) {
+            openProvider(item)
             return
         }
         detail = item
@@ -334,7 +418,7 @@ FocusScope {
         if (vodScreen.visible) {
             vodScreen.back()
         } else if (titleMenu.visible) {
-            titleMenu.close()
+            titleMenu.back()
         } else if (searchBox.visible) {
             searchBox.close()
         } else if (setup.visible) {
@@ -373,30 +457,36 @@ FocusScope {
         railItems: [
             { label: qsTr("Films"), glyph: "\uE8B2", action: "movies", active: lib.section === "movies" },
             { label: qsTr("Series"), glyph: "\uE8FD", action: "shows", active: lib.section === "shows" }
-        ].concat((vod.available || downloads.count > 0) && !profiles.kids ? [{ label: qsTr("Van je tv-aanbieder"), glyph: "\uE7F4", action: "vod" }] : [], [
+        ].concat((vod.available || downloads.count > 0) && !profiles.kids ? [lib.combined ? { label: vodScreen.downloadsLabel, glyph: "\uE896", action: "downloads" }
+                                                                                          : { label: qsTr("Van je tv-aanbieder"), glyph: "\uE7F4", action: "vod" }] : [], [
             { label: qsTr("Bijwerken"), glyph: "\uE72C", action: "scan" },
             { label: qsTr("Mappen kiezen"), glyph: "\uE8B7", action: "setup" },
             { label: qsTr("Terug"), glyph: "\uE72B", action: "back" }
         ])
         credit: qsTr("Gegevens: TMDB en TVmaze. Dit product gebruikt de TMDB API, maar is niet door TMDB goedgekeurd of gecertificeerd.")
-        status: library.status !== "" ? library.status : lib.filtered ? lib.items.length + "/" + lib.allItems.length : ""
-        chips: (classic ? [] : [{ label: qsTr("Overzicht"), key: "overview" }]).concat([{ label: qsTr("Alles"), key: "all" }], lib.genres.map(g => ({ label: g, key: "genre:" + g })))
+        status: library.status !== "" ? library.status : lib.combined && vod.status !== "" ? vod.status : lib.filtered ? qsTr("%1 titels").arg(lib.items.length) : ""
+        chips: (classic ? [] : [{ label: qsTr("Overzicht"), key: "overview" }]).concat([{ label: lib.combined ? qsTr("Eigen bestanden") : qsTr("Alles"), key: "all" }],
+               lib.combined ? [{ label: qsTr("Van je tv-aanbieder"), key: "provider" }] : [], lib.genres.map(g => ({ label: g, key: "genre:" + g })))
         chip: lib.overview && !classic ? "overview" : lib.genreFilter !== "" ? "genre:" + lib.genreFilter : lib.searchText === "" ? "all" : ""
         classic: root.classicMedia
         overview: lib.overview && !classic
         rows: lib.rows
         itemsFor: lib.rowItems
-        revision: resume.revision
+        revision: resume.revision + lib.vodRevision
+        badgeOf: (item) => item && item.key ? vodScreen.badgeOf(item) : ""
+        badgeRevision: vod.watchRevision
+        details: current && current.key && (vodScreen.extra[current.key] || vodScreen.known[current.key]) ? vodScreen.enriched(vodScreen.extra[current.key] || current) : null
         gridModel: lib.overview && !classic ? [] : lib.items
         gridItemAt: (index) => lib.items[index] || null
         progressOf: lib.progressOf
-        metaFor: lib.metaLine
+        metaFor: (item) => item && item.key ? vodScreen.metaLine(item) : lib.metaLine(item)
         emptyText: library.busy ? qsTr("Bezig met zoeken…")
                    : lib.filtered && lib.allItems.length > 0 ? qsTr("Niets gevonden. Pas het zoeken of het genre aan.")
                    : lib.section === "movies"
                      ? (library.moviesFolder !== "" ? qsTr("Geen films gevonden in ") + library.moviesFolders.join(", ") : qsTr("Nog geen map met films gekozen: kies \"Mappen kiezen\""))
                      : (library.showsFolder !== "" ? qsTr("Geen series gevonden in ") + library.showsFolders.join(", ") : qsTr("Nog geen map met series gekozen: kies \"Mappen kiezen\""))
         onGridIndexChanged: if (!lib.restoring && !lib.overview) lib.savedIndex = gridIndex
+        onCurrentChanged: extraTimer.restart()
         onActivated: (item) => lib.showDetail(item)
         onMenuRequested: (item) => lib.askTitle(item)
         onChipChosen: (key) => lib.choose(key)
@@ -405,7 +495,11 @@ FocusScope {
         onRailChosen: (action) => {
             if (action === "movies" || action === "shows") lib.switchSection(action)
             else if (action === "vod") vodScreen.open(lib.section === "shows" ? "show" : "movie")
-            else if (action === "scan") library.scan(false)
+            else if (action === "downloads") vodScreen.openDownloads(lib.vodKind)
+            else if (action === "scan") {
+                library.scan(false)
+                if (lib.combined) vod.reload()
+            }
             else if (action === "setup") setup.open(false)
             else lib.close()
         }
@@ -587,7 +681,7 @@ FocusScope {
                 font.pixelSize: (lib.unit * 3.4) * appModel.fontScale
                 font.weight: Font.DemiBold
                 text: (lib.section === "movies" ? qsTr("Zoek in films") : qsTr("Zoek in series"))
-                      + "   ·   " + lib.items.length + "/" + lib.allItems.length
+                      + "   ·   " + lib.items.length
             }
             Rectangle {
                 width: keyboard.width
@@ -647,7 +741,11 @@ FocusScope {
         onClosed: {
             if (lib.vodOnly || !library.configured) {
                 lib.close()
-                lib.vodLeft()
+            } else if (lib.combined) {
+                // Terug in het gezamenlijke overzicht; in de tussentijd kan er van Films naar Series zijn gewisseld
+                lib.section = vod.kind === "show" ? "shows" : "movies"
+                lib.loadProvider()
+                browser.focusContent()
             } else {
                 browser.focusRail()
             }

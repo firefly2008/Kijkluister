@@ -76,7 +76,7 @@ Rectangle {
     // Layout: "classic" (rijen onder elkaar) of "tabs" (tabbladen bovenin, rijen die zijwaarts scrollen).
     // Per profiel instelbaar via Instellingen; in de rooktests gebruiken alleen de tabs-tests de tabbladen.
     property string layoutName: appModel.setting("layout", themed ? "tabs" : "classic")   // de thema's horen bij tabbladen
-    readonly property bool tabsMode: (selfTest === "" || selfTest === "thema" || selfTest.indexOf("tabs") === 0) && layoutName === "tabs"
+    readonly property bool tabsMode: (selfTest === "" || selfTest === "thema" || selfTest === "menus" || selfTest.indexOf("tabs") === 0) && layoutName === "tabs"
     property int tab: 0
 
     // Thema (skin): verandert kleuren en vorm van de balken en tegels, los van de layout
@@ -123,6 +123,7 @@ Rectangle {
     readonly property var tabDefs: [
         { id: "foryou", label: qsTr("Voor jou"), titles: ["Verder kijken", "Kijklijst", "Aanbevolen op tv", "Nu op tv", "Vaak gebruikt"] },
         { id: "tv", label: qsTr("TV & Gids"), titles: ["Nu op tv", "Aanbevolen op tv", "Opnames"] },
+        { id: "films", label: qsTr("Films & Series"), titles: ["Verder kijken", "Kijklijst"] },
         { id: "apps", label: qsTr("Apps"), titles: ["Video", "Media"] },
         { id: "listen", label: qsTr("Luisteren"), titles: ["Radio", "Mijn podcasts", "Muziek", "Podcasts"] },
         { id: "news", label: qsTr("Nieuws"), titles: ["Nieuws"] }
@@ -143,8 +144,8 @@ Rectangle {
         // Voor jou nog leeg (geen geschiedenis, geen favoriete zenders): dan de eigen tegels
         return list.length === 0 && t.id === "foryou" ? pick(["Media"]) : list
     }
-    // Tabs zonder inhoud verdwijnen (TV & Gids blijft: daar staan de knoppen Live tv en Tv-gids)
-    readonly property var visibleTabs: tabDefs.filter(t => t.id === "foryou" || t.id === "tv" || tabSections(t).length > 0)
+    // Tabs zonder inhoud verdwijnen (TV & Gids en Films & Series blijven: daar staan knoppen)
+    readonly property var visibleTabs: tabDefs.filter(t => t.id === "foryou" || t.id === "tv" || t.id === "films" || tabSections(t).length > 0)
     readonly property var sectionDefs: {
         if (tabsMode) {
             const t = visibleTabs[Math.min(tab, visibleTabs.length - 1)]
@@ -170,12 +171,14 @@ Rectangle {
     // Van de tabbalk naar de inhoud van het tabblad
     function enterTabContent() {
         if (tabId() === "tv") liveButton.forceActiveFocus()
+        else if (tabId() === "films") homeTabs.filmsButton.forceActiveFocus()
         else if (heroHere) themeHero.enter()
         else focusSection(0, 0, false)
     }
     // Boven de eerste rij: terug naar de tabbalk (of de knoppen op het tv-tabblad)
     function focusTabTop() {
         if (tabId() === "tv") liveButton.forceActiveFocus()
+        else if (tabId() === "films") homeTabs.filmsButton.forceActiveFocus()
         else if (heroHere) themeHero.enter()
         else tabList.forceActiveFocus()
     }
@@ -247,21 +250,31 @@ Rectangle {
         appModel.setSetting("expanded", expanded)
         showToast(now ? qsTr("Rij ") + title + qsTr(" staat weer open") : qsTr("Rij ") + title + qsTr(" is ingeklapt (kies hem om te openen)"))
     }
-    function sectionMoveEntries(model) {
+    // Alles om deze tegel en zijn rij te verplaatsen (menu Verplaatsen); row -1 = alleen de rij
+    function moveEntries(model, row) {
         const visible = sectionDefs.map(d => d.model)
         const i = visible.indexOf(model)
         const entries = []
-        if (i > 0) entries.push({ label: qsTr("Rij omhoog verplaatsen"), action: "section-up" })
-        if (i >= 0 && i < visible.length - 1) entries.push({ label: qsTr("Rij omlaag verplaatsen"), action: "section-down" })
+        for (const dir of ["left", "right", "up", "down"]) {
+            if (row >= 0 && root.moveLimit(model, row, dir) > 0) entries.push({ label: root.moveLabels[dir] + "…", action: "move-" + dir })
+        }
+        if (i > 0) entries.push({ label: qsTr("Hele rij omhoog"), action: "section-up" })
+        if (i >= 0 && i < visible.length - 1) entries.push({ label: qsTr("Hele rij omlaag"), action: "section-down" })
+        return entries
+    }
+    property int arrangeRow: -1
+    function arrangeEntries(model, row) {
+        arrangeRow = row
+        const entries = moveEntries(model, row).length > 0 ? [{ label: qsTr("Verplaatsen…"), action: "move-menu" }] : []
         const def = allSectionDefs.find(d => d.model === model)
-        if (def && model !== usage) entries.push({ label: isCollapsed(def.title, model) ? qsTr("Rij uitklappen") : qsTr("Rij inklappen"), action: "section-collapse" })
+        if (def && model !== usage && !tabsMode) entries.push({ label: isCollapsed(def.title, model) ? qsTr("Rij uitklappen") : qsTr("Rij inklappen"), action: "section-collapse" })
         return entries
     }
     readonly property var webModels: [webVideo, webMusic, webPodcasts, webNews]
     // Rij "Verder kijken" verschijnt of verdwijnt: de rijen worden opnieuw gemaakt, focus terugzetten
     onSectionDefsChanged: Qt.callLater(() => {
         if (!frameScreen.visible && !iptvScreen.visible && !libraryScreen.visible && !radioPlayer.visible && !musicScreen.visible && !weatherOverlay.visible && !teletextScreen.visible && !youtubeScreen.visible && !weatherLabel.activeFocus && root.currentSection === null
-                && !quickRow.activeFocus && !themeHero.activeFocus && !sidebar.shown && !tabList.activeFocus && !liveButton.activeFocus && !guideButton.activeFocus && !teletextButton.activeFocus
+                && !quickRow.activeFocus && !themeHero.activeFocus && !sidebar.shown && !tabList.activeFocus && !homeTabs.buttonFocused && !liveButton.activeFocus && !guideButton.activeFocus && !teletextButton.activeFocus
                 && !menu.visible && !welcomeOverlay.visible && !addOverlay.visible) {
             focusSection(0, 0, false)
         }
@@ -474,10 +487,12 @@ Rectangle {
         const open = () => {
             if (fromTv) iptvScreen.close()
             vodFromTv = fromTv
-            libraryScreen.openVod(kind, fromTv ? mediaGrid() : back, item, playNow)
+            // Zonder titel: het gewone scherm, met de eigen bestanden erbij
+            if (!item && libraryScreen.combined) libraryScreen.open(kind === "show" ? "shows" : "movies", fromTv ? mediaGrid() : back)
+            else libraryScreen.openVod(kind, fromTv ? mediaGrid() : back, item, playNow)
         }
         if (parental.needsPin("bigscreen:movies")) {
-            pinPad.ask((item ? item.title : qsTr("Films en series")) + (item ? qsTr(" is vergrendeld") : qsTr(" zijn vergrendeld")), qsTr("Vul de pincode van het kinderslot in."),
+            pinPad.ask((item ? item.title : qsTr("Films & Series")) + (item ? qsTr(" is vergrendeld") : qsTr(" zijn vergrendeld")), qsTr("Vul de pincode van het kinderslot in."),
                        (pin) => { if (!parental.check(pin)) return false; open(); return true }, back || quickRow)
         } else {
             open()
@@ -702,10 +717,7 @@ Rectangle {
         editRow = row
         if (model === radio) {
             const entries = [{ label: qsTr("Luisteren"), action: "radio-play" }, { label: qsTr("Radiozender toevoegen…"), action: "radio-add" }]
-            for (const dir of ["left", "right", "up", "down"]) {
-                if (root.moveLimit(model, row, dir) > 0) entries.push({ label: root.moveLabels[dir] + qsTr(" verplaatsen…"), action: "move-" + dir })
-            }
-            entries.push(...sectionMoveEntries(model))
+            entries.push(...arrangeEntries(model, row))
             if (!radio.isAddTile(row)) entries.push({ label: qsTr("Van startpagina verwijderen"), action: "radio-remove" })
             entries.push(...commonMenuEntries())
             menu.open(model.nameAt(row), entries, focusItem)
@@ -715,7 +727,7 @@ Rectangle {
             menu.open(model.nameAt(row), [
                 { label: qsTr("Openen"), action: "usage-open" },
                 { label: qsTr("Uit Vaak gebruikt halen"), action: "usage-remove" }
-            ].concat(sectionMoveEntries(model)).concat(commonMenuEntries()), focusItem)
+            ].concat(arrangeEntries(model, -1)).concat(commonMenuEntries()), focusItem)
             return
         }
         if (model === recordings) {
@@ -724,7 +736,7 @@ Rectangle {
                 { label: qsTr("Snelheid: ") + playback.speedText(playback.recordingSpeed), action: "speed-recording" },
                 { label: recordings.watchedAt(row) ? qsTr("Markeren als nieuw") : qsTr("Markeren als gezien"), action: "recording-watched" },
                 { label: qsTr("Opname wissen…"), action: "recording-remove" }
-            ].concat(sectionMoveEntries(model)).concat(commonMenuEntries()), focusItem)
+            ].concat(arrangeEntries(model, -1)).concat(commonMenuEntries()), focusItem)
             return
         }
         if (model === recommended) {
@@ -733,16 +745,16 @@ Rectangle {
                 menu.open(it.title, [
                     { label: qsTr("Openen"), action: "tip-open" },
                     { label: qsTr("👎  Niet voor mij"), action: "tip-dislike" },
-                    { label: qsTr("Aanbevelingen instellen…"), action: "grp:tv" }
-                ].concat(sectionMoveEntries(model)).concat(commonMenuEntries()), focusItem)
+                    { label: qsTr("Aanbevelingen instellen…"), action: "grp:home" }
+                ].concat(arrangeEntries(model, -1)).concat(commonMenuEntries()), focusItem)
                 return
             }
             const entries = [{ label: it.isNow ? qsTr("Kijken") : iptv.isReminder(it.url, it.startSecs) ? qsTr("Herinnering weg") : qsTr("🔔  Herinner me"), action: "tip-open" }]
             if (it.isNow && iptv.archiveDays(it.url) > 0) entries.push({ label: qsTr("⏮  Vanaf het begin"), action: "tip-begin" })
             entries.push({ label: recorder.isScheduled(it.url, it.startSecs) ? qsTr("Opname annuleren") : qsTr("●  Dit programma opnemen"), action: "tip-record" })
             entries.push({ label: watchlist.hasProgramme(it.title) ? qsTr("Van kijklijst halen") : qsTr("＋  Op kijklijst"), action: "tip-watchlist" })
-            entries.push({ label: qsTr("Aanbevelingen instellen…"), action: "grp:tv" })
-            menu.open(it.title, entries.concat(sectionMoveEntries(model)).concat(commonMenuEntries()), focusItem)
+            entries.push({ label: qsTr("Aanbevelingen instellen…"), action: "grp:home" })
+            menu.open(it.title, entries.concat(arrangeEntries(model, -1)).concat(commonMenuEntries()), focusItem)
             return
         }
         if (model === watchlist) {
@@ -754,39 +766,35 @@ Rectangle {
             if (it.isNow && it.canReplay) entries.push({ label: qsTr("⏮  Vanaf het begin"), action: "watch-begin" })
             if (it.isNow || later) entries.push({ label: recorder.isScheduled(it.url, it.startSecs) ? qsTr("Opname annuleren") : qsTr("●  Dit programma opnemen"), action: "watch-record" })
             entries.push({ label: qsTr("Van kijklijst halen"), action: "watch-remove" })
-            menu.open(it.title, entries.concat(sectionMoveEntries(model)).concat(commonMenuEntries()), focusItem)
+            menu.open(it.title, entries.concat(arrangeEntries(model, -1)).concat(commonMenuEntries()), focusItem)
             return
         }
         if (model === resume) {
             menu.open(model.nameAt(row), [
                 { label: qsTr("Verder kijken"), action: "resume-play" },
                 { label: qsTr("Uit deze rij halen"), action: "resume-remove" }
-            ].concat(sectionMoveEntries(model)).concat(commonMenuEntries()), focusItem)
+            ].concat(arrangeEntries(model, -1)).concat(commonMenuEntries()), focusItem)
             return
         }
-        const entries = [{ label: qsTr("Pictogram wijzigen…"), action: "icon" }]
+        const entries = [{ label: qsTr("Openen"), action: "tile-open" }]
         const direct = model === webVideo ? webVideo.directServiceFor(model.pathAt(row)) : {}
-        if (direct.name) {
-            entries.unshift({ label: (direct.subscription ? qsTr("Ik heb een abonnement op %1: ") : qsTr("Tegels voor series en films van %1: ")).arg(direct.name)
-                                     + (direct.on ? qsTr("aan") : qsTr("uit")), action: "direct-tile:" + direct.name })
-        }
         if (model === webVideo && model.pathAt(row) === "https://www.youtube.com") {
-            entries.unshift({ label: qsTr("Gratis films en series op YouTube"), action: "youtube-free" })
+            entries.push({ label: qsTr("Gratis films en series op YouTube"), action: "youtube-free" })
         }
+        if (direct.name) {
+            entries.push({ label: (direct.subscription ? qsTr("Ik heb een abonnement op %1: ") : qsTr("Tegels voor series en films van %1: ")).arg(direct.name)
+                                  + (direct.on ? qsTr("aan") : qsTr("uit")), action: "direct-tile:" + direct.name })
+        }
+        entries.push(...arrangeEntries(model, row))
+        entries.push({ label: qsTr("Pictogram wijzigen…"), action: "icon" })
         if (model.hasCustomIcon(row)) {
             entries.push({ label: qsTr("Standaardpictogram herstellen"), action: "icon-reset" })
-        }
-        for (const dir of ["left", "right", "up", "down"]) {
-            if (root.moveLimit(model, row, dir) > 0) {
-                entries.push({ label: root.moveLabels[dir] + qsTr(" verplaatsen…"), action: "move-" + dir })
-            }
         }
         if (parental.enabled && model.pathAt) {
             entries.push(parental.isLocked(model.pathAt(row))
                          ? { label: qsTr("🔓 Kinderslot van deze tegel halen"), action: "parental-unlock-tile" }
                          : { label: qsTr("🔒 Kinderslot op deze tegel"), action: "parental-lock-tile" })
         }
-        entries.push(...sectionMoveEntries(model))
         if (model.pathAt && model.pathAt(row) !== "bigscreen:radio-now") {
             entries.push({ label: qsTr("Van startpagina verwijderen"), action: "hide" })
         }
@@ -802,7 +810,6 @@ Rectangle {
 
     function commonMenuEntries() {
         return [
-            { label: qsTr("🌙  Slaaptimer…") + (sleepTimer.active ? qsTr("  (nog %1)").arg(sleepTimer.remainingText) : ""), action: "sleep-menu" },
             ...(playback.privateViewing ? [{ label: qsTr("Privé kijken uitzetten"), action: "private-off" }] : []),
             { label: qsTr("⚙  Instellingen…"), action: "personalize-menu" },
             { label: qsTr("Annuleren"), action: "" }
@@ -964,9 +971,8 @@ Rectangle {
     ListModel {
         id: quickModel
         ListElement { label: qsTr("Zoeken"); code: 0xE721; uri: "search"; about: qsTr("Zoek apps, zenders, programma's, films en radio") }
-        ListElement { label: qsTr("Hulp"); code: 0xE897; uri: "help"; about: qsTr("Welke knop doet wat?") }
-        ListElement { label: qsTr("Geluid"); code: 0xE767; uri: "audio"; about: qsTr("Tv, soundbar of koptelefoon") }
-        ListElement { label: qsTr("Instellingen"); code: 0xE713; uri: "personalize"; about: qsTr("Tegels, achtergrond, kinderslot en meer") }
+        ListElement { label: qsTr("Slaaptimer"); code: 0xE708; uri: "sleep"; about: qsTr("Radio, tv en films stoppen vanzelf") }
+        ListElement { label: qsTr("Instellingen"); code: 0xE713; uri: "personalize"; about: qsTr("Tegels, geluid, kinderslot, hulp en meer") }
         ListElement { label: qsTr("Sluiten"); code: 0xE711; uri: ""; about: qsTr("Kijkluister sluiten (de computer blijft aan)") }
     }
 
@@ -1120,10 +1126,6 @@ Rectangle {
                     : qsTr("Je computer blijft aan."))
             } else if (item.uri === "personalize") {
                 settingsMenus.openPersonalizeMenu()
-            } else if (item.uri === "help") {
-                helpOverlay.open(quickRow)
-            } else if (item.uri === "audio") {
-                settingsMenus.openAudioMenu(quickRow)
             } else if (item.uri === "profile") {
                 settingsMenus.openProfileMenu()
             } else if (item.uri === "sleep") {
@@ -1218,8 +1220,7 @@ Rectangle {
             else if (action === "live") root.openLiveTv()
             else if (action === "guide") root.openTvGuide()
             else if (action === "movies" || action === "shows") {
-                if (vod.available && !profiles.kids) root.openVod(action === "shows" ? "show" : "movie", root.menuFocus())
-                else root.openOwnLibrary(action)
+                root.openFilms(action, root.menuFocus())
             }
             else if (action === "settings") settingsMenus.openPersonalizeMenu()
             else if (action.startsWith("quick:")) quickRow.run(quickModel.get(parseInt(action.substring(6))))
@@ -1227,10 +1228,11 @@ Rectangle {
         }
     }
     function openSidebar(back) { sidebar.open(back) }
-    function openOwnLibrary(kind) {
-        const go = () => libraryScreen.open(kind, menuFocus())
-        if (parental.needsPin("bigscreen:" + kind)) {
-            pinPad.ask(qsTr("Films en series") + qsTr(" zijn vergrendeld"), qsTr("Vul de pincode van het kinderslot in."), (pin) => { if (!parental.check(pin)) return false; go(); return true }, menuFocus())
+    // Films & Series: eigen bestanden en die van de tv-aanbieder in één scherm
+    function openFilms(kind, back) {
+        const go = () => libraryScreen.open(kind, back)
+        if (parental.needsPin("bigscreen:movies")) {
+            pinPad.ask(qsTr("Films & Series") + qsTr(" zijn vergrendeld"), qsTr("Vul de pincode van het kinderslot in."), (pin) => { if (!parental.check(pin)) return false; go(); return true }, back)
         } else {
             go()
         }
@@ -1391,8 +1393,7 @@ Rectangle {
         items: [
             { pad: "✛", key: qsTr("Pijltjes"), label: qsTr("Kiezen") },
             { pad: "A", key: qsTr("Enter"), label: qsTr("Openen") },
-            { pad: "X", key: qsTr("Menu"), label: qsTr("Opties") },
-            { pad: "", key: qsTr("Rechtermuisknop"), label: qsTr("Opties") }
+            { pad: "X", key: qsTr("Menu"), label: qsTr("Opties") }
         ]
     }
 
@@ -2406,13 +2407,6 @@ Rectangle {
     Connections { target: appModel; function onSettingsChanged() { root.updateNight() } }
     onNightActiveChanged: {
         console.info("Night mode", nightActive)
-        let index = -1
-        for (let i = 0; i < quickModel.count; ++i) if (quickModel.get(i).uri === "sleep") index = i
-        if (nightActive && index < 0) {
-            quickModel.insert(1, { label: qsTr("Slaaptimer"), code: 0xE708, uri: "sleep", about: qsTr("Radio, tv en films stoppen vanzelf") })
-        } else if (!nightActive && index >= 0) {
-            quickModel.remove(index)
-        }
         radioPlayer.maxVolume = nightActive ? 0.5 : 1.0
     }
     Rectangle {
@@ -2605,12 +2599,11 @@ Rectangle {
         }
         const tabIndex = (id) => visibleTabs.findIndex(t => t.id === id)
         console.info("Tabs visible:", visibleTabs.map(t => t.id).join(","), "first section", sectionDefs.length > 0 ? sectionDefs[0].title : "-")
-        if (mode === "tabs-apps" || mode === "tabs-tv") {
+        if (mode === "tabs-apps" || mode === "tabs-tv" || mode === "tabs-films") {
             tabList.forceActiveFocus()
-            selectTab(tabIndex(mode === "tabs-apps" ? "apps" : "tv"))
+            selectTab(tabIndex(mode.slice(5)))
             Qt.callLater(() => {
-                if (mode === "tabs-tv") liveButton.forceActiveFocus()
-                else focusSection(0, 0, false)
+                enterTabContent()
                 testStep.run(1500, () => focusOk(mode))
             })
             return

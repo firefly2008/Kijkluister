@@ -34,13 +34,24 @@ FocusScope {
     Binding { target: downloads; property: "hold"; value: iptvScreen.playing || recorder.recording || deviceStream.active || channelTest.running || (vodPlayer.isOpen && !vodPlayer.local) }
     Binding { target: vod; property: "hideAdult"; value: parental.enabled && !parental.unlocked }
 
-    function open(kind, item, playNow) {
+    // Met eigen bestanden erbij staat het overzicht in LibraryScreen (lib.combined): hier dan alleen een categorie of een titel
+    readonly property bool combined: lib.combined && !lib.vodOnly
+    readonly property string downloadsLabel: qsTr("Downloads") + (downloads.count > 0 ? " (" + downloads.count + ")" : "")
+    property bool onlyDownloads: false  // rechtstreeks bij de downloads geopend: Terug sluit alles
+    function openDownloads(kind) {
+        open(kind)
+        onlyDownloads = true
+        downloadPanel.open()
+    }
+    function open(kind, item, playNow, category) {
+        onlyDownloads = false
         direct = !!item
         detail = null
         visible = true
         vod.sort = appModel.setting("vodSort", "added")
         vod.open(kind)
         toOverview()
+        if (category) vod.category = category
         browser.reset()
         if (item) {
             showDetail(item)
@@ -63,9 +74,9 @@ FocusScope {
     }
     function back() {
         if (vodPlayer.isOpen) vodPlayer.back()
-        else if (downloadMenu.visible) downloadMenu.close()
-        else if (titleMenu.visible) titleMenu.close()
-        else if (episodeMenu.visible) episodeMenu.close()
+        else if (downloadMenu.visible) downloadMenu.back()
+        else if (titleMenu.visible) titleMenu.back()
+        else if (episodeMenu.visible) episodeMenu.back()
         else if (downloadPanel.visible) downloadPanel.back()
         else if (searchBox.visible) searchBox.close()
         else if (detail !== null && !direct) {
@@ -74,7 +85,7 @@ FocusScope {
             revision += 1                // "Verder kijken" kan veranderd zijn
             if (!overview && vod.search === "" && vod.category !== listed) toOverview()   // de lijst is leeg en dus weg
             browser.focusContent()
-        } else if (!overview && !direct) {
+        } else if (!overview && !direct && (!combined || vod.search !== "")) {
             toOverview()
             browser.focusContent()
         } else {
@@ -85,7 +96,7 @@ FocusScope {
 
     function toOverview() {
         vod.category = "Alles"           // wist ook het zoeken
-        overview = true
+        overview = !combined
     }
     readonly property var rows: {
         const own = ["Verder kijken", "Gevolgd"]
@@ -217,6 +228,10 @@ FocusScope {
     // --- Menuknop op een poster ---
     function askTitle(item) {
         if (!item || !item.key) return
+        titleMenu.item = item
+        titleMenu.open(item.title, titleEntries(item), browser)
+    }
+    function titleEntries(item) {
         const entries = []
         if (item.kind === "show") entries.push({ label: vod.follows(item) ? qsTr("Niet meer volgen") : qsTr("Volgen: melding bij nieuwe afleveringen"), action: "follow" })
         else entries.push({ label: vod.isSeen(item) ? qsTr("Markeren als niet gezien") : qsTr("Markeren als gezien"), action: "seen" })
@@ -224,8 +239,7 @@ FocusScope {
         if (!item.adult) entries.push({ label: qsTr("Meer zoals dit"), action: "more" })
         if (vod.progressFor(item).when > 0) entries.push({ label: qsTr("Verwijderen uit Verder kijken"), action: "forget" })
         entries.push({ label: qsTr("Terug"), action: "" })
-        titleMenu.item = item
-        titleMenu.open(item.title, entries, browser)
+        return entries
     }
     function handleTitle(action, item) {
         if (action === "forget") forgetTitle(item)
@@ -349,6 +363,11 @@ FocusScope {
     }
 
     function choose(name) {
+        if (name === "" && combined) {
+            shut()
+            closed()
+            return
+        }
         if (name === "") {
             toOverview()
         } else {
@@ -375,11 +394,11 @@ FocusScope {
         railItems: [
             { label: qsTr("Films"), glyph: "\uE8B2", action: "movie", active: vod.kind === "movie" },
             { label: qsTr("Series"), glyph: "\uE8FD", action: "show", active: vod.kind === "show" },
-            { label: qsTr("Downloads") + (downloads.count > 0 ? " (" + downloads.count + ")" : ""), glyph: "\uE896", action: "downloads" },
-            { label: qsTr("Bijwerken"), glyph: "\uE72C", action: "reload" }
-        ].concat(!library.configured ? [{ label: qsTr("Eigen mappen kiezen"), glyph: "\uE8B7", action: "setup" }] : [], [
+            { label: vs.downloadsLabel, glyph: "\uE896", action: "downloads" },
+            { label: qsTr("Bijwerken"), glyph: "\uE72C", action: "reload" },
+            { label: library.configured ? qsTr("Mappen kiezen") : qsTr("Eigen mappen kiezen"), glyph: "\uE8B7", action: "setup" },
             { label: qsTr("Terug"), glyph: "\uE72B", action: "back" }
-        ])
+        ]
         status: vod.status !== "" ? vod.status : (!vs.overview || classic) && vod.count > 0 ? qsTr("%1 titels").arg(vod.count) : ""
         chips: vod.categories.length < 2 ? [] : (classic ? [] : [{ label: qsTr("Overzicht"), key: "" }]).concat(vod.categories.map(c => ({ label: vs.categoryLabel(c), key: c })))
         chip: vs.overview && !classic ? "" : vod.search !== "" ? "\n" : vod.category
@@ -408,7 +427,7 @@ FocusScope {
             else if (action === "downloads") downloadPanel.open()
             else if (action === "reload") vod.reload()
             else if (action === "setup") vs.setupRequested()
-            else { vs.toOverview(); vs.back() }
+            else { vs.toOverview(); vs.back() }     // het menu links: meteen helemaal terug
         }
 
         PillButton {
@@ -641,7 +660,7 @@ FocusScope {
         accent: browser.backdrop.accent
         z: 25
         onPlayRequested: (job) => vs.playDownload(job)
-        onClosed: if (vs.detail !== null) downloadButton.forceActiveFocus(); else browser.focusContent()
+        onClosed: if (vs.onlyDownloads) { vs.shut(); vs.closed() } else if (vs.detail !== null) downloadButton.forceActiveFocus(); else browser.focusContent()
     }
     MenuOverlay {
         id: downloadMenu

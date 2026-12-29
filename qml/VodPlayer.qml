@@ -90,7 +90,7 @@ FocusScope {
     }
     // Esc of Terug: eerst het menu dicht
     function back() {
-        if (tracks.visible) tracks.close()
+        if (tracks.visible) tracks.back()
         else stop()
     }
 
@@ -220,7 +220,7 @@ FocusScope {
                 if (stored !== "") {
                     useSubtitles(stored)
                 } else if (apiKeys.openSubtitlesKey === "") {
-                    root.showToast(qsTr("Vul eerst een gratis sleutel van OpenSubtitles in: Instellingen > Tv, opnames en sleutels"), 7000)
+                    root.showToast(qsTr("Vul eerst een gratis sleutel van OpenSubtitles in: Instellingen → Diensten en sleutels"), 7000)
                 } else {
                     askedByHand = true
                     root.showToast(qsTr("Ondertitels zoeken…"), 3000)
@@ -228,12 +228,11 @@ FocusScope {
                 }
             } else {
                 if (action !== "online:shift") cueShift += action === "online:later" ? 500 : -500
-                tracks.open(qsTr("Ondertitels eerder of later: ") + shiftLabel(), [
+                tracks.open(qsTr("Ondertitels eerder of later"), [
                     { label: qsTr("Halve seconde eerder"), action: "online:earlier" },
                     { label: qsTr("Halve seconde later"), action: "online:later" },
-                    { label: qsTr("Klaar"), action: "" }
-                ], keys)
-                tracks.currentIndex = action === "online:later" ? 1 : 0
+                    { label: qsTr("Terug"), action: "" }
+                ], keys, qsTr("Nu: ") + shiftLabel())
             }
             return
         }
