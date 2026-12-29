@@ -20,6 +20,7 @@ FocusScope {
     property var episodeProgress: (e) => -1
     readonly property alias accent: art.accent
     readonly property alias episodeList: list
+    readonly property alias castView: castList   // test
     default property alias actions: actionRow.data
     signal episodeChosen(int index)
     signal episodeMenu(int index)
@@ -358,6 +359,7 @@ FocusScope {
             delegate: Item {
                 id: person
                 required property var modelData
+                readonly property bool photoReady: photo.ready   // test
                 width: castList.cellWidth
                 height: castList.cellHeight
                 RoundedImage {
