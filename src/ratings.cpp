@@ -15,6 +15,8 @@
 #include "medialibrary.h"
 #include "paths.h"
 #include "securestore.h"
+#include "streamsearch.h"
+#include "vod.h"
 
 Ratings::Ratings(const QString &dataDir, MediaLibrary *library, QObject *parent)
     : QObject(parent)
@@ -30,29 +32,57 @@ QString Ratings::file() const
     return m_dataDir + QStringLiteral("/ratings%1.json").arg(profile.isEmpty() ? QString() : QLatin1Char('-') + profile);
 }
 
+// Aanbieders zetten taal en kwaliteit in de titel ("NL | Sintel [4K]"): die film is dezelfde als "Sintel"
+QString Ratings::nameOf(const QVariantMap &item)
+{
+    const QString title = item.value(QStringLiteral("title")).toString();
+    return item.contains(QStringLiteral("key")) ? StreamSearch::plainTitle(title) : title.trimmed();
+}
+
 QString Ratings::keyOf(const QVariantMap &item)
 {
     // Op titel en jaar, niet op het pad: zo blijft de duim als het bestand verhuist
-    return item.value(QStringLiteral("kind")).toString() + QLatin1Char('|') + item.value(QStringLiteral("title")).toString().trimmed().toLower()
+    return item.value(QStringLiteral("kind")).toString() + QLatin1Char('|') + nameOf(item).toLower()
            + QLatin1Char('|') + item.value(QStringLiteral("year")).toString();
+}
+
+// De aanbieder geeft het jaar vaak pas bij de details: ontbreekt het aan één kant, dan telt alleen de titel
+QString Ratings::findKey(const QVariantMap &item) const
+{
+    const QString key = keyOf(item);
+    if (m_items.contains(key) || !item.contains(QStringLiteral("key"))) {
+        return key;
+    }
+    const QString name = key.left(key.lastIndexOf(QLatin1Char('|')) + 1);
+    if (m_items.contains(name)) {
+        return name;
+    }
+    if (key == name) {
+        const auto it = m_items.lowerBound(name);
+        if (it != m_items.cend() && it.key().startsWith(name)) {
+            return it.key();
+        }
+    }
+    return key;
 }
 
 int Ratings::rating(const QVariantMap &item) const
 {
-    return m_items.value(keyOf(item)).toMap().value(QStringLiteral("value")).toInt();
+    return m_items.value(findKey(item)).toMap().value(QStringLiteral("value")).toInt();
 }
 
 void Ratings::rate(const QVariantMap &item, int value)
 {
-    if (item.value(QStringLiteral("title")).toString().trimmed().isEmpty()) {
+    if (nameOf(item).isEmpty() || item.value(QStringLiteral("adult")).toBool()) {
         return;
     }
-    const QString key = keyOf(item);
+    const QString key = findKey(item);
     if (value == 0 || rating(item) == value) {
         m_items.remove(key);
     } else {
-        m_items.insert(key, QVariantMap{{QStringLiteral("title"), item.value(QStringLiteral("title"))},
+        m_items.insert(key, QVariantMap{{QStringLiteral("title"), nameOf(item)},
                                         {QStringLiteral("genres"), item.value(QStringLiteral("genres"))},
+                                        {QStringLiteral("category"), item.value(QStringLiteral("category"))},
                                         {QStringLiteral("value"), value > 0 ? 1 : -1}});
     }
     SecureStore::writeFile(file(), QJsonDocument(QJsonObject::fromVariantMap(m_items)).toJson(QJsonDocument::Compact));
@@ -150,4 +180,22 @@ QVariantList Ratings::suggestions(int limit) const
         result.append(h.item);
     }
     return result;
+}
+
+bool Ratings::likes() const
+{
+    return std::any_of(m_items.cbegin(), m_items.cend(), [](const QVariant &v) { return v.toMap().value(QStringLiteral("value")).toInt() > 0; });
+}
+
+QVariantList Ratings::vodSuggestions(const Vod &vod, int limit) const
+{
+    // Grote aanbieders hebben elke taal: een categorie waar je iets goed vond, gaat voor
+    QSet<QString> liked;
+    for (const QVariant &v : m_items) {
+        const QVariantMap m = v.toMap();
+        if (m.value(QStringLiteral("value")).toInt() > 0 && !m.value(QStringLiteral("category")).toString().isEmpty()) {
+            liked.insert(m.value(QStringLiteral("category")).toString());
+        }
+    }
+    return vod.bestFor([this](const QString &genres) { return taste(genres); }, liked, [this](const QVariantMap &item) { return rating(item) == 0; }, limit);
 }

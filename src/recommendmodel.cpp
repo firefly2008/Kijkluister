@@ -2,11 +2,14 @@
 #include "recommendmodel.h"
 #include "iptvmodel.h"
 #include "ratings.h"
+#include "streamsearch.h"
+#include "vod.h"
 
-RecommendModel::RecommendModel(IptvModel *iptv, Ratings *ratings, QObject *parent)
+RecommendModel::RecommendModel(IptvModel *iptv, Ratings *ratings, Vod *vod, QObject *parent)
     : QAbstractListModel(parent)
     , m_iptv(iptv)
     , m_ratings(ratings)
+    , m_vod(vod)
 {
     // Gids en kijkgeschiedenis veranderen vaak achter elkaar: even wachten, dan één keer rekenen
     m_soon.setSingleShot(true);
@@ -18,10 +21,24 @@ RecommendModel::RecommendModel(IptvModel *iptv, Ratings *ratings, QObject *paren
     connect(iptv, &IptvModel::favoritesChanged, this, soon);
     connect(iptv, &IptvModel::historyChanged, this, soon);
     connect(ratings, &Ratings::changed, this, soon);
+    connect(vod, &Vod::loaded, this, soon);
+    connect(vod, &Vod::availableChanged, this, [this, soon] {
+        m_prepared.invalidate();
+        soon();
+    });
     m_timer.setInterval(5 * 60000);
     connect(&m_timer, &QTimer::timeout, this, &RecommendModel::refresh);
     m_timer.start();
     m_soon.start();
+}
+
+void RecommendModel::setWithVod(bool on)
+{
+    if (on != m_withVod) {
+        m_withVod = on;
+        Q_EMIT withVodChanged();
+        m_soon.start();
+    }
 }
 
 void RecommendModel::refresh()
@@ -37,6 +54,23 @@ void RecommendModel::refresh()
                 {QStringLiteral("time"), m.value(QStringLiteral("kind")).toString() == QLatin1String("show") ? tr("Eigen serie") : tr("Eigen film")},
                 {QStringLiteral("channel"), m.value(QStringLiteral("genres"))}, {QStringLiteral("reason"), tr("Past bij je duimen omhoog")},
             });
+        }
+        // 4.32: en films en series van de tv-aanbieder. De lijst alleen ophalen als er iets te raden valt
+        if (m_withVod && m_vod->available() && m_ratings->likes()) {
+            // Ook na een mislukte poging komt loaded(): niet meteen weer vragen
+            if (!m_prepared.isValid() || m_prepared.hasExpired(3600 * 1000)) {
+                m_prepared.start();
+                m_vod->prepare();
+            }
+            for (const QVariant &v : m_ratings->vodSuggestions(*m_vod, 6)) {
+                const QVariantMap m = v.toMap();
+                items.append(QVariantMap{
+                    {QStringLiteral("title"), StreamSearch::plainTitle(m.value(QStringLiteral("title")).toString())}, {QStringLiteral("logo"), m.value(QStringLiteral("poster"))},
+                    {QStringLiteral("vod"), m},
+                    {QStringLiteral("time"), m.value(QStringLiteral("kind")).toString() == QLatin1String("show") ? tr("Serie van je tv-aanbieder") : tr("Film van je tv-aanbieder")},
+                    {QStringLiteral("channel"), m.value(QStringLiteral("genres"))}, {QStringLiteral("reason"), tr("Past bij je duimen omhoog")},
+                });
+            }
         }
     }
     const bool resized = items.size() != m_items.size();
@@ -86,6 +120,9 @@ QString RecommendModel::iconAt(int row) const { return itemAt(row).value(QString
 QString RecommendModel::pathAt(int row) const
 {
     const QVariantMap m = itemAt(row);
+    if (m.contains(QStringLiteral("vod"))) {
+        return QStringLiteral("tip:") + m.value(QStringLiteral("vod")).toMap().value(QStringLiteral("key")).toString();
+    }
     return QStringLiteral("tip:") + (m.contains(QStringLiteral("library")) ? m.value(QStringLiteral("library")).toMap().value(QStringLiteral("path")) : m.value(QStringLiteral("url"))).toString();
 }
 

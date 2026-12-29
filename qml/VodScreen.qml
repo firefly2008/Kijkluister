@@ -23,7 +23,7 @@ FocusScope {
     property var extra: ({})            // al opgehaalde beschrijving en beeld, per titel
     property var known: ({})            // tekst en beeld van TMDB in de gekozen taal, per titel
     property bool autoPlay: false       // meteen afspelen zodra de gegevens er zijn (Verder kijken op het startscherm)
-    readonly property var sortModes: ["added", "title", "year", "rating"]
+    readonly property var sortModes: ["added", "title", "year", "rating", "genre"]
     signal closed()
     signal setupRequested()             // eigen mappen kiezen
 
@@ -68,6 +68,7 @@ FocusScope {
         downloadMenu.visible = false
         titleMenu.visible = false
         episodeMenu.visible = false
+        genreMenu.visible = false
         downloadPanel.visible = false
         searchBox.visible = false
         detail = null
@@ -79,6 +80,7 @@ FocusScope {
         else if (downloadMenu.visible) downloadMenu.back()
         else if (titleMenu.visible) titleMenu.back()
         else if (episodeMenu.visible) episodeMenu.back()
+        else if (genreMenu.visible) genreMenu.back()
         else if (downloadPanel.visible) downloadPanel.back()
         else if (searchBox.visible) searchBox.close()
         else if (detail !== null && !direct) {
@@ -143,7 +145,28 @@ FocusScope {
         return found ? Object.assign({}, item, found, { backdrop: item.backdrop || found.backdrop || "" }) : item
     }
     function sortLabel(mode) {
-        return mode === "title" ? qsTr("Titel") : mode === "year" ? qsTr("Jaar") : mode === "rating" ? qsTr("Score") : qsTr("Nieuw toegevoegd")
+        return mode === "title" ? qsTr("Titel") : mode === "year" ? qsTr("Jaar") : mode === "rating" ? qsTr("Score") : mode === "genre" ? qsTr("Genre") : qsTr("Nieuw toegevoegd")
+    }
+    // --- Genre kiezen binnen deze categorie of zoekopdracht; vanuit het overzicht: uit alles ---
+    readonly property string genreText: {
+        const found = vod.genres.find(g => g.key === vod.genre)
+        return vod.genre === "" ? qsTr("Genre") : qsTr("Genre: ") + (found ? found.label : vod.genre)
+    }
+    function askGenre() {
+        genreMenu.open(qsTr("Genre"), genreEntries(vod.genres, vod.genre), browser)
+    }
+    function genreEntries(list, chosen) {
+        const row = (label, key) => ({ label: (key === chosen ? "✓  " : "") + label, action: "genre:" + key })
+        return [row(qsTr("Alle genres"), "")].concat(list.map(g => row(g.label + "   (" + g.count + ")", g.key)), [{ label: qsTr("Terug"), action: "" }])
+    }
+    function chooseGenre(action) {
+        if (!action.startsWith("genre:")) return
+        const key = action.slice(6)
+        if (key !== "") overview = false
+        vod.genre = key
+        browser.gridIndex = 0
+        browser.focusContent()
+        console.info("Vod genre", vod.count, "titles")
     }
     function metaLine(item) {
         if (!item || !item.title) return ""
@@ -421,7 +444,7 @@ FocusScope {
         badgeRevision: vod.watchRevision
         details: current && current.key && (vs.extra[current.key] || vs.known[current.key]) ? vs.enriched(vs.extra[current.key] || current) : null
         metaFor: vs.metaLine
-        emptyText: vod.status !== "" ? vod.status : vod.search !== "" ? qsTr("Niets gevonden.")
+        emptyText: vod.status !== "" ? vod.status : vod.search !== "" || vod.genre !== "" ? qsTr("Niets gevonden.")
                    : vod.kind === "show" ? qsTr("Je aanbieder heeft geen series.") : qsTr("Je aanbieder heeft geen films.")
         onCurrentChanged: extraTimer.restart()
         onActivated: (item) => vs.showDetail(item)
@@ -444,6 +467,15 @@ FocusScope {
             icon: "\uE721"
             text: vod.search !== "" ? "\u201C" + vod.search + "\u201D" : qsTr("Zoeken")
             onClicked: searchBox.open()
+        }
+        PillButton {
+            unit: vs.unit * 0.85
+            visible: vod.genres.length > 0 || vod.genre !== ""
+            checked: vod.genre !== ""
+            accent: browser.backdrop.accent
+            icon: "\uE71C"
+            text: vs.genreText
+            onClicked: vs.askGenre()
         }
         PillButton {
             unit: vs.unit * 0.85
@@ -546,6 +578,22 @@ FocusScope {
             icon: checked ? "\uE73E" : "\uE710"
             text: qsTr("Kijklijst")
             onClicked: vs.toggleWatchlist(vs.detail)
+        }
+        ThumbButton {
+            unit: vs.unit
+            visible: vs.detail !== null && !vs.detail.adult
+            value: 1
+            item: vs.detail
+            accent: page.accent
+            onRated: (text) => root.showToast(text, 4000)
+        }
+        ThumbButton {
+            unit: vs.unit
+            visible: vs.detail !== null && !vs.detail.adult
+            value: -1
+            item: vs.detail
+            accent: page.accent
+            onRated: (text) => root.showToast(text, 4000)
         }
         PillButton {
             unit: vs.unit
@@ -681,6 +729,11 @@ FocusScope {
         property var item: null
         z: 35
         onChosen: (action) => vs.handleTitle(action, item)
+    }
+    MenuOverlay {
+        id: genreMenu
+        z: 35
+        onChosen: (action) => vs.chooseGenre(action)
     }
     MenuOverlay {
         id: episodeMenu

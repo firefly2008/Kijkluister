@@ -511,6 +511,7 @@ Rectangle {
         }
     }
     Binding { target: resume; property: "withVod"; value: !profiles.kids }
+    Binding { target: recommended; property: "withVod"; value: !profiles.kids }
     Binding { target: watchlist; property: "hideAdult"; value: parental.enabled && !parental.unlocked }
     // 4.29: gevolgde series: is er een nieuwe aflevering bij de aanbieder?
     Timer {
@@ -614,6 +615,10 @@ Rectangle {
             const it = recommended.itemAt(row)
             if (it.library) {
                 openLibraryItem(it.library, sectionFor(recommended) ? sectionFor(recommended).grid : quickRow)
+                return
+            }
+            if (it.vod) {
+                openVod(it.vod.kind, sectionFor(recommended) ? sectionFor(recommended).grid : quickRow, it.vod)
                 return
             }
             if (!it.url) return
@@ -743,7 +748,7 @@ Rectangle {
         }
         if (model === recommended) {
             const it = recommended.itemAt(row)
-            if (it.library) {
+            if (it.library || it.vod) {
                 menu.open(it.title, [
                     { label: qsTr("Openen"), action: "tip-open" },
                     { label: qsTr("👎  Niet voor mij"), action: "tip-dislike" },

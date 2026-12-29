@@ -41,9 +41,9 @@ Windows-app in Qt 6.8 (Qt Quick/QML + C++), SDL3 voor gamepads, Inno Setup voor 
 | loudness (4.26) | QML-type `LoudnessMeter`: meet het geluid (`QAudioBufferOutput`) en geeft de versterking voor `AudioOutput.volume` |
 | adskip (4.26) | reclameblokken in opnames: ffmpeg `blackdetect` + `silencedetect`, uitkomst in `adbreaks.json`; knop in `IntroButton.qml` |
 | subtitlefinder (4.26) | ontbrekende Nederlandse ondertitels bij OpenSubtitles.com, met de eigen sleutel van de gebruiker |
-| ratings (4.26) | duim omhoog/omlaag per profiel (`ratings*.json`, versleuteld); weegt mee in iptvrecommend en recommendmodel |
+| ratings (4.26) | duim omhoog/omlaag per profiel (`ratings*.json`, versleuteld); weegt mee in iptvrecommend en recommendmodel; sinds 4.32 ook voor titels van de tv-aanbieder (`Vod::bestFor`) |
 | streamsearch (4.27) | alle films en series zoeken (TMDB), diensten in Nederland (JustWatch via TMDB), prijzen en directe links (Movie of the Night, eigen sleutel, een week bewaard in `streaming.json`), Netflix-nummer uit Wikidata; scherm in `StreamScreen.qml`, test met `scripts/teststreaming.py` |
-| vod (4.27.1) | films en series van een Xtream-account of een `get.php`-link: lijsten (12 uur bewaard, versleuteld), details, verder kijken; schermen `VodScreen.qml` en `VodPlayer.qml` |
+| vod (4.27.1) | films en series van een Xtream-account of een `get.php`-link: lijsten (12 uur bewaard, versleuteld), details, verder kijken; genres uit een vaste lijst, herkend in de tekst van de aanbieder of de naam van de categorie (4.32); schermen `VodScreen.qml` en `VodPlayer.qml` |
 | streamproxy (4.27.1) | geeft een film door op 127.0.0.1 (eigen thread, onraadbaar adres): voor aanbieders die de speler van Qt weigeren en voor MPC-HC, zodat inloggegevens niet in zijn geschiedenis komen |
 | downloads (4.27.1) | films en afleveringen downloaden, één tegelijk, in een eigen thread; wacht tijdens kijken en opnemen, hervat met Range, weigert versleutelde bestanden; lijst in `downloads.json` |
 | iptvreserve (4.27.1) | dezelfde zender op een ander adres zoeken als er een uitvalt |

@@ -5,6 +5,8 @@
 
 #include "iptvshared.h"
 
+#include <numeric>
+
 using namespace iptvshared;
 
 namespace {
@@ -86,6 +88,108 @@ QString folded(const QString &s)
     QString out = s.normalized(QString::NormalizationForm_D).toLower();
     static const QRegularExpression marks(QStringLiteral("[\\x{0300}-\\x{036f}]"));
     return out.remove(marks);
+}
+
+// Aanbieders schrijven genres in allerlei talen: herkennen aan woorden (zonder accenten), tonen onder een vaste naam.
+// De volgorde is de plek van de bit in Item::genres en in vod-*.bin: alleen achteraan aanvullen (hooguit 32).
+struct Genre {
+    const char *name;
+    const char *words;
+};
+constexpr Genre kGenres[] = {
+    {QT_TRANSLATE_NOOP("Vod", "Actie"), "actie|actiefilms?|action|aktion|azione|accion|aksiyon"},
+    {QT_TRANSLATE_NOOP("Vod", "Animatie"), "animatie|animatiefilms?|animation|animated|anime|tekenfilms?|cartoons?|zeichentrick"},
+    {QT_TRANSLATE_NOOP("Vod", "Avontuur"), "avontuur|avonturen|avonturenfilms?|adventures?|abenteuer|aventures?"},
+    {QT_TRANSLATE_NOOP("Vod", "Biografie"), "biografie|biografisch|biography|biographie|biopic"},
+    {QT_TRANSLATE_NOOP("Vod", "Documentaire"), "docu|docus|documentaires?|documentary|documentaries|dokumentation|dokumentarfilme?|doku"},
+    {QT_TRANSLATE_NOOP("Vod", "Drama"), "dramas?|drame|dramafilms?"},
+    {QT_TRANSLATE_NOOP("Vod", "Familie"), "familie|familiefilms?|family|familial|famille"},
+    {QT_TRANSLATE_NOOP("Vod", "Fantasy"), "fantasy|fantasie|fantastique"},
+    {QT_TRANSLATE_NOOP("Vod", "Geschiedenis"), "geschiedenis|historisch|history|historical|histoire|historie"},
+    {QT_TRANSLATE_NOOP("Vod", "Horror"), "horror|horrorfilms?|horreur|griezelfilms?"},
+    {QT_TRANSLATE_NOOP("Vod", "Kerst"), "kerst|kerstfilms?|christmas|xmas|weihnachten"},
+    {QT_TRANSLATE_NOOP("Vod", "Kinderen"), "kids|kinder|kinderen|kinderfilms?|kinderseries|children|jeugd|enfants"},
+    {QT_TRANSLATE_NOOP("Vod", "Komedie"), "komedies?|comedy|comedies|komodie|comedie|humor|cabaret|stand[ -]?up"},
+    {QT_TRANSLATE_NOOP("Vod", "Misdaad"), "misdaad|crime|krimi|policier"},
+    {QT_TRANSLATE_NOOP("Vod", "Muziek"), "muziek|music|musicals?|musik|musique|concerts?|concerten"},
+    {QT_TRANSLATE_NOOP("Vod", "Mysterie"), "mysterie|mystery|mystere"},
+    {QT_TRANSLATE_NOOP("Vod", "Oorlog"), "oorlog|oorlogsfilms?|war|krieg|kriegsfilme?|guerre"},
+    {QT_TRANSLATE_NOOP("Vod", "Reality"), "reality|reality[ -]?tv|realityseries"},
+    {QT_TRANSLATE_NOOP("Vod", "Romantiek"), "romantiek|romantisch|romantische|romance|romantic|romantik|liebesfilme?"},
+    {QT_TRANSLATE_NOOP("Vod", "Sciencefiction"), "science[ -]?fiction|sci[ -]?fi|sf"},
+    {QT_TRANSLATE_NOOP("Vod", "Soap"), "soaps?|soapseries"},
+    {QT_TRANSLATE_NOOP("Vod", "Sport"), "sports?"},
+    {QT_TRANSLATE_NOOP("Vod", "Talkshow"), "talk|talkshows?"},
+    {QT_TRANSLATE_NOOP("Vod", "Thriller"), "thrillers?"},
+    {QT_TRANSLATE_NOOP("Vod", "Western"), "westerns?"},
+};
+constexpr int kGenreCount = int(std::size(kGenres));
+static_assert(kGenreCount <= 32);
+const QString kNoGenre = QStringLiteral("?");
+
+quint32 genreBits(const QString &text)
+{
+    if (text.isEmpty()) {
+        return 0;
+    }
+    static const QList<QRegularExpression> patterns = [] {
+        QList<QRegularExpression> list;
+        for (const Genre &g : kGenres) {
+            list.append(QRegularExpression(QStringLiteral("(?<![a-z0-9])(?:") + QLatin1String(g.words) + QStringLiteral(")(?![a-z0-9])")));
+        }
+        return list;
+    }();
+    const QString hay = folded(text);
+    quint32 bits = 0;
+    for (int n = 0; n < kGenreCount; ++n) {
+        if (patterns.at(n).match(hay).hasMatch()) {
+            bits |= quint32(1) << n;
+        }
+    }
+    return bits;
+}
+
+QString genreLabel(int n)
+{
+    return n < 0 ? Vod::tr("Genre onbekend") : Vod::tr(kGenres[n].name);
+}
+
+// Plekken in de vaste lijst, op alfabet in de taal van het scherm
+QList<int> genreOrder()
+{
+    QList<int> order(kGenreCount);
+    std::iota(order.begin(), order.end(), 0);
+    std::sort(order.begin(), order.end(), [](int a, int b) { return genreLabel(a).localeAwareCompare(genreLabel(b)) < 0; });
+    return order;
+}
+
+// De vaste namen, los van de taal van het scherm (voor de duimen)
+QString genreKeyText(quint32 bits)
+{
+    QStringList names;
+    for (int n = 0; n < kGenreCount; ++n) {
+        if (bits & (quint32(1) << n)) {
+            names << QString::fromLatin1(kGenres[n].name);
+        }
+    }
+    return names.join(QStringLiteral(" / "));
+}
+
+QString genreText(quint32 bits)
+{
+    QStringList names;
+    for (int n = 0; n < kGenreCount; ++n) {
+        if (bits & (quint32(1) << n)) {
+            names << genreLabel(n);
+        }
+    }
+    std::sort(names.begin(), names.end(), [](const QString &a, const QString &b) { return a.localeAwareCompare(b) < 0; });
+    return names.join(QStringLiteral(" / "));   // zoals in de eigen bibliotheek
+}
+
+bool hasGenre(quint32 bits, const QString &genre, quint32 wanted)
+{
+    return genre.isEmpty() || (genre == kNoGenre ? bits == 0 : (bits & wanted) != 0);
 }
 
 QUrl apiUrl(const QString &server, const QString &user, const QString &password, const QString &action, const QString &key = {}, const QString &id = {})
@@ -200,6 +304,7 @@ void Vod::open(const QString &kind)
         m_kind = wanted;
         m_category = kAll;
         m_search.clear();
+        m_genre.clear();
     }
     fetch(wanted);
     rebuildCategories();
@@ -300,6 +405,11 @@ QList<Vod::Item> Vod::parseList(const QString &kind, const QString &account, con
     }
     QList<Item> items;
     QSet<QString> seen;
+    QHash<QString, quint32> genres;   // steeds dezelfde teksten: één keer uitzoeken
+    const auto genresIn = [&genres](const QString &s) {
+        const auto it = genres.constFind(s);
+        return it != genres.constEnd() ? *it : *genres.insert(s, genreBits(s));
+    };
     const QJsonArray array = QJsonDocument::fromJson(list).array();
     items.reserve(array.size());
     for (const QJsonValue &v : array) {
@@ -325,6 +435,11 @@ QList<Vod::Item> Vod::parseList(const QString &kind, const QString &account, con
         item.rating = qBound(0.0, o.value(QStringLiteral("rating")).toVariant().toDouble(), 10.0);
         item.added = o.value(show ? QStringLiteral("last_modified") : QStringLiteral("added")).toVariant().toLongLong();
         item.adult = o.value(QStringLiteral("is_adult")).toVariant().toInt() == 1 || adultPattern().match(item.category + QLatin1Char('\n') + item.title).hasMatch();
+        // Bij films geven veel aanbieders geen genre: dan zegt de naam van de categorie het vaak
+        item.genres = genresIn(text(o, {"genre", "genres"}));
+        if (item.genres == 0) {
+            item.genres = genresIn(item.category);
+        }
         items.append(item);
     }
     return items;
@@ -342,7 +457,8 @@ void Vod::finishFetch()
             saveCache(kind);
         }
     }
-    qInfo() << "Vod:" << kind << library.items.size() << "titles, failed accounts" << m_failed;
+    qInfo() << "Vod:" << kind << library.items.size() << "titles, without genre"
+            << std::count_if(library.items.cbegin(), library.items.cend(), [](const Item &i) { return i.genres == 0; }) << "failed accounts" << m_failed;
     m_fetched.clear();
     setStatus(ok ? QString() : tr("Ophalen lukt nu niet. Probeer het straks opnieuw."), false);
     if (kind == m_kind) {
@@ -366,9 +482,9 @@ void Vod::saveCache(const QString &kind) const
     QByteArray data;
     QDataStream out(&data, QIODevice::WriteOnly);
     out.setVersion(QDataStream::Qt_6_5);
-    out << quint32(1) << library.loadedAt << quint32(library.items.size());
+    out << quint32(2) << library.loadedAt << quint32(library.items.size());
     for (const Item &i : library.items) {
-        out << i.account << i.id << i.title << i.poster << i.category << i.ext << qint32(i.year) << i.rating << i.added << i.adult;
+        out << i.account << i.id << i.title << i.poster << i.category << i.ext << qint32(i.year) << i.rating << i.added << i.adult << i.genres;
     }
     SecureStore::writeFile(cacheFile(kind), qCompress(data, 3));
 }
@@ -384,13 +500,13 @@ bool Vod::loadCache(const QString &kind)
     quint32 version = 0, count = 0;
     Library library;
     in >> version >> library.loadedAt >> count;
-    if (version != 1 || in.status() != QDataStream::Ok) {
+    if (version != 2 || in.status() != QDataStream::Ok) {
         return false;
     }
     for (quint32 n = 0; n < count && in.status() == QDataStream::Ok; ++n) {
         Item i;
         qint32 year = 0;
-        in >> i.account >> i.id >> i.title >> i.poster >> i.category >> i.ext >> year >> i.rating >> i.added >> i.adult;
+        in >> i.account >> i.id >> i.title >> i.poster >> i.category >> i.ext >> year >> i.rating >> i.added >> i.adult >> i.genres;
         i.year = year;
         library.items.append(i);
     }
@@ -421,10 +537,14 @@ QVariant Vod::data(const QModelIndex &index, int role) const
 
 QVariantMap Vod::toMap(const QString &kind, const Item &i) const
 {
-    return {{QStringLiteral("key"), itemKey(kind, i.account, i.id)}, {QStringLiteral("kind"), kind}, {QStringLiteral("account"), i.account},
+    QVariantMap map{{QStringLiteral("key"), itemKey(kind, i.account, i.id)}, {QStringLiteral("kind"), kind}, {QStringLiteral("account"), i.account},
             {QStringLiteral("id"), i.id}, {QStringLiteral("title"), i.title}, {QStringLiteral("poster"), i.poster}, {QStringLiteral("category"), i.category},
             {QStringLiteral("ext"), i.ext}, {QStringLiteral("year"), i.year > 0 ? QVariant(i.year) : QVariant()}, {QStringLiteral("rating"), i.rating},
-            {QStringLiteral("adult"), i.adult}};
+            {QStringLiteral("adult"), i.adult}, {QStringLiteral("added"), double(i.added)}};
+    if (i.genres != 0) {
+        map.insert(QStringLiteral("genres"), genreText(i.genres));
+    }
+    return map;
 }
 
 QVariantMap Vod::itemAt(int row) const
@@ -442,6 +562,7 @@ void Vod::setCategory(const QString &category)
 {
     m_category = category;
     m_search.clear();
+    m_genre.clear();
     applyFilter();
     Q_EMIT filterChanged();
 }
@@ -450,9 +571,109 @@ void Vod::setSearch(const QString &search)
 {
     if (search != m_search) {
         m_search = search;
+        m_genre.clear();   // zoeken gaat over alles
         applyFilter();
         Q_EMIT filterChanged();
     }
+}
+
+void Vod::setGenre(const QString &genre)
+{
+    if (genre != m_genre) {
+        m_genre = genre;
+        applyFilter();
+        Q_EMIT filterChanged();
+    }
+}
+
+void Vod::countGenres(const Item &item, QHash<int, int> &counts)
+{
+    if (item.genres == 0) {
+        ++counts[-1];
+    }
+    for (int n = 0; n < kGenreCount; ++n) {
+        if (item.genres & (quint32(1) << n)) {
+            ++counts[n];
+        }
+    }
+}
+
+QVariantList Vod::genreList(const QHash<int, int> &counts)
+{
+    QVariantList list;
+    QList<int> order = genreOrder();
+    order << -1;
+    for (int n : std::as_const(order)) {
+        if (const int count = counts.value(n); count > 0) {
+            list.append(QVariantMap{{QStringLiteral("key"), n < 0 ? kNoGenre : QString::fromLatin1(kGenres[n].name)},
+                                    {QStringLiteral("label"), genreLabel(n)}, {QStringLiteral("count"), count}});
+        }
+    }
+    // Weet de aanbieder van geen enkele titel het genre, dan valt er niets te kiezen
+    return list.size() == 1 && counts.contains(-1) ? QVariantList() : list;
+}
+
+QVariantList Vod::allGenres() const
+{
+    QHash<int, int> counts;
+    const QList<Item> items = m_libraries.value(m_kind).items;
+    for (const Item &i : items) {
+        if (!m_hideAdult || !i.adult) {
+            countGenres(i, counts);
+        }
+    }
+    return genreList(counts);
+}
+
+QStringList Vod::genreKeys(const QString &text)
+{
+    const quint32 bits = genreBits(text);
+    QStringList keys;
+    for (int n = 0; n < kGenreCount; ++n) {
+        if (bits & (quint32(1) << n)) {
+            keys << QString::fromLatin1(kGenres[n].name);
+        }
+    }
+    return keys;
+}
+
+QList<int> Vod::genreRows(const QString &genre, const QString &search) const
+{
+    const QList<Item> items = m_libraries.value(m_kind).items;
+    const QStringList words = folded(search).split(QLatin1Char(' '), Qt::SkipEmptyParts);
+    const quint32 wanted = genreBits(genre);
+    QList<int> rows;
+    for (int n = 0; n < items.size(); ++n) {
+        const Item &i = items.at(n);
+        if ((m_hideAdult && i.adult) || !hasGenre(i.genres, genre, wanted)) {
+            continue;
+        }
+        if (!words.isEmpty()) {
+            const QString hay = folded(i.title) + QLatin1Char(' ') + QString::number(i.year);
+            if (!std::all_of(words.begin(), words.end(), [&hay](const QString &w) { return hay.contains(w); })) {
+                continue;
+            }
+        }
+        rows.append(n);
+    }
+    return rows;
+}
+
+QVariantList Vod::genreItems(const QString &genre, const QString &search) const
+{
+    const QList<Item> items = m_libraries.value(m_kind).items;
+    const QList<int> rows = genreRows(genre, search);
+    QVariantList result;
+    result.reserve(rows.size());
+    for (int n : rows) {
+        result.append(toMap(m_kind, items.at(n)));
+    }
+    return result;
+}
+
+int Vod::genreCount(const QString &genre) const
+{
+    return int(genreRows(genre, {}).size());
 }
 
 void Vod::setSort(const QString &sort)
@@ -515,6 +736,8 @@ void Vod::applyFilter()
     const bool resuming = words.isEmpty() && m_category == kContinue;
     QList<int> visible;
     QHash<int, qint64> watched;
+    const quint32 wanted = genreBits(m_genre);
+    m_genreCounts.clear();
     for (int n = 0; n < items.size(); ++n) {
         const Item &i = items.at(n);
         if (m_hideAdult && i.adult) {
@@ -539,7 +762,10 @@ void Vod::applyFilter()
         } else if (m_category != kAll && i.category != m_category) {
             continue;
         }
-        visible.append(n);
+        countGenres(i, m_genreCounts);
+        if (hasGenre(i.genres, m_genre, wanted)) {
+            visible.append(n);
+        }
     }
     if (resuming) {
         std::stable_sort(visible.begin(), visible.end(), [&watched](int a, int b) { return watched.value(a) > watched.value(b); });
@@ -549,6 +775,23 @@ void Vod::applyFilter()
         std::stable_sort(visible.begin(), visible.end(), [&items](int a, int b) { return items.at(a).year > items.at(b).year; });
     } else if (m_sort == QLatin1String("rating")) {
         std::stable_sort(visible.begin(), visible.end(), [&items](int a, int b) { return items.at(a).rating > items.at(b).rating; });
+    } else if (m_sort == QLatin1String("genre")) {
+        // Op het eerste genre van het alfabet, binnen een genre het nieuwste eerst; onbekend achteraan
+        const QList<int> order = genreOrder();
+        const auto rank = [&order](quint32 bits) {
+            const auto it = std::find_if(order.begin(), order.end(), [bits](int n) { return bits & (quint32(1) << n); });
+            return int(it - order.begin());
+        };
+        QHash<quint32, int> ranks;
+        for (int n : std::as_const(visible)) {
+            if (const quint32 bits = items.at(n).genres; !ranks.contains(bits)) {
+                ranks.insert(bits, rank(bits));
+            }
+        }
+        std::stable_sort(visible.begin(), visible.end(), [&items, &ranks](int a, int b) {
+            const int ra = ranks.value(items.at(a).genres), rb = ranks.value(items.at(b).genres);
+            return ra != rb ? ra < rb : items.at(a).added > items.at(b).added;
+        });
     } else {
         std::stable_sort(visible.begin(), visible.end(), [&items](int a, int b) { return items.at(a).added > items.at(b).added; });
     }
@@ -630,6 +873,59 @@ QVariantList Vod::newest(int limit) const
         }
     }
     return out;
+}
+
+QVariantList Vod::bestFor(const std::function<double(const QString &)> &taste, const QSet<QString> &liked,
+                          const std::function<bool(const QVariantMap &)> &wanted, int limit) const
+{
+    struct Hit {
+        QString kind;
+        int row;
+        double score;
+        qint64 added;
+    };
+    QList<Hit> hits;
+    QHash<quint32, double> tastes;   // er zijn maar weinig verschillende combinaties van genres
+    for (const QString &kind : {QStringLiteral("movie"), QStringLiteral("show")}) {
+        const QList<Item> items = m_libraries.value(kind).items;
+        for (int n = 0; n < items.size(); ++n) {
+            const Item &i = items.at(n);
+            if (i.adult || i.genres == 0) {
+                continue;
+            }
+            auto t = tastes.constFind(i.genres);
+            if (t == tastes.constEnd()) {
+                t = tastes.insert(i.genres, taste(genreKeyText(i.genres)));
+            }
+            if (*t > 0.2) {
+                // Een 10 is meestal één stem: telt als een gemiddeld cijfer
+                const double rating = i.rating > 9.3 ? 6 : i.rating;
+                hits.append({kind, n, *t + rating / 20 + (liked.contains(i.category) ? 0.5 : 0), i.added});
+            }
+        }
+    }
+    std::sort(hits.begin(), hits.end(), [](const Hit &a, const Hit &b) {
+        return a.score != b.score ? a.score > b.score : a.added != b.added ? a.added > b.added : a.kind != b.kind ? a.kind < b.kind : a.row < b.row;
+    });
+    const auto watched = [this](const QString &key) {
+        const QJsonObject title = m_seen.value(key).toObject();   // negatief = vinkje weggehaald
+        return std::any_of(title.begin(), title.end(), [](const QJsonValue &v) { return v.toDouble() > 0; });
+    };
+    QVariantList result;
+    QSet<QString> seen;   // dezelfde film in 4K en HD telt één keer
+    for (const Hit &h : std::as_const(hits)) {
+        if (result.size() >= limit) {
+            break;
+        }
+        const QVariantMap item = toMap(h.kind, m_libraries.value(h.kind).items.at(h.row));
+        const QString key = keyOf(item), name = h.kind + folded(StreamSearch::plainTitle(item.value(QStringLiteral("title")).toString()));
+        if (seen.contains(name) || watched(key) || !going(key).isEmpty() || !wanted(item)) {
+            continue;
+        }
+        seen.insert(name);
+        result.append(item);
+    }
+    return result;
 }
 
 bool Vod::hasAccount(const QString &id) const
@@ -1234,6 +1530,12 @@ bool Vod::selfTest()
                         && eps.at(2).toMap().value(QStringLiteral("code")) == QLatin1String("S02E01") && show.value(QStringLiteral("backdrop")) == QLatin1String("https://x/b.jpg")
                         && show.value(QStringLiteral("year")).toInt() == 2021;
     const bool okEmpty = parseList(QStringLiteral("show"), QStringLiteral("a"), "", "").isEmpty() && parseDetails(QStringLiteral("movie"), R"({"info":[],"movie_data":{"container_extension":"avi"}})").value(QStringLiteral("ext")) == QLatin1String("avi");
-    qInfo() << "Vod parse" << okMovies << okShow << okEmpty;
-    return okMovies && okShow && okEmpty;
+    // Genre uit de lijst, anders uit de categorie; in elke taal hetzelfde genre, en geen halve woorden
+    const QList<Item> genres = parseList(QStringLiteral("show"), QStringLiteral("a"), R"([{"category_id":"1","category_name":"NL | KOMÖDIE 2024"},{"category_id":"2","category_name":"Star Wars"}])",
+                                         R"([{"series_id":1,"name":"A","category_id":"1","genre":"Sci-Fi & Fantasy, Action"},{"series_id":2,"name":"B","category_id":"1"},{"series_id":3,"name":"C","category_id":"2","genre":null}])");
+    const bool okGenres = genres.size() == 3 && genres.at(0).genres == genreBits(QStringLiteral("Actie / Fantasy / Sciencefiction")) && genres.at(1).genres == genreBits(QStringLiteral("Komedie"))
+                          && genres.at(2).genres == 0 && genreKeys(QStringLiteral("Action & Adventure")) == QStringList({QStringLiteral("Actie"), QStringLiteral("Avontuur")})
+                          && std::all_of(std::begin(kGenres), std::end(kGenres), [](const Genre &g) { return genreKeys(QString::fromLatin1(g.name)) == QStringList(QString::fromLatin1(g.name)); });
+    qInfo() << "Vod parse" << okMovies << okShow << okEmpty << okGenres;
+    return okMovies && okShow && okEmpty && okGenres;
 }

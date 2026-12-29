@@ -645,7 +645,7 @@ QtObject {
         "speed-podcast": function(action) { openSpeedMenu("podcast") },
         "tip-dislike": function(action) {
             const it = recommended.itemAt(root.editRow)
-            if (it.library) ratings.rate(it.library, -1)
+            if (it.library || it.vod) ratings.rate(it.library || it.vod, -1)
             root.showToast(qsTr("Je ziet hier minder van bij Aanbevolen"), 4000)
         },
         "personalize-menu": function(action) {
