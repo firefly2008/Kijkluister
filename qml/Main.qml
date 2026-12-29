@@ -308,6 +308,8 @@ Rectangle {
     readonly property string focusIconRaw: focusModel ? (focusModel.revision, focusModel.iconAt(focusRow)) : ""
     // Pictogrammen uit het lettertype (Films, Series) niet als afbeelding laden
     readonly property string focusIcon: focusIconRaw.startsWith("glyph:") ? "" : focusIconRaw
+    // Vaag achter de rijen: niet voor onze eigen getekende tegels (Live tv, Films & Series), dat wordt een vlek
+    readonly property string focusArt: focusIcon.startsWith("qrc:") ? "" : focusIcon
     // Achtergrondkleur: de kleur van het logo van de dienst met focus
     readonly property color accent: focusIsWeb && focusRow >= 0 ? (focusModel.revision, focusModel.accentAt(focusRow)) : "#1d3557"
 
@@ -334,7 +336,7 @@ Rectangle {
             anchors.rightMargin: -parent.width * 0.05
             width: parent.width * 0.55
             height: width
-            source: root.focusIcon
+            source: root.focusArt
             fillMode: Image.PreserveAspectFit
             sourceSize: Qt.size(256, 256)
             asynchronous: true
@@ -346,7 +348,7 @@ Rectangle {
             anchors.fill: ambientIcon
             visible: !(iptvScreen.visible || libraryScreen.visible || frameScreen.visible || radioPlayer.visible || musicScreen.visible)
             layer.enabled: visible
-            opacity: root.focusIcon !== "" ? 0.28 : 0
+            opacity: root.focusArt !== "" ? 0.28 : 0
             Behavior on opacity { NumberAnimation { duration: 450 } }
             MultiEffect {
                 anchors.fill: parent
@@ -1257,8 +1259,8 @@ Rectangle {
         Behavior on opacity { NumberAnimation { duration: 200 } }
         onExitUp: if (root.tabsMode) tabList.forceActiveFocus(); else quickRow.forceActiveFocus()
         onExitDown: root.focusSection(0, 0, false)
-        onPlayRequested: (item) => root.openVod(item.kind, playItem, item, true)
-        onInfoRequested: (item) => root.openVod(item.kind, playItem, item)
+        onPlayRequested: (item) => { if (item) root.openVod(item.kind, playItem, item, true) }
+        onInfoRequested: (item) => { if (item) root.openVod(item.kind, playItem, item) }
         onListRequested: (item) => root.showToast(watchlist.toggleTitle(item) ? qsTr("Op je kijklijst gezet") : qsTr("Van je kijklijst gehaald"), 3000)
         Keys.onLeftPressed: (event) => {
             if (root.skinApple) root.openSidebar(playItem)
