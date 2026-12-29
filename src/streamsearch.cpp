@@ -416,7 +416,7 @@ void StreamSearch::loadExact(const QVariantMap &title)
             m_exact.insert(key, QJsonObject{{QStringLiteral("at"), now}, {QStringLiteral("options"), options}});
             SecureStore::writeFile(m_dataDir + QStringLiteral("/streaming.json"), QJsonDocument(m_exact).toJson(QJsonDocument::Compact));
         } else {
-            more[QStringLiteral("note")] = status == 401 || status == 403 ? tr("Geen prijzen: de sleutel van Movie of the Night is geweigerd (Instellingen → Sleutels).")
+            more[QStringLiteral("note")] = status == 401 || status == 403 ? tr("Geen prijzen: de sleutel van Movie of the Night is geweigerd (Instellingen → Diensten en sleutels).")
                                            : status == 429                ? tr("Geen prijzen: je gratis aantal vragen bij Movie of the Night is op.")
                                                                           : tr("De prijzen konden niet worden opgehaald.");
         }

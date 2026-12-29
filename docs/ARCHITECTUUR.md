@@ -9,6 +9,10 @@ Windows-app in Qt 6.8 (Qt Quick/QML + C++), SDL3 voor gamepads, Inno Setup voor 
 - `qml/HomeTabs.qml` (4.24): tabbladen-layout (tabbalk, groot vlak, klein live beeld op TV & Gids); in Main.qml `homeTabs`, met `root.tabList`/`root.liveButton` als alias.
 - 4.24: `PodcastScreen` (afleveringen afspelen), `PhoneMedia` (foto/video van de telefoon), `WakeRadio` (wekradio, plant de wektimer).
 - 4.25: `ZapBar` (zapbalk), terugkijken/888/sporen/menu in `IptvScreen` (`replayMode`, `startLive`, `openPlayerMenu`), dagen in `GuideGrid` en `EpgPanel`; `WeatherOverlay` (regen van Buienradar en weer voor een week); trailers via `MediaLibrary::findTrailer`.
+- 4.31, menu's: `MenuOverlay` onthoudt het pad (`trail`) en de gekozen regel. Een actie die binnen 0,4 s weer een menu opent, komt een niveau dieper (of terug, als de titel al in het pad staat). Vanuit eigen code één stap terug: `menu.back()`, helemaal weg: `menu.close()`. Een menu bewaart zijn plek op titel, dus houd de titel van een menu vast.
+- 4.31: `openSettings` vraagt zelf de pincode; open instellingen daarom altijd daarmee. Tegelmenu: `arrangeEntries`/`moveEntries` in Main.qml.
+- 4.31: `LibraryScreen` toont met `combined` ook de titels van de tv-aanbieder (rijen `vod:<categorie>`); `VodScreen` ligt er dan onder voor één categorie of titel. Zonder eigen mappen, of in de klassieke stijl, is het `VodScreen` zoals voorheen.
+- 4.31: `PlayerBar` (OK tijdens live tv) staat onder de infobalk van `IptvScreen`. Zelftest van dit alles: `menus`.
 - `qml/SelfTests.qml`: de zelftests (`selfTest`).
 - Waakhond (4.23, `main.cpp`): Kijkluister start zichzelf als tweede proces en start dat opnieuw na een crash (niet bij zelftests; `KIJKLUISTER_NO_WATCHDOG=1` zet hem uit). Meldingen in `watchdog.log`.
 - Schermen: `IptvScreen` (live tv, speler, fout/retry), `GuideGrid`/`EpgPanel` (gids), `RecordPanel`, `LibraryScreen`/`LibrarySetup` (films en series), `RadioPlayer`, `FrameScreen` (schilderij), `KeysOverlay` (eigen sleutels), `MenuOverlay` (alle keuzemenu's).

@@ -639,19 +639,28 @@ void IptvModel::loadXtream(const QVariantMap &source)
 void IptvModel::finishLoading()
 {
     // Zijn alle bronnen mislukt, dan de vorige lijst houden
-    if (!m_loading.isEmpty() || m_errors.isEmpty()) {
+    const bool fresh = !m_loading.isEmpty() || m_errors.isEmpty();
+    if (fresh) {
         m_all = m_loading;
         registerOptions();
         saveCache();
         m_loadingEpgUrls.removeDuplicates();
         m_epgUrls = m_loadingEpgUrls;
         SecureStore::setValue(m_settings, QStringLiteral("iptv/epgUrls"), m_epgUrls);
-        reloadEpg();
     }
     m_loading.clear();
-    rebuildGroups();
-    rebuildFavorites();
+    {
+        // Tot applyFilter wijst m_visible nog naar de oude lijst. Een scherm dat op een melding meteen een zender
+        // opvraagt, zou dan buiten de lijst lezen (crash bij het verwijderen van een bron terwijl er tv speelt)
+        const QSignalBlocker quiet(this);
+        rebuildGroups();
+        rebuildFavorites();
+    }
     applyFilter();
+    Q_EMIT favoritesChanged();
+    if (fresh) {
+        reloadEpg();
+    }
     Q_EMIT channelsChanged();
     Q_EMIT filterChanged();
     QString text = m_sources.isEmpty() ? QString() : tr("%1 zenders").arg(m_all.size());

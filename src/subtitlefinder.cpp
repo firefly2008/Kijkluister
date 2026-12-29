@@ -361,7 +361,7 @@ void SubtitleFinder::search(const std::shared_ptr<Job> &job)
         if (status != 200) {
             qWarning() << "Subtitles: search failed, status" << status;
             if (status == 401 || status == 403) {
-                Q_EMIT message(tr("OpenSubtitles weigert de sleutel. Controleer hem bij Instellingen → Sleutels."));
+                Q_EMIT message(tr("OpenSubtitles weigert de sleutel. Controleer hem bij Instellingen → Diensten en sleutels."));
             }
             finish(job, {}, false);
             return;

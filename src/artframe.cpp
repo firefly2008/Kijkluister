@@ -483,7 +483,7 @@ void ArtFrame::fetchPexels()
 {
     const QString key = (ApiKeys::instance() ? ApiKeys::instance()->unsplashKey() : QString());
     if (key.isEmpty()) {
-        setStatus(tr("Unsplash heeft een eigen sleutel nodig: Instellingen → Sleutels"), false);
+        setStatus(tr("Unsplash heeft een eigen sleutel nodig: Instellingen → Diensten en sleutels"), false);
         return;
     }
     QUrl url(QStringLiteral("https://api.unsplash.com/search/photos"));

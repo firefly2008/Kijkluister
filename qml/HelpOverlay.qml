@@ -16,6 +16,7 @@ FocusScope {
         { what: qsTr("Website: vorige pagina"), pad: "B", remote: qsTr("Terug"), key: qsTr("Alt + ←") },
         { what: qsTr("Tegel 1 t/m 9 van de bovenste rij openen"), pad: "—", remote: qsTr("Cijfers 1–9"), key: "1–9" },
         { what: qsTr("Live tv: zender kiezen op nummer"), pad: "—", remote: qsTr("Cijfers"), key: qsTr("Cijfers") },
+        { what: qsTr("Live tv: knoppen in beeld (pauze, gids, opnemen, ...)"), pad: "A", remote: "OK", key: qsTr("Enter") },
         { what: qsTr("Live tv: tv-gids / opnemen"), pad: qsTr("Y / RB"), remote: qsTr("Gids / rood"), key: qsTr("I / R") },
         { what: qsTr("Live tv: gids van alle zenders"), pad: "—", remote: "—", key: "G" },
         { what: qsTr("Live tv: vorige zender / zappen"), pad: "—", remote: qsTr("0 / P+ P− of ⏮ ⏭"), key: qsTr("0 / PgUp PgDn") },
@@ -31,7 +32,7 @@ FocusScope {
         { what: qsTr("Podcast: sneller of langzamer"), pad: "Y", remote: "—", key: "S" },
         { what: qsTr("Zoeken"), pad: qsTr("Zoeken (bovenbalk)"), remote: qsTr("Typen of 🎤"), key: qsTr("Gewoon typen") },
         { what: qsTr("Radio: andere zender / volume"), pad: "◀ ▶ / ▲ ▼", remote: "◀ ▶ / ▲ ▼", key: "◀ ▶ / ▲ ▼" },
-        { what: qsTr("Slaaptimer"), pad: qsTr("Y in de radio"), remote: qsTr("Menu → Slaaptimer"), key: qsTr("T in de radio") }
+        { what: qsTr("Slaaptimer"), pad: qsTr("Y in de radio"), remote: qsTr("Slaaptimer (bovenbalk)"), key: qsTr("T in de radio") }
     ]
 
     // Alle regels moeten op het scherm passen

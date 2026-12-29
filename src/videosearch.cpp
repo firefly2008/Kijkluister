@@ -102,7 +102,7 @@ void VideoSearch::search(const QString &query)
             m_busy = false;
             m_results.clear();
             Q_EMIT resultsChanged();
-            Q_EMIT failed(status == 400 || status == 401 || status == 403 ? tr("Pixabay weigert de sleutel. Kijk hem na bij Instellingen → Tv, opnames en sleutels.")
+            Q_EMIT failed(status == 400 || status == 401 || status == 403 ? tr("Pixabay weigert de sleutel. Kijk hem na bij Instellingen → Diensten en sleutels.")
                           : status == 429                                 ? tr("Pixabay vraagt om even te wachten. Probeer het over een minuut opnieuw.")
                                                                           : tr("Pixabay is niet bereikbaar"));
             return;

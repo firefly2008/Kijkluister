@@ -27,7 +27,7 @@ FocusScope {
     }
     // true = er was nog iets open
     function back() {
-        if (rowMenu.visible) rowMenu.close()
+        if (rowMenu.visible) rowMenu.back()
         else {
             visible = false
             closed()

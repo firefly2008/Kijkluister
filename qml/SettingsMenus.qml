@@ -18,16 +18,14 @@ QtObject {
         return m === "double" ? qsTr("twee keer indrukken") : m === "direct" ? qsTr("direct") : qsTr("vasthouden")
     }
 
-    function openPersonalizeMenu() {
-        // Met kinderslot aan zijn de instellingen alleen met de pincode te openen
-        if (parental.enabled && !parental.unlocked) {
-            withPin(qsTr("Instellingen"), () => Qt.callLater(() => root.openSettings("")))
-            return
-        }
-        openSettings("")
-    }
+    // Met kinderslot aan zijn de instellingen alleen met de pincode te openen, langs welke weg je ook komt
+    function openPersonalizeMenu() { openSettings("") }
 
     function openSettings(group) {
+        if (parental.enabled && !parental.unlocked) {
+            withPin(qsTr("Instellingen"), () => Qt.callLater(() => openSettings(group)))
+            return
+        }
         settingsGroup = group
         console.info("Settings group", group === "" ? "top" : group)
         const back = { label: qsTr("Terug"), action: "personalize-menu" }
@@ -38,7 +36,9 @@ QtObject {
                 { label: qsTr("Gezin en veiligheid…"), action: "grp:family" },
                 { label: qsTr("Geluid en apparaten…"), action: "grp:devices" },
                 { label: qsTr("Afspelen en ondertitels…"), action: "grp:play" },
-                { label: qsTr("Tv, opnames en sleutels…"), action: "grp:tv" },
+                { label: qsTr("Live tv en opnames…"), action: "grp:tv" },
+                { label: qsTr("Radio, podcasts en weer…"), action: "grp:radio" },
+                { label: qsTr("Diensten en sleutels…"), action: "grp:services" },
                 { label: qsTr("Onderhoud en hulp…"), action: "grp:system" },
                 { label: qsTr("Sluiten"), action: "" }
             ], root.menuFocus(), qsTr("Kies een onderwerp"))
@@ -48,13 +48,14 @@ QtObject {
             for (const m of root.webModels) hidden += m.hiddenCount
             hidden += radio.hiddenCount
             if (hidden > 0) entries.push({ label: qsTr("Verwijderde tegels terugzetten (") + hidden + ")", action: "unhide" })
-            entries.push({ label: qsTr("Weinig gebruikte rijen inklappen: ") + onOff(appModel.setting("autoCollapse", true)), action: "auto-collapse" })
-            entries.push({ label: qsTr("Radio hervatten bij opstarten: ") + onOff(appModel.setting("resumeRadio", false)), action: "resume-radio" })
-            entries.push({ label: qsTr("Radio-schermbeveiliging: ") + radioIdleLabel(), action: "radio-idle" })
-            entries.push({ label: qsTr("Weer: ") + (weather.enabled ? (weather.place || qsTr("aan")) : qsTr("uit")), action: "weather" })
-            entries.push({ label: qsTr("Wekradio: ") + wakeRadio.label(), action: "wake-menu" })
-            entries.push({ label: qsTr("Welkomsthulp: diensten en apps kiezen…"), action: "welcome" })
-            entries.push(back)
+            entries.push(
+                { label: qsTr("Welkomsthulp: diensten en apps kiezen…"), action: "welcome" },
+                { label: qsTr("Weinig gebruikte rijen inklappen: ") + onOff(appModel.setting("autoCollapse", true)), action: "auto-collapse" },
+                { label: qsTr("Aanbevelingen op basis van wat je kijkt: ") + onOff(iptv.recommendEnabled), action: "recommend" },
+                { label: qsTr("Grote naam en logo linksboven: ") + (appModel.showHero ? qsTr("tonen") : qsTr("verbergen")), action: "toggle-hero" },
+                { label: qsTr("Logo doorzichtig: ") + logoOpacityLabel(), action: "logo-opacity" },
+                { label: qsTr("Live voorbeeld op TV & Gids (tabbladen): ") + onOff(appModel.setting("livePreview", true)), action: "live-preview" },
+                back)
             menu.open(qsTr("Startpagina"), entries, root.menuFocus())
         } else if (group === "look") {
             menu.open(qsTr("Uiterlijk"), [
@@ -64,13 +65,9 @@ QtObject {
                 { label: qsTr("Bewegende achtergrond: ") + livingLabel(root.livingScene), action: "living" },
                 { label: qsTr("Achtergrond wijzigen…"), action: "background-menu" },
                 { label: qsTr("Tekstgrootte: ") + (appModel.fontScale > 1 ? qsTr("groter") : qsTr("normaal")), action: "font-scale" },
-                { label: qsTr("Grote naam en logo linksboven: ") + (appModel.showHero ? qsTr("tonen") : qsTr("verbergen")), action: "toggle-hero" },
-                { label: qsTr("Logo doorzichtig: ") + logoOpacityLabel(), action: "logo-opacity" },
-                { label: qsTr("Live voorbeeld op TV & Gids (tabbladen): ") + onOff(appModel.setting("livePreview", true)), action: "live-preview" },
-                { label: qsTr("Stijl van Films en series: ") + (root.classicMedia ? qsTr("klassiek") : qsTr("nieuw")), action: "media-style" },
+                { label: qsTr("Stijl van Films & Series: ") + (root.classicMedia ? qsTr("klassiek") : qsTr("nieuw")), action: "media-style" },
                 { label: qsTr("Nachtmodus: ") + nightModeLabel(), action: "night" },
                 { label: qsTr("Sfeerstand (Schilderij als je niets doet): ") + ambientLabel(), action: "ambient" },
-                { label: "Taal / Language: " + (uiLanguage === "en" ? "English" : "Nederlands"), action: "language" },
                 back
             ], root.menuFocus())
         } else if (group === "family") {
@@ -78,22 +75,22 @@ QtObject {
                 { label: qsTr("Profielen: ") + profiles.currentName, action: "profiles" },
                 { label: qsTr("Bij opstarten vragen wie er kijkt: ") + onOff(systemTools.globalSetting("askProfile", true)), action: "ask-profile" },
                 { label: qsTr("Kinderslot: ") + onOff(parental.enabled), action: "parental" },
-                ...(profiles.kids ? [] : [{ label: qsTr("Privé kijken: ") + onOff(playback.privateViewing), action: "private" }]),
                 { label: qsTr("Kijktijd per dag") + (profiles.kids ? "" : qsTr(" (kinderprofiel)")) + ": " + kidsLimitLabel(), action: "kids-limit" },
+                ...(profiles.kids ? [] : [{ label: qsTr("Privé kijken: ") + onOff(playback.privateViewing), action: "private" }]),
+                { label: qsTr("Kijkgeschiedenis wissen"), action: "history-clear" },
                 back
             ], root.menuFocus(), qsTr("Met kinderslot aan vragen deze instellingen de pincode."))
         } else if (group === "devices") {
             menu.open(qsTr("Geluid en apparaten"), [
                 { label: qsTr("Geluid via: ") + (systemTools.audioOutputName() || qsTr("standaard")), action: "audio" },
                 { label: qsTr("Maximaal volume 's nachts (22–7 uur): ") + nightVolumeLabel(), action: "night-volume" },
-                { label: qsTr("Tv-afstandsbediening (HDMI-CEC)…"), action: "cec" },
                 { label: qsTr("Telefoon als afstandsbediening: ") + onOff(remote.enabled), action: "remote" },
                 { label: qsTr("Casten vanaf je telefoon (DLNA): ") + onOff(castReceiver.enabled), action: "cast" },
-                { label: qsTr("Verder kijken op een andere pc: ") + onOff(watchSync.folder !== ""), action: "sync" },
                 { label: qsTr("Tv kijken op telefoon of andere pc: ") + onOff(remote.watchEnabled), action: "watch-devices" },
+                { label: qsTr("Verder kijken op een andere pc: ") + onOff(watchSync.folder !== ""), action: "sync" },
+                { label: qsTr("Tv-afstandsbediening (HDMI-CEC)…"), action: "cec" },
                 { label: qsTr("Terug naar de startpagina met Esc: ") + escModeLabel(), action: "esc-mode" },
                 { label: qsTr("Muisstand voor websites (OK vasthouden): ") + onOff(homeBridge.mouseEnabled), action: "mouse-mode" },
-                { label: qsTr("Beeldfrequentie aanpassen aan de video: ") + onOff(displayMode.enabled()), action: "match-rate" },
                 { label: qsTr("Windows: wifi, bluetooth, beeld en geluid…"), action: "windows" },
                 back
             ], root.menuFocus())
@@ -101,19 +98,18 @@ QtObject {
             // 4.26
             menu.open(qsTr("Afspelen en ondertitels"), [
                 { label: qsTr("Gelijk volume (harde reclame zachter): ") + onOff(playback.loudness), action: "loudness" },
+                { label: qsTr("Beeldfrequentie aanpassen aan de video: ") + onOff(displayMode.enabled()), action: "match-rate" },
                 { label: qsTr("Ondertitels, grootte: ") + subLabel("size", playback.subSize), action: "sub-size" },
                 { label: qsTr("Ondertitels, kleur: ") + subLabel("color", playback.subColor), action: "sub-color" },
                 { label: qsTr("Ondertitels, achtergrond: ") + subLabel("background", playback.subBackground), action: "sub-background" },
                 { label: qsTr("Nederlandse ondertitels ophalen: ") + (!subtitleFinder.enabled ? qsTr("uit") : apiKeys.openSubtitlesKey === "" ? qsTr("sleutel nodig") : qsTr("aan")), action: "sub-find" },
-                { label: qsTr("Taal van film- en serie-informatie: ") + (library.infoLanguage === "en" ? qsTr("Engels") : qsTr("Nederlands")), action: "info-language" },
                 { label: qsTr("Reclame overslaan in opnames: ") + skipLabel(adSkip.mode), action: "ad-skip" },
                 { label: qsTr("Intro overslaan bij series: ") + skipLabel(introSkip.mode), action: "intro-skip" },
                 { label: qsTr("Snelheid van opnames: ") + playback.speedText(playback.recordingSpeed), action: "speed-recording" },
-                { label: qsTr("Snelheid van podcasts: ") + playback.speedText(playback.podcastSpeed), action: "speed-podcast" },
                 back
             ], root.menuFocus())
         } else if (group === "tv") {
-            menu.open(qsTr("Tv, opnames en sleutels"), [
+            menu.open(qsTr("Live tv en opnames"), [
                 { label: qsTr("Infobalk tijdens het kijken: ") + infoSeconds + qsTr(" seconden"), action: "info-seconds" },
                 { label: qsTr("Buffer tegen haperen (live tv): ") + onOff(playback.liveBuffer), action: "live-buffer" },
                 { label: qsTr("Reservezender als een zender uitvalt: ") + onOff(reserveOn), action: "reserve" },
@@ -122,20 +118,33 @@ QtObject {
                 { label: qsTr("Opnemen: langer doorgaan: ") + recorder.marginAfter + qsTr(" min"), action: "margin-after" },
                 { label: qsTr("Series die worden opgenomen: ") + iptv.seriesRules.length, action: "series-list" },
                 { label: qsTr("Opnames opruimen…"), action: "cleanup-settings" },
-                { label: qsTr("Aanbevelingen op basis van wat je kijkt: ") + onOff(iptv.recommendEnabled), action: "recommend" },
-                { label: qsTr("Kijkgeschiedenis wissen"), action: "history-clear" },
-                { label: qsTr("Mijn diensten: ") + webVideo.directServices().filter(s => s.on).length + qsTr(" aan"), action: "direct" },
-                { label: qsTr("Sleutels voor films en foto's (TMDB, Movie of the Night, OpenSubtitles, Unsplash, Pixabay)…"), action: "keys" },
                 back
             ], root.menuFocus())
+        } else if (group === "radio") {
+            menu.open(qsTr("Radio, podcasts en weer"), [
+                { label: qsTr("Wekradio: ") + wakeRadio.label(), action: "wake-menu" },
+                { label: qsTr("Radio hervatten bij opstarten: ") + onOff(appModel.setting("resumeRadio", false)), action: "resume-radio" },
+                { label: qsTr("Radio-schermbeveiliging: ") + radioIdleLabel(), action: "radio-idle" },
+                { label: qsTr("Snelheid van podcasts: ") + playback.speedText(playback.podcastSpeed), action: "speed-podcast" },
+                { label: qsTr("Weer: ") + (weather.enabled ? (weather.place || qsTr("aan")) : qsTr("uit")), action: "weather" },
+                back
+            ], root.menuFocus())
+        } else if (group === "services") {
+            menu.open(qsTr("Diensten en sleutels"), [
+                { label: qsTr("Mijn diensten: ") + webVideo.directServices().filter(s => s.on).length + qsTr(" aan"), action: "direct" },
+                { label: qsTr("Taal van film- en serie-informatie: ") + (library.infoLanguage === "en" ? qsTr("Engels") : qsTr("Nederlands")), action: "info-language" },
+                { label: qsTr("Sleutels voor films en foto's…"), action: "keys" },
+                back
+            ], root.menuFocus(), qsTr("Sleutels zijn gratis en van jou: TMDB, Movie of the Night, OpenSubtitles, Unsplash en Pixabay."))
         } else {
             menu.open(qsTr("Onderhoud en hulp"), [
+                { label: qsTr("Sneltoetsen en hulp"), action: "help-open" },
                 { label: qsTr("Zoeken naar een nieuwe versie"), action: "update-check" },
                 { label: qsTr("Release-info (versie ") + updater.current + ")", action: "release-info" },
                 { label: qsTr("Back-up maken of terugzetten…"), action: "backup" },
                 { label: qsTr("Vorige versie terugzetten…"), action: "rollback" },
                 { label: qsTr("Starten bij opstarten van Windows: ") + onOff(systemTools.autostart), action: "autostart" },
-                { label: qsTr("Sneltoetsen en hulp"), action: "help-open" },
+                { label: "Taal / Language: " + (uiLanguage === "en" ? "English" : "Nederlands"), action: "language" },
                 { label: qsTr("Logbestand delen (voor hulp aan de maker)"), action: "share-log" },
                 back
             ], root.menuFocus(), "Kijkluister " + updater.current)
@@ -164,7 +173,7 @@ QtObject {
         const now = root.livingScene, credit = appModel.setting("livingCredit", "")
         menu.open(qsTr("Bewegende achtergrond"), ["off", "aurora", "sea", "clouds", "lights"].map(id => ({ label: (id === now ? "✓  " : "      ") + livingLabel(id), action: "living-set:" + id }))
                   .concat([{ label: (now === "video" ? "✓  " : "      ") + qsTr("eigen video kiezen…"), action: "living-video" },
-                           { label: "      " + qsTr("gratis video van Pixabay zoeken…"), action: "living-pixabay" }, { label: qsTr("Terug"), action: "grp:look" }]), root.menuFocus(),
+                           { label: "      " + qsTr("gratis video van Pixabay zoeken…"), action: "living-pixabay" }, { label: qsTr("Terug"), action: "grp:" + settingsGroup }]), root.menuFocus(),
                   qsTr("Beweegt alleen als je op de startpagina bent. Gaat voor een eigen foto; zet hem uit om je foto weer te zien.") + (now === "video" && credit !== "" ? "\n" + credit : ""))
         menu.currentIndex = Math.max(0, ["off", "aurora", "sea", "clouds", "lights", "video"].indexOf(now))
     }
@@ -184,7 +193,7 @@ QtObject {
     // Diensten die je krijgt aangeboden als een live zender uitvalt
     function openLiveMenu(row) {
         menu.open(qsTr("Als een zender uitvalt"), webVideo.liveServices().map(s => ({ label: (s.on ? "✓  " : "      ") + s.name, action: "live-set:" + s.name }))
-                  .concat([{ label: qsTr("Terug"), action: "grp:tv" }]), root.menuFocus(),
+                  .concat([{ label: qsTr("Terug"), action: "grp:" + settingsGroup }]), root.menuFocus(),
                   qsTr("Kies wat je hebt. Werkt een zender niet, dan krijg je een knop naar dezelfde zender bij die dienst. NLZIET en NPO Start openen meteen de zender; bij de andere kies je hem daar zelf."))
         menu.currentIndex = row || 0
     }
@@ -195,7 +204,7 @@ QtObject {
             entries.push({ label: qsTr("Nu bijwerken"), action: "sync-now" })
             entries.push({ label: qsTr("Uitzetten"), action: "sync-off" })
         }
-        entries.push({ label: qsTr("Terug"), action: "grp:devices" })
+        entries.push({ label: qsTr("Terug"), action: "grp:" + settingsGroup })
         menu.open(qsTr("Verder kijken op een andere pc"), entries, root.menuFocus(),
                   on ? watchSync.folder + "\n" + watchSync.status
                      : qsTr("Kies op elke pc dezelfde map, bijvoorbeeld in OneDrive of op je NAS. Daarin komt alleen waar je gebleven bent en wat je gezien hebt, geen inloggegevens."))
@@ -355,7 +364,7 @@ QtObject {
     function openSeriesMenu() {
         const rules = iptv.seriesRules
         const entries = rules.map((r, i) => ({ label: r.title + "  ·  " + r.channel, action: "series-ask:" + i }))
-        entries.push({ label: qsTr("Terug"), action: "grp:tv" })
+        entries.push({ label: qsTr("Terug"), action: "grp:" + settingsGroup })
         menu.open(qsTr("Series die worden opgenomen"), entries, root.menuFocus(),
                   rules.length > 0 ? qsTr("Kies een serie om te stoppen met opnemen.") : qsTr("Nog geen series. Kies in de tv-gids bij een programma \"Serie opnemen\" (of druk op S)."))
     }
@@ -416,7 +425,7 @@ QtObject {
             const now = Number(systemTools.globalSetting("nightVolume", 100)) || 100
             menu.open(qsTr("Maximaal volume 's nachts"), [100, 80, 60, 50, 40, 30, 20].map(v => ({
                 label: (v === now ? "✓  " : "      ") + (v >= 100 ? qsTr("Geen maximum") : v + "%"), action: "night-v:" + v }))
-                .concat([{ label: qsTr("Terug"), action: "grp:devices" }]), root.menuFocus(),
+                .concat([{ label: qsTr("Terug"), action: "grp:" + settingsGroup }]), root.menuFocus(),
                 qsTr("Tussen 22 en 7 uur, en zolang de nachtmodus aan staat, gaat het volume van de pc niet hoger dan dit. Ook niet in Netflix of YouTube. Het volume van de tv zelf blijft zoals het is."))
         },
         "info-language": function(action) {
@@ -434,7 +443,7 @@ QtObject {
         "sync-off": function(action) {
             watchSync.folder = ""
             root.showToast(qsTr("Verder kijken op een andere pc staat uit"), 4000)
-            openSettings("devices")
+            openMoreMenu()
         },
         "poweroff-toggle": function(action) {
             appModel.setSetting("sleepPowerOff", !sleepTimer.powerOff)
@@ -661,7 +670,7 @@ QtObject {
         "cast": function(action) {
             menu.open(qsTr("Casten vanaf je telefoon"), [
                 { label: castReceiver.enabled ? qsTr("Uitzetten") : qsTr("Aanzetten"), action: "cast-toggle" },
-                { label: qsTr("Terug"), action: "grp:devices" }
+                { label: qsTr("Terug"), action: "grp:" + settingsGroup }
             ], root.menuFocus(), castReceiver.enabled
                 ? qsTr("Kies in de app op je telefoon het cast-teken en dan %1. Werkt met apps die DLNA kennen, zoals BubbleUPnP en Web Video Caster. Netflix en YouTube gebruiken Chromecast en werken hier niet mee.").arg(castReceiver.name)
                 : qsTr("Stuur films, muziek en foto's van je telefoon naar dit scherm. Iedereen op je eigen wifi kan dan iets afspelen."))
@@ -675,11 +684,11 @@ QtObject {
         "mouse-mode": function(action) {
             homeBridge.mouseEnabled = !homeBridge.mouseEnabled
             systemTools.setGlobalSetting("mouseMode", homeBridge.mouseEnabled)
-            openSettings("devices")
+            openMoreMenu()
         },
         "private": function(action) {
             togglePrivate()
-            if (settingsGroup === "family" && playback.privateViewing) Qt.callLater(() => openSettings("family"))
+            openMoreMenu()
         },
         "private-off": function(action) { if (playback.privateViewing) togglePrivate() },
         "esc-mode": function(action) {
@@ -688,7 +697,7 @@ QtObject {
                 { label: (cur === "hold" ? "✓  " : "      ") + qsTr("Esc vasthouden (standaard)"), action: "esc-set:hold" },
                 { label: (cur === "double" ? "✓  " : "      ") + qsTr("Esc twee keer snel indrukken"), action: "esc-set:double" },
                 { label: (cur === "direct" ? "✓  " : "      ") + qsTr("Esc direct (sluit de app meteen)"), action: "esc-set:direct" },
-                { label: qsTr("Terug"), action: "grp:devices" }
+                { label: qsTr("Terug"), action: "grp:" + settingsGroup }
             ], root.menuFocus(), qsTr("Geldt voor apps en websites die Kijkluister opent. Bij 'direct' verlaat Esc ook geen volledig scherm meer in de app zelf."))
         },
         "windows": function(action) {
@@ -742,6 +751,7 @@ QtObject {
         },
         "weather-toggle": function(action) {
             weather.enabled = !weather.enabled
+            handleMenuAction("weather")
         },
         "cleanup-settings": function(action) {
             openCleanupMenu()
@@ -775,7 +785,7 @@ QtObject {
                 if (!remote.enabled) remote.enabled = true
                 remoteOverlay.open(root.menuFocus())
             } else {
-                openSettings("devices")
+                openMoreMenu()
             }
         },
         "info-seconds": function(action) {
@@ -784,32 +794,37 @@ QtObject {
                       root.menuFocus(), qsTr("De balk met zender en programma, bij live tv en terugkijken."))
         },
         "direct": function(action) { openDirectMenu(0) },
-        "direct-back": function(action) { openSettings("tv") },
+        "direct-back": function(action) { openMoreMenu() },
         "youtube-free": function(action) { root.openYoutubeFree() },
         "live-buffer": function(action) {
             playback.liveBuffer = !playback.liveBuffer      // geldt vanaf de volgende zender
-            openSettings("tv")
+            openMoreMenu()
         },
         "reserve": function(action) {
             appModel.setSetting("reserveChannel", reserveOn ? "off" : "on")
-            openSettings("tv")
+            openMoreMenu()
         },
         "margin-before": function(action) { openMarginMenu(true) },
         "margin-after": function(action) { openMarginMenu(false) },
         "series-list": function(action) { openSeriesMenu() },
         "recommend": function(action) {
             iptv.recommendEnabled = !iptv.recommendEnabled
-            openSettings("tv")
+            openMoreMenu()
         },
         "history-clear": function(action) {
             menu.open(qsTr("Kijkgeschiedenis wissen?"), [
                 { label: qsTr("Ja, wissen"), action: "history-clear-yes" },
-                { label: qsTr("Annuleren"), action: "grp:tv" }
+                { label: qsTr("Annuleren"), action: "grp:" + settingsGroup }
             ], root.menuFocus(), qsTr("Kijkluister onthoudt alleen op deze pc welke zenders en programma's je kijkt, voor de rij Aanbevolen op tv."))
         },
         "history-clear-yes": function(action) {
             iptv.clearHistory()
             root.showToast(qsTr("Kijkgeschiedenis gewist"))
+        },
+        "tile-open": function(action) { root.launch(root.editModel, root.editRow) },
+        "move-menu": function(action) {
+            menu.open(qsTr("Verplaatsen"), root.moveEntries(root.editModel, root.arrangeRow).concat([{ label: qsTr("Terug"), action: "" }]),
+                      root.menuFocus(), root.editModel.nameAt(root.editRow))
         },
         "tip-open": function(action) { root.launch(recommended, root.editRow) },
         "tip-begin": function(action) {
@@ -897,13 +912,14 @@ QtObject {
         },
         "font-scale": function(action) {
             appModel.fontScale = appModel.fontScale > 1 ? 1.0 : 1.25
-            root.showToast(appModel.fontScale > 1 ? qsTr("Tekst is nu groter") : qsTr("Tekst is weer normaal"))
+            openMoreMenu()
         },
         "welcome": function(action) {
             welcomeOverlay.open(root.menuFocus())
         },
         "toggle-hero": function(action) {
             appModel.showHero = !appModel.showHero
+            openMoreMenu()
         },
         "hide": function(action) {
             const name = root.editModel.nameAt(root.editRow)
@@ -998,7 +1014,7 @@ QtObject {
             { label: qsTr("Dagen: ") + wakeRadio.daysText(wakeRadio.days), action: "wake-days" },
             { label: qsTr("Zender: ") + (wakeRadio.stationName() || "—"), action: "wake-station" },
             { label: qsTr("Nu proberen"), action: "wake-test" },
-            { label: qsTr("Terug"), action: "grp:home" }
+            { label: qsTr("Terug"), action: "grp:" + settingsGroup }
         ], root.menuFocus(), wakeRadio.enabled
             ? qsTr("Volgende keer: %1. Laat Kijkluister aan staan; de pc mag in slaapstand (Windows: Energiebeheer → Wektimers toestaan).").arg(wakeRadio.nextText())
             : qsTr("Kijkluister zet op de gekozen tijd de radio aan, eerst zacht en daarna harder."))
@@ -1007,7 +1023,7 @@ QtObject {
         ["night-v:", function(action) {
             systemTools.setGlobalSetting("nightVolume", parseInt(action.substring(8)))
             root.updateNight()
-            openSettings("devices")
+            openMoreMenu()
         }],
         ["live-set:", function(action) {
             const name = action.slice(9)
@@ -1129,26 +1145,26 @@ QtObject {
             systemTools.setGlobalSetting("escMode", mode)
             homeBridge.setEscMode(mode)
             root.showToast(qsTr("Esc: ") + escModeLabel())
-            openSettings("devices")
+            openMoreMenu()
         }],
         ["uri:", function(action) {
             appModel.openUri(action.substring(4))
         }],
         ["margin-b:", function(action) {
             recorder.marginBefore = parseInt(action.substring(9))
-            openSettings("tv")
+            openMoreMenu()
         }],
         ["info-s:", function(action) {
             appModel.setSetting("infoSeconds", parseInt(action.substring(7)))
-            openSettings("tv")
+            openMoreMenu()
         }],
         ["intro-m:", function(action) {
             introSkip.mode = action.substring(8)
-            openSettings("tv")
+            openMoreMenu()
         }],
         ["margin-a:", function(action) {
             recorder.marginAfter = parseInt(action.substring(9))
-            openSettings("tv")
+            openMoreMenu()
         }],
         ["series-ask:", function(action) {
             const r = iptv.seriesRules[parseInt(action.substring(11))]
