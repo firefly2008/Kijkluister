@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "podcastmodel.h"
+#include "playback.h"
 
 #include "paths.h"
 
@@ -400,7 +401,7 @@ qint64 PodcastModel::position(const QString &episodeUrl) const
 
 void PodcastModel::savePosition(const QString &episodeUrl, qint64 ms, qint64 durationMs)
 {
-    if (episodeUrl.isEmpty()) {
+    if (episodeUrl.isEmpty() || Playback::isPrivate()) {
         return;
     }
     // Bijna aan het einde: als beluisterd markeren en de volgende keer vooraan beginnen

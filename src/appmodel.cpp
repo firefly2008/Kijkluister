@@ -397,6 +397,9 @@ QVariant AppModel::data(const QModelIndex &index, int role) const
         if (app.path == QLatin1String("bigscreen:frame")) {
             return QStringLiteral("glyph:") + QChar(0xEB9F);
         }
+        if (app.path == QLatin1String("bigscreen:music")) {
+            return QStringLiteral("glyph:") + QChar(0xE8D6);   // muzieknoot
+        }
         if (app.path == QLatin1String("bigscreen:shows")) {
             return QStringLiteral("glyph:") + QChar(0xE7F4);
         }
@@ -455,6 +458,7 @@ QList<QPair<QString, QString>> AppModel::builtinNames()
         {tr("Live tv"), QStringLiteral("bigscreen:iptv")},
         {tr("Regionale tv"), QStringLiteral("bigscreen:regional")},
         {tr("Schilderij"), QStringLiteral("bigscreen:frame")},
+        {tr("Mijn muziek"), QStringLiteral("bigscreen:music")},
         {tr("Teletekst"), QStringLiteral("bigscreen:teletext")},
     };
 }
@@ -579,6 +583,9 @@ QColor AppModel::accentFor(const App &app) const
     }
     if (app.path == QLatin1String("bigscreen:frame")) {
         return QColor(QStringLiteral("#ef6c00"));   // oranje
+    }
+    if (app.path == QLatin1String("bigscreen:music")) {
+        return QColor(QStringLiteral("#ad1457"));   // framboos
     }
     if (app.path == QLatin1String("bigscreen:teletext")) {
         return QColor(QStringLiteral("#c62828"));   // rood

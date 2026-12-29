@@ -10,6 +10,7 @@
 #include <QGuiApplication>
 #include <QScreen>
 #include <QWindow>
+#include <QtMath>
 
 #include <SDL3/SDL_gamepad.h>
 
@@ -342,9 +343,26 @@ HomeBridge::HomeBridge(QWindow *main, QObject *parent)
     g_hook = SetWindowsHookExW(WH_KEYBOARD_LL, keyboardHook, GetModuleHandleW(nullptr), 0);
     qInfo() << "Home: keyboard hook" << (g_hook ? "installed" : "FAILED");
 #endif
+    m_okHold.setSingleShot(true);
+    m_okHold.setInterval(700);
+    connect(&m_okHold, &QTimer::timeout, this, [this] {
+        m_okFired = true;
+        setMouseMode(!m_mouseMode);
+        Q_EMIT mouseToggled(m_mouseMode);
+    });
+    m_arrowTimer.setInterval(16);
+    m_arrowTimer.setTimerType(Qt::PreciseTimer);
+    connect(&m_arrowTimer, &QTimer::timeout, this, &HomeBridge::arrowTick);
+    m_pointerHide.setSingleShot(true);
+    m_pointerHide.setInterval(3000);
+    connect(&m_pointerHide, &QTimer::timeout, this, [this] {
+        m_pointerShown = false;
+        Q_EMIT mouseChanged();
+    });
     connect(qApp, &QGuiApplication::applicationStateChanged, this, [this](Qt::ApplicationState state) {
         if (state == Qt::ApplicationActive && m_external) {
             m_external = false;
+            setMouseMode(false);
             setShowButton(false);
             m_poll.stop();
             Q_EMIT changed();
@@ -369,6 +387,8 @@ void HomeBridge::externalLaunched(bool returnHere, bool backLeaves)
     m_returnHere = returnHere;
     m_backLeaves = backLeaves;
     m_launchedAt = QDateTime::currentMSecsSinceEpoch();
+    m_browserFront = false;
+    m_justOpened = true;
     m_poll.start();
     Q_EMIT changed();
 }
@@ -380,12 +400,24 @@ void HomeBridge::poll()
         return;
     }
     const qint64 now = QDateTime::currentMSecsSinceEpoch();
+#ifdef Q_OS_WIN
+    const QString exe = processNameOf(GetForegroundWindow());
+    m_browserFront = exe == QLatin1String("msedge.exe") || exe == QLatin1String("chrome.exe");
+#endif
+    if (m_mouseMode && !m_browserFront) {
+        setMouseMode(false);   // ander programma voorop: pijltjes horen daar weer bij
+    }
+    const bool justOpened = now - m_launchedAt < 6000;
+    if (justOpened != m_justOpened) {
+        m_justOpened = justOpened;
+        Q_EMIT changed();
+    }
     const QPoint pos = QCursor::pos();
     QScreen *screen = QGuiApplication::screenAt(pos);
     if (screen && pos.y() - screen->geometry().top() < screen->geometry().height() / 12) {
         m_lastNearTop = now;
     }
-    setShowButton(now - m_launchedAt < 6000 || now - m_lastNearTop < 2500);
+    setShowButton(justOpened || now - m_lastNearTop < 2500);
 }
 
 void HomeBridge::setShowButton(bool show)
@@ -398,6 +430,10 @@ void HomeBridge::setShowButton(bool show)
 
 void HomeBridge::keyEvent(unsigned long vk, bool down, bool &swallow)
 {
+    if (mouseKeyEvent(vk, down)) {
+        swallow = true;
+        return;
+    }
 #ifdef Q_OS_WIN
     if (vk == VK_BROWSER_HOME) {
         // Home-toets van afstandsbediening/toetsenbord: altijd naar Kijkluister (niet de startpagina van de browser)
@@ -608,9 +644,329 @@ void HomeBridge::closeExternal()
     }
 #endif
     m_external = false;
+    setMouseMode(false);
     setShowButton(false);
     m_poll.stop();
     Q_EMIT changed();
+}
+
+// --- 4.30: muisstand ---
+namespace {
+constexpr unsigned long kReturn = 0x0D, kPageUp = 0x21, kPageDown = 0x22, kLeft = 0x25, kUp = 0x26, kRight = 0x27, kDown = 0x28, kMenu = 0x5D;
+
+bool modifierDown()
+{
+#ifdef Q_OS_WIN
+    for (const int vk : {VK_SHIFT, VK_CONTROL, VK_MENU, VK_LWIN, VK_RWIN}) {
+        if (GetAsyncKeyState(vk) & 0x8000) {
+            return true;
+        }
+    }
+#endif
+    return false;
+}
+}
+
+void HomeBridge::setMouseEnabled(bool on)
+{
+    if (on == m_mouseEnabled) {
+        return;
+    }
+    m_mouseEnabled = on;
+    if (!on) {
+        setMouseMode(false);
+    }
+    Q_EMIT mouseChanged();
+}
+
+void HomeBridge::setMouseMode(bool on)
+{
+    on = on && m_mouseEnabled;
+    if (on == m_mouseMode) {
+        return;
+    }
+    m_mouseMode = on;
+    m_arrows = 0;
+    m_arrowTimer.stop();
+    qInfo() << "Mouse mode" << on;
+    if (on) {
+        // Aanwijzer niet in een hoek laten beginnen: dan is hij niet te vinden
+        QScreen *screen = m_main ? m_main->screen() : QGuiApplication::primaryScreen();
+        const QRect area = screen->geometry();
+        const QRect inside = area.adjusted(area.width() / 20, area.height() / 20, -area.width() / 20, -area.height() / 20);
+        if (!inside.contains(QCursor::pos())) {
+            QCursor::setPos(screen, area.center());
+        }
+    }
+    m_pointer = QCursor::pos();
+    m_pointerShown = on;
+    m_pointerHide.stop();
+    Q_EMIT pointerMoved();
+    Q_EMIT mouseChanged();
+}
+
+// Toetsen terwijl een website voorop staat (vanuit de toetshook: snel klaar zijn, het werk komt daarna)
+bool HomeBridge::mouseKeyEvent(unsigned long vk, bool down)
+{
+    if (vk == kReturn && m_okDown) {
+        if (!down) {
+            m_okDown = false;
+            QMetaObject::invokeMethod(this, [this] {
+                m_okHold.stop();
+                if (m_okFired) {
+                    return;
+                }
+                if (m_mouseMode) {
+                    clickPointer();
+                    return;
+                }
+                ++m_enters;
+#ifdef Q_OS_WIN
+                tapKey(VK_RETURN);
+#endif
+            }, Qt::QueuedConnection);
+        }
+        return true;
+    }
+    if (vk == kMenu && m_menuKeyDown) {
+        m_menuKeyDown = down;
+        return true;
+    }
+    const int arrow = vk == kLeft ? 1 : vk == kUp ? 2 : vk == kRight ? 4 : vk == kDown ? 8 : 0;
+    if (arrow && !down && (m_arrowKeys & arrow)) {
+        m_arrowKeys &= ~arrow;
+        QMetaObject::invokeMethod(this, [this, arrow] { arrowKey(arrow, false); }, Qt::QueuedConnection);
+        return true;
+    }
+    if (!down || !m_mouseEnabled || !browserInFront() || modifierDown()) {
+        return false;
+    }
+    if (vk == kReturn) {
+        m_okDown = true;
+        QMetaObject::invokeMethod(this, [this] {
+            m_okFired = false;
+            m_okHold.start();
+        }, Qt::QueuedConnection);
+        return true;
+    }
+    if (vk == kMenu) {
+        m_menuKeyDown = true;
+        QMetaObject::invokeMethod(this, [this] {
+            setMouseMode(!m_mouseMode);
+            Q_EMIT mouseToggled(m_mouseMode);
+        }, Qt::QueuedConnection);
+        return true;
+    }
+    if (!m_mouseMode) {
+        return false;
+    }
+    if (arrow) {
+        m_arrowKeys |= arrow;
+        QMetaObject::invokeMethod(this, [this, arrow] { arrowKey(arrow, true); }, Qt::QueuedConnection);
+        return true;
+    }
+    if (vk == kPageUp || vk == kPageDown) {
+        QMetaObject::invokeMethod(this, [this, vk] { wheel(vk == kPageUp ? 3 : -3); }, Qt::QueuedConnection);
+        return true;
+    }
+    return false;
+}
+
+void HomeBridge::arrowKey(int direction, bool down)
+{
+    if (!down) {
+        m_arrows &= ~direction;
+        if (!m_arrows) {
+            m_arrowTimer.stop();
+        }
+        return;
+    }
+    if (m_arrows & direction) {
+        return;   // herhaling van de toets: arrowTick beweegt al
+    }
+    if (!m_arrows) {
+        m_arrowHeld.start();
+        m_edgeTicks = 0;
+        m_arrowTimer.start();
+    }
+    m_arrows |= direction;
+    // Kort tikken = een klein stapje
+    movePointer((direction == 4) * 14 - (direction == 1) * 14, (direction == 8) * 14 - (direction == 2) * 14);
+}
+
+// Ingedrukt houden: rustig beginnen, daarna steeds sneller. Aan de boven- of onderrand schuift de pagina door
+void HomeBridge::arrowTick()
+{
+    const qint64 held = m_arrowHeld.elapsed();
+    if (held < 180) {
+        return;
+    }
+    const double step = (260 + 1500 * qMin(1.0, double(held - 180) / 1300)) * 0.016;
+    const double x = ((m_arrows & 4) ? step : 0) - ((m_arrows & 1) ? step : 0), y = ((m_arrows & 8) ? step : 0) - ((m_arrows & 2) ? step : 0);
+    const QPoint before = QCursor::pos();
+    movePointer(x, y);
+    if (y != 0 && m_pointer.y() == before.y() && ++m_edgeTicks % 7 == 0) {
+        wheel(y < 0 ? 1 : -1);
+    }
+}
+
+void HomeBridge::movePointer(double dx, double dy)
+{
+#ifdef Q_OS_WIN
+    // In echte beeldpunten, en als echte muisbeweging: een speler toont dan ook zijn knoppen
+    POINT p{};
+    GetCursorPos(&p);
+    MONITORINFO info{};
+    info.cbSize = sizeof(info);
+    GetMonitorInfoW(MonitorFromPoint(p, MONITOR_DEFAULTTONEAREST), &info);
+    const RECT area = info.rcMonitor;
+    const double scale = double(area.bottom - area.top) / 1080;
+    m_restX += dx * scale;
+    m_restY += dy * scale;
+    const int moveX = int(m_restX), moveY = int(m_restY);
+    m_restX -= moveX;
+    m_restY -= moveY;
+    const int x = qBound(int(area.left), int(p.x) + moveX, int(area.right) - 1), y = qBound(int(area.top), int(p.y) + moveY, int(area.bottom) - 1);
+    const int left = GetSystemMetrics(SM_XVIRTUALSCREEN), top = GetSystemMetrics(SM_YVIRTUALSCREEN);
+    const int width = qMax(2, GetSystemMetrics(SM_CXVIRTUALSCREEN)), height = qMax(2, GetSystemMetrics(SM_CYVIRTUALSCREEN));
+    SetCursorPos(x, y);
+    INPUT in{};
+    in.type = INPUT_MOUSE;
+    in.mi.dwFlags = MOUSEEVENTF_MOVE | MOUSEEVENTF_ABSOLUTE | MOUSEEVENTF_VIRTUALDESK;
+    in.mi.dx = LONG((qint64(x - left) * 65536 + 32768) / width);
+    in.mi.dy = LONG((qint64(y - top) * 65536 + 32768) / height);
+    SendInput(1, &in, sizeof(INPUT));
+    m_pointer = QCursor::pos();
+#else
+    const QScreen *screen = QGuiApplication::screenAt(QCursor::pos());
+    const QRect area = (screen ? screen : QGuiApplication::primaryScreen())->geometry();
+    m_restX += dx * area.height() / 1080;
+    m_restY += dy * area.height() / 1080;
+    const QPoint step{int(m_restX), int(m_restY)};
+    m_restX -= step.x();
+    m_restY -= step.y();
+    const QPoint to = QCursor::pos() + step;
+    m_pointer = QPoint(qBound(area.left(), to.x(), area.right()), qBound(area.top(), to.y(), area.bottom()));
+    QCursor::setPos(m_pointer);
+#endif
+    showPointer();
+}
+
+void HomeBridge::showPointer()
+{
+    if (!m_pointerShown) {
+        m_pointerShown = true;
+        Q_EMIT mouseChanged();
+    }
+    if (!m_mouseMode) {
+        m_pointerHide.start();   // telefoon buiten de muisstand: na een paar tellen weer weg
+    }
+    Q_EMIT pointerMoved();
+}
+
+void HomeBridge::clickPointer()
+{
+    ++m_clicks;
+    showPointer();
+#ifdef Q_OS_WIN
+    INPUT in[2] = {};
+    in[0].type = INPUT_MOUSE;
+    in[0].mi.dwFlags = MOUSEEVENTF_LEFTDOWN;
+    in[1].type = INPUT_MOUSE;
+    in[1].mi.dwFlags = MOUSEEVENTF_LEFTUP;
+    SendInput(2, in, sizeof(INPUT));
+#endif
+}
+
+void HomeBridge::wheel(int steps)
+{
+#ifdef Q_OS_WIN
+    INPUT in{};
+    in.type = INPUT_MOUSE;
+    in.mi.dwFlags = MOUSEEVENTF_WHEEL;
+    in.mi.mouseData = DWORD(steps * WHEEL_DELTA);
+    SendInput(1, &in, sizeof(INPUT));
+#else
+    Q_UNUSED(steps)
+#endif
+}
+
+void HomeBridge::stick(double x, double y, double scroll)
+{
+    // Uit de dode zone, en fijner sturen bij een klein beetje uitslag
+    const auto curve = [](double v) { return qAbs(v) < 0.22 ? 0.0 : (v < 0 ? -1 : 1) * qPow((qAbs(v) - 0.22) / 0.78, 2); };
+    x = curve(x);
+    y = curve(y);
+    if (x != 0 || y != 0) {
+        if (!m_mouseMode && m_mouseEnabled) {
+            setMouseMode(true);
+            Q_EMIT mouseToggled(true);
+        }
+        if (m_mouseMode) {
+            movePointer(x * 26, y * 26);
+        }
+    }
+    m_restScroll += curve(scroll) * 0.35;
+    if (const int steps = int(m_restScroll)) {
+        m_restScroll -= steps;
+        wheel(-steps);
+    }
+}
+
+void HomeBridge::phonePointer(const QString &command)
+{
+    const QStringList parts = command.split(QLatin1Char(','));
+    if (parts.value(0) == QLatin1String("m")) {
+        movePointer(qBound(-600.0, parts.value(1).toDouble(), 600.0), qBound(-600.0, parts.value(2).toDouble(), 600.0));
+    } else if (parts.value(0) == QLatin1String("c")) {
+        clickPointer();
+    } else if (parts.value(0) == QLatin1String("s")) {
+        wheel(qBound(-10, parts.value(1).toInt(), 10));
+    }
+}
+
+// Zelftest: net doen of er een website voorop staat, en de toetsen langs dezelfde weg sturen als de toetshook
+void HomeBridge::testMouse()
+{
+    externalLaunched();
+    m_poll.stop();
+    m_browserFront = true;
+    m_clicks = m_enters = 0;
+    const auto key = [this](unsigned long vk, bool down) {
+        bool swallow = false;
+        keyEvent(vk, down, swallow);
+        return swallow;
+    };
+    const bool enterHeld = key(kReturn, true) && key(kReturn, false);   // kort: gewoon Enter
+    const bool arrowFree = !key(kRight, true);                          // muisstand uit: pijltjes zijn van de website
+    const auto after = [this](int ms, auto fn) { QTimer::singleShot(ms, this, fn); };
+    after(200, [=, this] {
+        const bool shortOk = enterHeld && arrowFree && m_enters == 1 && !m_mouseMode;
+        key(kReturn, true);
+        after(900, [=, this] {
+            const bool longOk = m_mouseMode && key(kReturn, false);
+            const QPoint from = QCursor::pos();
+            const bool moved = key(kRight, true) && key(kRight, true);
+            after(700, [=, this] {
+                key(kRight, false);
+                key(kReturn, true);
+                key(kReturn, false);
+                after(150, [=, this] {
+                    const QPoint to = QCursor::pos();
+                    phonePointer(QStringLiteral("m,0,-90"));
+                    const QPoint phone = QCursor::pos();
+                    const bool menu = key(kMenu, true) && key(kMenu, false);
+                    after(150, [=, this] {
+                        qInfo() << "Mouse mode ok" << (shortOk && longOk && moved && to.x() - from.x() > 100 && to.y() == from.y() && m_clicks == 1 && m_enters == 1
+                                                       && phone.y() < to.y() && menu && !m_mouseMode)
+                                << shortOk << longOk << moved << from << to << phone << m_clicks << m_enters << menu << m_mouseMode;
+                        m_browserFront = false;
+                        goHome();
+                    });
+                });
+            });
+        });
+    });
 }
 
 #ifdef Q_OS_WIN
@@ -679,6 +1035,8 @@ bool HomeBridge::handleBrowserButton(int button, bool pressed)
     case SDL_GAMEPAD_BUTTON_LEFT_SHOULDER: tapVirtualKey(VK_PRIOR, pressed); return true;   // pagina omhoog
     case SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER: tapVirtualKey(VK_NEXT, pressed); return true;  // pagina omlaag
     case SDL_GAMEPAD_BUTTON_NORTH: tapVirtualKey(VK_SPACE, pressed); return true;          // pauze/afspelen
+    case SDL_GAMEPAD_BUTTON_START:                                                         // muisstand (4.30)
+    case SDL_GAMEPAD_BUTTON_WEST: tapVirtualKey(VK_APPS, pressed); return true;
     default:
         return false;
     }

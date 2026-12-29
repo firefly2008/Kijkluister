@@ -1,4 +1,4 @@
-// Voorraad voor live tv (4.29.1), alleen op 127.0.0.1. De speler van Qt begint zodra er iets binnen is en bouwt
+// Voorraad voor live tv (4.30), alleen op 127.0.0.1. De speler van Qt begint zodra er iets binnen is en bouwt
 // daarna geen reserve meer op: elke korte dip bij de aanbieder is dan een stilstaand beeld. Kijkluister haalt de
 // zender daarom zelf op, houdt eerst drie seconden vast en geeft alles daarna meteen door. Stuurt de aanbieder bij
 // het begin al genoeg vooruit (dat meten we aan de klok in de stream), dan is er geen extra wachttijd.
@@ -14,6 +14,7 @@
 #include <QThread>
 #include <QTimer>
 #include <QUrl>
+#include <QVariantMap>
 
 class QNetworkReply;
 class QTcpSocket;
@@ -40,12 +41,16 @@ public:
     LiveFeed(QTcpSocket *socket, QNetworkAccessManager *network, const QUrl &target);
     ~LiveFeed() override;
 
+Q_SIGNALS:
+    void stats(const QVariantMap &values);   // elke seconde
+
 private:
     enum class Kind { Unknown, Ts, Other };
 
     void onData();
     void onFinished();
     void tick();
+    void report();
     void sendHead(const QByteArray &status);
     void sendDirect();   // de speler moet dit adres zelf openen
     void takePackets();
@@ -73,6 +78,11 @@ private:
     int m_gaps = 0;
     int m_dry = 0;
     qint64 m_longestGap = 0;
+    qint64 m_received = 0;
+    qint64 m_lastGapAt = -1;      // ms sinds het begin
+    QElapsedTimer m_sinceReport;
+    qint64 m_reported = 0;
+    double m_rate = 0;            // bits per seconde, afgevlakt
 };
 
 // Eigen thread: de speler laat het hoofdprogramma bij stoppen op zijn leesthread wachten, en die weer op ons
@@ -85,6 +95,9 @@ public:
 
     QString serve(const QString &url);
     void stop();
+
+Q_SIGNALS:
+    void stats(const QVariantMap &values);
 
 private:
     void onConnection();
@@ -100,6 +113,9 @@ private:
 class LiveBuffer : public QObject
 {
     Q_OBJECT
+    // 4.30, verbindingsinfo: { rate (bit/s), stock (s), holding, silent (ms), gaps, longest (ms), lastGap (ms geleden, -1), dry, seconds };
+    // leeg zolang er geen voorraad loopt
+    Q_PROPERTY(QVariantMap stats READ stats NOTIFY statsChanged)
 public:
     explicit LiveBuffer(QObject *parent = nullptr);
     ~LiveBuffer() override;
@@ -107,8 +123,14 @@ public:
     // Lokaal adres voor deze zender, of "" als een voorraad hier niet past (bv. een .m3u8: die heeft er zelf een)
     Q_INVOKABLE QString serve(const QString &url);
     Q_INVOKABLE void stop();
+    QVariantMap stats() const { return m_stats; }
+
+Q_SIGNALS:
+    void statsChanged();
 
 private:
+    void setStats(const QVariantMap &values);
+    QVariantMap m_stats;
     QThread m_thread;
     LiveBufferWorker *m_worker;
 };

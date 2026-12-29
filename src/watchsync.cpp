@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "watchsync.h"
+#include "playback.h"
 #include "resumemodel.h"
 #include "vod.h"
 
@@ -100,7 +101,7 @@ void WatchSync::setStatus(const QString &status, int others)
 
 void WatchSync::syncNow()
 {
-    if (m_folder.isEmpty() || m_id.isEmpty() || m_work) {
+    if (m_folder.isEmpty() || m_id.isEmpty() || m_work || Playback::isPrivate()) {
         return;
     }
     const QJsonObject state{{QStringLiteral("app"), QStringLiteral("kijkluister")}, {QStringLiteral("version"), 1},

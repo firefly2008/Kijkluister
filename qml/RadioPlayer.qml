@@ -141,7 +141,9 @@ FocusScope {
     }
     NumberAnimation { id: fadeAnimation; target: radioPlayer; property: "userVolume" }
 
+    // Ook eigen muziek stopt hiermee: overal waar iets anders gaat spelen
     function stopPlayback() {
+        musicScreen.stop()
         fadeAnimation.stop()
         console.info("Radio closed")
         stallTimer.stop()
@@ -156,6 +158,7 @@ FocusScope {
     }
 
     function tune(stationRow) {
+        musicScreen.stop()
         row = radio.isStation(stationRow) ? stationRow : radio.nextStation(stationRow, 1)
         streamIndex = 0
         playStream()

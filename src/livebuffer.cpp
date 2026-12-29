@@ -73,6 +73,7 @@ LiveFeed::LiveFeed(QTcpSocket *socket, QNetworkAccessManager *network, const QUr
     connect(m_socket, &QTcpSocket::bytesWritten, this, &LiveFeed::onData);
     connect(m_socket, &QTcpSocket::disconnected, m_reply, &QNetworkReply::abort);
     m_total.start();
+    m_sinceReport.start();
     m_timer.setInterval(250);
     connect(&m_timer, &QTimer::timeout, this, &LiveFeed::tick);
     m_timer.start();
@@ -149,12 +150,14 @@ void LiveFeed::onData()
     if (m_sinceData.isValid() && m_sinceData.elapsed() >= kGap) {
         const qint64 gap = m_sinceData.elapsed();
         m_longestGap = std::max(m_longestGap, gap);
+        m_lastGapAt = m_total.elapsed();
         if (++m_gaps <= 50) {
             qInfo().noquote() << "LiveBuffer: provider silent for" << QString::number(double(gap) / 1000, 'f', 1) << "s";
         }
     }
     m_sinceData.start();
     m_in += data;
+    m_received += data.size();
 
     if (m_kind == Kind::Unknown) {
         // Een lijst (HLS) heeft zelf al voorraad en verwijst naar andere adressen; een bestand met een vaste
@@ -224,10 +227,24 @@ void LiveFeed::takePackets()
     }
 }
 
+void LiveFeed::report()
+{
+    const double seconds = double(m_sinceReport.restart()) / 1000;
+    const double now = double(m_received - m_reported) * 8 / std::max(0.1, seconds);
+    m_reported = m_received;
+    m_rate = m_rate > 0 ? m_rate * 0.7 + now * 0.3 : now;
+    Q_EMIT stats({{QStringLiteral("rate"), m_rate}, {QStringLiteral("stock"), m_kind == Kind::Ts ? std::max(0.0, stock()) : -1.0}, {QStringLiteral("holding"), m_holding},
+                  {QStringLiteral("silent"), m_sinceData.isValid() ? m_sinceData.elapsed() : 0}, {QStringLiteral("gaps"), m_gaps}, {QStringLiteral("longest"), m_longestGap},
+                  {QStringLiteral("lastGap"), m_lastGapAt < 0 ? -1 : m_total.elapsed() - m_lastGapAt}, {QStringLiteral("dry"), m_dry}, {QStringLiteral("seconds"), m_total.elapsed() / 1000}});
+}
+
 void LiveFeed::tick()
 {
     if (m_kind == Kind::Unknown || m_done) {
         return;
+    }
+    if (m_sinceReport.elapsed() >= 1000) {
+        report();
     }
     if (m_kind == Kind::Ts) {
         // Traag begin, of een stroom zonder klok: niet blijven wachten
@@ -363,7 +380,7 @@ void LiveBufferWorker::onRequest(QTcpSocket *socket)
         socket->disconnectFromHost();
         return;
     }
-    new LiveFeed(socket, &m_network, m_target);
+    connect(new LiveFeed(socket, &m_network, m_target), &LiveFeed::stats, this, &LiveBufferWorker::stats);
 }
 
 LiveBuffer::LiveBuffer(QObject *parent)
@@ -372,6 +389,7 @@ LiveBuffer::LiveBuffer(QObject *parent)
 {
     m_worker->moveToThread(&m_thread);
     connect(&m_thread, &QThread::finished, m_worker, &QObject::deleteLater);
+    connect(m_worker, &LiveBufferWorker::stats, this, &LiveBuffer::setStats);
     m_thread.start();
 }
 
@@ -383,12 +401,22 @@ LiveBuffer::~LiveBuffer()
 
 QString LiveBuffer::serve(const QString &url)
 {
+    setStats({});
     QString address;
     QMetaObject::invokeMethod(m_worker, [this, url] { return m_worker->serve(url); }, Qt::BlockingQueuedConnection, &address);
     return address;
 }
 
+void LiveBuffer::setStats(const QVariantMap &values)
+{
+    if (values != m_stats) {
+        m_stats = values;
+        Q_EMIT statsChanged();
+    }
+}
+
 void LiveBuffer::stop()
 {
+    setStats({});
     QMetaObject::invokeMethod(m_worker, [this] { m_worker->stop(); }, Qt::QueuedConnection);
 }

@@ -6,6 +6,7 @@
 #include <QDirIterator>
 #include <QFile>
 #include <QFileInfo>
+#include <QSaveFile>
 #include <QTemporaryDir>
 #include <QTextStream>
 
@@ -154,6 +155,7 @@ MpcPlayer::MpcPlayer(const QString &dataDir, QObject *parent)
 #ifdef Q_OS_WIN
     m_host = quintptr(createApiWindow());
 #endif
+    restoreHistory(m_portableDir);   // vorige keer niet netjes afgesloten
     m_position.setInterval(500);
     connect(&m_position, &QTimer::timeout, this, [this] { sendApi(kApiGetPosition); });
     if (IntroSkip *intro = IntroSkip::instance()) {
@@ -237,6 +239,33 @@ QString MpcPlayer::executable()
     return QFileInfo::exists(installed) ? installed : QString();
 }
 
+// 4.30: privé kijken. MPC-HC houdt zelf bij wat je opent en waar je was, in zijn ini. Die leggen we vooraf apart en
+// zetten we na het sluiten terug (en anders bij de volgende start van Kijkluister)
+void MpcPlayer::keepHistory(const QString &dir)
+{
+    const QString ini = dir + QStringLiteral("/mpc-hc64.ini"), kept = dir + QStringLiteral("/mpc-hc64.prive");
+    if (!QFileInfo::exists(kept) && QFileInfo::exists(ini) && !QFile::copy(ini, kept)) {
+        qWarning() << "MPC-HC: could not set the history aside";
+    }
+}
+
+void MpcPlayer::restoreHistory(const QString &dir)
+{
+    const QString ini = dir + QStringLiteral("/mpc-hc64.ini"), kept = dir + QStringLiteral("/mpc-hc64.prive");
+    QFile from(kept);
+    if (!from.open(QIODevice::ReadOnly)) {
+        return;
+    }
+    QSaveFile to(ini);
+    const QByteArray data = from.readAll();
+    const bool ok = to.open(QIODevice::WriteOnly) && to.write(data) == data.size() && to.commit();
+    from.close();
+    if (ok) {
+        QFile::remove(kept);
+    }
+    qInfo() << "MPC-HC: private viewing, history restored" << ok;
+}
+
 bool MpcPlayer::play(const QStringList &files, bool closeAtEnd, bool subtitlesChecked)
 {
     if (files.isEmpty()) {
@@ -317,14 +346,21 @@ bool MpcPlayer::play(const QStringList &files, bool closeAtEnd, bool subtitlesCh
     if (Playback *playback = Playback::instance(); playback && bundled()) {
         playback->applyToMpc(QFileInfo(exe).absolutePath() + QStringLiteral("/mpc-hc64.ini"));
     }
+    const QString history = bundled() ? QFileInfo(exe).absolutePath() : QString();
+    if (!history.isEmpty() && Playback::isPrivate()) {
+        keepHistory(history);
+    }
     // 4.24: beeldfrequentie van het scherm laten passen bij de film (als dat aan staat)
     if (DisplayMode *dm = DisplayMode::instance(); dm && dm->enabled() && !online) {
         dm->match(DisplayMode::probeFps(files.first()));
     }
     delete m_process;
     m_process = new QProcess(this);
-    connect(m_process, &QProcess::finished, this, [this](int code) {
+    connect(m_process, &QProcess::finished, this, [this, history](int code) {
         qInfo() << "MPC-HC: closed" << code;
+        if (!history.isEmpty()) {
+            restoreHistory(history);
+        }
         m_api = 0;
         m_position.stop();
         if (IntroSkip *intro = IntroSkip::instance()) {

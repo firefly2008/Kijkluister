@@ -2,6 +2,7 @@
 // IPTV: aanbevelingen (4.25) op basis van wat je zelf kijkt. Alles blijft op deze pc, per profiel en
 // versleuteld (watch-history*.json); er gaat niets naar een server.
 #include "iptvshared.h"
+#include "playback.h"
 #include "paths.h"
 #include "ratings.h"
 
@@ -61,7 +62,7 @@ void IptvModel::clearHistory()
 void IptvModel::noteWatching(const QString &url, int seconds)
 {
     const Channel *c = channelByUrl(url);
-    if (!recommendEnabled() || !c || seconds <= 0 || adultPattern().match(c->group).hasMatch() || adultPattern().match(c->name).hasMatch()) {
+    if (Playback::isPrivate() || !recommendEnabled() || !c || seconds <= 0 || adultPattern().match(c->group).hasMatch() || adultPattern().match(c->name).hasMatch()) {
         return;
     }
     const qint64 now = QDateTime::currentSecsSinceEpoch();
