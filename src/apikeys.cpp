@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "apikeys.h"
 
+#include <QDesktopServices>
 #include <QFile>
 #include <QImage>
 #include <QNetworkReply>
@@ -98,6 +99,13 @@ QString ApiKeys::signupUrl(const QString &kind) const
            : kind == QLatin1String("streaming")     ? QStringLiteral("https://developers.movieofthenight.com")
            : kind == QLatin1String("pixabay")       ? QStringLiteral("https://pixabay.com/api/docs/")
                                                     : QStringLiteral("https://unsplash.com/oauth/applications");
+}
+
+bool ApiKeys::openSignup(const QString &kind) const
+{
+    const bool ok = QDesktopServices::openUrl(QUrl(signupUrl(kind)));
+    qInfo() << "Key page" << kind << (ok ? "opened" : "FAILED");
+    return ok;
 }
 
 void ApiKeys::test(const QString &kind, const QString &rawKey)

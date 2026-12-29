@@ -43,6 +43,8 @@ public:
     Q_INVOKABLE void test(const QString &kind, const QString &key);
     // Adres waar de sleutel wordt aangemaakt
     Q_INVOKABLE QString signupUrl(const QString &kind) const;
+    // Dat adres openen in de gewone browser van de pc: daar ben je al ingelogd en werkt je wachtwoordbeheer
+    Q_INVOKABLE bool openSignup(const QString &kind) const;
     // QR-code (PNG) van dat adres, om het met de telefoon te openen
     Q_INVOKABLE QUrl qrFor(const QString &kind);
 

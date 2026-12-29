@@ -1,5 +1,15 @@
 [
   {
+    "version": "4.31.1",
+    "date": "2026-12-29",
+    "notes": [
+      "De links bij Sleutels zijn nu aanklikbaar, met de muis of met de pijltjes en OK. Ze openen in je eigen browser; met de Home-knop ga je terug naar Kijkluister en blijft je browser open staan"
+    ],
+    "notes_en": [
+      "The links under Keys can now be clicked, with the mouse or with the arrows and OK. They open in your own browser; the Home button takes you back to Kijkluister and leaves your browser open"
+    ]
+  },
+  {
     "version": "4.31.0",
     "date": "2026-12-29",
     "notes": [

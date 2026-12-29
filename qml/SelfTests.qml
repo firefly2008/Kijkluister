@@ -384,6 +384,13 @@ QtObject {
                 apiKeys.setUnsplashKey("test-only")
                 console.info("Keys overlay opened", keysOverlay.visible, "set", apiKeys.unsplashSet)
                 apiKeys.setUnsplashKey("")
+                // Links: bereikbaar met pijltjes, openen met OK, en ze blijven staan na een mislukte test
+                const opened = []
+                const note = (kind, item) => opened.push(kind)
+                keysOverlay.signupRequested.connect(note)
+                const reach = keysOverlay.testLinks()
+                keysOverlay.signupRequested.disconnect(note)
+                console.info("Keys links ok", reach && opened.join(",") === "tmdb,streaming,opensubtitles,unsplash,pixabay", reach, opened.join(","))
             })
         } else if (selfTest === "settingsgroups") {
             if (parental.enabled) parental.check("2468")   // de test parental laat de pincode aan staan; dat die gevraagd wordt test "menus"
