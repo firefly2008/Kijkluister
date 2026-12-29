@@ -115,6 +115,7 @@ private:
     bool m_okFired = false;
     bool m_menuKeyDown = false;
     int m_clicks = 0, m_enters = 0;   // voor de zelftest
+    bool m_mouseTest = false;
 
     void poll();
     void closeExternal();

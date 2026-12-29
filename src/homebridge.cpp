@@ -722,7 +722,9 @@ bool HomeBridge::mouseKeyEvent(unsigned long vk, bool down)
                 }
                 ++m_enters;
 #ifdef Q_OS_WIN
-                tapKey(VK_RETURN);
+                if (!m_mouseTest) {
+                    tapKey(VK_RETURN);
+                }
 #endif
             }, Qt::QueuedConnection);
         }
@@ -868,6 +870,9 @@ void HomeBridge::clickPointer()
 {
     ++m_clicks;
     showPointer();
+    if (m_mouseTest) {
+        return;
+    }
 #ifdef Q_OS_WIN
     INPUT in[2] = {};
     in[0].type = INPUT_MOUSE;
@@ -928,6 +933,7 @@ void HomeBridge::phonePointer(const QString &command)
 // Zelftest: net doen of er een website voorop staat, en de toetsen langs dezelfde weg sturen als de toetshook
 void HomeBridge::testMouse()
 {
+    m_mouseTest = true;   // geen echte Enter of klik: die zou de gekozen tegel openen
     externalLaunched();
     m_poll.stop();
     m_browserFront = true;
@@ -961,6 +967,7 @@ void HomeBridge::testMouse()
                                                        && phone.y() < to.y() && menu && !m_mouseMode)
                                 << shortOk << longOk << moved << from << to << phone << m_clicks << m_enters << menu << m_mouseMode;
                         m_browserFront = false;
+                        m_mouseTest = false;
                         goHome();
                     });
                 });

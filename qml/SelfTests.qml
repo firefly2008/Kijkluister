@@ -135,7 +135,7 @@ QtObject {
             ready(60)
         } else if (selfTest === "living") {
             // 4.30: kiezen, uitzetten en stil als er iets voor staat
-            const by = appModel.setting("livingBackground", "")
+            appModel.setSetting("livingBackground", "")     // een eerdere test zette hem uit
             const start = root.livingScene
             settingsMenus.handleMenuAction("living-set:off")
             const off = root.livingScene === "off" && !livingBackground.shown
@@ -143,7 +143,7 @@ QtObject {
             const sea = root.livingScene === "sea" && livingBackground.shown
             settingsMenus.handleMenuAction("living-set:" + "aurora")
             menu.close()
-            testStep.run(6000, () => console.info("Living ok", start === "aurora" && by === "" && off && sea && livingBackground.shown, root.livingScene))
+            testStep.run(6000, () => console.info("Living ok", start === "aurora" && off && sea && livingBackground.shown, root.livingScene))
         } else if (selfTest === "livebuffer") {
             // 4.30: voorraad voor live tv, tegen een zender die steeds even stokt (scripts/testtv.py)
             iptv.addSource("m3u-url", "Hapertest", selfTestTv + "/hapert.m3u", "", "")
