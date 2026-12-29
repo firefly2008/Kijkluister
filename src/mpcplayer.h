@@ -6,6 +6,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #pragma once
 
+#include <QHash>
 #include <QObject>
 #include <QProcess>
 #include <QStringList>
@@ -29,6 +30,8 @@ public:
     // Speel één bestand, of een reeks (eerste = nu, rest = daarna). closeAtEnd: MPC-HC sluit na afloop.
     // subtitlesChecked: er is al naar ontbrekende Nederlandse ondertitels gezocht.
     bool play(const QStringList &files, bool closeAtEnd, bool subtitlesChecked = false);
+    // 4.29: beginplek (ms) voor bestanden waar je op een andere pc gebleven was (pad in kleine letters)
+    void setStarts(const QHash<QString, qint64> &starts) { m_starts = starts; }
     // Slaaptimer: MPC-HC netjes sluiten (positie wordt onthouden)
     Q_INVOKABLE void stop();
 
@@ -70,6 +73,7 @@ private:
     quintptr m_api = 0;             // venster van MPC-HC
     QTimer m_position;
     double m_lastPosition = 0;
+    QHash<QString, qint64> m_starts;
     QString m_speedFile;   // opname waarvoor de snelheid al is ingesteld
     int m_request = 0;              // telt keuzes: een nieuwe keuze tijdens het zoeken naar ondertitels gaat voor
     bool m_introPressed = false;    // A sloeg de intro over: het loslaten hoort er ook bij

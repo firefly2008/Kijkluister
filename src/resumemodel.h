@@ -12,22 +12,32 @@
 #include <QVariantMap>
 
 class MediaLibrary;
+class Vod;
 
 class ResumeModel : public QAbstractListModel
 {
     Q_OBJECT
     Q_PROPERTY(int count READ count NOTIFY countChanged)
     Q_PROPERTY(int revision READ revision NOTIFY revisionChanged)
+    // 4.29: ook films en series van de tv-aanbieder (niet in het kinderprofiel)
+    Q_PROPERTY(bool withVod READ withVod WRITE setWithVod NOTIFY withVodChanged)
 
 public:
     enum Roles { NameRole = Qt::UserRole + 1, IconRole, AccentRole, PathRole };
 
-    ResumeModel(const QString &dataDir, MediaLibrary *library, QObject *parent = nullptr);
+    ResumeModel(const QString &dataDir, MediaLibrary *library, Vod *vod, QObject *parent = nullptr);
 
     int rowCount(const QModelIndex &parent = {}) const override;
     QVariant data(const QModelIndex &index, int role) const override;
     QHash<int, QByteArray> roleNames() const override;
     int count() const { return int(m_items.size()); }
+    bool withVod() const { return m_withVod; }
+    void setWithVod(bool on);
+    // Een film of serie uit de eigen bibliotheek: rij in dit model, -1 = staat er niet in
+    Q_INVOKABLE int rowOf(const QVariantMap &item) const;
+    // Verder op een andere pc: plek per bestandsnaam (de map kan daar anders heten)
+    QJsonObject exportState() const;
+    void mergeState(const QJsonObject &state);
 
     // Zelfde aanroepen als AppModel (startscherm)
     Q_INVOKABLE QString nameAt(int row) const;
@@ -51,19 +61,26 @@ public:
 Q_SIGNALS:
     void countChanged();
     void revisionChanged();
+    void withVodChanged();
+    void vodRequested(const QVariantMap &item);      // titel van de aanbieder gekozen: afspelen gebeurt in QML
 
 private:
     struct Entry {
         QString file;
         qint64 positionMs = 0;
         QString lastOpened;
+        bool remote = false;     // van een andere pc
     };
+    QList<Entry> merged() const;                     // eigen geschiedenis en die van andere pc's, nieuwste eerst
     QList<Entry> readHistory() const;
     void probeDuration(const QString &file);
     QVariantMap lookup(const QString &file) const;
 
     QString m_dataDir;
     MediaLibrary *m_library;
+    Vod *m_vod;
+    bool m_withVod = false;
+    QHash<QString, Entry> m_remote;                  // bestandsnaam (kleine letters) -> plek op een andere pc
     QSettings m_settings;
     QList<QVariantMap> m_items;
     QHash<QString, qint64> m_durations;   // bestand -> lengte in ms (uit de bibliotheek of ffmpeg)

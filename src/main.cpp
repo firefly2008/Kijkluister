@@ -500,6 +500,7 @@ int main(int argc, char *argv[])
     SubtitleFinder subtitleFinder(appDataDir());
     subtitleFinder.setInfoSource([&library](const QString &video) { return library.infoFor(video); });
     StreamSearch streams(appDataDir(), &library, &apiKeys);
+    subtitleFinder.setIdentify([&streams](const QVariantMap &title, const std::function<void(int)> &done) { streams.identify(title, done); });
     Vod vod(appDataDir(), &iptv);
     Downloads downloads(appDataDir(), &vod);
     StreamProxy streamProxy;
@@ -564,7 +565,7 @@ int main(int argc, char *argv[])
     view.rootContext()->setContextProperty(QStringLiteral("tempo"), &tempo);
     RadioModel radio(appDataDir());
     view.rootContext()->setContextProperty(QStringLiteral("radio"), &radio);
-    ResumeModel resume(appDataDir(), &library);
+    ResumeModel resume(appDataDir(), &library, &vod);
     view.rootContext()->setContextProperty(QStringLiteral("resume"), &resume);
     Parental parental;
     view.rootContext()->setContextProperty(QStringLiteral("parental"), &parental);

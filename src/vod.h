@@ -2,7 +2,7 @@
 // Lijsten: get_vod_streams en get_series; details pas als je iets kiest (get_vod_info, get_series_info).
 // Het model toont de gekozen soort (film of serie), categorie en zoekopdracht. Adressen om af te spelen
 // bevatten gebruikersnaam en wachtwoord: die worden pas gemaakt bij het afspelen en nergens bewaard.
-// Waar je gebleven was staat (versleuteld) in vod-progress.json.
+// Waar je gebleven was, vinkjes en gevolgde series staan (versleuteld) in vod-progress, vod-seen en vod-follow.json.
 // SPDX-License-Identifier: GPL-2.0-or-later
 #pragma once
 
@@ -77,6 +77,26 @@ public:
     Q_INVOKABLE QVariantMap progressFor(const QVariantMap &item) const;
     // Uit Verder kijken halen; de plek is dan ook weg
     Q_INVOKABLE void forget(const QVariantMap &item);
+    // 4.29: voor de rij op het startscherm, nieuwste eerst: { item, when, position, duration, code, next, fresh }
+    QVariantList resumeItems(int limit) const;
+
+    // 4.29: gezien, per film (episode leeg) of aflevering
+    Q_PROPERTY(int watchRevision READ watchRevision NOTIFY watchChanged)
+    int watchRevision() const { return m_watchRevision; }
+    Q_INVOKABLE bool isSeen(const QVariantMap &item, const QString &episode = {}) const;
+    Q_INVOKABLE void setSeen(const QVariantMap &item, const QStringList &episodes, bool seen);
+
+    // 4.29: series volgen; checkFollowed() vraagt hooguit om de zes uur per serie of er iets bij is
+    Q_INVOKABLE bool follows(const QVariantMap &item) const;
+    Q_INVOKABLE bool toggleFollow(const QVariantMap &item);          // true = wordt nu gevolgd
+    Q_INVOKABLE QStringList freshCodes(const QVariantMap &item) const;
+    Q_INVOKABLE void clearFresh(const QVariantMap &item);            // titel geopend (met de afleveringen erbij)
+    void dismissFresh(const QVariantMap &item);                      // melding uit de rij op het startscherm
+    Q_INVOKABLE void checkFollowed(bool now = false);
+
+    // 4.29: verder op een andere pc (watchsync.cpp): plekken en vinkjes, zonder adressen of inloggegevens
+    QJsonObject exportState() const;
+    void mergeState(const QJsonObject &state);
     Q_INVOKABLE static bool selfTest();
 
 Q_SIGNALS:
@@ -87,6 +107,8 @@ Q_SIGNALS:
     void countChanged();
     void loaded(const QString &kind);
     void detailsReady(const QVariantMap &item);
+    void watchChanged();
+    void newEpisodes(const QVariantMap &item, const QStringList &codes);
 
 private:
     struct Item {
@@ -127,7 +149,14 @@ private:
     QString cacheFile(const QString &kind) const;
     void saveCache(const QString &kind) const;
     bool loadCache(const QString &kind);
-    void saveProgress() const;
+    void saveProgress();
+    void saveSeen();
+    void saveFollow();
+    void changed();
+    QJsonObject going(const QString &key) const;     // plek van een titel; leeg als hij uit Verder kijken is
+    void dropProgress(const QString &key);
+    QVariantMap known(const QString &key, const QJsonObject &snapshot) const;
+    void checkNext();
 
     QString m_dataDir;
     IptvModel *m_iptv;
@@ -153,5 +182,9 @@ private:
     QStringList m_accountIds;
     QFutureWatcher<QList<Item>> m_watcher;
     QString m_detailKey;
-    QJsonObject m_progress;
+    QJsonObject m_progress;                 // titel -> plek; verwijderd = { gone, when }
+    QJsonObject m_seen;                     // titel -> { aflevering of "": tijd }, negatief = vinkje weggehaald
+    QJsonObject m_follow;                   // titel -> { item, known, fresh, checked }
+    QStringList m_checkQueue;
+    int m_watchRevision = 0;
 };

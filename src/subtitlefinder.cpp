@@ -18,6 +18,7 @@
 #include <QUrlQuery>
 #include <QtEndian>
 
+#include <algorithm>
 #include <cmath>
 
 #include <memory>
@@ -35,6 +36,8 @@ constexpr int kRetryDays = 7;
 
 struct SubtitleFinder::Job {
     QString video;
+    QVariantMap info;                  // ingevuld bij een titel van de aanbieder: dan is er geen bestand
+    QString name;                      // waarmee de uitgave wordt vergeleken
     std::function<void(const QString &)> done;
     QList<QPointer<QNetworkReply>> replies;
     bool finished = false;
@@ -243,12 +246,82 @@ void SubtitleFinder::find(const QString &video, std::function<void(const QString
     p->start(ffmpeg, {QStringLiteral("-hide_banner"), QStringLiteral("-nostdin"), QStringLiteral("-i"), QDir::toNativeSeparators(video)});
 }
 
+bool SubtitleFinder::wantedOnline(const QString &key) const
+{
+    return !key.isEmpty() && wanted(onlineName(key));
+}
+
+void SubtitleFinder::findOnline(const QVariantMap &title)
+{
+    const QString key = title.value(QStringLiteral("key")).toString();
+    if (key.isEmpty() || ApiKeys::instance() == nullptr || ApiKeys::instance()->openSubtitlesKey().isEmpty()) {
+        Q_EMIT online(key, {});
+        return;
+    }
+    auto job = std::make_shared<Job>();
+    job->video = onlineName(key);
+    job->info = title;
+    // Titel van de aanbieder: "NL | De Film (2019) 1080p.WEB". Kwaliteit en uitgave helpen bij het kiezen
+    job->name = title.value(QStringLiteral("name"), title.value(QStringLiteral("title"))).toString() + QStringLiteral(".x");
+    job->done = [this, key](const QString &file) { Q_EMIT online(key, file); };
+    QTimer::singleShot(2 * kTimeoutMs, this, [this, job] { finish(job, {}, false); });
+    if (!m_identify) {
+        search(job);
+        return;
+    }
+    m_identify(title, [this, job](int tmdbId) {
+        if (tmdbId > 0) {
+            job->info[QStringLiteral("tmdbId")] = tmdbId;
+        }
+        search(job);
+    });
+}
+
+QVariantList SubtitleFinder::cues(const QString &file)
+{
+    QFile f(file);
+    return f.open(QIODevice::ReadOnly) ? parseCues(QString::fromUtf8(f.read(kLargest))) : QVariantList();
+}
+
+QVariantList SubtitleFinder::parseCues(const QString &source)
+{
+    static const QRegularExpression times(QStringLiteral(R"((\d{1,3}):(\d\d):(\d\d)[,.](\d{1,3})\s*-->\s*(\d{1,3}):(\d\d):(\d\d)[,.](\d{1,3}))"));
+    static const QRegularExpression marks(QStringLiteral(R"(<[^>]{0,60}>|\{\\[^}]{0,60}\})"));
+    const auto ms = [](const QRegularExpressionMatch &m, int at) {
+        return ((m.captured(at).toLongLong() * 60 + m.captured(at + 1).toLongLong()) * 60 + m.captured(at + 2).toLongLong()) * 1000 + m.captured(at + 3).leftJustified(3, QLatin1Char('0')).toLongLong();
+    };
+    QList<QVariantMap> list;
+    QString text = source;
+    text.replace(QStringLiteral("\r\n"), QStringLiteral("\n")).replace(QLatin1Char('\r'), QLatin1Char('\n'));
+    const QStringList lines = text.split(QLatin1Char('\n'));
+    for (qsizetype n = 0; n < lines.size(); ++n) {
+        const QRegularExpressionMatch m = times.match(lines.at(n));
+        if (!m.hasMatch()) {
+            continue;
+        }
+        QStringList words;
+        while (n + 1 < lines.size() && !lines.at(n + 1).trimmed().isEmpty() && !times.match(lines.at(n + 1)).hasMatch()) {
+            words << QString(lines.at(++n)).remove(marks).trimmed();
+        }
+        // Loopt de volgende tijd meteen door zonder lege regel, dan is de laatste regel het volgnummer
+        if (n + 1 < lines.size() && times.match(lines.at(n + 1)).hasMatch() && !words.isEmpty()) {
+            words.removeLast();
+        }
+        const QString shown = words.join(QLatin1Char('\n')).trimmed();
+        if (!shown.isEmpty() && ms(m, 5) > ms(m, 1)) {
+            list.append({{QStringLiteral("from"), ms(m, 1)}, {QStringLiteral("to"), ms(m, 5)}, {QStringLiteral("text"), shown}});
+        }
+    }
+    std::stable_sort(list.begin(), list.end(), [](const QVariantMap &a, const QVariantMap &b) { return a.value(QStringLiteral("from")).toLongLong() < b.value(QStringLiteral("from")).toLongLong(); });
+    return QVariantList(list.begin(), list.end());
+}
+
 void SubtitleFinder::search(const std::shared_ptr<Job> &job)
 {
     if (job->finished) {
         return;
     }
-    QVariantMap info = m_info ? m_info(job->video) : QVariantMap();
+    QVariantMap info = !job->info.isEmpty() ? job->info : m_info ? m_info(job->video) : QVariantMap();
     if (info.value(QStringLiteral("title")).toString().isEmpty()) {
         info = parseName(job->video);
     }
@@ -256,7 +329,7 @@ void SubtitleFinder::search(const std::shared_ptr<Job> &job)
     const int tmdb = info.value(QStringLiteral("tmdbId")).toInt();
     // Op alfabet, zoals de dienst voorschrijft
     QMap<QString, QString> fields{{QStringLiteral("languages"), QStringLiteral("nl")}};
-    if (const QString hash = movieHash(job->video); !hash.isEmpty()) {
+    if (const QString hash = job->info.isEmpty() ? movieHash(job->video) : QString(); !hash.isEmpty()) {
         fields[QStringLiteral("moviehash")] = hash;
     }
     if (episode > 0) {
@@ -294,7 +367,7 @@ void SubtitleFinder::search(const std::shared_ptr<Job> &job)
             return;
         }
         const QJsonArray results = QJsonDocument::fromJson(reply->readAll()).object().value(QStringLiteral("data")).toArray();
-        const QJsonObject pick = best(results, job->video);
+        const QJsonObject pick = best(results, job->info.isEmpty() ? job->video : job->name);
         qInfo() << "Subtitles:" << results.size() << "results, hash match" << pick.value(QStringLiteral("moviehash_match")).toBool();
         if (pick.isEmpty()) {
             finish(job, {}, true);
@@ -353,8 +426,11 @@ QString SubtitleFinder::store(const QString &video, const QByteArray &data) cons
     const QByteArray out = "\xEF\xBB\xBF" + text.toUtf8();
     const QFileInfo info(video);
     QDir().mkpath(m_dataDir + QStringLiteral("/subtitles"));
-    for (const QString &file : {info.absolutePath() + QLatin1Char('/') + info.completeBaseName() + QStringLiteral(".nl.srt"),
-                                m_dataDir + QStringLiteral("/subtitles/") + fileKey(video) + QStringLiteral(".nl.srt")}) {
+    QStringList places{m_dataDir + QStringLiteral("/subtitles/") + fileKey(video) + QStringLiteral(".nl.srt")};
+    if (!video.startsWith(QLatin1String("vod:"))) {
+        places.prepend(info.absolutePath() + QLatin1Char('/') + info.completeBaseName() + QStringLiteral(".nl.srt"));
+    }
+    for (const QString &file : std::as_const(places)) {
         QSaveFile f(file);
         if (!QFile::exists(file) && f.open(QIODevice::WriteOnly) && f.write(out) == out.size() && f.commit()) {
             return file;
@@ -412,6 +488,9 @@ bool SubtitleFinder::selfTest() const
                         && pick({entry("Film.2020.1080p.WEB", false, false), entry("anders", true, false)}) == QLatin1String("anders")
                         && pick({entry("Film.2020.1080p.WEB", false, true), entry("Film", false, false)}) == QLatin1String("Film");
     const bool okDutch = hasDutch(QStringLiteral("  Stream #0:2(dut): Subtitle: subrip")) && !hasDutch(QStringLiteral("  Stream #0:1(eng): Audio: aac"));
-    qInfo() << "Subtitle finder" << okNames << okPick << okDutch;
-    return okNames && okPick && okDutch;
+    const QVariantList read = parseCues(QStringLiteral("1\r\n00:00:01,500 --> 00:00:03,000\r\n<i>Hallo</i>\r\n{\\an8}daar\r\n\r\n2\n00:01:00.000 --> 00:01:02,000\nTwee\n"));
+    const bool okCues = read.size() == 2 && read.at(0).toMap().value(QStringLiteral("from")).toInt() == 1500 && read.at(0).toMap().value(QStringLiteral("text")) == QLatin1String("Hallo\ndaar")
+                        && read.at(1).toMap().value(QStringLiteral("to")).toInt() == 62000;
+    qInfo() << "Subtitle finder" << okNames << okPick << okDutch << okCues;
+    return okNames && okPick && okDutch && okCues;
 }

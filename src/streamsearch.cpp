@@ -20,6 +20,7 @@
 
 namespace {
 constexpr int kTitles = 10;                      // zoveel titels tonen we, met diensten erbij
+constexpr int kMore = 18;                        // "Meer zoals dit"
 constexpr qint64 kDetailsSecs = 6 * 3600;
 constexpr qint64 kExactSecs = 7 * 24 * 3600;
 
@@ -128,7 +129,14 @@ StreamSearch::StreamSearch(const QString &dataDir, MediaLibrary *library, ApiKey
     , m_keys(keys)
 {
     m_exact = QJsonDocument::fromJson(SecureStore::readFile(m_dataDir + QStringLiteral("/streaming.json"))).object();
-    connect(library, &MediaLibrary::settingsChanged, this, &StreamSearch::changed);
+    m_language = library->infoLanguage();
+    connect(library, &MediaLibrary::settingsChanged, this, [this] {
+        if (m_language != m_library->infoLanguage()) {
+            m_language = m_library->infoLanguage();
+            m_details.clear();
+        }
+        Q_EMIT changed();
+    });
     connect(keys, &ApiKeys::changed, this, &StreamSearch::changed);
 }
 
@@ -219,7 +227,7 @@ void StreamSearch::search(const QString &query)
     }
     setSearching(true);
     tmdb(QStringLiteral("search/multi"),
-         {{QStringLiteral("query"), query}, {QStringLiteral("language"), QStringLiteral("nl-NL")}, {QStringLiteral("include_adult"), QStringLiteral("false")}},
+         {{QStringLiteral("query"), query}, {QStringLiteral("language"), m_library->tmdbLanguage()}, {QStringLiteral("include_adult"), QStringLiteral("false")}},
          [this, query](const QJsonObject &answer, int status) {
              if (query != m_query) {
                  return;   // er is alweer verder getypt
@@ -305,7 +313,7 @@ void StreamSearch::details(const QVariantMap &title, const std::function<void(co
         done(known, true);
         return;
     }
-    tmdb(key, {{QStringLiteral("language"), QStringLiteral("nl-NL")}, {QStringLiteral("append_to_response"), QStringLiteral("watch/providers,external_ids")}},
+    tmdb(key, {{QStringLiteral("language"), m_library->tmdbLanguage()}, {QStringLiteral("append_to_response"), QStringLiteral("watch/providers,external_ids")}},
          [this, title, key, done](const QJsonObject &o, int status) {
              if (status != 200) {
                  done(title, false);
@@ -547,6 +555,156 @@ void StreamSearch::finish(QVariantMap title, const QJsonArray &exact, const QStr
     Q_EMIT loaded(title);
 }
 
+// ---------------------------------------------------------------- titels van de aanbieder herkennen
+
+QString StreamSearch::plainTitle(const QString &title)
+{
+    QString s = title;
+    // Vooraan een land, taal of kwaliteit: "NL | ", "EN - ", "4K: ", "[MULTI] ", "|NL| "
+    static const QRegularExpression front(QStringLiteral(R"(^\s*(?:[|\[(](?=[^|\])]*[A-Z])\s*[A-Z0-9+ -]{2,12}\s*[|\])]|(?:[A-Z]{2,3}|4K|UHD|FHD|HD|MULTI|VOD)(?:[ -]?(?:4K|UHD|FHD|HD|SUBS?))?\s*(?:[|:\x{2022}\x{2502}]|\s[-\x{2013}]\s))\s*)"));
+    // Overal: haakjes met taal, kwaliteit of jaar; en losse kwaliteit achteraan
+    static const QRegularExpression inside(QStringLiteral(R"([\[(]\s*(?:(?:19|20)\d\d|[A-Z]{2,3}|4K|UHD|FHD|HD|HEVC|H\.?26[45]|\d{3,4}p|MULTI|NL[ -]?SUBS?|DUBBED|SUBBED|HDR|DV|IMAX)\s*[\])])"), QRegularExpression::CaseInsensitiveOption);
+    static const QRegularExpression back(QStringLiteral(R"(\s+(?:4K|UHD|FHD|HEVC|\d{3,4}p|NL ?SUBS?)\s*$)"), QRegularExpression::CaseInsensitiveOption);
+    for (int n = 0; n < 3; ++n) {
+        const QString before = s;
+        s.remove(front);
+        s.remove(inside);
+        s.remove(back);
+        if (s == before) {
+            break;
+        }
+    }
+    s = s.simplified();
+    return s.isEmpty() ? title.simplified() : s;
+}
+
+// Alleen dezelfde titel telt; een jaar mag er één naast zitten (première tegenover Nederlandse bioscoop)
+int StreamSearch::bestMatch(const QJsonArray &results, const QString &title, int year, bool show)
+{
+    const QString wanted = plainName(title);
+    int best = 0;
+    double bestScore = 0;
+    for (const QJsonValue &v : results) {
+        const QJsonObject o = v.toObject();
+        const auto same = [&](const char *name) { return plainName(o.value(QLatin1String(name)).toString()) == wanted; };
+        const int found = o.value(show ? QStringLiteral("first_air_date") : QStringLiteral("release_date")).toString().left(4).toInt();
+        if (wanted.isEmpty() || !(same("title") || same("name") || same("original_title") || same("original_name")) || (year > 0 && found > 0 && std::abs(found - year) > 1)) {
+            continue;
+        }
+        const double score = 1 + (year > 0 && found == year ? 1000 : 0) + std::min(500.0, o.value(QStringLiteral("popularity")).toDouble());
+        if (score > bestScore) {
+            bestScore = score;
+            best = o.value(QStringLiteral("id")).toInt();
+        }
+    }
+    return best;
+}
+
+void StreamSearch::identify(const QVariantMap &item, const std::function<void(int)> &done)
+{
+    if (const int known = item.value(QStringLiteral("tmdbId")).toInt(); known > 0) {
+        done(known);
+        return;
+    }
+    const bool show = item.value(QStringLiteral("kind")) == QLatin1String("show");
+    const QString title = plainTitle(item.value(QStringLiteral("title")).toString());
+    const int year = item.value(QStringLiteral("year")).toInt();
+    const QString key = QStringLiteral("%1|%2|%3").arg(show ? QStringLiteral("tv") : QStringLiteral("movie"), title).arg(year);
+    if (!ready() || title.isEmpty()) {
+        done(0);
+        return;
+    }
+    if (m_ids.contains(key)) {
+        done(m_ids.value(key));
+        return;
+    }
+    tmdb(show ? QStringLiteral("search/tv") : QStringLiteral("search/movie"),
+         {{QStringLiteral("query"), title}, {QStringLiteral("language"), m_library->tmdbLanguage()}, {QStringLiteral("include_adult"), QStringLiteral("false")}},
+         [this, key, title, year, show, done](const QJsonObject &answer, int status) {
+             const int id = bestMatch(answer.value(QStringLiteral("results")).toArray(), title, year, show);
+             if (status == 200) {
+                 m_ids.insert(key, id);
+             }
+             done(id);
+         });
+}
+
+void StreamSearch::trailer(const QVariantMap &item)
+{
+    identify(item, [this, item](int id) {
+        QVariantMap known = item;
+        known[QStringLiteral("title")] = plainTitle(item.value(QStringLiteral("title")).toString());
+        known[QStringLiteral("tmdbId")] = id;
+        m_library->findTrailer(known);
+    });
+}
+
+void StreamSearch::info(const QVariantMap &item)
+{
+    const QString key = keyOf(item);
+    identify(item, [this, item, key](int id) {
+        if (id <= 0) {
+            return;
+        }
+        const QString type = item.value(QStringLiteral("kind")) == QLatin1String("show") ? QStringLiteral("tv") : QStringLiteral("movie");
+        details({{QStringLiteral("key"), QStringLiteral("%1/%2").arg(type).arg(id)}}, [this, key, id](const QVariantMap &found, bool ok) {
+            if (!ok) {
+                return;
+            }
+            QVariantMap out{{QStringLiteral("tmdbId"), id}};
+            for (const QString &name : {QStringLiteral("overview"), QStringLiteral("genres"), QStringLiteral("backdrop")}) {
+                if (!found.value(name).toString().isEmpty()) {
+                    out.insert(name, found.value(name));
+                }
+            }
+            Q_EMIT infoFound(key, out);
+        });
+    });
+}
+
+void StreamSearch::more(const QVariantMap &item)
+{
+    const QString asked = keyOf(item) + item.value(QStringLiteral("title")).toString();
+    m_moreKey = asked;
+    if (!ready()) {
+        Q_EMIT moreFound(item, {}, QStringLiteral("key"));
+        return;
+    }
+    identify(item, [this, item, asked](int id) {
+        if (asked != m_moreKey) {
+            return;
+        }
+        if (id <= 0) {
+            Q_EMIT moreFound(item, {}, QStringLiteral("none"));
+            return;
+        }
+        const QString type = item.value(QStringLiteral("kind")) == QLatin1String("show") ? QStringLiteral("tv") : QStringLiteral("movie");
+        tmdb(QStringLiteral("%1/%2/recommendations").arg(type).arg(id), {{QStringLiteral("language"), m_library->tmdbLanguage()}},
+             [this, item, asked, type](const QJsonObject &answer, int status) {
+                 if (asked != m_moreKey) {
+                     return;
+                 }
+                 QVariantList titles;
+                 const QJsonArray results = answer.value(QStringLiteral("results")).toArray();
+                 for (const QJsonValue &v : results) {
+                     const QVariantMap title = titleFrom(v.toObject(), type);
+                     if (titles.size() < kMore && !v.toObject().value(QStringLiteral("adult")).toBool() && !title.value(QStringLiteral("title")).toString().isEmpty()) {
+                         titles.append(title);
+                     }
+                 }
+                 qInfo() << "Streaming: more like this gave" << titles.size();
+                 Q_EMIT moreFound(item, titles, status == 401 || status == 403 ? QStringLiteral("key") : status != 200 ? QStringLiteral("net") : titles.isEmpty() ? QStringLiteral("none") : QString());
+                 for (const QVariant &v : std::as_const(titles)) {
+                     details(v.toMap(), [this, asked](const QVariantMap &title, bool ok) {
+                         if (ok && asked == m_moreKey) {
+                             Q_EMIT updated(title);
+                         }
+                     });
+                 }
+             });
+    });
+}
+
 bool StreamSearch::selfTest()
 {
     const auto provider = [](const char *name, const char *type) {
@@ -588,5 +746,13 @@ bool StreamSearch::selfTest()
     ok = ok && exact.size() == 2 && is(rent, "direct", "https://www.primevideo.com/detail/X") && rent.value(QStringLiteral("price")) == QString::fromUtf8("€\u00a03,99")
          && is(at(full, "Netflix", "subscription"), "search", "https://www.netflix.com/search?q=Tom%20%26%20Jerry");
     ok = ok && serviceNames(providers) == QStringList{QStringLiteral("Netflix"), QStringLiteral("MUBI Amazon Channel")};
+    const auto result = [](int id, const char *title, const char *date) {
+        return QJsonObject{{QStringLiteral("id"), id}, {QStringLiteral("title"), QString::fromUtf8(title)}, {QStringLiteral("release_date"), QLatin1String(date)}};
+    };
+    const QJsonArray found{result(1, "De Film 2", "2019-01-01"), result(2, "De film", "1990-01-01"), result(3, "De Film", "2020-02-02")};
+    ok = ok && plainTitle(QStringLiteral("NL | De Film (2019) [4K]")) == QLatin1String("De Film") && plainTitle(QStringLiteral("EN - 1917")) == QLatin1String("1917")
+         && plainTitle(QStringLiteral("(500) Days")) == QLatin1String("(500) Days") && plainTitle(QStringLiteral("|NL| Up")) == QLatin1String("Up") && plainTitle(QStringLiteral("2012")) == QLatin1String("2012") && plainTitle(QStringLiteral("It")) == QLatin1String("It")
+         && plainTitle(QStringLiteral("NL 4K - Mission: Impossible")) == QLatin1String("Mission: Impossible");
+    ok = ok && bestMatch(found, QStringLiteral("De Film"), 2019, false) == 3 && bestMatch(found, QStringLiteral("Iets anders"), 0, false) == 0 && bestMatch(found, QStringLiteral("De Film"), 2005, false) == 0;
     return ok;
 }

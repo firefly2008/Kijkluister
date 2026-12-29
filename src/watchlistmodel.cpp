@@ -91,6 +91,18 @@ bool WatchlistModel::hasTitle(const QString &path) const
 
 bool WatchlistModel::toggleTitle(const QVariantMap &item)
 {
+    // 4.29: titels van de tv-aanbieder; genoeg erbij om hem later te openen, geen inloggegevens
+    if (const QString key = text(item, "account").isEmpty() ? QString() : text(item, "key"); !key.isEmpty()) {
+        QVariantMap keep;
+        for (const char *name : {"key", "kind", "account", "id", "title", "poster", "backdrop", "category", "ext", "year", "rating", "adult"}) {
+            if (item.contains(QLatin1String(name))) {
+                keep.insert(QLatin1String(name), item.value(QLatin1String(name)));
+            }
+        }
+        return toggle({{QStringLiteral("key"), QStringLiteral("vod:") + key}, {QStringLiteral("kind"), QStringLiteral("vod")}, {QStringLiteral("title"), text(item, "title")},
+                       {QStringLiteral("year"), text(item, "year")}, {QStringLiteral("poster"), text(item, "poster")}, {QStringLiteral("backdrop"), text(item, "backdrop")},
+                       {QStringLiteral("item"), keep}});
+    }
     const QString path = text(item, "path");
     if (path.isEmpty()) {
         return false;
@@ -145,6 +157,9 @@ void WatchlistModel::refresh()
     QVariantList items;
     for (const QVariant &v : std::as_const(m_saved)) {
         QVariantMap m = v.toMap();
+        if (m_hideAdult && m.value(QStringLiteral("item")).toMap().value(QStringLiteral("adult")).toBool()) {
+            continue;
+        }
         if (text(m, "kind") == QLatin1String("tv")) {
             const QVariantMap airing = airings.value(text(m, "key").mid(3));
             m.insert(airing);
@@ -157,7 +172,8 @@ void WatchlistModel::refresh()
                     m[QLatin1String(key)] = info.value(QLatin1String(key));
                 }
             }
-            const QString kind = text(m, "kind") == QLatin1String("show") ? tr("Serie") : tr("Film");
+            const QString type = text(m, "kind") == QLatin1String("vod") ? text(m.value(QStringLiteral("item")).toMap(), "kind") : text(m, "kind");
+            const QString kind = type == QLatin1String("show") ? tr("Serie") : tr("Film");
             m[QStringLiteral("subtitle")] = text(m, "year").isEmpty() ? kind : kind + QStringLiteral("  ·  ") + text(m, "year");
         }
         items.append(m);

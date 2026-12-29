@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "resumemodel.h"
 
+#include <QDateTime>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -15,6 +16,7 @@
 #include "components.h"
 #include "medialibrary.h"
 #include "mpcplayer.h"
+#include "vod.h"
 
 namespace {
 QString decodeIni(const QByteArray &raw)
@@ -30,10 +32,11 @@ QString decodeIni(const QByteArray &raw)
 }
 }
 
-ResumeModel::ResumeModel(const QString &dataDir, MediaLibrary *library, QObject *parent)
+ResumeModel::ResumeModel(const QString &dataDir, MediaLibrary *library, Vod *vod, QObject *parent)
     : QAbstractListModel(parent)
     , m_dataDir(dataDir)
     , m_library(library)
+    , m_vod(vod)
     , m_settings(dataDir + QStringLiteral("/settings.ini"), QSettings::IniFormat)
 {
     QFile cache(m_dataDir + QStringLiteral("/resume-durations.json"));
@@ -47,6 +50,8 @@ ResumeModel::ResumeModel(const QString &dataDir, MediaLibrary *library, QObject 
     m_refreshTimer.setInterval(800);
     connect(&m_refreshTimer, &QTimer::timeout, this, &ResumeModel::refresh);
     connect(library, &MediaLibrary::itemsChanged, &m_refreshTimer, qOverload<>(&QTimer::start));
+    connect(vod, &Vod::watchChanged, &m_refreshTimer, qOverload<>(&QTimer::start));
+    connect(vod, &Vod::loaded, &m_refreshTimer, qOverload<>(&QTimer::start));   // plaatjes erbij
     if (MpcPlayer *mpc = MpcPlayer::instance()) {
         // MPC-HC schrijft zijn geschiedenis bij het afsluiten
         connect(mpc, &MpcPlayer::finished, this, [this] { QTimer::singleShot(1500, this, &ResumeModel::refresh); });
@@ -164,13 +169,115 @@ QList<ResumeModel::Entry> ResumeModel::readHistory() const
     return list;
 }
 
+void ResumeModel::setWithVod(bool on)
+{
+    if (on != m_withVod) {
+        m_withVod = on;
+        Q_EMIT withVodChanged();
+        m_refreshTimer.start();
+    }
+}
+
+int ResumeModel::rowOf(const QVariantMap &item) const
+{
+    const QString path = QDir::toNativeSeparators(item.value(QStringLiteral("path")).toString()).toLower();
+    const bool show = item.value(QStringLiteral("kind")) == QLatin1String("show");
+    for (int row = 0; row < m_items.size(); ++row) {
+        const QVariantMap &m = m_items.at(row);
+        if (m.value(QStringLiteral("kind")) == QLatin1String("vod")) {
+            continue;
+        }
+        if (show ? m.value(QStringLiteral("kind")) == QLatin1String("episode") && m.value(QStringLiteral("name")) == item.value(QStringLiteral("title"))
+                 : QDir::toNativeSeparators(m.value(QStringLiteral("file")).toString()).toLower() == path) {
+            return row;
+        }
+    }
+    return -1;
+}
+
+QList<ResumeModel::Entry> ResumeModel::merged() const
+{
+    QList<Entry> list = readHistory();
+    if (m_remote.isEmpty()) {
+        return list;
+    }
+    // Zelfde bestandsnaam in deze bibliotheek
+    QHash<QString, QString> here;
+    const auto note = [&](const QVariant &path) {
+        const QString file = path.toString();
+        const QString name = QFileInfo(file).fileName().toLower();
+        if (m_remote.contains(name)) {
+            here.insert(name, file);
+        }
+    };
+    const QVariantList movies = m_library->movies(), shows = m_library->shows();
+    for (const QVariant &v : movies) {
+        note(v.toMap().value(QStringLiteral("path")));
+    }
+    for (const QVariant &v : shows) {
+        const QVariantList episodes = v.toMap().value(QStringLiteral("episodes")).toList();
+        for (const QVariant &e : episodes) {
+            note(e.toMap().value(QStringLiteral("path")));
+        }
+    }
+    for (auto it = here.constBegin(); it != here.constEnd(); ++it) {
+        Entry theirs = m_remote.value(it.key());
+        theirs.file = QDir::toNativeSeparators(it.value());
+        theirs.remote = true;
+        const auto mine = std::find_if(list.begin(), list.end(), [&it](const Entry &e) { return QFileInfo(QDir::fromNativeSeparators(e.file)).fileName().toLower() == it.key(); });
+        if (mine == list.end()) {
+            list.append(theirs);
+        } else if (mine->lastOpened < theirs.lastOpened) {
+            *mine = theirs;
+        }
+    }
+    std::sort(list.begin(), list.end(), [](const Entry &a, const Entry &b) { return a.lastOpened > b.lastOpened; });
+    return list;
+}
+
+QJsonObject ResumeModel::exportState() const
+{
+    // Ook wat van een andere pc kwam en nog het nieuwst is: zo reist het door
+    QJsonObject out;
+    int n = 0;
+    for (const Entry &e : readHistory()) {
+        const QString name = QFileInfo(QDir::fromNativeSeparators(e.file)).fileName();
+        if (e.positionMs >= 60000 && !name.isEmpty() && !e.file.contains(QLatin1String("://")) && !out.contains(name.toLower())) {
+            out.insert(name.toLower(), QJsonObject{{QStringLiteral("position"), double(e.positionMs)}, {QStringLiteral("opened"), e.lastOpened}});
+            if (++n >= 100) {
+                break;
+            }
+        }
+    }
+    return out;
+}
+
+void ResumeModel::mergeState(const QJsonObject &state)
+{
+    const QString limit = QDateTime::currentDateTime().addSecs(600).toString(Qt::ISODate);
+    bool changed = false;
+    for (auto it = state.begin(); it != state.end(); ++it) {
+        const QJsonObject o = it.value().toObject();
+        Entry e;
+        e.positionMs = qint64(o.value(QStringLiteral("position")).toDouble());
+        e.lastOpened = o.value(QStringLiteral("opened")).toString();
+        if (e.positionMs > 0 && !e.lastOpened.isEmpty() && e.lastOpened <= limit && m_remote.value(it.key()).lastOpened < e.lastOpened) {
+            m_remote.insert(it.key(), e);
+            changed = true;
+        }
+    }
+    if (changed) {
+        m_refreshTimer.start();
+    }
+}
+
 QVariantMap ResumeModel::continueFor(const QVariantList &episodes) const
 {
     if (episodes.isEmpty()) {
         return {{QStringLiteral("found"), false}};
     }
     QHash<QString, Entry> hist;
-    for (const Entry &e : readHistory()) {
+    for (const Entry &e : merged()) {
         hist.insert(QDir::toNativeSeparators(e.file).toLower(), e);
     }
     // De laatst geopende aflevering die echt bekeken is (>1 min)
@@ -259,7 +366,18 @@ void ResumeModel::refresh()
 {
     const QStringList hidden = m_settings.value(QStringLiteral("resume/hidden")).toStringList();
     QList<QVariantMap> items;
-    for (const Entry &e : readHistory()) {
+    const QList<Entry> history = merged();
+    if (MpcPlayer *mpc = MpcPlayer::instance()) {
+        // Plekken van een andere pc kent MPC-HC hier niet: die krijgt hij bij het starten mee
+        QHash<QString, qint64> starts;
+        for (const Entry &e : history) {
+            if (e.remote) {
+                starts.insert(QDir::toNativeSeparators(e.file).toLower(), e.positionMs);
+            }
+        }
+        mpc->setStarts(starts);
+    }
+    for (const Entry &e : history) {
         if (e.positionMs < 60000 || !QFileInfo::exists(e.file)) {
             continue; // net begonnen, of het bestand is weg
         }
@@ -288,9 +406,39 @@ void ResumeModel::refresh()
                                            : tr("gestopt na %1 min").arg(minutes);
         const QString sub = item.value(QStringLiteral("subtitle")).toString();
         item[QStringLiteral("subtitle")] = sub.isEmpty() ? where : sub + QStringLiteral("  ·  ") + where;
+        item[QStringLiteral("when")] = double(QDateTime::fromString(e.lastOpened, Qt::ISODate).toSecsSinceEpoch());
         items.append(item);
         if (items.size() >= 12) {
             break;
+        }
+    }
+    if (m_withVod) {
+        const QVariantList provider = m_vod->resumeItems(12);
+        for (const QVariant &v : provider) {
+            const QVariantMap found = v.toMap();
+            const QVariantMap title = found.value(QStringLiteral("item")).toMap();
+            const double position = found.value(QStringLiteral("position")).toDouble(), duration = found.value(QStringLiteral("duration")).toDouble();
+            const QString fresh = found.value(QStringLiteral("fresh")).toString(), next = found.value(QStringLiteral("next")).toString();
+            const int more = found.value(QStringLiteral("freshCount")).toInt() - 1;
+            QString sub = found.value(QStringLiteral("code")).toString();
+            double progress = -1;
+            if (!fresh.isEmpty()) {
+                sub = more > 0 ? tr("Nieuw: %1 en nog %2").arg(fresh).arg(more) : tr("Nieuwe aflevering: %1").arg(fresh);
+            } else if (!next.isEmpty()) {
+                sub = tr("Volgende: %1").arg(next);
+            } else {
+                progress = duration > 0 ? position / duration : -1;
+                const QString where = duration > 0 ? tr("nog %1 min").arg(qMax(1, int(duration - position) / 60)) : tr("gestopt na %1 min").arg(int(position) / 60);
+                sub = sub.isEmpty() ? where : sub + QStringLiteral("  ·  ") + where;
+            }
+            items.append({{QStringLiteral("kind"), QStringLiteral("vod")}, {QStringLiteral("name"), title.value(QStringLiteral("title"))}, {QStringLiteral("subtitle"), sub},
+                          {QStringLiteral("poster"), title.value(QStringLiteral("poster"))}, {QStringLiteral("backdrop"), title.value(QStringLiteral("backdrop"))},
+                          {QStringLiteral("file"), QStringLiteral("vod:") + title.value(QStringLiteral("key")).toString()}, {QStringLiteral("progress"), progress},
+                          {QStringLiteral("fresh"), !fresh.isEmpty()}, {QStringLiteral("when"), found.value(QStringLiteral("when"))}, {QStringLiteral("item"), title}});
+        }
+        std::stable_sort(items.begin(), items.end(), [](const QVariantMap &a, const QVariantMap &b) { return a.value(QStringLiteral("when")).toDouble() > b.value(QStringLiteral("when")).toDouble(); });
+        if (items.size() > 12) {
+            items.resize(12);
         }
     }
     const int before = int(m_items.size());
@@ -344,6 +492,10 @@ bool ResumeModel::launch(int row)
     if (row < 0 || row >= m_items.size()) {
         return false;
     }
+    if (m_items.at(row).value(QStringLiteral("kind")) == QLatin1String("vod")) {
+        Q_EMIT vodRequested(m_items.at(row).value(QStringLiteral("item")).toMap());
+        return true;
+    }
     MpcPlayer *mpc = MpcPlayer::instance();
     if (!mpc) {
         return false;
@@ -362,6 +514,12 @@ void ResumeModel::remove(int row)
         return;
     }
     const QVariantMap item = m_items.at(row);
+    if (item.value(QStringLiteral("kind")) == QLatin1String("vod")) {
+        const QVariantMap title = item.value(QStringLiteral("item")).toMap();
+        item.value(QStringLiteral("fresh")).toBool() ? m_vod->dismissFresh(title) : m_vod->forget(title);
+        refresh();
+        return;
+    }
     QStringList hidden = m_settings.value(QStringLiteral("resume/hidden")).toStringList();
     hidden << item.value(QStringLiteral("file")).toString() + QLatin1Char('|') + QString::number(item.value(QStringLiteral("positionMs")).toLongLong() / 60000);
     while (hidden.size() > 200) {
