@@ -65,6 +65,7 @@ QtObject {
                 { label: qsTr("Grote naam en logo linksboven: ") + (appModel.showHero ? qsTr("tonen") : qsTr("verbergen")), action: "toggle-hero" },
                 { label: qsTr("Logo doorzichtig: ") + logoOpacityLabel(), action: "logo-opacity" },
                 { label: qsTr("Live voorbeeld op TV & Gids (tabbladen): ") + onOff(appModel.setting("livePreview", true)), action: "live-preview" },
+                { label: qsTr("Stijl van Films en series: ") + (root.classicMedia ? qsTr("klassiek") : qsTr("nieuw")), action: "media-style" },
                 { label: qsTr("Nachtmodus: ") + nightModeLabel(), action: "night" },
                 { label: qsTr("Sfeerstand (Schilderij als je niets doet): ") + ambientLabel(), action: "ambient" },
                 { label: "Taal / Language: " + (uiLanguage === "en" ? "English" : "Nederlands"), action: "language" },
@@ -81,8 +82,10 @@ QtObject {
         } else if (group === "devices") {
             menu.open(qsTr("Geluid en apparaten"), [
                 { label: qsTr("Geluid via: ") + (systemTools.audioOutputName() || qsTr("standaard")), action: "audio" },
+                { label: qsTr("Maximaal volume 's nachts (22–7 uur): ") + nightVolumeLabel(), action: "night-volume" },
                 { label: qsTr("Tv-afstandsbediening (HDMI-CEC)…"), action: "cec" },
                 { label: qsTr("Telefoon als afstandsbediening: ") + onOff(remote.enabled), action: "remote" },
+                { label: qsTr("Verder kijken op een andere pc: ") + onOff(watchSync.folder !== ""), action: "sync" },
                 { label: qsTr("Tv kijken op telefoon of andere pc: ") + onOff(remote.watchEnabled), action: "watch-devices" },
                 { label: qsTr("Terug naar de startpagina met Esc: ") + escModeLabel(), action: "esc-mode" },
                 { label: qsTr("Beeldfrequentie aanpassen aan de video: ") + onOff(displayMode.enabled()), action: "match-rate" },
@@ -97,6 +100,7 @@ QtObject {
                 { label: qsTr("Ondertitels, kleur: ") + subLabel("color", playback.subColor), action: "sub-color" },
                 { label: qsTr("Ondertitels, achtergrond: ") + subLabel("background", playback.subBackground), action: "sub-background" },
                 { label: qsTr("Nederlandse ondertitels ophalen: ") + (!subtitleFinder.enabled ? qsTr("uit") : apiKeys.openSubtitlesKey === "" ? qsTr("sleutel nodig") : qsTr("aan")), action: "sub-find" },
+                { label: qsTr("Taal van film- en serie-informatie: ") + (library.infoLanguage === "en" ? qsTr("Engels") : qsTr("Nederlands")), action: "info-language" },
                 { label: qsTr("Reclame overslaan in opnames: ") + skipLabel(adSkip.mode), action: "ad-skip" },
                 { label: qsTr("Intro overslaan bij series: ") + skipLabel(introSkip.mode), action: "intro-skip" },
                 { label: qsTr("Snelheid van opnames: ") + playback.speedText(playback.recordingSpeed), action: "speed-recording" },
@@ -107,6 +111,7 @@ QtObject {
             menu.open(qsTr("Tv, opnames en sleutels"), [
                 { label: qsTr("Infobalk tijdens het kijken: ") + infoSeconds + qsTr(" seconden"), action: "info-seconds" },
                 { label: qsTr("Reservezender als een zender uitvalt: ") + onOff(reserveOn), action: "reserve" },
+                { label: qsTr("Zender valt uit, ook aanbieden: ") + webVideo.liveServices().filter(s => s.on).length + qsTr(" diensten"), action: "live-services" },
                 { label: qsTr("Opnemen: eerder beginnen: ") + recorder.marginBefore + qsTr(" min"), action: "margin-before" },
                 { label: qsTr("Opnemen: langer doorgaan: ") + recorder.marginAfter + qsTr(" min"), action: "margin-after" },
                 { label: qsTr("Series die worden opgenomen: ") + iptv.seriesRules.length, action: "series-list" },
@@ -144,6 +149,32 @@ QtObject {
         webVideo.setDirect(name, on)
         root.showToast((on ? qsTr("Achter de tegel %1 staat nu het overzicht van die dienst") : qsTr("De extra tegels van %1 zijn weg")).arg(name), 4000)
     }
+
+    // --- 4.29 ---
+    function nightVolumeLabel() {
+        const v = Number(systemTools.globalSetting("nightVolume", 100)) || 100
+        return v >= 100 ? qsTr("uit") : v + "%"
+    }
+    // Diensten die je krijgt aangeboden als een live zender uitvalt
+    function openLiveMenu(row) {
+        menu.open(qsTr("Als een zender uitvalt"), webVideo.liveServices().map(s => ({ label: (s.on ? "✓  " : "      ") + s.name, action: "live-set:" + s.name }))
+                  .concat([{ label: qsTr("Terug"), action: "grp:tv" }]), root.menuFocus(),
+                  qsTr("Kies wat je hebt. Werkt een zender niet, dan krijg je een knop naar dezelfde zender bij die dienst. NLZIET en NPO Start openen meteen de zender; bij de andere kies je hem daar zelf."))
+        menu.currentIndex = row || 0
+    }
+    function openSyncMenu() {
+        const on = watchSync.folder !== ""
+        const entries = [{ label: on ? qsTr("Andere map kiezen…") : qsTr("Gedeelde map kiezen…"), action: "sync-folder" }]
+        if (on) {
+            entries.push({ label: qsTr("Nu bijwerken"), action: "sync-now" })
+            entries.push({ label: qsTr("Uitzetten"), action: "sync-off" })
+        }
+        entries.push({ label: qsTr("Terug"), action: "grp:devices" })
+        menu.open(qsTr("Verder kijken op een andere pc"), entries, root.menuFocus(),
+                  on ? watchSync.folder + "\n" + watchSync.status
+                     : qsTr("Kies op elke pc dezelfde map, bijvoorbeeld in OneDrive of op je NAS. Daarin komt alleen waar je gebleven bent en wat je gezien hebt, geen inloggegevens."))
+    }
+    function autoBackupDate(file) { return file.replace("kijkluister-", "").replace(".kbak", "") }
 
     // Opent de groep waar je net in zat (na een schakelaar blijft het menu zo open)
     function openMoreMenu() {
@@ -340,14 +371,60 @@ QtObject {
         if (sleepTimer.active) {
             entries.unshift({ label: qsTr("Slaaptimer uitzetten"), action: "sleep-0" })
         }
+        entries.push({ label: qsTr("Daarna de pc uitzetten: ") + onOff(sleepTimer.powerOff), action: "poweroff-toggle" })
         entries.push({ label: qsTr("Annuleren"), action: "" })
+        const off = !sleepTimer.powerOff ? "" : qsTr(" Daarna gaat de pc uit. Een lopende opname wordt eerst afgemaakt; opnames die later gepland staan gaan dan niet door.")
         menu.open(qsTr("Slaaptimer"), entries, focusItem || quickRow,
-                  sleepTimer.active ? qsTr("Nog %1. Daarna stoppen radio, tv en films vanzelf.").arg(sleepTimer.remainingText)
-                                    : qsTr("Radio, tv en films stoppen vanzelf na de gekozen tijd."))
+                  sleepTimer.active ? qsTr("Nog %1. Daarna stoppen radio, tv en films vanzelf.").arg(sleepTimer.remainingText) + off
+                                    : qsTr("Radio, tv en films stoppen vanzelf na de gekozen tijd.") + off)
     }
 
     // 4.24: menukeuzes als tabel: actie -> functie (exacte namen), daarna voorvoegsels ("skin-set:" e.d.)
     readonly property var menuActions: ({
+        // --- 4.29 ---
+        "media-style": function(action) {
+            appModel.setSetting("mediaStyle", root.classicMedia ? "new" : "classic")
+            openMoreMenu()
+        },
+        "night-volume": function(action) {
+            const now = Number(systemTools.globalSetting("nightVolume", 100)) || 100
+            menu.open(qsTr("Maximaal volume 's nachts"), [100, 80, 60, 50, 40, 30, 20].map(v => ({
+                label: (v === now ? "✓  " : "      ") + (v >= 100 ? qsTr("Geen maximum") : v + "%"), action: "night-v:" + v }))
+                .concat([{ label: qsTr("Terug"), action: "grp:devices" }]), root.menuFocus(),
+                qsTr("Tussen 22 en 7 uur, en zolang de nachtmodus aan staat, gaat het volume van de pc niet hoger dan dit. Ook niet in Netflix of YouTube. Het volume van de tv zelf blijft zoals het is."))
+        },
+        "info-language": function(action) {
+            library.infoLanguage = library.infoLanguage === "en" ? "nl" : "en"
+            root.showToast(library.infoLanguage === "en" ? qsTr("Filminformatie in het Engels") : qsTr("Filminformatie in het Nederlands; Engels waar die er niet is"), 4000)
+            openMoreMenu()
+        },
+        "live-services": function(action) { openLiveMenu(0) },
+        "sync": function(action) { openSyncMenu() },
+        "sync-folder": function(action) { syncFolderDialog.open() },
+        "sync-now": function(action) {
+            watchSync.syncNow()
+            root.showToast(qsTr("Kijkstand wordt bijgewerkt…"), 3000)
+        },
+        "sync-off": function(action) {
+            watchSync.folder = ""
+            root.showToast(qsTr("Verder kijken op een andere pc staat uit"), 4000)
+            openSettings("devices")
+        },
+        "poweroff-toggle": function(action) {
+            appModel.setSetting("sleepPowerOff", !sleepTimer.powerOff)
+            openSleepMenu(root.currentSection ? root.currentSection.grid : quickRow)
+        },
+        "backup-auto": function(action) {
+            const on = !systemTools.globalSetting("autoBackup", true)
+            systemTools.setGlobalSetting("autoBackup", on)
+            if (on) systemTools.autoBackupIfDue()
+            handleMenuAction("backup")
+        },
+        "backup-auto-list": function(action) {
+            menu.open(qsTr("Automatische back-ups"), systemTools.autoBackups().map(f => ({ label: qsTr("Terugzetten: ") + autoBackupDate(f), action: "backup-auto-ask:" + f }))
+                      .concat([{ label: qsTr("Terug"), action: "backup" }]), root.menuFocus(),
+                      qsTr("Versleuteld bewaard en alleen op deze pc te gebruiken. Voor een nieuwe pc maak je zelf een back-up op het bureaublad."))
+        },
         "background-menu": function(action) {
             const bg = [
                 { label: qsTr("Gratis foto zoeken…"), action: "background-photo" },
@@ -450,7 +527,10 @@ QtObject {
         },
         "backup": function(action) {
             const files = systemTools.backups()
-            const entries = [{ label: qsTr("Back-up maken (op het bureaublad)"), action: "backup-make" }]
+            const own = systemTools.autoBackups()
+            const entries = [{ label: qsTr("Back-up maken (op het bureaublad)"), action: "backup-make" },
+                             { label: qsTr("Elke week automatisch: ") + onOff(systemTools.globalSetting("autoBackup", true)), action: "backup-auto" }]
+            if (own.length > 0) entries.push({ label: qsTr("Automatische back-ups (") + own.length + ")…", action: "backup-auto-list" })
             for (const f of files.slice(0, 6)) entries.push({ label: qsTr("Terugzetten: ") + f.replace(qsTr("Kijkluister-backup "), "").replace(".ini", ""), action: "backup-restore:" + f })
             entries.push({ label: qsTr("Sluiten"), action: "" })
             menu.open(qsTr("Back-up"), entries, root.menuFocus(), qsTr("Bevat zenders, profielen, tegels en instellingen, ook inloggegevens van je tv-aanbieder. Bewaar hem goed."))
@@ -856,6 +936,26 @@ QtObject {
             : qsTr("Kijkluister zet op de gekozen tijd de radio aan, eerst zacht en daarna harder."))
     }
     readonly property var menuPrefixActions: [
+        ["night-v:", function(action) {
+            systemTools.setGlobalSetting("nightVolume", parseInt(action.substring(8)))
+            root.updateNight()
+            openSettings("devices")
+        }],
+        ["live-set:", function(action) {
+            const name = action.slice(9)
+            webVideo.setLive(name, !webVideo.liveOn(name))
+            openLiveMenu(webVideo.liveServices().findIndex(s => s.name === name))
+        }],
+        ["backup-auto-ask:", function(action) {
+            const f = action.substring(16)
+            menu.open(qsTr("Back-up terugzetten?"), [
+                { label: qsTr("Terugzetten en opnieuw starten"), action: "backup-auto-yes:" + f },
+                { label: qsTr("Annuleren"), action: "backup-auto-list" }
+            ], root.menuFocus(), qsTr("De huidige instellingen worden vervangen door ") + autoBackupDate(f) + ".")
+        }],
+        ["backup-auto-yes:", function(action) {
+            if (!systemTools.restoreAutoBackup(action.substring(16))) root.showToast(qsTr("Dit bestand is geen geldige back-up"), 5000)
+        }],
         ["direct-set:", function(action) {
             const name = action.slice(11)
             toggleDirect(name)

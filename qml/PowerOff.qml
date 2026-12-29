@@ -7,7 +7,7 @@ FocusScope {
     id: card
 
     readonly property real unit: height / 100
-    property int left: 0                   // seconden
+    property int seconds: 0                   // seconden
     property bool waiting: false           // wacht op een opname
     property Item returnFocusTo: null
     readonly property bool busy: visible || waiting
@@ -24,11 +24,11 @@ FocusScope {
             return
         }
         waiting = false
-        left = selfTest === "" ? 60 : 3
+        seconds = selfTest === "" ? 60 : 3
         visible = true
         forceActiveFocus()
         if (homeBridge.external) homeBridge.raiseWindow()
-        console.info("Power off countdown", left)
+        console.info("Power off countdown", seconds)
     }
     function cancel() {
         waiting = false
@@ -46,8 +46,8 @@ FocusScope {
         repeat: true
         running: card.visible
         onTriggered: {
-            card.left -= 1
-            if (card.left > 0) return
+            card.seconds -= 1
+            if (card.seconds > 0) return
             card.visible = false
             if (!systemTools.powerOff()) root.showToast(qsTr("De pc uitzetten lukte niet"), 8000)
         }
@@ -66,7 +66,7 @@ FocusScope {
             color: "white"
             font.pixelSize: (card.unit * 5) * appModel.fontScale
             font.weight: Font.DemiBold
-            text: qsTr("De pc gaat uit over %1").arg(card.left)
+            text: qsTr("De pc gaat uit over %1").arg(card.seconds)
         }
         Text {
             textFormat: Text.PlainText

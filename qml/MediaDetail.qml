@@ -7,6 +7,7 @@ FocusScope {
     id: page
 
     property real unit: 10
+    property bool classic: false           // 4.29, de stijl van voor 4.28: poster links, effen achtergrond
     property var item: null
     property string meta: ""
     property string note: ""               // bijvoorbeeld de regisseur
@@ -38,8 +39,8 @@ FocusScope {
     MediaBackdrop {
         id: art
         anchors.fill: parent
-        source: page.item ? page.item.backdrop || "" : ""
-        poster: page.item ? page.item.poster || "" : ""
+        source: page.item && !page.classic ? page.item.backdrop || "" : ""
+        poster: page.item && !page.classic ? page.item.poster || "" : ""
         pictureHeight: page.unit * (page.hasEpisodes ? 54 : 62)
         offset: body.y
     }
@@ -51,12 +52,24 @@ FocusScope {
         y: page.scrolled ? -(lower.y - page.unit * 3) : 0
         Behavior on y { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
 
+        RoundedImage {
+            id: cover
+            visible: page.classic
+            x: page.unit * 6
+            y: page.unit * 7
+            width: page.unit * 31
+            height: width * 1.5
+            radius: page.unit
+            ground: art.ambient
+            empty: "#24ffffff"
+            source: page.classic && page.item ? page.item.poster || "" : ""
+        }
         Column {
             id: info
-            x: page.unit * 8
+            x: page.unit * (page.classic ? 42 : 8)
             // Onderaan uitgelijnd boven de cast, zodat een lange titel gewoon hoger begint
-            y: Math.max(page.unit * 5, (page.hasEpisodes ? page.unit * 57 : castTitle.visible ? page.unit * 65 : page.unit * 86) - height)
-            width: page.unit * 104
+            y: page.classic ? cover.y : Math.max(page.unit * 5, (page.hasEpisodes ? page.unit * 57 : castTitle.visible ? page.unit * 65 : page.unit * 86) - height)
+            width: page.classic ? page.width - x - page.unit * 8 : page.unit * 104
             spacing: page.unit * 1.6
             readonly property bool large: appModel.fontScale > 1.1
             Text {
@@ -66,7 +79,7 @@ FocusScope {
                 maximumLineCount: info.large ? 1 : 2
                 elide: Text.ElideRight
                 color: "white"
-                font.pixelSize: (page.unit * 6.6) * appModel.fontScale
+                font.pixelSize: (page.unit * (page.classic ? 4.8 : 6.6)) * appModel.fontScale
                 font.weight: Font.Bold
                 lineHeight: 0.95
                 text: page.item ? page.item.title || "" : ""
@@ -83,7 +96,7 @@ FocusScope {
             }
             Flow {                             // grote letters of veel knoppen: op een tweede regel verder
                 id: actionRow
-                width: page.width - page.unit * 16
+                width: page.classic ? info.width : page.width - page.unit * 16
                 spacing: page.unit * 1.3
                 function buttons() {
                     return Array.from(children).filter(b => b.visible && b.enabled && b.clicked !== undefined)
@@ -194,7 +207,7 @@ FocusScope {
             anchors.top: episodeHeading.bottom
             anchors.topMargin: page.unit * 1.5
             anchors.bottom: lower.bottom
-            width: page.width - page.unit * (castList.count > 0 ? 70 : 16)
+            width: page.classic ? info.width : page.width - page.unit * (castList.count > 0 ? 70 : 16)
             visible: page.hasEpisodes
             enabled: page.hasEpisodes
             clip: true
@@ -209,7 +222,7 @@ FocusScope {
                 readonly property bool current: list.activeFocus && list.currentIndex === index
                 readonly property real progress: page.episodeProgress(modelData)
                 width: list.width
-                height: Math.max(page.unit * 12.4, lines.height + page.unit * 2)
+                height: Math.max(page.unit * (page.classic ? 6 : 12.4), lines.height + page.unit * 2)
                 radius: page.unit * 1.4
                 // Dekkend, want de ronde hoeken van het plaatje worden met deze kleur afgedekt
                 color: current ? Qt.tint(art.ambient, "#38ffffff") : art.ambient
@@ -225,14 +238,15 @@ FocusScope {
                 }
                 RoundedImage {
                     id: still
+                    visible: !page.classic
                     x: page.unit * 1.2
                     anchors.verticalCenter: parent.verticalCenter
-                    width: page.unit * 17.8
+                    width: page.classic ? 0 : page.unit * 17.8
                     height: width * 9 / 16
                     radius: page.unit
                     ground: row.color
                     empty: "#24ffffff"
-                    source: row.modelData.still || (page.item ? page.item.backdrop || "" : "")
+                    source: page.classic ? "" : row.modelData.still || (page.item ? page.item.backdrop || "" : "")
                     Text {
                         textFormat: Text.PlainText
                         anchors.centerIn: parent
@@ -293,7 +307,7 @@ FocusScope {
                         elide: Text.ElideRight
                         color: row.current ? "#e8eaed" : "#b8bcc4"
                         font.pixelSize: (page.unit * 1.7) * appModel.fontScale
-                        text: row.modelData.overview || ""
+                        text: page.classic && !row.current ? "" : row.modelData.overview || ""
                     }
                 }
                 MouseArea {
@@ -334,13 +348,13 @@ FocusScope {
             x: page.hasEpisodes ? page.width - page.unit * 56 : info.x
             anchors.top: castTitle.bottom
             anchors.topMargin: page.unit * 1.5
-            width: page.hasEpisodes ? page.unit * 50 : page.width - page.unit * 16
+            width: page.hasEpisodes ? page.unit * 50 : page.width - info.x - page.unit * 8
             height: cellHeight * (page.hasEpisodes ? 3 : 1)
             cellWidth: page.unit * (page.hasEpisodes ? 12.5 : 13.5)
             cellHeight: page.unit * 24.5
             interactive: false
             clip: true
-            model: page.cast.slice(0, perRow * (page.hasEpisodes ? 3 : 1))
+            model: page.classic && page.hasEpisodes ? [] : page.cast.slice(0, perRow * (page.hasEpisodes ? 3 : 1))
             delegate: Item {
                 id: person
                 required property var modelData

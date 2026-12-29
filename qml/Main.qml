@@ -1246,6 +1246,15 @@ Rectangle {
         }
     }
 
+    // 4.29: gedeelde map voor verder kijken op een andere pc
+    FolderDialog {
+        id: syncFolderDialog
+        title: qsTr("Gedeelde map kiezen")
+        onAccepted: {
+            watchSync.folder = watchSync.localPath(selectedFolder)
+            root.showToast(qsTr("Kies op je andere pc dezelfde map"), 6000)
+        }
+    }
     FileDialog {
         id: programDialog
         title: qsTr("Programma kiezen")
@@ -2132,6 +2141,8 @@ Rectangle {
 
     // Nachtmodus: 22-7 uur (of altijd) gedimd en warmer beeld, radio zachter, slaaptimer in de bovenbalk
     property bool nightActive: false
+    // 4.29: Films en series in de nieuwe stijl of die van voor 4.28
+    readonly property bool classicMedia: { settingsRevision; return appModel.setting("mediaStyle", "new") === "classic" }
     function updateNight() {
         const mode = appModel.setting("night", "auto")
         const h = new Date().getHours()

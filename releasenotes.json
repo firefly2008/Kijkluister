@@ -1,5 +1,43 @@
 [
   {
+    "version": "4.29.0",
+    "date": "2026-12-29",
+    "notes": [
+      "Verder kijken op de startpagina toont nu ook films en series van je tv-aanbieder. Is een aflevering uit, dan staat de volgende klaar",
+      "Films en series van je tv-aanbieder kunnen op je kijklijst",
+      "Vinkjes laten zien wat je gezien hebt, per film en per aflevering. Je zet ze ook zelf: met de menuknop op een aflevering, ook voor een heel seizoen in één keer",
+      "Volg een serie en je krijgt een melding zodra je tv-aanbieder nieuwe afleveringen heeft. Kies Volgen bij de serie",
+      "Nederlandse ondertitels zoeken werkt nu ook bij films en series van je tv-aanbieder, met dezelfde gratis sleutel van OpenSubtitles. Lopen ze niet gelijk, dan schuif je ze eerder of later in het menu Taal en ondertitels",
+      "Uit Verder kijken halen kan nu ook in je eigen bibliotheek: met de menuknop op de poster of met de knop bij de titel",
+      "De trailer vult het hele scherm, zonder de rest van de YouTube-pagina",
+      "De slaaptimer kan daarna ook de pc uitzetten. Je ziet eerst een minuut lang een aftelling en elke knop houdt de pc aan. Een lopende opname wordt eerst afgemaakt",
+      "Maximaal volume 's nachts: tussen 22 en 7 uur gaat het volume van de pc niet hoger dan je instelt, ook niet in Netflix of YouTube. Je vindt het bij Instellingen → Geluid en apparaten",
+      "Meer zoals dit: bij elke film en serie zie je titels die erop lijken, met de streamingdienst waar je ze kijkt. Hiervoor is de gratis sleutel van TMDB nodig",
+      "Kies bij Instellingen → Uiterlijk of Films en series de nieuwe stijl heeft of de klassieke, met alle categorieën links en alles in één overzicht",
+      "Valt een zender uit en is er geen reservezender, dan krijg je meteen een knop naar dezelfde zender bij een dienst die je hebt. NLZIET en NPO Start openen direct de zender. Bij Ziggo GO, KPN TV, Odido TV en Delta TV opent de dienst en kies je de zender daar. Welke diensten je ziet, stel je in bij Instellingen → Tv, opnames en sleutels",
+      "Verder kijken op een andere pc: kies op elke pc dezelfde gedeelde map, bijvoorbeeld in OneDrive of op je NAS, bij Instellingen → Geluid en apparaten. Daarin staat alleen waar je gebleven bent en wat je gezien hebt",
+      "Elke week een automatische back-up van zenders, profielen, tegels en instellingen. De laatste vier worden versleuteld bewaard en zijn alleen op deze pc terug te zetten. Voor een nieuwe pc maak je zelf een back-up op het bureaublad",
+      "Kies bij Instellingen → Afspelen en ondertitels of informatie over films en series in het Nederlands of het Engels is. Is er geen Nederlandse tekst, dan zie je de Engelse"
+    ],
+    "notes_en": [
+      "Continue watching on the home screen now also shows films and series from your TV provider. When you finish an episode, the next one is ready",
+      "Films and series from your TV provider can go on your watchlist",
+      "Ticks show what you have seen, per film and per episode. You can also set them yourself: with the menu button on an episode, or for a whole season at once",
+      "Follow a series and you get a notice as soon as your TV provider has new episodes. Choose Follow on the series page",
+      "Searching for Dutch subtitles now also works for films and series from your TV provider, with the same free OpenSubtitles key. If they are out of sync, shift them earlier or later in the Language and subtitles menu",
+      "You can now remove titles from Continue watching in your own library too: with the menu button on the poster or the button on the title page",
+      "The trailer fills the whole screen, without the rest of the YouTube page",
+      "The sleep timer can also turn off the PC. You first see a one-minute countdown and any button keeps the PC on. A running recording is finished first",
+      "Maximum volume at night: between 22:00 and 7:00 the PC volume does not go above the level you set, not even in Netflix or YouTube. Find it under Settings → Sound and devices",
+      "More like this: every film and series shows similar titles, with the streaming service where you can watch them. This needs the free TMDB key",
+      "Under Settings → Appearance, choose whether Films and series uses the new style or the classic one, with all categories on the left and everything in one overview",
+      "When a channel fails and there is no backup channel, you immediately get a button to the same channel on a service you have. NLZIET and NPO Start open the channel directly. With Ziggo GO, KPN TV, Odido TV and Delta TV the service opens and you pick the channel there. Choose which services you see under Settings → TV, recordings and keys",
+      "Continue watching on another PC: choose the same shared folder on each PC, for example in OneDrive or on your NAS, under Settings → Sound and devices. It only holds where you left off and what you have seen",
+      "A weekly automatic back-up of channels, profiles, tiles and settings. The last four are kept encrypted and can only be restored on this PC. For a new PC, make a back-up on the desktop yourself",
+      "Under Settings → Playback and subtitles, choose whether information about films and series is in Dutch or English. If there is no Dutch text, you see the English one"
+    ]
+  },
+  {
     "version": "4.28.0",
     "date": "2026-12-28",
     "notes": [

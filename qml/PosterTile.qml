@@ -34,7 +34,7 @@ Item {
         y: tile.unit
         width: tile.width - tile.unit * 2
         height: width * tile.ratio
-        scale: tile.selected ? 1.07 : 1
+        scale: tile.selected ? 1 + Math.min(0.07, 1.6 * tile.unit / height) : 1   // grote vlakken niet over hun rand
         Behavior on scale { NumberAnimation { duration: 130; easing.type: Easing.OutCubic } }
 
         RoundedImage {

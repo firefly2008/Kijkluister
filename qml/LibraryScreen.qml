@@ -380,13 +380,14 @@ FocusScope {
         ])
         credit: qsTr("Gegevens: TMDB en TVmaze. Dit product gebruikt de TMDB API, maar is niet door TMDB goedgekeurd of gecertificeerd.")
         status: library.status !== "" ? library.status : lib.filtered ? lib.items.length + "/" + lib.allItems.length : ""
-        chips: [{ label: qsTr("Overzicht"), key: "overview" }, { label: qsTr("Alles"), key: "all" }].concat(lib.genres.map(g => ({ label: g, key: "genre:" + g })))
-        chip: lib.overview ? "overview" : lib.genreFilter !== "" ? "genre:" + lib.genreFilter : lib.searchText === "" ? "all" : ""
-        overview: lib.overview
+        chips: (classic ? [] : [{ label: qsTr("Overzicht"), key: "overview" }]).concat([{ label: qsTr("Alles"), key: "all" }], lib.genres.map(g => ({ label: g, key: "genre:" + g })))
+        chip: lib.overview && !classic ? "overview" : lib.genreFilter !== "" ? "genre:" + lib.genreFilter : lib.searchText === "" ? "all" : ""
+        classic: root.classicMedia
+        overview: lib.overview && !classic
         rows: lib.rows
         itemsFor: lib.rowItems
         revision: resume.revision
-        gridModel: lib.overview ? [] : lib.items
+        gridModel: lib.overview && !classic ? [] : lib.items
         gridItemAt: (index) => lib.items[index] || null
         progressOf: lib.progressOf
         metaFor: lib.metaLine
@@ -419,7 +420,7 @@ FocusScope {
         }
         PillButton {
             unit: lib.unit * 0.85
-            visible: !lib.overview
+            visible: !lib.overview || browser.classic
             icon: "\uE8CB"
             text: qsTr("Sorteren: ") + lib.sortLabel(lib.sortMode)
             onClicked: lib.cycleSort()
@@ -450,6 +451,7 @@ FocusScope {
         anchors.fill: parent
         visible: lib.detail !== null
         unit: lib.unit
+        classic: root.classicMedia
         item: lib.detail
         meta: lib.detail ? [lib.detail.year, lib.detail.genres].filter(t => !!t).join("    ·    ") : ""
         note: lib.detail && lib.detail.maker ? lib.detail.makerLabel + ": " + lib.detail.maker : ""

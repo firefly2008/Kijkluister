@@ -4,7 +4,7 @@
 import QtQuick
 
 FocusScope {
-    id: more
+    id: likeScreen
 
     readonly property real unit: height / 100
     property Item returnFocusTo: null
@@ -50,26 +50,26 @@ FocusScope {
     Connections {
         target: streams
         function onMoreFound(like, found, error) {
-            if (!more.visible) return
-            more.titles = found
-            more.needsKey = error === "key"
-            more.message = error === "key" ? qsTr("Hiervoor is een gratis sleutel van TMDB nodig.")
+            if (!likeScreen.visible) return
+            likeScreen.titles = found
+            likeScreen.needsKey = error === "key"
+            likeScreen.message = error === "key" ? qsTr("Hiervoor is een gratis sleutel van TMDB nodig.")
                          : error === "net" ? qsTr("Geen verbinding met TMDB. Probeer het later opnieuw.")
                          : found.length === 0 ? qsTr("Geen titels gevonden die hierop lijken.") : ""
             if (found.length > 0) {
                 grid.currentIndex = 0
                 grid.forceActiveFocus()
-            } else if (more.needsKey) {
+            } else if (likeScreen.needsKey) {
                 keyButton.forceActiveFocus()
             }
         }
         function onUpdated(title) {
-            const i = more.visible ? more.titles.findIndex(t => t.key === title.key) : -1
+            const i = likeScreen.visible ? likeScreen.titles.findIndex(t => t.key === title.key) : -1
             if (i < 0) return
-            more.titles[i] = title
-            more.revision += 1
+            likeScreen.titles[i] = title
+            likeScreen.revision += 1
         }
-        function onChanged() { if (more.visible && more.needsKey) more.ask() }
+        function onChanged() { if (likeScreen.visible && likeScreen.needsKey) likeScreen.ask() }
     }
     property int revision: 0
 
@@ -86,35 +86,35 @@ FocusScope {
     Text {
         id: title
         textFormat: Text.PlainText   // titel van de aanbieder
-        x: more.unit * 7
-        y: more.unit * 5
-        width: buttons.x - x - more.unit * 3
+        x: likeScreen.unit * 7
+        y: likeScreen.unit * 5
+        width: buttons.x - x - likeScreen.unit * 3
         elide: Text.ElideRight
         color: "white"
-        font.pixelSize: (more.unit * 4) * appModel.fontScale
+        font.pixelSize: (likeScreen.unit * 4) * appModel.fontScale
         font.weight: Font.Bold
-        text: qsTr("Meer zoals %1").arg(more.item.title || "")
+        text: qsTr("Meer zoals %1").arg(likeScreen.item.title || "")
     }
     Row {
         id: buttons
         anchors.right: parent.right
-        anchors.rightMargin: more.unit * 7
+        anchors.rightMargin: likeScreen.unit * 7
         anchors.verticalCenter: title.verticalCenter
-        spacing: more.unit * 1.5
+        spacing: likeScreen.unit * 1.5
         PillButton {
             id: keyButton
-            unit: more.unit * 0.85
-            visible: more.needsKey
+            unit: likeScreen.unit * 0.85
+            visible: likeScreen.needsKey
             text: qsTr("Sleutel invullen…")
-            onClicked: more.keysRequested()
+            onClicked: likeScreen.keysRequested()
             KeyNavigation.right: backButton
         }
         PillButton {
             id: backButton
-            unit: more.unit * 0.85
+            unit: likeScreen.unit * 0.85
             icon: "\uE72B"
             text: qsTr("Terug")
-            onClicked: more.close()
+            onClicked: likeScreen.close()
             Keys.onDownPressed: if (grid.count > 0) grid.forceActiveFocus()
         }
     }
@@ -125,8 +125,8 @@ FocusScope {
         horizontalAlignment: Text.AlignHCenter
         wrapMode: Text.Wrap
         color: "#d6d9de"
-        font.pixelSize: (more.unit * 2.8) * appModel.fontScale
-        text: more.message
+        font.pixelSize: (likeScreen.unit * 2.8) * appModel.fontScale
+        text: likeScreen.message
     }
 
     GridView {
@@ -135,46 +135,46 @@ FocusScope {
         anchors.right: parent.right
         anchors.top: title.bottom
         anchors.bottom: source.top
-        anchors.leftMargin: more.unit * 6
-        anchors.rightMargin: more.unit * 6
-        anchors.topMargin: more.unit * 2.5
-        anchors.bottomMargin: more.unit
-        readonly property int columns: Math.max(4, Math.floor(width / (more.unit * 26)))
+        anchors.leftMargin: likeScreen.unit * 6
+        anchors.rightMargin: likeScreen.unit * 6
+        anchors.topMargin: likeScreen.unit * 2.5
+        anchors.bottomMargin: likeScreen.unit
+        readonly property int columns: Math.max(4, Math.floor(width / (likeScreen.unit * 26)))
         cellWidth: Math.floor(width / columns)
-        cellHeight: sample.implicitHeight + (cellWidth - sample.implicitWidth) * sample.ratio + more.unit * 1.5
+        cellHeight: sample.implicitHeight + (cellWidth - sample.implicitWidth) * sample.ratio + likeScreen.unit * 1.5
         clip: true
         keyNavigationEnabled: true
         highlightMoveDuration: 150
-        model: more.titles.length
+        model: likeScreen.titles.length
         delegate: PosterTile {
-            unit: more.unit
+            unit: likeScreen.unit
             width: grid.cellWidth
             height: grid.cellHeight
-            modelData: (more.revision, more.titles[index]) || ({})
-            note: more.noteFor(modelData)
+            modelData: (likeScreen.revision, likeScreen.titles[index]) || ({})
+            note: likeScreen.noteFor(modelData)
             selected: grid.activeFocus && grid.currentIndex === index
-            onActivated: { grid.currentIndex = index; grid.forceActiveFocus(); more.choose(index) }
+            onActivated: { grid.currentIndex = index; grid.forceActiveFocus(); likeScreen.choose(index) }
             onHovered: { grid.currentIndex = index; grid.forceActiveFocus() }
         }
-        Keys.onReturnPressed: more.choose(currentIndex)
-        Keys.onEnterPressed: more.choose(currentIndex)
+        Keys.onReturnPressed: likeScreen.choose(currentIndex)
+        Keys.onEnterPressed: likeScreen.choose(currentIndex)
         Keys.onUpPressed: (event) => {
             if (currentIndex < columns) backButton.forceActiveFocus()
             else event.accepted = false
         }
     }
-    PosterTile { id: sample; visible: false; unit: more.unit; modelData: ({}); index: -1 }
+    PosterTile { id: sample; visible: false; unit: likeScreen.unit; modelData: ({}); index: -1 }
 
     // Verplichte bronvermelding
     Text {
         id: source
         textFormat: Text.PlainText
-        x: more.unit * 7
-        width: parent.width - more.unit * 14
-        y: parent.height - height - more.unit * 3
+        x: likeScreen.unit * 7
+        width: parent.width - likeScreen.unit * 14
+        y: parent.height - height - likeScreen.unit * 3
         wrapMode: Text.WordWrap
         color: "#a8acb3"
-        font.pixelSize: more.unit * 1.7 * appModel.fontScale
+        font.pixelSize: likeScreen.unit * 1.7 * appModel.fontScale
         text: qsTr("Aanbod in Nederland: JustWatch, via TMDB.") + " " + qsTr("Dit product gebruikt de TMDB API, maar is niet door TMDB goedgekeurd of gecertificeerd.")
     }
 }

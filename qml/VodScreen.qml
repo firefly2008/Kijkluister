@@ -380,14 +380,15 @@ FocusScope {
         ].concat(!library.configured ? [{ label: qsTr("Eigen mappen kiezen"), glyph: "\uE8B7", action: "setup" }] : [], [
             { label: qsTr("Terug"), glyph: "\uE72B", action: "back" }
         ])
-        status: vod.status !== "" ? vod.status : !vs.overview && vod.count > 0 ? qsTr("%1 titels").arg(vod.count) : ""
-        chips: vod.categories.length < 2 ? [] : [{ label: qsTr("Overzicht"), key: "" }].concat(vod.categories.map(c => ({ label: vs.categoryLabel(c), key: c })))
-        chip: vs.overview ? "" : vod.search !== "" ? "\n" : vod.category
-        overview: vs.overview
+        status: vod.status !== "" ? vod.status : (!vs.overview || classic) && vod.count > 0 ? qsTr("%1 titels").arg(vod.count) : ""
+        chips: vod.categories.length < 2 ? [] : (classic ? [] : [{ label: qsTr("Overzicht"), key: "" }]).concat(vod.categories.map(c => ({ label: vs.categoryLabel(c), key: c })))
+        chip: vs.overview && !classic ? "" : vod.search !== "" ? "\n" : vod.category
+        classic: root.classicMedia
+        overview: vs.overview && !classic
         rows: vs.rows
         itemsFor: (key, limit) => vod.rowItems(key, limit)
         revision: vs.revision
-        gridModel: vs.overview ? [] : vod
+        gridModel: vs.overview && !classic ? [] : vod
         gridItemAt: (index) => vod.itemAt(index)
         progressOf: vs.progressOf
         badgeOf: vs.badgeOf
@@ -420,7 +421,7 @@ FocusScope {
         }
         PillButton {
             unit: vs.unit * 0.85
-            visible: !vs.overview
+            visible: !vs.overview || browser.classic
             icon: "\uE8CB"
             text: qsTr("Sorteren: ") + vs.sortLabel(vod.sort)
             onClicked: {
@@ -445,6 +446,7 @@ FocusScope {
         anchors.fill: parent
         visible: vs.detail !== null
         unit: vs.unit
+        classic: root.classicMedia
         item: vs.detail
         meta: vs.detail ? [vs.detail.year, vs.detail.genres].filter(t => !!t).join("    ·    ") : ""
         about: !vs.detail ? "" : vs.loadingDetail ? qsTr("Laden…")

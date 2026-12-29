@@ -110,13 +110,13 @@ QtObject {
                     })
                 })
             })
-        } else if (selfTest === "vod" || selfTest === "download" || selfTest === "reserve") {
+        } else if (selfTest === "vod" || selfTest === "download" || selfTest === "reserve" || selfTest === "nieuw429") {
             // 4.27.1: films en series, reservezender en regels als #EXTVLCOPT (scripts/testtv.py)
             const add = (kind, name, url, user, pass) => { if (!iptv.sources.some(s => s.name === name)) iptv.addSource(kind, name, url, user, pass) }
             if (selfTest !== "reserve") {
                 // Een M3U-link met gebruikersnaam en wachtwoord moet net zo goed werken als losse inloggegevens
                 add("m3u-url", "Testaanbieder films", selfTestTv + "/get.php?username=u&password=w&type=m3u_plus&output=ts", "", "")
-                testStep.run(3000, selfTest === "vod" ? testVod : testDownload)
+                testStep.run(3000, selfTest === "vod" ? testVod : selfTest === "nieuw429" ? testNew : testDownload)
             } else {
                 add("m3u-url", "Eerste aanbieder", selfTestTv + "/uitval.m3u", "", "")
                 add("m3u-url", "Tweede aanbieder", selfTestTv + "/tweede.m3u", "", "")
@@ -592,6 +592,14 @@ QtObject {
                                      && url("Prime Video", "rent") === "direct https://www.primevideo.com/detail/TEST101 €\u00a03,99"
                                      && url("Apple TV", "buy").endsWith("€\u00a09,99") && url("Pathé Thuis", "rent").startsWith("home "), JSON.stringify(streamScreen.title.options.map(o => o.name + " " + o.type)))
                         root.openStream(streamScreen.title, streamScreen.optionAt(0))
+                        // 4.29: meer zoals dit, met de dienst eronder; en de Engelse of Nederlandse beschrijving
+                        streamScreen.close()
+                        moreScreen.open({ kind: "movie", title: "Vuurproef", year: 0 }, quickRow)
+                        testStep.run(2500, () => {
+                            const t = moreScreen.titles[0]
+                            console.info("More like ok", moreScreen.visible && moreScreen.count === 1 && t.key === "movie/101" && moreScreen.noteFor(t).indexOf("Netflix") >= 0,
+                                         moreScreen.count, t ? moreScreen.noteFor(t) : moreScreen.message)
+                        })
                     })
                 })
             })
@@ -1169,6 +1177,127 @@ QtObject {
                         })
                     })
                 })
+            })
+        })
+    }
+
+    // --- 4.29: Verder kijken op de startpagina, kijklijst, gezien, volgen, stijl, dienst bij een kapotte zender, slaaptimer, back-up ---
+    function testNew() {
+        const vs = libraryScreen.vodScreen, player = vs.player
+        const until = (left, test, next) => testStep.run(1000, () => { if (test() || left <= 0) next(); else until(left - 1, test, next) })
+        const running = (from) => player.isOpen && player.player !== null && player.player.hasVideo && player.player.position > from && player.errorText === ""
+        const film = (name) => vod.searchAll(name)[0]
+        const vodRow = () => { for (let r = 0; r < resume.count; ++r) if (resume.isVod(r)) return r; return -1 }
+        const backup = systemTools.selfTestBackup()
+        console.info("New units ok", iptv.selfTestAlternatives() && backup)
+        appModel.setSetting("mediaStyle", "new")
+        vod.prepare()
+        until(30, () => vod.searchAll("testserie").length > 0 && vod.searchAll("vuur").length > 0, () => {
+            const fire = film("vuur"), show = film("testserie")
+            // Gezien, ook met de hand; de kijklijst; en het vinkje op de poster
+            root.openVod("movie", root.mediaGrid())
+            vod.setSeen(fire, [], true)
+            const seen = vod.isSeen(fire) && vs.badgeOf(fire) === "✓"
+            vod.setSeen(fire, [], false)
+            if (watchlist.hasTitle("vod:" + fire.key)) watchlist.toggleTitle(fire)
+            const listed = watchlist.toggleTitle(fire) && watchlist.hasTitle("vod:" + fire.key) && watchlist.nameAt(0) === fire.title
+            console.info("New seen ok", seen && !vod.isSeen(fire) && listed, seen, listed)
+            // Klassieke stijl: alles in een raster, met de categorieën links
+            const rowsBefore = vs.browser.overview
+            appModel.setSetting("mediaStyle", "classic")
+            testStep.run(1500, () => {
+                const grid = vs.browser.classic && !vs.browser.overview && vs.browser.gridCount === vod.count && vod.count === 4 && vs.browser.chips.length === vod.categories.length
+                vs.choose("Drama")
+                const drama = vs.browser.gridCount === 1
+                vs.back()
+                const again = vs.visible && vs.browser.gridCount === 4
+                vs.showDetail(show)
+                testStep.run(2000, () => {
+                vs.back()
+                appModel.setSetting("mediaStyle", "new")
+                console.info("New style ok", rowsBefore && grid && drama && again && vs.browser.overview, rowsBefore, grid, drama, again)
+                vs.back()
+                // Vanaf de kijklijst openen, kijken, en daarna verder kijken vanaf de startpagina
+                root.launch(watchlist, 0)
+                until(15, () => vs.detail !== null && !vs.loadingDetail, () => {
+                    const opened = vs.visible && vs.detail !== null && vs.detail.key === fire.key
+                    vs.play(false)
+                    until(20, () => running(1500), () => {
+                        player.seek(30)
+                        player.seek(30)
+                        until(12, () => running(62500), () => {     // pas na een minuut telt het als begonnen
+                            vs.back()
+                            vs.back()
+                            until(5, () => vodRow() >= 0, () => {
+                            const row = vodRow(), named = row >= 0 && resume.nameAt(row).indexOf(fire.title) === 0
+                            if (row >= 0) root.launch(resume, row)
+                            until(25, () => running(59000), () => {
+                                const went = running(59000)
+                                player.searchSubtitles()          // nagemaakte OpenSubtitles (scripts/test426.py)
+                                until(8, () => player.cues.length > 0, () => {
+                                console.info("New subtitles ok", player.cues.length > 0 && player.cueAt(player.cues[0].from + 1) !== "", player.cues.length)
+                                vs.back()
+                                vs.back()
+                                if (vodRow() >= 0) resume.remove(vodRow())
+                                console.info("New resume ok", opened && named && went && vodRow() < 0, opened, named, went, vodRow())
+                                watchlist.toggleTitle(fire)
+                                followAndRest(until, vs, show)
+                            })
+                            })
+                            })
+                })
+                        })
+                    })
+                })
+            })
+        })
+    }
+    function followAndRest(until, vs, show) {
+        root.openVod("show", root.mediaGrid(), show)
+        until(15, () => vs.episodes.length === 3, () => {
+            if (!vod.follows(show)) vod.toggleFollow(show)
+            vod.setSeen(show, [vs.episodes[0].id], true)
+            const followed = vod.follows(show) && vod.isSeen(show, vs.episodes[0].id) && !vod.isSeen(show, vs.episodes[1].id) && vod.freshCodes(show).length === 0
+            vod.setSeen(show, [vs.episodes[0].id], false)
+            vod.toggleFollow(show)
+            console.info("New follow ok", followed && !vod.follows(show))
+            vs.back()
+            // Een zender die nergens werkt: de knoppen naar de diensten, met de focus op de eerste
+            webVideo.setLive("Ziggo GO", true)
+            webVideo.setLive("NLZIET", true)
+            iptvScreen.open(root.mediaGrid())
+            iptvScreen.home = iptv.channelAt(0)
+            iptvScreen.playing = true
+            iptvScreen.showWayOut()
+            const names = iptvScreen.alternatives.map(a => a.service).join()
+            // Echt een kapotte zender: na de foutmelding staan de knoppen er
+            iptvScreen.errorText = qsTranslate("IptvScreen", "Zender reageert niet.")
+            testStep.run(1500, () => {
+            iptvScreen.playing = false
+            iptvScreen.close()
+            console.info("New alternatives ok", names.indexOf("Ziggo GO") >= 0 && webVideo.liveOn("NLZIET"), names)
+            // Slaaptimer die de pc uitzet (in de test gebeurt dat niet echt), en een toets houdt hem aan
+            appModel.setSetting("sleepPowerOff", true)
+            sleepTimer.setSeconds(1)
+            until(6, () => powerOffCard.visible, () => {
+                const counting = powerOffCard.visible
+                powerOffCard.cancel()
+                const kept = !powerOffCard.visible
+                sleepTimer.setSeconds(1)
+                testStep.run(6500, () => {
+                    appModel.setSetting("sleepPowerOff", false)
+                    console.info("New sleep ok", counting && kept && !powerOffCard.busy, counting, kept)
+                    // Maximaal volume 's nachts: alleen kijken of het instellen niets stukmaakt
+                    settingsMenus.settingsGroup = "devices"
+                    settingsMenus.handleMenuAction("night-volume")
+                    settingsMenus.handleMenuAction("sync")
+                    settingsMenus.handleMenuAction("live-services")
+                    settingsMenus.handleMenuAction("backup")
+                    const file = systemTools.makeAutoBackup()
+                    settingsMenus.handleMenuAction("backup-auto-list")
+                    console.info("New menus ok", menu.visible && file !== "" && systemTools.autoBackups()[0] === file, file)
+                })
+            })
             })
         })
     }
