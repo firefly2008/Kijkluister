@@ -57,6 +57,9 @@ FocusScope {
     }
     Row {
         id: row
+        // Smal scherm (4:3) of lange teksten: alles iets kleiner, zodat de laatste knop erop past
+        transformOrigin: Item.Left
+        scale: Math.min(1, (bar.width - bar.unit * 2) / Math.max(1, implicitWidth))
         spacing: bar.unit * 1.1
         BarButton {
             id: pauseButton

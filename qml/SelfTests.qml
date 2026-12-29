@@ -1797,7 +1797,10 @@ QtObject {
                     soon(500, () => {
                         say("player bar", shown && moved && !bar.visible && iptvScreen.playing, shown, moved, bar.width, String(focus()), focus() ? focus().text : "", names.join())
                         iptvScreen.openBar()
-                        soon(700, () => console.info("Menu test done"))
+                        // Op Windows delen de tests hun instellingen: niets achterlaten voor de volgende test (vod)
+                        library.configureFolders([], [], "")
+                        iptv.removeSource(iptv.sources.findIndex(s => s.name === "Testaanbieder Xtream"))
+                        soon(700, () => console.info("Menu test done", library.configured, iptv.sources.length))
                     })
                 })
             })
