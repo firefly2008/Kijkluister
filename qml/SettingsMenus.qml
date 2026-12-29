@@ -110,6 +110,7 @@ QtObject {
         } else if (group === "tv") {
             menu.open(qsTr("Tv, opnames en sleutels"), [
                 { label: qsTr("Infobalk tijdens het kijken: ") + infoSeconds + qsTr(" seconden"), action: "info-seconds" },
+                { label: qsTr("Buffer tegen haperen (live tv): ") + onOff(playback.liveBuffer), action: "live-buffer" },
                 { label: qsTr("Reservezender als een zender uitvalt: ") + onOff(reserveOn), action: "reserve" },
                 { label: qsTr("Zender valt uit, ook aanbieden: ") + webVideo.liveServices().filter(s => s.on).length + qsTr(" diensten"), action: "live-services" },
                 { label: qsTr("Opnemen: eerder beginnen: ") + recorder.marginBefore + qsTr(" min"), action: "margin-before" },
@@ -722,6 +723,10 @@ QtObject {
         "direct": function(action) { openDirectMenu(0) },
         "direct-back": function(action) { openSettings("tv") },
         "youtube-free": function(action) { root.openYoutubeFree() },
+        "live-buffer": function(action) {
+            playback.liveBuffer = !playback.liveBuffer      // geldt vanaf de volgende zender
+            openSettings("tv")
+        },
         "reserve": function(action) {
             appModel.setSetting("reserveChannel", reserveOn ? "off" : "on")
             openSettings("tv")

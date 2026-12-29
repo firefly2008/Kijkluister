@@ -21,6 +21,8 @@ FocusScope {
     property bool viaRelay: false
     property string relayUrl: ""
     property string relayFor: ""       // adres dat de doorgifte nu ophaalt
+    property string bufferUrl: ""      // 4.29.1: lokaal adres met voorraad (livebuffer.cpp)
+    property string bufferFor: ""
     // --- 4.27.1: reservezender ---
     property var home: ({})            // de gekozen zender; channel is de zender die nu echt speelt
     property var tried: []             // adressen die net niet lukten
@@ -883,6 +885,7 @@ FocusScope {
         onTriggered: {
             if (tv.player.position !== tv.lastPosition) {
                 tv.lastPosition = tv.player.position
+                if (tv.stuckSeconds >= 2) console.info("IPTV: picture froze for", tv.stuckSeconds, "s")
                 tv.stuckSeconds = 0
                 tv.steadySeconds += 1
                 if (tv.steadySeconds > 20) tv.stalls = 0
@@ -997,7 +1000,16 @@ FocusScope {
             stopRelay()      // de opname heeft de verbinding
         }
         return recorder.recording && recorder.url === url && recorder.relayUrl !== ""
-               ? recorder.relayUrl + "?overrun_nonfatal=1&fifo_size=1000000&timeout=15000000" : url
+               ? recorder.relayUrl + "?overrun_nonfatal=1&fifo_size=1000000&timeout=15000000" : bufferedSource(url)
+    }
+    // Zelfde zender = zelfde adres: opnieuw verbinden hoeft geen nieuw adres, en een lopende zender blijft staan
+    function bufferedSource(url) {
+        if (!playback.liveBuffer) return url
+        if (bufferFor !== url) {
+            bufferUrl = liveBuffer.serve(url)
+            bufferFor = url
+        }
+        return bufferUrl !== "" ? bufferUrl : url
     }
 
     Connections {
@@ -1056,6 +1068,11 @@ FocusScope {
         displayMode.restore()
         if (player) {
             player.stop()
+        }
+        if (bufferFor !== "") {
+            bufferFor = ""
+            bufferUrl = ""
+            liveBuffer.stop()
         }
         if (playing) {
             playing = false

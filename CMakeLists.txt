@@ -108,6 +108,8 @@ qt_add_executable(bigscreen-host WIN32
     src/streamoptions.h
     src/streamproxy.cpp
     src/streamproxy.h
+    src/livebuffer.cpp
+    src/livebuffer.h
     src/iptvreserve.cpp
     src/iptvalternatives.cpp
     src/iptvmanage.cpp

@@ -126,6 +126,14 @@ QtObject {
                 })
                 ready(60)
             }
+        } else if (selfTest === "livebuffer") {
+            // 4.29.1: voorraad voor live tv, tegen een zender die steeds even stokt (scripts/testtv.py)
+            iptv.addSource("m3u-url", "Hapertest", selfTestTv + "/hapert.m3u", "", "")
+            const ready = (left) => testStep.run(1000, () => {
+                if (iptv.groups.indexOf("Hapert") < 0 && left > 0) ready(left - 1)
+                else testLiveBuffer()
+            })
+            ready(60)
         } else if (selfTest === "manage") {
             // Zenderbeheer: testen, categorieën, gids koppelen, kwaliteit en zelf bewerken (scripts/testtv.py)
             iptv.addSource("m3u-url", "Beheertest", selfTestTv + "/beheer.m3u", "", "")
@@ -938,6 +946,36 @@ QtObject {
                     console.info("Reserve stall ok", live() && iptvScreen.channel.url === selfTestTv + "/live/2.ts?tweede")
                     iptvScreen.showInfo()
                 })
+            })
+        })
+    }
+
+    // Hoe lang staat het beeld hooguit stil? Eerst zonder en dan met voorraad
+    function testLiveBuffer() {
+        iptv.group = "Hapert"
+        iptvScreen.open(root.mediaGrid())
+        // Naar de beelden zelf kijken: de plek van de speler loopt bij een hapering nog even door
+        const watch = (secs, next) => {
+            const sink = iptvScreen.player.videoOutput.videoSink
+            let last = Date.now(), longest = 0
+            const frame = () => { const now = Date.now(); longest = Math.max(longest, now - last); last = now }
+            sink.videoFrameChanged.connect(frame)
+            testStep.run(secs * 1000, () => { sink.videoFrameChanged.disconnect(frame); frame(); next(longest) })
+        }
+        const started = (left, next) => testStep.run(500, () => {
+            if ((iptvScreen.player && iptvScreen.player.hasVideo && iptvScreen.player.position > 500) || left <= 0) next()
+            else started(left - 1, next)
+        })
+        const measure = (on, path, next) => {
+            playback.liveBuffer = on
+            iptvScreen.play(iptv.rowOf(selfTestTv + path))
+            started(40, () => watch(18, next))
+        }
+        measure(false, "/hapert/1.ts", (without) => {
+            const direct = String(iptvScreen.player.source).startsWith(selfTestTv)
+            measure(true, "/hapert/2", (longest) => {
+                const local = !String(iptvScreen.player.source).startsWith(selfTestTv)
+                console.info("Live buffer ok", direct && local && iptvScreen.errorText === "" && without > 500 && longest < without / 2, "longest freeze without", without, "with", longest, "ms")
             })
         })
     }

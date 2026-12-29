@@ -12,6 +12,7 @@
              501 breekt de eerste download halverwege af, 503 is een beveiligde mp4, 504 geeft een afspeellijst
 /uitval.m3u  zenders die niet werken (404), blijven hangen of eigen koppen vragen (#EXTVLCOPT)
 /tweede.m3u  een tweede aanbieder met dezelfde zenders, die wel werken
+/hapert.m3u  een zender die elke 8 seconden 2,5 seconde stokt en het gemiste dan ineens nastuurt (4.29.1)
 /beheer.m3u  zenderbeheer: versies van een zender, een dode en een geweigerde, Spaanse categorieën en een aanbieder die er uit ligt
 """
 import datetime
@@ -281,6 +282,9 @@ class Handler(http.server.BaseHTTPRequestHandler):
                                   '#EXTINF:-1 group-title="Uitval",Hapert TV', f"{base}/stil/2.ts",
                                   '#EXTINF:-1 group-title="Uitval",Koppen TV', "#EXTVLCOPT:http-user-agent=Testspeler/1.0",
                                   "#EXTVLCOPT:http-referrer=http://voorbeeld.test/", f"{base}/koppen/3.ts"]).encode(), "audio/x-mpegurl")
+        elif path == "/hapert.m3u":
+            self.reply("\n".join(["#EXTM3U", '#EXTINF:-1 group-title="Hapert",Stokkende zender', f"{base}/hapert/1.ts",
+                                  '#EXTINF:-1 group-title="Hapert",Zonder naam', f"{base}/hapert/2"]).encode(), "audio/x-mpegurl")
         elif path == "/beheer.m3u":
             rows = [f'#EXTM3U url-tvg="{base}/gids.xml"']
             for group, name, address in [("NL | BEHEER", "NL: Alfa SD", f"{base}/live/1.ts?a"), ("NL | BEHEER", "NL: Dood TV", f"{base}/dood/9.ts"),
@@ -322,7 +326,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
         elif path == "/koppen/3.ts" and (self.headers.get("User-Agent") != "Testspeler/1.0" or self.headers.get("Referer") != "http://voorbeeld.test/"):
             self.note("koppen fout " + str(self.headers.get("User-Agent")))
             self.send_error(403)
-        elif re.match(r"^/(live|timeshift|stil|koppen)/.*\.ts$", path):
+        elif re.match(r"^/(live|timeshift|stil|koppen|hapert)/.*\.ts$|^/hapert/2$", path):
             archive = "utc=" in query or path.startswith("/timeshift/")
             self.note(("archief " if archive else "live ") + self.path)
             self.send_response(200)
@@ -337,7 +341,11 @@ class Handler(http.server.BaseHTTPRequestHandler):
                             break
                         continue
                     # Drie seconden voorsprong, daarna op ware snelheid
-                    allowed = int((time.time() - begin + 3) * rate) // 188 * 188
+                    ahead = time.time() - begin + 3
+                    if path.startswith("/hapert/"):
+                        run = time.time() - begin
+                        ahead = 0.4 + (run // 8 * 8 + 5.5 if run % 8 > 5.5 else run)
+                    allowed = int(ahead * rate) // 188 * 188
                     if allowed > sent:
                         self.wfile.write(Handler.data[sent:allowed])
                         sent = min(allowed, len(Handler.data))

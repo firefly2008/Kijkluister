@@ -1059,6 +1059,7 @@ a(
 "Eigen film","Your film",
 "Afspelen en ondertitels…","Playback and subtitles…",
 "Afspelen en ondertitels","Playback and subtitles",
+"Buffer tegen haperen (live tv): ","Buffer against stuttering (live tv): ",
 "Gelijk volume (harde reclame zachter): ","Even volume (quieter ads): ",
 "Ondertitels, grootte: ","Subtitles, size: ",
 "Ondertitels, kleur: ","Subtitles, colour: ",

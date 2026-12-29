@@ -18,6 +18,7 @@ class Playback : public QObject
 {
     Q_OBJECT
     Q_PROPERTY(bool loudness READ loudness WRITE setLoudness NOTIFY changed)
+    Q_PROPERTY(bool liveBuffer READ liveBuffer WRITE setLiveBuffer NOTIFY changed)   // voorraad voor live tv (livebuffer.cpp)
     Q_PROPERTY(QString subSize READ subSize NOTIFY changed)               // small, normal, large, xlarge
     Q_PROPERTY(QString subColor READ subColor NOTIFY changed)             // white, yellow, green, cyan
     Q_PROPERTY(QString subBackground READ subBackground NOTIFY changed)   // none, half, black
@@ -33,6 +34,8 @@ public:
 
     bool loudness() const;
     void setLoudness(bool on);
+    bool liveBuffer() const;
+    void setLiveBuffer(bool on);
     QString subSize() const;
     QString subColor() const;
     QString subBackground() const;

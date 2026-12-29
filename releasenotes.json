@@ -1,5 +1,17 @@
 [
   {
+    "version": "4.29.1",
+    "date": "2026-12-29",
+    "notes": [
+      "Live tv hapert minder: Kijkluister houdt nu drie seconden voorraad aan, zodat een korte onderbreking bij je tv-aanbieder niet meer meteen een stilstaand beeld geeft. Een zender start daardoor soms een paar tellen later. Uitzetten kan bij Instellingen → Tv, opnames en sleutels",
+      "Haperingen staan voortaan in het logbestand, zodat te zien is of het aan de aanbieder ligt"
+    ],
+    "notes_en": [
+      "Live tv stutters less: Kijkluister now keeps three seconds in reserve, so a short interruption at your tv provider no longer freezes the picture right away. A channel may therefore start a few seconds later. You can turn this off in Settings → TV, recordings and keys",
+      "Stutters are now written to the log file, so you can see whether the provider is the cause"
+    ]
+  },
+  {
     "version": "4.29.0",
     "date": "2026-12-29",
     "notes": [

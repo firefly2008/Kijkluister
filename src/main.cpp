@@ -56,6 +56,7 @@
 #include "recommendmodel.h"
 #include "downloads.h"
 #include "streamproxy.h"
+#include "livebuffer.h"
 #include "streamsearch.h"
 #include "youtubefree.h"
 #include "vod.h"
@@ -513,6 +514,7 @@ int main(int argc, char *argv[])
     Vod vod(appDataDir(), &iptv);
     Downloads downloads(appDataDir(), &vod);
     StreamProxy streamProxy;
+    LiveBuffer liveBuffer;
     ChannelTest channelTest(&iptv);
     Ratings ratings(appDataDir(), &library);
     iptv.setRatings(&ratings);
@@ -570,6 +572,7 @@ int main(int argc, char *argv[])
     view.rootContext()->setContextProperty(QStringLiteral("vod"), &vod);
     view.rootContext()->setContextProperty(QStringLiteral("downloads"), &downloads);
     view.rootContext()->setContextProperty(QStringLiteral("streamProxy"), &streamProxy);
+    view.rootContext()->setContextProperty(QStringLiteral("liveBuffer"), &liveBuffer);
     view.rootContext()->setContextProperty(QStringLiteral("channelTest"), &channelTest);
     view.rootContext()->setContextProperty(QStringLiteral("tempo"), &tempo);
     RadioModel radio(appDataDir());
