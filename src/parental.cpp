@@ -11,6 +11,44 @@
 Parental::Parental(QObject *parent)
     : QObject(parent)
 {
+    m_relock.setSingleShot(true);
+    connect(&m_relock, &QTimer::timeout, this, [this] {
+        if (unlocked()) {
+            // Net iets te vroeg, of de klok is verzet
+            setUnlockedUntil(m_unlockedUntil);
+            return;
+        }
+        qInfo() << "Parental: locked again";
+        Q_EMIT changed();
+    });
+}
+
+int Parental::openMinutes() const
+{
+    return qBound(1, sval(QStringLiteral("parental/openMinutes"), 60).toInt(), 24 * 60);
+}
+
+bool Parental::setOpenMinutes(int minutes, const QString &pin)
+{
+    if (minutes < 1 || minutes > 24 * 60 || !check(pin)) {
+        return false;
+    }
+    sset(QStringLiteral("parental/openMinutes"), minutes);
+    setUnlockedUntil(QDateTime::currentSecsSinceEpoch() + minutes * 60);
+    qInfo() << "Parental: stays open for" << minutes << "min";
+    Q_EMIT changed();
+    return true;
+}
+
+void Parental::setUnlockedUntil(qint64 secs)
+{
+    m_unlockedUntil = secs;
+    const qint64 left = secs - QDateTime::currentSecsSinceEpoch();
+    if (left > 0) {
+        m_relock.start(int(qMin<qint64>(left, 24 * 3600) * 1000 + 200));
+    } else {
+        m_relock.stop();
+    }
 }
 
 QString Parental::hash(const QString &pin) const
@@ -36,7 +74,7 @@ bool Parental::setPin(const QString &pin)
     if (first && !m_settings.contains(QStringLiteral("parental/locked_dpapi")) && !m_settings.contains(QStringLiteral("parental/locked"))) {
         sset(QStringLiteral("parental/locked"), QStringList{QStringLiteral("bigscreen:iptv"), QStringLiteral("bigscreen:movies"), QStringLiteral("bigscreen:shows")});
     }
-    m_unlockedUntil = 0;
+    setUnlockedUntil(0);
     qInfo() << "Parental: pin set";
     Q_EMIT changed();
     return true;
@@ -73,7 +111,7 @@ bool Parental::check(const QString &pin)
     }
     SecureStore::remove(m_settings, QStringLiteral("parental/fails"));
     SecureStore::remove(m_settings, QStringLiteral("parental/lockedUntil"));
-    m_unlockedUntil = QDateTime::currentSecsSinceEpoch() + 3600;
+    setUnlockedUntil(QDateTime::currentSecsSinceEpoch() + openMinutes() * 60);
     qInfo() << "Parental: unlocked";
     Q_EMIT changed();
     return true;
@@ -93,7 +131,7 @@ bool Parental::disable(const QString &pin)
 
 void Parental::lockNow()
 {
-    m_unlockedUntil = 0;
+    setUnlockedUntil(0);
     Q_EMIT changed();
 }
 

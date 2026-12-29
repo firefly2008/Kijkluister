@@ -111,6 +111,45 @@ void SecureStore::remove(QSettings &settings, const QString &key)
     settings.remove(key);
 }
 
+QByteArray SecureStore::exportSettings(const QString &iniFile)
+{
+    QSettings file(iniFile, QSettings::IniFormat);
+    QVariantMap plain, secret;
+    const QStringList keys = file.allKeys();
+    for (const QString &k : keys) {
+        if (!k.endsWith(suffix)) {
+            plain.insert(k, file.value(k));
+            continue;
+        }
+        const QByteArray data = unprotect(QByteArray::fromBase64(file.value(k).toString().toLatin1()));
+        if (data.isEmpty()) {
+            qWarning() << "SecureStore: not in the backup, cannot decrypt" << k;
+            continue;
+        }
+        secret.insert(k.left(k.size() - suffix.size()), deserialize(data));
+    }
+    return serialize(QVariantList{plain, secret});
+}
+
+bool SecureStore::importSettings(const QString &iniFile, const QByteArray &data)
+{
+    const QVariantList both = deserialize(data).toList();
+    if (both.size() != 2 || both.first().toMap().isEmpty()) {
+        return false;
+    }
+    QSettings file(iniFile, QSettings::IniFormat);
+    const QVariantMap plain = both.at(0).toMap();
+    for (auto it = plain.begin(); it != plain.end(); ++it) {
+        file.setValue(it.key(), it.value());
+    }
+    const QVariantMap secret = both.at(1).toMap();
+    for (auto it = secret.begin(); it != secret.end(); ++it) {
+        setValue(file, it.key(), it.value());
+    }
+    file.sync();
+    return file.status() == QSettings::NoError;
+}
+
 int SecureStore::unprotectFile(const QString &iniFile)
 {
     QSettings file(iniFile, QSettings::IniFormat);

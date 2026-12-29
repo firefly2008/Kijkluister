@@ -12,6 +12,8 @@ FocusScope {
     // true: een naam of adres invullen in plaats van zoeken. OK = accepted, Terug = laten zoals het was
     property bool entry: false
     property alias caps: keyboard.caps
+    // Wachtwoord: bolletjes, alleen de laatst getypte letter is even te zien
+    property bool secret: false
     signal searched(string text)
     signal accepted(string text)
     signal closed()
@@ -22,6 +24,8 @@ FocusScope {
 
     function open(start) {
         field.text = start || ""
+        keyboard.currentRow = 1
+        keyboard.currentCol = 0
         visible = true
         keyboard.forceActiveFocus()
     }
@@ -77,10 +81,28 @@ FocusScope {
                     anchors.fill: parent
                     anchors.margins: box.unit * 1.5
                     verticalAlignment: TextInput.AlignVCenter
-                    color: "white"
+                    color: box.secret ? "transparent" : "white"
                     font.pixelSize: (box.unit * 3) * appModel.fontScale
                     clip: true
-                    onTextChanged: if (box.visible && !box.entry) delay.restart()
+                    echoMode: box.secret ? TextInput.Password : TextInput.Normal
+                    property int before: 0
+                    onTextChanged: {
+                        if (box.visible && !box.entry) delay.restart()
+                        if (box.secret && text.length > before) peek.restart()
+                        else peek.stop()
+                        before = text.length
+                    }
+                    Timer { id: peek; interval: 1200 }
+                    Text {
+                        textFormat: Text.PlainText
+                        visible: box.secret
+                        anchors.fill: parent
+                        verticalAlignment: Text.AlignVCenter
+                        elide: Text.ElideLeft
+                        color: "white"
+                        font.pixelSize: field.font.pixelSize
+                        text: field.text === "" ? "" : "•".repeat(field.text.length - 1) + (peek.running ? field.text.slice(-1) : "•")
+                    }
                 }
             }
             Timer { id: delay; interval: 250; onTriggered: box.searched(field.text) }

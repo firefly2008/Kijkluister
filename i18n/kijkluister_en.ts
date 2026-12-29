@@ -721,6 +721,7 @@
     </message>
     <message>
         <location filename="../qml/ConnectionInfo.qml" line="117" />
+        <location filename="../qml/ConnectionInfo.qml" line="117" />
         <source>niet bij deze zender</source>
         <translation>not for this channel</translation>
     </message>
@@ -964,6 +965,7 @@ Leave Kijkluister running. You will find the recording under Live TV → Record.
         <translation>Close</translation>
     </message>
     <message>
+        <location filename="../qml/EpgPanel.qml" line="242" />
         <location filename="../qml/EpgPanel.qml" line="242" />
         <source>Gids laden…</source>
         <translation>Loading guide…</translation>
@@ -1345,6 +1347,7 @@ Leave Kijkluister running. You will find the recording under Live TV → Record.
     </message>
     <message>
         <location filename="../qml/GuidePicker.qml" line="200" />
+        <location filename="../qml/GuidePicker.qml" line="200" />
         <source>Gids laden…</source>
         <translation>Loading guide…</translation>
     </message>
@@ -1378,6 +1381,7 @@ Leave Kijkluister running. You will find the recording under Live TV → Record.
     </message>
     <message>
         <location filename="../qml/HelpOverlay.qml" line="11" />
+        <location filename="../qml/HelpOverlay.qml" line="11" />
         <source>Pijltjes</source>
         <translation>Arrows</translation>
     </message>
@@ -1393,6 +1397,7 @@ Leave Kijkluister running. You will find the recording under Live TV → Record.
         <translation>Enter</translation>
     </message>
     <message>
+        <location filename="../qml/HelpOverlay.qml" line="13" />
         <location filename="../qml/HelpOverlay.qml" line="13" />
         <location filename="../qml/HelpOverlay.qml" line="16" />
         <source>Terug</source>
@@ -1470,6 +1475,7 @@ Leave Kijkluister running. You will find the recording under Live TV → Record.
     </message>
     <message>
         <location filename="../qml/HelpOverlay.qml" line="18" />
+        <location filename="../qml/HelpOverlay.qml" line="18" />
         <source>Cijfers</source>
         <translation>Digits</translation>
     </message>
@@ -1535,6 +1541,7 @@ Leave Kijkluister running. You will find the recording under Live TV → Record.
     </message>
     <message>
         <location filename="../qml/HelpOverlay.qml" line="24" />
+        <location filename="../qml/HelpOverlay.qml" line="24" />
         <source>▲ ▼ / cijfers</source>
         <translation>▲ ▼ / digits</translation>
     </message>
@@ -1569,6 +1576,7 @@ Leave Kijkluister running. You will find the recording under Live TV → Record.
         <translation>From the start / catch-up</translation>
     </message>
     <message>
+        <location filename="../qml/HelpOverlay.qml" line="27" />
         <location filename="../qml/HelpOverlay.qml" line="27" />
         <location filename="../qml/HelpOverlay.qml" line="28" />
         <source>Tv-gids</source>
@@ -2187,7 +2195,7 @@ Leave Kijkluister running. You will find the recording under Live TV → Record.
     <message>
         <location filename="../qml/IptvScreen.qml" line="835" />
         <location filename="../qml/IptvScreen.qml" line="921" />
-        <location filename="../qml/SelfTests.qml" line="1493" />
+        <location filename="../qml/SelfTests.qml" line="1495" />
         <source>Zender reageert niet.</source>
         <translation>The channel is not responding.</translation>
     </message>
@@ -2425,6 +2433,7 @@ Leave Kijkluister running. You will find the recording under Live TV → Record.
         <translation>Later  </translation>
     </message>
     <message>
+        <location filename="../qml/IptvScreen.qml" line="1870" />
         <location filename="../qml/IptvScreen.qml" line="1870" />
         <source>Gids laden…</source>
         <translation>Loading guide…</translation>
@@ -3229,1275 +3238,1301 @@ Leave Kijkluister running. You will find the recording under Live TV → Record.
 <context>
     <name>Main</name>
     <message>
-        <location filename="../qml/Main.qml" line="38" />
-        <location filename="../qml/Main.qml" line="54" />
-        <location filename="../qml/Main.qml" line="980" />
-        <location filename="../qml/Main.qml" line="1141" />
-        <location filename="../qml/Main.qml" line="1214" />
-        <location filename="../qml/Main.qml" line="1225" />
-        <location filename="../qml/Main.qml" line="1710" />
-        <location filename="../qml/SelfTests.qml" line="270" />
-        <location filename="../qml/SelfTests.qml" line="624" />
+        <location filename="../qml/Main.qml" line="39" />
+        <location filename="../qml/Main.qml" line="55" />
+        <location filename="../qml/Main.qml" line="981" />
+        <location filename="../qml/Main.qml" line="1142" />
+        <location filename="../qml/Main.qml" line="1215" />
+        <location filename="../qml/Main.qml" line="1226" />
+        <location filename="../qml/Main.qml" line="1763" />
+        <location filename="../qml/SelfTests.qml" line="272" />
+        <location filename="../qml/SelfTests.qml" line="626" />
         <source>Zoeken</source>
         <translation>Search</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="63" />
+        <location filename="../qml/Main.qml" line="64" />
         <source>Vaak gebruikt</source>
         <translation>Frequently used</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="64" />
-        <location filename="../qml/Main.qml" line="1836" />
-        <location filename="../qml/SelfTests.qml" line="443" />
+        <location filename="../qml/Main.qml" line="65" />
+        <location filename="../qml/Main.qml" line="1889" />
+        <location filename="../qml/SelfTests.qml" line="445" />
         <source>Nu op tv</source>
         <translation>Now on TV</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="68" />
+        <location filename="../qml/Main.qml" line="69" />
         <source>Video</source>
         <translation>Video</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="69" />
+        <location filename="../qml/Main.qml" line="70" />
         <source>Muziek</source>
         <translation>Music</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="70" />
-        <location filename="../qml/Main.qml" line="1809" />
+        <location filename="../qml/Main.qml" line="71" />
+        <location filename="../qml/Main.qml" line="1862" />
         <source>Radio</source>
         <translation>Radio</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="72" />
+        <location filename="../qml/Main.qml" line="73" />
         <source>Podcasts</source>
         <translation>Podcasts</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="73" />
-        <location filename="../qml/Main.qml" line="129" />
+        <location filename="../qml/Main.qml" line="74" />
+        <location filename="../qml/Main.qml" line="130" />
         <source>Nieuws</source>
         <translation>News</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="74" />
+        <location filename="../qml/Main.qml" line="75" />
         <source>Media</source>
         <translation>Media</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="221" />
-        <location filename="../qml/Main.qml" line="251" />
+        <location filename="../qml/Main.qml" line="222" />
+        <location filename="../qml/Main.qml" line="252" />
+        <location filename="../qml/Main.qml" line="252" />
         <source>Rij </source>
         <translation>Row </translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="221" />
+        <location filename="../qml/Main.qml" line="222" />
         <source> staat nu hoger</source>
         <translation> is now higher</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="221" />
+        <location filename="../qml/Main.qml" line="222" />
         <source> staat nu lager</source>
         <translation> is now lower</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="251" />
+        <location filename="../qml/Main.qml" line="252" />
         <source> staat weer open</source>
         <translation> is open again</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="251" />
+        <location filename="../qml/Main.qml" line="252" />
         <source> is ingeklapt (kies hem om te openen)</source>
         <translation> is collapsed (choose it to open)</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="270" />
+        <location filename="../qml/Main.qml" line="271" />
         <source>Rij uitklappen</source>
         <translation>Expand row</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="270" />
+        <location filename="../qml/Main.qml" line="271" />
         <source>Rij inklappen</source>
         <translation>Collapse row</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="188" />
-        <location filename="../qml/Main.qml" line="200" />
-        <location filename="../qml/Main.qml" line="393" />
-        <location filename="../qml/Main.qml" line="2112" />
+        <location filename="../qml/Main.qml" line="189" />
+        <location filename="../qml/Main.qml" line="201" />
+        <location filename="../qml/Main.qml" line="394" />
+        <location filename="../qml/Main.qml" line="2183" />
         <source>Live tv is vergrendeld</source>
         <translation>Live TV is locked</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="188" />
-        <location filename="../qml/Main.qml" line="200" />
-        <location filename="../qml/Main.qml" line="393" />
-        <location filename="../qml/Main.qml" line="479" />
-        <location filename="../qml/Main.qml" line="497" />
-        <location filename="../qml/Main.qml" line="548" />
-        <location filename="../qml/Main.qml" line="669" />
-        <location filename="../qml/Main.qml" line="1242" />
-        <location filename="../qml/Main.qml" line="1520" />
-        <location filename="../qml/Main.qml" line="1889" />
-        <location filename="../qml/Main.qml" line="2112" />
-        <location filename="../qml/Main.qml" line="2336" />
-        <location filename="../qml/Main.qml" line="2412" />
+        <location filename="../qml/Main.qml" line="189" />
+        <location filename="../qml/Main.qml" line="201" />
+        <location filename="../qml/Main.qml" line="394" />
+        <location filename="../qml/Main.qml" line="480" />
+        <location filename="../qml/Main.qml" line="498" />
+        <location filename="../qml/Main.qml" line="549" />
+        <location filename="../qml/Main.qml" line="670" />
+        <location filename="../qml/Main.qml" line="1243" />
+        <location filename="../qml/Main.qml" line="1572" />
+        <location filename="../qml/Main.qml" line="1942" />
+        <location filename="../qml/Main.qml" line="2183" />
+        <location filename="../qml/Main.qml" line="2407" />
+        <location filename="../qml/Main.qml" line="2483" />
         <source>Vul de pincode van het kinderslot in.</source>
         <translation>Enter the parental lock PIN.</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="479" />
-        <location filename="../qml/Main.qml" line="497" />
-        <location filename="../qml/Main.qml" line="548" />
-        <location filename="../qml/Main.qml" line="669" />
-        <location filename="../qml/Main.qml" line="1537" />
-        <location filename="../qml/Main.qml" line="1889" />
+        <location filename="../qml/Main.qml" line="480" />
+        <location filename="../qml/Main.qml" line="498" />
+        <location filename="../qml/Main.qml" line="549" />
+        <location filename="../qml/Main.qml" line="670" />
+        <location filename="../qml/Main.qml" line="1589" />
+        <location filename="../qml/Main.qml" line="1942" />
         <source> is vergrendeld</source>
         <translation> is locked</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="686" />
-        <location filename="../qml/Main.qml" line="1886" />
-        <location filename="../qml/Main.qml" line="2400" />
+        <location filename="../qml/Main.qml" line="687" />
+        <location filename="../qml/Main.qml" line="1939" />
+        <location filename="../qml/Main.qml" line="2471" />
         <source> wordt geopend…</source>
         <translation> is opening…</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="540" />
-        <location filename="../qml/Main.qml" line="691" />
-        <location filename="../qml/Main.qml" line="1881" />
-        <location filename="../qml/Main.qml" line="2402" />
+        <location filename="../qml/Main.qml" line="541" />
+        <location filename="../qml/Main.qml" line="692" />
+        <location filename="../qml/Main.qml" line="1934" />
+        <location filename="../qml/Main.qml" line="2473" />
         <source> kon niet worden geopend. Probeer het opnieuw.</source>
         <translation> could not be opened. Please try again.</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="707" />
+        <location filename="../qml/Main.qml" line="708" />
         <source> opent nog niet. Duurt het lang? Kies de tegel nog een keer.</source>
         <translation> has not opened yet. Taking long? Choose the tile again.</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="128" />
-        <location filename="../qml/Main.qml" line="726" />
+        <location filename="../qml/Main.qml" line="129" />
+        <location filename="../qml/Main.qml" line="727" />
         <source>Luisteren</source>
         <translation>Listen</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="726" />
+        <location filename="../qml/Main.qml" line="727" />
         <source>Radiozender toevoegen…</source>
         <translation>Add radio station…</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="728" />
-        <location filename="../qml/Main.qml" line="806" />
+        <location filename="../qml/Main.qml" line="729" />
+        <location filename="../qml/Main.qml" line="807" />
         <source>Van startpagina verwijderen</source>
         <translation>Remove from home screen</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="735" />
-        <location filename="../qml/Main.qml" line="753" />
-        <location filename="../qml/Main.qml" line="770" />
-        <location filename="../qml/Main.qml" line="786" />
-        <location filename="../qml/Main.qml" line="1402" />
-        <location filename="../qml/Main.qml" line="1699" />
+        <location filename="../qml/Main.qml" line="736" />
+        <location filename="../qml/Main.qml" line="754" />
+        <location filename="../qml/Main.qml" line="771" />
+        <location filename="../qml/Main.qml" line="787" />
+        <location filename="../qml/Main.qml" line="1403" />
+        <location filename="../qml/Main.qml" line="1752" />
         <source>Openen</source>
         <translation>Open</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="736" />
+        <location filename="../qml/Main.qml" line="737" />
         <source>Uit Vaak gebruikt halen</source>
         <translation>Remove from Frequently used</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="131" />
-        <location filename="../qml/Main.qml" line="781" />
-        <location filename="../qml/Main.qml" line="2498" />
+        <location filename="../qml/Main.qml" line="132" />
+        <location filename="../qml/Main.qml" line="782" />
+        <location filename="../qml/Main.qml" line="2569" />
         <source>Verder kijken</source>
         <translation>Continue watching</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="124" />
+        <location filename="../qml/Main.qml" line="125" />
         <source>Voor jou</source>
         <translation>For you</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="125" />
+        <location filename="../qml/Main.qml" line="126" />
         <source>TV &amp; Gids</source>
         <translation>TV &amp; Guide</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="127" />
+        <location filename="../qml/Main.qml" line="128" />
         <source>Apps</source>
         <translation>Apps</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="782" />
+        <location filename="../qml/Main.qml" line="783" />
         <source>Uit deze rij halen</source>
         <translation>Remove from this row</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="796" />
+        <location filename="../qml/Main.qml" line="797" />
         <source>Pictogram wijzigen…</source>
         <translation>Change icon…</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="798" />
+        <location filename="../qml/Main.qml" line="799" />
         <source>Standaardpictogram herstellen</source>
         <translation>Restore default icon</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="802" />
+        <location filename="../qml/Main.qml" line="803" />
         <source>🔓 Kinderslot van deze tegel halen</source>
         <translation>🔓 Remove parental lock from this tile</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="803" />
+        <location filename="../qml/Main.qml" line="804" />
         <source>🔒 Kinderslot op deze tegel</source>
         <translation>🔒 Parental lock on this tile</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="821" />
+        <location filename="../qml/Main.qml" line="822" />
         <source>⚙  Instellingen…</source>
         <translation>⚙  Settings…</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="822" />
-        <location filename="../qml/Main.qml" line="1130" />
-        <location filename="../qml/Main.qml" line="2500" />
+        <location filename="../qml/Main.qml" line="823" />
+        <location filename="../qml/Main.qml" line="1131" />
+        <location filename="../qml/Main.qml" line="2571" />
         <source>Annuleren</source>
         <translation>Cancel</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="826" />
+        <location filename="../qml/Main.qml" line="827" />
         <source>Naar links</source>
         <translation>Left</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="826" />
+        <location filename="../qml/Main.qml" line="827" />
         <source>Naar rechts</source>
         <translation>Right</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="826" />
+        <location filename="../qml/Main.qml" line="827" />
         <source>Naar boven</source>
         <translation>Up</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="826" />
+        <location filename="../qml/Main.qml" line="827" />
         <source>Naar onder</source>
         <translation>Down</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="983" />
-        <location filename="../qml/Main.qml" line="1129" />
-        <location filename="../qml/Main.qml" line="2238" />
+        <location filename="../qml/Main.qml" line="984" />
+        <location filename="../qml/Main.qml" line="1130" />
+        <location filename="../qml/Main.qml" line="2309" />
         <source>Sluiten</source>
         <translation>Close</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="982" />
-        <location filename="../qml/Main.qml" line="1220" />
-        <location filename="../qml/SelfTests.qml" line="443" />
+        <location filename="../qml/Main.qml" line="983" />
+        <location filename="../qml/Main.qml" line="1221" />
+        <location filename="../qml/SelfTests.qml" line="445" />
         <source>Instellingen</source>
         <translation>Settings</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="2361" />
+        <location filename="../qml/Main.qml" line="2432" />
         <source>  (kind)</source>
         <translation>  (child)</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="981" />
+        <location filename="../qml/Main.qml" line="982" />
         <source>Slaaptimer</source>
         <translation>Sleep timer</translation>
     </message>
     <message>
-        <location filename="../qml/SelfTests.qml" line="380" />
+        <location filename="../qml/SelfTests.qml" line="382" />
         <source>Gratis foto als achtergrond</source>
         <translation>Free photo as background</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="2456" />
+        <location filename="../qml/Main.qml" line="2527" />
         <source>Ander profiel kiezen</source>
         <translation>Choose another profile</translation>
     </message>
     <message>
-        <location filename="../qml/SelfTests.qml" line="449" />
+        <location filename="../qml/SelfTests.qml" line="451" />
         <source>Naam van het nieuwe profiel</source>
         <translation>Name of the new profile</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="448" />
+        <location filename="../qml/Main.qml" line="449" />
         <source>Geen tegel %1 gevonden</source>
         <translation>No %1 tile found</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="2757" />
+        <location filename="../qml/Main.qml" line="2831" />
         <source>Terug</source>
         <translation>Back</translation>
     </message>
     <message>
-        <location filename="../qml/SelfTests.qml" line="581" />
+        <location filename="../qml/SelfTests.qml" line="583" />
         <source>Terugzetten: </source>
         <translation>Restore: </translation>
     </message>
     <message>
-        <location filename="../qml/SelfTests.qml" line="581" />
+        <location filename="../qml/SelfTests.qml" line="583" />
         <source>Back-up</source>
         <translation>Backup</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="885" />
+        <location filename="../qml/Main.qml" line="886" />
         <source>Toevoegen mislukt: controleer het adres of pad (of de tegel bestaat al)</source>
         <translation>Adding failed: check the address or path (or the tile already exists)</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="887" />
+        <location filename="../qml/Main.qml" line="888" />
         <source>Tegel toegevoegd</source>
         <translation>Tile added</translation>
     </message>
     <message>
-        <location filename="../qml/SelfTests.qml" line="449" />
+        <location filename="../qml/SelfTests.qml" line="451" />
         <source>Kees</source>
         <translation>Kees</translation>
     </message>
     <message>
-        <location filename="../qml/SelfTests.qml" line="581" />
+        <location filename="../qml/SelfTests.qml" line="583" />
         <source>Back-up maken</source>
         <translation>Make backup</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="980" />
+        <location filename="../qml/Main.qml" line="981" />
         <source>Zoek apps, zenders, programma's, films en radio</source>
         <translation>Search apps, channels, programmes, movies and radio</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="983" />
+        <location filename="../qml/Main.qml" line="984" />
         <source>Kijkluister sluiten (de computer blijft aan)</source>
         <translation>Close Kijkluister (the computer stays on)</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="1018" />
+        <location filename="../qml/Main.qml" line="1019" />
         <source>Kijkluister</source>
         <translation>Kijkluister</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="1099" />
+        <location filename="../qml/Main.qml" line="1100" />
         <source>HH:mm</source>
         <translation>HH:mm</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="1128" />
+        <location filename="../qml/Main.qml" line="1129" />
         <source>Kijkluister sluiten?</source>
         <translation>Close Kijkluister?</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="1132" />
+        <location filename="../qml/Main.qml" line="1133" />
         <source>Je computer blijft aan. Geplande opnames gaan niet door zolang Kijkluister dicht is.</source>
         <translation>Your computer stays on. Scheduled recordings won't happen while Kijkluister is closed.</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="1133" />
+        <location filename="../qml/Main.qml" line="1134" />
         <source>Je computer blijft aan.</source>
         <translation>Your computer stays on.</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="1148" />
+        <location filename="../qml/Main.qml" line="1149" />
         <source> openen…</source>
         <translation> open…</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="1401" />
+        <location filename="../qml/Main.qml" line="1402" />
         <source>Pijltjes</source>
         <translation>Arrows</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="1401" />
-        <location filename="../qml/Main.qml" line="1699" />
+        <location filename="../qml/Main.qml" line="1402" />
+        <location filename="../qml/Main.qml" line="1752" />
         <source>Kiezen</source>
         <translation>Choose</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="1402" />
+        <location filename="../qml/Main.qml" line="1403" />
         <source>Enter</source>
         <translation>Enter</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="976" />
-        <location filename="../qml/Main.qml" line="1403" />
+        <location filename="../qml/Main.qml" line="977" />
+        <location filename="../qml/Main.qml" line="1404" />
         <source>Menu</source>
         <translation>Menu</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="1403" />
+        <location filename="../qml/Main.qml" line="1404" />
         <source>Opties</source>
         <translation>Options</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="1438" />
+        <location filename="../qml/Main.qml" line="1490" />
         <source>Tip: houd </source>
         <translation>Tip: hold </translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="1438" />
+        <location filename="../qml/Main.qml" line="1490" />
         <source> ingedrukt om een tegel te verplaatsen of te verwijderen</source>
         <translation> to move or remove a tile</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="1446" />
+        <location filename="../qml/Main.qml" line="1498" />
         <source>Afbeeldingen (*.png *.jpg *.jpeg *.bmp *.gif *.webp *.ico *.svg)</source>
         <translation>Images (*.png *.jpg *.jpeg *.bmp *.gif *.webp *.ico *.svg)</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="1451" />
+        <location filename="../qml/Main.qml" line="1503" />
         <source>Deze afbeelding kon niet gebruikt worden</source>
         <translation>This image could not be used</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="1486" />
+        <location filename="../qml/Main.qml" line="1538" />
         <source>Programma kiezen</source>
         <translation>Choose programme</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="1487" />
+        <location filename="../qml/Main.qml" line="1539" />
         <source>Programma's en snelkoppelingen (*.exe *.lnk *.bat *.cmd *.url)</source>
         <translation>Programs and shortcuts (*.exe *.lnk *.bat *.cmd *.url)</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="1487" />
+        <location filename="../qml/Main.qml" line="1539" />
         <source>Alle bestanden (*)</source>
         <translation>All files (*)</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="1537" />
+        <location filename="../qml/Main.qml" line="1589" />
         <source>Zender voor volwassenen. Vul de pincode van het kinderslot in.</source>
         <translation>Adult channel. Enter the parental lock PIN.</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="1558" />
+        <location filename="../qml/Main.qml" line="1610" />
         <source>Klaar! Kies een tegel en druk op </source>
         <translation>Done! Choose a tile and press </translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="1558" />
+        <location filename="../qml/Main.qml" line="1610" />
         <source> om te beginnen</source>
         <translation> to start</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="1635" />
+        <location filename="../qml/Main.qml" line="1687" />
         <source> min</source>
         <translation> min</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="1640" />
+        <location filename="../qml/Main.qml" line="1692" />
         <source>Slaaptimer: over </source>
         <translation>Sleep timer: in </translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="1640" />
+        <location filename="../qml/Main.qml" line="1692" />
         <source> minuten stopt alles</source>
         <translation> minutes everything stops</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="1639" />
+        <location filename="../qml/Main.qml" line="1691" />
         <source>Slaaptimer staat uit</source>
         <translation>Sleep timer is off</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="1660" />
+        <location filename="../qml/Main.qml" line="1712" />
         <source>Slaaptimer: over een minuut stopt alles</source>
         <translation>Sleep timer: everything stops in one minute</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="1677" />
+        <location filename="../qml/Main.qml" line="1729" />
         <source>Slaaptimer: alles is gestopt. Welterusten!</source>
         <translation>Sleep timer: everything has stopped. Good night!</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="1693" />
+        <location filename="../qml/Main.qml" line="1745" />
         <source>Naam van de zender, bv. Omroep Gelderland</source>
         <translation>Name of the station, e.g. Omroep Gelderland</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="1695" />
+        <location filename="../qml/Main.qml" line="1747" />
         <source>Waar wil je een foto van? Bv. bos, zee, bergen</source>
         <translation>What do you want a photo of? E.g. forest, sea, mountains</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="1697" />
+        <location filename="../qml/Main.qml" line="1749" />
         <source>Naam van je woonplaats</source>
         <translation>Name of your town</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="1698" />
+        <location filename="../qml/Main.qml" line="1751" />
         <source>Zoek een app, zender, programma, film of radiozender</source>
         <translation>Search for an app, channel, programme, movie or radio station</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="1699" />
+        <location filename="../qml/Main.qml" line="1752" />
         <source>Toevoegen</source>
         <translation>Add</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="1700" />
+        <location filename="../qml/Main.qml" line="1753" />
         <source>Geen zender gevonden. Probeer een ander woord.</source>
         <translation>No station found. Try another word.</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="1701" />
+        <location filename="../qml/Main.qml" line="1754" />
         <source>Niets gevonden</source>
         <translation>Nothing found</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="1789" />
+        <location filename="../qml/Main.qml" line="1842" />
         <source>Radiozender toevoegen</source>
         <translation>Add radio station</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="1802" />
+        <location filename="../qml/Main.qml" line="1855" />
         <source>Apps en diensten</source>
         <translation>Apps and services</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="1815" />
-        <location filename="../qml/Main.qml" line="1822" />
-        <location filename="../qml/Main.qml" line="1862" />
+        <location filename="../qml/Main.qml" line="1868" />
+        <location filename="../qml/Main.qml" line="1875" />
+        <location filename="../qml/Main.qml" line="1915" />
         <source>Serie</source>
         <translation>Series</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="1815" />
-        <location filename="../qml/Main.qml" line="1822" />
-        <location filename="../qml/Main.qml" line="1862" />
+        <location filename="../qml/Main.qml" line="1868" />
+        <location filename="../qml/Main.qml" line="1875" />
+        <location filename="../qml/Main.qml" line="1915" />
         <source>Film</source>
         <translation>Movie</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="1816" />
+        <location filename="../qml/Main.qml" line="1869" />
         <source>Films en series</source>
         <translation>Movies and series</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="1850" />
-        <location filename="../qml/Main.qml" line="1901" />
+        <location filename="../qml/Main.qml" line="1903" />
+        <location filename="../qml/Main.qml" line="1954" />
         <source>Zoeken in alle films en series</source>
         <translation>Search all films and series</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="1850" />
+        <location filename="../qml/Main.qml" line="1903" />
         <source>Vul eenmalig een gratis sleutel van TMDB in</source>
         <translation>Enter a free TMDB key once</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="1857" />
-        <location filename="../qml/Main.qml" line="1861" />
+        <location filename="../qml/Main.qml" line="1910" />
+        <location filename="../qml/Main.qml" line="1914" />
         <source>Bij streamingdiensten</source>
         <translation>On streaming services</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="1863" />
+        <location filename="../qml/Main.qml" line="1916" />
         <source>Huur of koop: </source>
         <translation>Rent or buy: </translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="1864" />
+        <location filename="../qml/Main.qml" line="1917" />
         <source>Nu nergens</source>
         <translation>Nowhere right now</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="1885" />
+        <location filename="../qml/Main.qml" line="1938" />
         <source>%1 wordt geopend. Zoek daar naar “%2”.</source>
         <translation>Opening %1. Search there for “%2”.</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="1901" />
+        <location filename="../qml/Main.qml" line="1954" />
         <source>TMDB weigert je sleutel. Kies dit om hem te controleren.</source>
         <translation>TMDB rejects your key. Choose this to check it.</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="2210" />
+        <location filename="../qml/Main.qml" line="2281" />
         <source>Nu overschakelen</source>
         <translation>Switch now</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="2222" />
+        <location filename="../qml/Main.qml" line="2293" />
         <source>Bij het begin</source>
         <translation>At the start</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="2228" />
+        <location filename="../qml/Main.qml" line="2299" />
         <source>Om %1 schakelt Kijkluister over naar %2</source>
         <translation>At %1 Kijkluister switches to %2</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="2363" />
+        <location filename="../qml/Main.qml" line="2434" />
         <source>Uitzetten kan in Instellingen → Gezin en veiligheid.</source>
         <translation>You can turn this off in Settings → Family and safety.</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="1217" />
-        <location filename="../qml/Main.qml" line="1835" />
+        <location filename="../qml/Main.qml" line="1218" />
+        <location filename="../qml/Main.qml" line="1888" />
         <source>Tv-gids</source>
         <translation>TV guide</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="1216" />
-        <location filename="../qml/Main.qml" line="1835" />
+        <location filename="../qml/Main.qml" line="1217" />
+        <location filename="../qml/Main.qml" line="1888" />
         <source>Live tv</source>
         <translation>Live TV</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="1836" />
-        <location filename="../qml/Main.qml" line="2077" />
+        <location filename="../qml/Main.qml" line="1889" />
+        <location filename="../qml/Main.qml" line="2148" />
         <source>● Opname gepland</source>
         <translation>● Recording scheduled</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="1836" />
-        <location filename="../qml/Main.qml" line="2077" />
+        <location filename="../qml/Main.qml" line="1889" />
+        <location filename="../qml/Main.qml" line="2148" />
         <source>Menu: opnemen</source>
         <translation>Menu: record</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="1944" />
+        <location filename="../qml/Main.qml" line="1997" />
         <source>Opslaan als “</source>
         <translation>Save as “</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="1944" />
+        <location filename="../qml/Main.qml" line="1997" />
         <source>Enter om het profiel te maken</source>
         <translation>Enter to create the profile</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="1966" />
-        <location filename="../qml/Main.qml" line="2029" />
+        <location filename="../qml/Main.qml" line="2021" />
+        <location filename="../qml/Main.qml" line="2100" />
         <source>✓ Toegevoegd</source>
         <translation>✓ Added</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="1992" />
-        <location filename="../qml/Main.qml" line="2011" />
+        <location filename="../qml/Main.qml" line="2055" />
+        <location filename="../qml/Main.qml" line="2074" />
         <source>Nieuwe achtergrond. </source>
         <translation>New background. </translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="2027" />
+        <location filename="../qml/Main.qml" line="2098" />
         <source> staat nu in de rij Radio</source>
         <translation> is now in the Radio row</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="2031" />
+        <location filename="../qml/Main.qml" line="2102" />
         <source> staat al in de rij Radio</source>
         <translation> is already in the Radio row</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="2047" />
+        <location filename="../qml/Main.qml" line="2118" />
         <source>Profiel %1 is gemaakt</source>
         <translation>Profile %1 has been created</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="2285" />
+        <location filename="../qml/Main.qml" line="2356" />
         <source>Nog %1 minuten kijktijd voor vandaag</source>
         <translation>%1 minutes of screen time left today</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="2048" />
+        <location filename="../qml/Main.qml" line="2119" />
         <source>Nu naar </source>
         <translation>Switch to </translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="67" />
+        <location filename="../qml/Main.qml" line="68" />
         <source>Opnames</source>
         <translation>Recordings</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="71" />
+        <location filename="../qml/Main.qml" line="72" />
         <source>Mijn podcasts</source>
         <translation>My podcasts</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="742" />
+        <location filename="../qml/Main.qml" line="743" />
         <source>Afspelen</source>
         <translation>Play</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="744" />
+        <location filename="../qml/Main.qml" line="745" />
         <source>Markeren als nieuw</source>
         <translation>Mark as new</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="744" />
+        <location filename="../qml/Main.qml" line="745" />
         <source>Markeren als gezien</source>
         <translation>Mark as watched</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="745" />
+        <location filename="../qml/Main.qml" line="746" />
         <source>Opname wissen…</source>
         <translation>Delete recording…</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="792" />
+        <location filename="../qml/Main.qml" line="793" />
         <source>Ik heb een abonnement op %1: </source>
         <translation>I have a subscription to %1: </translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="792" />
+        <location filename="../qml/Main.qml" line="793" />
         <source>Tegels voor series en films van %1: </source>
         <translation>Tiles for series and films from %1: </translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="903" />
+        <location filename="../qml/Main.qml" line="904" />
         <source>Kijkluister is opnieuw gestart na een storing</source>
         <translation>Kijkluister was restarted after a problem</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="1694" />
+        <location filename="../qml/Main.qml" line="1746" />
         <source>Naam van de podcast, of een RSS-adres</source>
         <translation>Name of the podcast, or an RSS address</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="1701" />
+        <location filename="../qml/Main.qml" line="1754" />
         <source>Geen podcast gevonden. Probeer een ander woord.</source>
         <translation>No podcast found. Try another word.</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="1784" />
+        <location filename="../qml/Main.qml" line="1837" />
         <source>Podcast toevoegen</source>
         <translation>Add podcast</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="2037" />
+        <location filename="../qml/Main.qml" line="2108" />
         <source> staat nu in Mijn podcasts</source>
         <translation> is now in My podcasts</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="2048" />
+        <location filename="../qml/Main.qml" line="2119" />
         <source> wisselen</source>
         <translation> now</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="2049" />
-        <location filename="../qml/Main.qml" line="2739" />
+        <location filename="../qml/Main.qml" line="2120" />
+        <location filename="../qml/Main.qml" line="2813" />
         <source>Later</source>
         <translation>Later</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="2054" />
+        <location filename="../qml/Main.qml" line="2125" />
         <source>Foto wordt opgehaald…</source>
         <translation>Fetching photo…</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="2066" />
+        <location filename="../qml/Main.qml" line="2137" />
         <source>Weer voor </source>
         <translation>Weather for </translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="2076" />
+        <location filename="../qml/Main.qml" line="2147" />
         <source>● Wordt opgenomen: </source>
         <translation>● Will be recorded: </translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="2076" />
+        <location filename="../qml/Main.qml" line="2147" />
         <source>Opname geannuleerd: </source>
         <translation>Recording cancelled: </translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="2193" />
+        <location filename="../qml/Main.qml" line="2264" />
         <source>🔔  Om </source>
         <translation>🔔  At </translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="2193" />
+        <location filename="../qml/Main.qml" line="2264" />
         <source> op </source>
         <translation> on </translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="759" />
-        <location filename="../qml/Main.qml" line="770" />
+        <location filename="../qml/Main.qml" line="760" />
+        <location filename="../qml/Main.qml" line="771" />
         <source>Kijken</source>
         <translation>Watch</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="65" />
+        <location filename="../qml/Main.qml" line="66" />
         <source>Aanbevolen op tv</source>
         <translation>Recommended on TV</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="66" />
+        <location filename="../qml/Main.qml" line="67" />
         <source>Kijklijst</source>
         <translation>Watchlist</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="458" />
+        <location filename="../qml/Main.qml" line="459" />
         <source> staat niet meer in Films &amp; Series</source>
         <translation> is no longer in Movies &amp; Series</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="467" />
-        <location filename="../qml/Main.qml" line="629" />
+        <location filename="../qml/Main.qml" line="468" />
+        <location filename="../qml/Main.qml" line="630" />
         <source>🔔 Herinnering: </source>
         <translation>🔔 Reminder: </translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="467" />
-        <location filename="../qml/Main.qml" line="629" />
+        <location filename="../qml/Main.qml" line="468" />
+        <location filename="../qml/Main.qml" line="630" />
         <source>Herinnering weg: </source>
         <translation>Reminder removed: </translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="469" />
+        <location filename="../qml/Main.qml" line="470" />
         <source> staat nog niet in de tv-gids. Kijkluister blijft zoeken.</source>
         <translation> is not in the TV guide yet. Kijkluister keeps looking.</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="575" />
+        <location filename="../qml/Main.qml" line="576" />
         <source>Op je kijklijst: </source>
         <translation>On your watchlist: </translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="575" />
+        <location filename="../qml/Main.qml" line="576" />
         <source>Van je kijklijst af: </source>
         <translation>Off your watchlist: </translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="587" />
+        <location filename="../qml/Main.qml" line="588" />
         <source>Trailer van %1 wordt geopend…</source>
         <translation>Opening the trailer of %1…</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="589" />
+        <location filename="../qml/Main.qml" line="590" />
         <source>Trailer kon niet worden geopend</source>
         <translation>The trailer could not be opened</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="2412" />
+        <location filename="../qml/Main.qml" line="2483" />
         <source>YouTube is vergrendeld</source>
         <translation>YouTube is locked</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="759" />
-        <location filename="../qml/Main.qml" line="771" />
+        <location filename="../qml/Main.qml" line="760" />
+        <location filename="../qml/Main.qml" line="772" />
         <source>Herinnering weg</source>
         <translation>Remove reminder</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="759" />
-        <location filename="../qml/Main.qml" line="771" />
+        <location filename="../qml/Main.qml" line="760" />
+        <location filename="../qml/Main.qml" line="772" />
         <source>🔔  Herinner me</source>
         <translation>🔔  Remind me</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="760" />
-        <location filename="../qml/Main.qml" line="773" />
+        <location filename="../qml/Main.qml" line="761" />
+        <location filename="../qml/Main.qml" line="774" />
         <source>⏮  Vanaf het begin</source>
         <translation>⏮  From the start</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="761" />
-        <location filename="../qml/Main.qml" line="774" />
+        <location filename="../qml/Main.qml" line="762" />
+        <location filename="../qml/Main.qml" line="775" />
         <source>Opname annuleren</source>
         <translation>Cancel recording</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="761" />
-        <location filename="../qml/Main.qml" line="774" />
+        <location filename="../qml/Main.qml" line="762" />
+        <location filename="../qml/Main.qml" line="775" />
         <source>●  Dit programma opnemen</source>
         <translation>●  Record this programme</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="762" />
-        <location filename="../qml/Main.qml" line="775" />
+        <location filename="../qml/Main.qml" line="763" />
+        <location filename="../qml/Main.qml" line="776" />
         <source>Van kijklijst halen</source>
         <translation>Remove from watchlist</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="762" />
+        <location filename="../qml/Main.qml" line="763" />
         <source>＋  Op kijklijst</source>
         <translation>＋  Add to watchlist</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="755" />
-        <location filename="../qml/Main.qml" line="763" />
+        <location filename="../qml/Main.qml" line="756" />
+        <location filename="../qml/Main.qml" line="764" />
         <source>Aanbevelingen instellen…</source>
         <translation>Recommendation settings…</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="497" />
-        <location filename="../qml/Main.qml" line="1242" />
+        <location filename="../qml/Main.qml" line="498" />
+        <location filename="../qml/Main.qml" line="1243" />
         <source> zijn vergrendeld</source>
         <translation> are locked</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="529" />
+        <location filename="../qml/Main.qml" line="530" />
         <source>Nieuwe aflevering van %1: %2</source>
         <translation>New episode of %1: %2</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="530" />
+        <location filename="../qml/Main.qml" line="531" />
         <source>%1 nieuwe afleveringen van %2</source>
         <translation>%1 new episodes of %2</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="544" />
+        <location filename="../qml/Main.qml" line="545" />
         <source>%1 wordt geopend bij %2…</source>
         <translation>Opening %1 on %2…</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="545" />
+        <location filename="../qml/Main.qml" line="546" />
         <source>%1 wordt geopend. Kies daar %2.</source>
         <translation>Opening %1. Pick %2 there.</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="743" />
+        <location filename="../qml/Main.qml" line="744" />
         <source>Snelheid: </source>
         <translation>Speed: </translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="754" />
+        <location filename="../qml/Main.qml" line="755" />
         <source>👎  Niet voor mij</source>
         <translation>👎  Not for me</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="770" />
+        <location filename="../qml/Main.qml" line="771" />
         <source>Terugkijken</source>
         <translation>Catch up</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="793" />
+        <location filename="../qml/Main.qml" line="794" />
         <source>aan</source>
         <translation>on</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="793" />
+        <location filename="../qml/Main.qml" line="794" />
         <source>uit</source>
         <translation>off</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="789" />
+        <location filename="../qml/Main.qml" line="790" />
         <source>Gratis films en series op YouTube</source>
         <translation>Free films and series on YouTube</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="126" />
-        <location filename="../qml/Main.qml" line="497" />
-        <location filename="../qml/Main.qml" line="1242" />
+        <location filename="../qml/Main.qml" line="127" />
+        <location filename="../qml/Main.qml" line="498" />
+        <location filename="../qml/Main.qml" line="1243" />
         <source>Films &amp; Series</source>
         <translation>Movies &amp; Series</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="261" />
+        <location filename="../qml/Main.qml" line="262" />
         <source>Hele rij omhoog</source>
         <translation>Whole row up</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="262" />
+        <location filename="../qml/Main.qml" line="263" />
         <source>Hele rij omlaag</source>
         <translation>Whole row down</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="268" />
+        <location filename="../qml/Main.qml" line="269" />
         <source>Verplaatsen…</source>
         <translation>Move…</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="820" />
+        <location filename="../qml/Main.qml" line="821" />
         <source>Privé kijken uitzetten</source>
         <translation>Turn off private viewing</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="870" />
+        <location filename="../qml/Main.qml" line="871" />
         <source>%1 staat nu vooraan bij Apps, rij Media</source>
         <translation>%1 is now first in Apps, row Media</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="870" />
+        <location filename="../qml/Main.qml" line="871" />
         <source>%1 staat nu vooraan in de rij Media</source>
         <translation>%1 is now first in the Media row</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="954" />
+        <location filename="../qml/Main.qml" line="955" />
         <source>Deze video kan niet worden afgespeeld</source>
         <translation>This video cannot be played</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="976" />
+        <location filename="../qml/Main.qml" line="977" />
         <source>Zoeken, live tv, apps en instellingen</source>
         <translation>Search, live TV, apps and settings</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="982" />
+        <location filename="../qml/Main.qml" line="983" />
         <source>Tegels, geluid, kinderslot, hulp en meer</source>
         <translation>Tiles, sound, parental lock, help and more</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="1050" />
+        <location filename="../qml/Main.qml" line="1051" />
         <source>🔒 Privé</source>
         <translation>🔒 Private</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="1100" />
+        <location filename="../qml/Main.qml" line="1101" />
         <source>dd-MM-yyyy</source>
         <translation>dd/MM/yyyy</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="1215" />
+        <location filename="../qml/Main.qml" line="1216" />
         <source>Start</source>
         <translation>Home</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="1218" />
+        <location filename="../qml/Main.qml" line="1219" />
         <source>Films</source>
         <translation>Movies</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="1219" />
+        <location filename="../qml/Main.qml" line="1220" />
         <source>Series</source>
         <translation>Series</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="1221" />
+        <location filename="../qml/Main.qml" line="1222" />
         <source>Zenders en apps</source>
         <translation>Channels and apps</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="1221" />
+        <location filename="../qml/Main.qml" line="1222" />
         <source>Meer</source>
         <translation>More</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="1269" />
+        <location filename="../qml/Main.qml" line="1270" />
         <source>Op je kijklijst gezet</source>
         <translation>Added to your watchlist</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="1269" />
+        <location filename="../qml/Main.qml" line="1270" />
         <source>Van je kijklijst gehaald</source>
         <translation>Removed from your watchlist</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="1461" />
+        <location filename="../qml/Main.qml" line="1442" />
+        <source> verwijderd</source>
+        <translation> removed</translation>
+    </message>
+    <message>
+        <location filename="../qml/Main.qml" line="1452" />
+        <source> staat weer op zijn plek</source>
+        <translation> is back in its place</translation>
+    </message>
+    <message>
+        <location filename="../qml/Main.qml" line="1478" />
+        <source>Back-up kiezen</source>
+        <translation>Choose backup</translation>
+    </message>
+    <message>
+        <location filename="../qml/Main.qml" line="1479" />
+        <source>Back-up van Kijkluister (*.kijkluister)</source>
+        <translation>Kijkluister backup (*.kijkluister)</translation>
+    </message>
+    <message>
+        <location filename="../qml/Main.qml" line="1513" />
         <source>Video als achtergrond kiezen</source>
         <translation>Choose a video as background</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="1462" />
+        <location filename="../qml/Main.qml" line="1514" />
         <source>Video's (*.mp4 *.mkv *.mov *.webm *.avi *.m4v *.ts)</source>
         <translation>Videos (*.mp4 *.mkv *.mov *.webm *.avi *.m4v *.ts)</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="1471" />
+        <location filename="../qml/Main.qml" line="1523" />
         <source>Map met muziek kiezen</source>
         <translation>Choose a music folder</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="1478" />
+        <location filename="../qml/Main.qml" line="1530" />
         <source>Gedeelde map kiezen</source>
         <translation>Choose shared folder</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="1481" />
+        <location filename="../qml/Main.qml" line="1533" />
         <source>Kies op je andere pc dezelfde map</source>
         <translation>Choose the same folder on your other PC</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="1513" />
+        <location filename="../qml/Main.qml" line="1565" />
         <source>De link wordt geopend in je browser…</source>
         <translation>Opening the link in your browser…</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="1515" />
+        <location filename="../qml/Main.qml" line="1567" />
         <source>De link kon niet worden geopend. Scan de QR-code met je telefoon.</source>
         <translation>The link could not be opened. Scan the QR code with your phone.</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="1520" />
+        <location filename="../qml/Main.qml" line="1572" />
         <source>Link openen</source>
         <translation>Open link</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="1639" />
+        <location filename="../qml/Main.qml" line="1691" />
         <source>Slaaptimer: over %1 minuten gaat de pc uit</source>
         <translation>Sleep timer: the PC turns off in %1 minutes</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="1660" />
+        <location filename="../qml/Main.qml" line="1712" />
         <source>Slaaptimer: over een minuut stopt alles en gaat de pc uit</source>
         <translation>Sleep timer: in one minute everything stops and the PC turns off</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="1696" />
+        <location filename="../qml/Main.qml" line="1748" />
         <source>Waar wil je een video van? Bv. zee, bos, sneeuw</source>
         <translation>What should the video show? E.g. sea, forest, snow</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="1823" />
+        <location filename="../qml/Main.qml" line="1750" />
+        <source>Bv. ondertitels, volume of pincode</source>
+        <translation>E.g. subtitles, volume or PIN</translation>
+    </message>
+    <message>
+        <location filename="../qml/Main.qml" line="1876" />
         <source>Van je tv-aanbieder</source>
         <translation>From your TV provider</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="1828" />
+        <location filename="../qml/Main.qml" line="1881" />
         <source>Gratis op YouTube</source>
         <translation>Free on YouTube</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="2005" />
+        <location filename="../qml/Main.qml" line="2068" />
         <source>Video wordt opgehaald… %1%</source>
         <translation>Fetching video… %1%</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="2059" />
+        <location filename="../qml/Main.qml" line="2130" />
         <source>Video wordt opgehaald…</source>
         <translation>Fetching video…</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="2320" />
+        <location filename="../qml/Main.qml" line="2391" />
         <source>De kijktijd voor vandaag is op</source>
         <translation>Screen time for today is up</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="2327" />
+        <location filename="../qml/Main.qml" line="2398" />
         <source>Morgen kan </source>
         <translation>Tomorrow </translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="2327" />
+        <location filename="../qml/Main.qml" line="2398" />
         <source> weer kijken. Met de pincode kan het nog een half uur.</source>
         <translation> can watch again. With the PIN you can add half an hour.</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="2335" />
+        <location filename="../qml/Main.qml" line="2406" />
         <source>Pincode: half uur erbij</source>
         <translation>PIN: half an hour more</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="2336" />
+        <location filename="../qml/Main.qml" line="2407" />
         <source>Nog een half uur</source>
         <translation>Half an hour more</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="1205" />
-        <location filename="../qml/Main.qml" line="2350" />
+        <location filename="../qml/Main.qml" line="1206" />
+        <location filename="../qml/Main.qml" line="2421" />
         <source>Ander profiel</source>
         <translation>Other profile</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="2363" />
+        <location filename="../qml/Main.qml" line="2434" />
         <source>Wie kijkt er?</source>
         <translation>Who is watching?</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="981" />
+        <location filename="../qml/Main.qml" line="982" />
         <source>Radio, tv en films stoppen vanzelf</source>
         <translation>Radio, TV and movies stop by themselves</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="2499" />
+        <location filename="../qml/Main.qml" line="2570" />
         <source>Uit de lijst halen</source>
         <translation>Remove from the list</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="2535" />
+        <location filename="../qml/Main.qml" line="2606" />
         <source>⬇  Nieuwe versie </source>
         <translation>⬇  New version </translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="2535" />
+        <location filename="../qml/Main.qml" line="2606" />
         <source> wordt op de achtergrond gedownload…</source>
         <translation> is downloading in the background…</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="2536" />
+        <location filename="../qml/Main.qml" line="2607" />
         <source>✓  Kijkluister </source>
         <translation>✓  Kijkluister </translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="2536" />
+        <location filename="../qml/Main.qml" line="2607" />
         <source> wordt geïnstalleerd zodra er niets speelt</source>
         <translation> will be installed as soon as nothing is playing</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="2537" />
+        <location filename="../qml/Main.qml" line="2608" />
         <source>⟳  Kijkluister </source>
         <translation>⟳  Kijkluister </translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="2537" />
+        <location filename="../qml/Main.qml" line="2608" />
         <source> wordt geïnstalleerd en start zo opnieuw…</source>
         <translation> is being installed and will restart shortly…</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="2583" />
+        <location filename="../qml/Main.qml" line="2654" />
         <source>Zo zien de ondertitels eruit</source>
         <translation>This is what subtitles look like</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="2607" />
+        <location filename="../qml/Main.qml" line="2678" />
         <source>Een ander apparaat kijkt nu verder</source>
         <translation>Another device is watching now</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="2735" />
-        <location filename="../qml/Main.qml" line="2737" />
+        <location filename="../qml/Main.qml" line="2809" />
+        <location filename="../qml/Main.qml" line="2811" />
         <source>Kijkluister </source>
         <translation>Kijkluister </translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="2735" />
+        <location filename="../qml/Main.qml" line="2809" />
         <source> wordt op de achtergrond opgehaald en geïnstalleerd</source>
         <translation> is being downloaded and installed in the background</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="2737" />
+        <location filename="../qml/Main.qml" line="2811" />
         <source> is er</source>
         <translation> is available</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="2738" />
+        <location filename="../qml/Main.qml" line="2812" />
         <source>Nu bijwerken</source>
         <translation>Update now</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="2741" />
+        <location filename="../qml/Main.qml" line="2815" />
         <source>Je hebt nu </source>
         <translation>You now have </translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="2741" />
+        <location filename="../qml/Main.qml" line="2815" />
         <source>. Bijwerken duurt ongeveer een minuut; daarna start Kijkluister vanzelf weer.</source>
         <translation>. Updating takes about a minute; then Kijkluister starts again by itself.</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="2752" />
+        <location filename="../qml/Main.qml" line="2826" />
         <source>Er zijn geen eerdere versies te vinden</source>
         <translation>No earlier versions found</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="2752" />
+        <location filename="../qml/Main.qml" line="2826" />
         <source>Eerdere versies ophalen lukte niet. Is er internet?</source>
         <translation>Could not get the earlier versions. Is there internet?</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="2755" />
+        <location filename="../qml/Main.qml" line="2829" />
         <source>Vorige versie terugzetten</source>
         <translation>Go back to an earlier version</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="2756" />
+        <location filename="../qml/Main.qml" line="2830" />
         <source>Kijkluister %1</source>
         <translation>Kijkluister %1</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="2758" />
+        <location filename="../qml/Main.qml" line="2832" />
         <source>Handig als er na een update iets niet meer goed werkt. Nu geïnstalleerd: %1.</source>
         <translation>Handy if something stopped working after an update. Installed now: %1.</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="2769" />
+        <location filename="../qml/Main.qml" line="2843" />
         <source>📺 Tv-afstandsbediening verbonden</source>
         <translation>📺 TV remote connected</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="121" />
+        <location filename="../qml/Main.qml" line="122" />
         <source>Standaard</source>
         <translation>Standard</translation>
     </message>
@@ -5140,13 +5175,13 @@ Leave Kijkluister running. You will find the recording under Live TV → Record.
 <context>
     <name>RadioModel</name>
     <message>
-        <location filename="../src/radiomodel.cpp" line="433" />
-        <location filename="../src/radiomodel.cpp" line="452" />
+        <location filename="../src/radiomodel.cpp" line="473" />
+        <location filename="../src/radiomodel.cpp" line="492" />
         <source>Radiozender toevoegen</source>
         <translation>Add radio station</translation>
     </message>
     <message>
-        <location filename="../src/radiomodel.cpp" line="477" />
+        <location filename="../src/radiomodel.cpp" line="517" />
         <source>Zoek tussen ruim 40.000 zenders</source>
         <translation>Search over 40,000 stations</translation>
     </message>
@@ -5816,6 +5851,7 @@ As an app: in Chrome tap ⋮ → Add to Home screen. Kijkluister then sits among
     </message>
     <message>
         <location filename="../qml/SearchPicker.qml" line="398" />
+        <location filename="../qml/SearchPicker.qml" line="398" />
         <source>OK</source>
         <translation>OK</translation>
     </message>
@@ -5834,22 +5870,22 @@ As an app: in Chrome tap ⋮ → Add to Home screen. Kijkluister then sits among
     <name>SettingsMenus</name>
     <message>
         <location filename="../qml/SettingsMenus.qml" line="15" />
-        <location filename="../qml/SettingsMenus.qml" line="105" />
-        <location filename="../qml/SettingsMenus.qml" line="129" />
+        <location filename="../qml/SettingsMenus.qml" line="113" />
+        <location filename="../qml/SettingsMenus.qml" line="137" />
         <source>aan</source>
         <translation>on</translation>
     </message>
     <message>
         <location filename="../qml/SettingsMenus.qml" line="15" />
-        <location filename="../qml/SettingsMenus.qml" line="105" />
-        <location filename="../qml/SettingsMenus.qml" line="129" />
-        <location filename="../qml/SettingsMenus.qml" line="170" />
-        <location filename="../qml/SettingsMenus.qml" line="191" />
-        <location filename="../qml/SettingsMenus.qml" line="230" />
-        <location filename="../qml/SettingsMenus.qml" line="249" />
-        <location filename="../qml/SettingsMenus.qml" line="257" />
-        <location filename="../qml/SettingsMenus.qml" line="284" />
-        <location filename="../qml/SettingsMenus.qml" line="351" />
+        <location filename="../qml/SettingsMenus.qml" line="113" />
+        <location filename="../qml/SettingsMenus.qml" line="137" />
+        <location filename="../qml/SettingsMenus.qml" line="255" />
+        <location filename="../qml/SettingsMenus.qml" line="276" />
+        <location filename="../qml/SettingsMenus.qml" line="315" />
+        <location filename="../qml/SettingsMenus.qml" line="334" />
+        <location filename="../qml/SettingsMenus.qml" line="342" />
+        <location filename="../qml/SettingsMenus.qml" line="369" />
+        <location filename="../qml/SettingsMenus.qml" line="501" />
         <source>uit</source>
         <translation>off</translation>
     </message>
@@ -5870,1819 +5906,1942 @@ As an app: in Chrome tap ⋮ → Add to Home screen. Kijkluister then sits among
     </message>
     <message>
         <location filename="../qml/SettingsMenus.qml" line="26" />
-        <location filename="../qml/SettingsMenus.qml" line="33" />
+        <location filename="../qml/SettingsMenus.qml" line="40" />
+        <location filename="../qml/SettingsMenus.qml" line="235" />
         <source>Instellingen</source>
         <translation>Settings</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="31" />
-        <location filename="../qml/SettingsMenus.qml" line="158" />
-        <location filename="../qml/SettingsMenus.qml" line="176" />
-        <location filename="../qml/SettingsMenus.qml" line="196" />
-        <location filename="../qml/SettingsMenus.qml" line="207" />
-        <location filename="../qml/SettingsMenus.qml" line="242" />
-        <location filename="../qml/SettingsMenus.qml" line="367" />
-        <location filename="../qml/SettingsMenus.qml" line="428" />
-        <location filename="../qml/SettingsMenus.qml" line="460" />
-        <location filename="../qml/SettingsMenus.qml" line="673" />
-        <location filename="../qml/SettingsMenus.qml" line="700" />
-        <location filename="../qml/SettingsMenus.qml" line="826" />
-        <location filename="../qml/SettingsMenus.qml" line="988" />
-        <location filename="../qml/SettingsMenus.qml" line="1003" />
-        <location filename="../qml/SettingsMenus.qml" line="1017" />
-        <location filename="../qml/SettingsMenus.qml" line="1065" />
-        <location filename="../qml/SettingsMenus.qml" line="1174" />
+        <location filename="../qml/SettingsMenus.qml" line="38" />
+        <location filename="../qml/SettingsMenus.qml" line="243" />
+        <location filename="../qml/SettingsMenus.qml" line="261" />
+        <location filename="../qml/SettingsMenus.qml" line="281" />
+        <location filename="../qml/SettingsMenus.qml" line="292" />
+        <location filename="../qml/SettingsMenus.qml" line="327" />
+        <location filename="../qml/SettingsMenus.qml" line="419" />
+        <location filename="../qml/SettingsMenus.qml" line="456" />
+        <location filename="../qml/SettingsMenus.qml" line="517" />
+        <location filename="../qml/SettingsMenus.qml" line="578" />
+        <location filename="../qml/SettingsMenus.qml" line="610" />
+        <location filename="../qml/SettingsMenus.qml" line="829" />
+        <location filename="../qml/SettingsMenus.qml" line="856" />
+        <location filename="../qml/SettingsMenus.qml" line="982" />
+        <location filename="../qml/SettingsMenus.qml" line="1144" />
+        <location filename="../qml/SettingsMenus.qml" line="1159" />
+        <location filename="../qml/SettingsMenus.qml" line="1173" />
+        <location filename="../qml/SettingsMenus.qml" line="1228" />
+        <location filename="../qml/SettingsMenus.qml" line="1337" />
         <source>Terug</source>
         <translation>Back</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="34" />
+        <location filename="../qml/SettingsMenus.qml" line="42" />
         <source>Startpagina…</source>
         <translation>Home page…</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="35" />
+        <location filename="../qml/SettingsMenus.qml" line="43" />
         <source>Uiterlijk…</source>
         <translation>Appearance…</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="36" />
+        <location filename="../qml/SettingsMenus.qml" line="44" />
         <source>Gezin en veiligheid…</source>
         <translation>Family and safety…</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="37" />
+        <location filename="../qml/SettingsMenus.qml" line="45" />
         <source>Geluid en apparaten…</source>
         <translation>Sound and devices…</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="38" />
+        <location filename="../qml/SettingsMenus.qml" line="46" />
         <source>Afspelen en ondertitels…</source>
         <translation>Playback and subtitles…</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="42" />
+        <location filename="../qml/SettingsMenus.qml" line="50" />
         <source>Onderhoud en hulp…</source>
         <translation>Maintenance and help…</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="43" />
-        <location filename="../qml/SettingsMenus.qml" line="267" />
-        <location filename="../qml/SettingsMenus.qml" line="300" />
-        <location filename="../qml/SettingsMenus.qml" line="309" />
-        <location filename="../qml/SettingsMenus.qml" line="317" />
-        <location filename="../qml/SettingsMenus.qml" line="353" />
+        <location filename="../qml/SettingsMenus.qml" line="51" />
+        <location filename="../qml/SettingsMenus.qml" line="352" />
+        <location filename="../qml/SettingsMenus.qml" line="385" />
+        <location filename="../qml/SettingsMenus.qml" line="394" />
         <location filename="../qml/SettingsMenus.qml" line="398" />
-        <location filename="../qml/SettingsMenus.qml" line="491" />
-        <location filename="../qml/SettingsMenus.qml" line="574" />
-        <location filename="../qml/SettingsMenus.qml" line="710" />
-        <location filename="../qml/SettingsMenus.qml" line="746" />
+        <location filename="../qml/SettingsMenus.qml" line="503" />
+        <location filename="../qml/SettingsMenus.qml" line="548" />
+        <location filename="../qml/SettingsMenus.qml" line="650" />
+        <location filename="../qml/SettingsMenus.qml" line="730" />
+        <location filename="../qml/SettingsMenus.qml" line="866" />
+        <location filename="../qml/SettingsMenus.qml" line="902" />
         <source>Sluiten</source>
         <translation>Close</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="44" />
+        <location filename="../qml/SettingsMenus.qml" line="52" />
         <source>Kies een onderwerp</source>
         <translation>Choose a topic</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="46" />
+        <location filename="../qml/SettingsMenus.qml" line="54" />
         <source>Tegel toevoegen…</source>
         <translation>Add tile…</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="50" />
+        <location filename="../qml/SettingsMenus.qml" line="58" />
         <source>Verwijderde tegels terugzetten (</source>
         <translation>Restore removed tiles (</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="53" />
+        <location filename="../qml/SettingsMenus.qml" line="61" />
         <source>Weinig gebruikte rijen inklappen: </source>
         <translation>Collapse rarely used rows: </translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="126" />
+        <location filename="../qml/SettingsMenus.qml" line="134" />
         <source>Radio hervatten bij opstarten: </source>
         <translation>Resume radio at startup: </translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="127" />
+        <location filename="../qml/SettingsMenus.qml" line="135" />
         <source>Radio-schermbeveiliging: </source>
         <translation>Radio screen saver: </translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="129" />
+        <location filename="../qml/SettingsMenus.qml" line="137" />
         <source>Weer: </source>
         <translation>Weather: </translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="125" />
-        <location filename="../qml/SettingsMenus.qml" line="1012" />
+        <location filename="../qml/SettingsMenus.qml" line="133" />
+        <location filename="../qml/SettingsMenus.qml" line="1168" />
         <source>Wekradio: </source>
         <translation>Wake-up radio: </translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="52" />
+        <location filename="../qml/SettingsMenus.qml" line="60" />
         <source>Welkomsthulp: diensten en apps kiezen…</source>
         <translation>Welcome guide: choose services and apps…</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="59" />
+        <location filename="../qml/SettingsMenus.qml" line="67" />
         <source>Startpagina</source>
         <translation>Home page</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="61" />
+        <location filename="../qml/SettingsMenus.qml" line="69" />
         <source>Uiterlijk</source>
         <translation>Appearance</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="62" />
+        <location filename="../qml/SettingsMenus.qml" line="70" />
         <source>Layout: </source>
         <translation>Layout: </translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="62" />
+        <location filename="../qml/SettingsMenus.qml" line="70" />
         <source>tabbladen</source>
         <translation>tabs</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="62" />
-        <location filename="../qml/SettingsMenus.qml" line="68" />
+        <location filename="../qml/SettingsMenus.qml" line="70" />
+        <location filename="../qml/SettingsMenus.qml" line="76" />
         <source>klassiek</source>
         <translation>classic</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="63" />
-        <location filename="../qml/SettingsMenus.qml" line="1095" />
+        <location filename="../qml/SettingsMenus.qml" line="71" />
+        <location filename="../qml/SettingsMenus.qml" line="1258" />
         <source>Thema: </source>
         <translation>Theme: </translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="66" />
+        <location filename="../qml/SettingsMenus.qml" line="74" />
         <source>Achtergrond wijzigen…</source>
         <translation>Change background…</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="67" />
+        <location filename="../qml/SettingsMenus.qml" line="75" />
         <source>Tekstgrootte: </source>
         <translation>Text size: </translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="67" />
+        <location filename="../qml/SettingsMenus.qml" line="75" />
         <source>groter</source>
         <translation>larger</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="67" />
-        <location filename="../qml/SettingsMenus.qml" line="221" />
+        <location filename="../qml/SettingsMenus.qml" line="75" />
+        <location filename="../qml/SettingsMenus.qml" line="306" />
         <source>normaal</source>
         <translation>normal</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="55" />
+        <location filename="../qml/SettingsMenus.qml" line="63" />
         <source>Grote naam en logo linksboven: </source>
         <translation>Large name and logo top left: </translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="55" />
+        <location filename="../qml/SettingsMenus.qml" line="63" />
         <source>tonen</source>
         <translation>show</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="55" />
+        <location filename="../qml/SettingsMenus.qml" line="63" />
         <source>verbergen</source>
         <translation>hide</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="56" />
+        <location filename="../qml/SettingsMenus.qml" line="64" />
         <source>Logo doorzichtig: </source>
         <translation>Logo transparency: </translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="57" />
+        <location filename="../qml/SettingsMenus.qml" line="65" />
         <source>Live voorbeeld op TV &amp; Gids (tabbladen): </source>
         <translation>Live preview on TV &amp; Guide (tabs): </translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="69" />
+        <location filename="../qml/SettingsMenus.qml" line="77" />
         <source>Nachtmodus: </source>
         <translation>Night mode: </translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="70" />
+        <location filename="../qml/SettingsMenus.qml" line="78" />
         <source>Sfeerstand (Schilderij als je niets doet): </source>
         <translation>Ambient mode (art frame when idle): </translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="74" />
+        <location filename="../qml/SettingsMenus.qml" line="82" />
         <source>Gezin en veiligheid</source>
         <translation>Family and safety</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="75" />
+        <location filename="../qml/SettingsMenus.qml" line="83" />
         <source>Profielen: </source>
         <translation>Profiles: </translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="76" />
+        <location filename="../qml/SettingsMenus.qml" line="84" />
         <source>Bij opstarten vragen wie er kijkt: </source>
         <translation>Ask who is watching at start-up: </translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="77" />
+        <location filename="../qml/SettingsMenus.qml" line="85" />
         <source>Kinderslot: </source>
         <translation>Parental lock: </translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="78" />
-        <location filename="../qml/SettingsMenus.qml" line="563" />
+        <location filename="../qml/SettingsMenus.qml" line="86" />
+        <location filename="../qml/SettingsMenus.qml" line="722" />
         <source>Kijktijd per dag</source>
         <translation>Screen time per day</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="78" />
+        <location filename="../qml/SettingsMenus.qml" line="86" />
         <source> (kinderprofiel)</source>
         <translation> (child profile)</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="82" />
+        <location filename="../qml/SettingsMenus.qml" line="90" />
         <source>Met kinderslot aan vragen deze instellingen de pincode.</source>
         <translation>With the parental lock on, these settings ask for the PIN.</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="84" />
+        <location filename="../qml/SettingsMenus.qml" line="92" />
         <source>Geluid en apparaten</source>
         <translation>Sound and devices</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="85" />
+        <location filename="../qml/SettingsMenus.qml" line="93" />
         <source>Geluid via: </source>
         <translation>Sound via: </translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="85" />
+        <location filename="../qml/SettingsMenus.qml" line="93" />
         <source>standaard</source>
         <translation>default</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="91" />
+        <location filename="../qml/SettingsMenus.qml" line="99" />
         <source>Tv-afstandsbediening (HDMI-CEC)…</source>
         <translation>TV remote control (HDMI-CEC)…</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="87" />
+        <location filename="../qml/SettingsMenus.qml" line="95" />
         <source>Telefoon als afstandsbediening: </source>
         <translation>Phone as remote control: </translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="89" />
+        <location filename="../qml/SettingsMenus.qml" line="97" />
         <source>Tv kijken op telefoon of andere pc: </source>
         <translation>Watch TV on a phone or other PC: </translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="92" />
+        <location filename="../qml/SettingsMenus.qml" line="100" />
         <source>Terug naar de startpagina met Esc: </source>
         <translation>Back to the home page with Esc: </translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="101" />
+        <location filename="../qml/SettingsMenus.qml" line="109" />
         <source>Beeldfrequentie aanpassen aan de video: </source>
         <translation>Match refresh rate to the video: </translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="94" />
+        <location filename="../qml/SettingsMenus.qml" line="102" />
         <source>Windows: wifi, bluetooth, beeld en geluid…</source>
         <translation>Windows: Wi-Fi, Bluetooth, display and sound…</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="99" />
+        <location filename="../qml/SettingsMenus.qml" line="107" />
         <source>Afspelen en ondertitels</source>
         <translation>Playback and subtitles</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="100" />
+        <location filename="../qml/SettingsMenus.qml" line="108" />
         <source>Gelijk volume (harde reclame zachter): </source>
         <translation>Even volume (quieter ads): </translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="102" />
+        <location filename="../qml/SettingsMenus.qml" line="110" />
         <source>Ondertitels, grootte: </source>
         <translation>Subtitles, size: </translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="103" />
+        <location filename="../qml/SettingsMenus.qml" line="111" />
         <source>Ondertitels, kleur: </source>
         <translation>Subtitles, colour: </translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="104" />
+        <location filename="../qml/SettingsMenus.qml" line="112" />
         <source>Ondertitels, achtergrond: </source>
         <translation>Subtitles, background: </translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="105" />
+        <location filename="../qml/SettingsMenus.qml" line="113" />
         <source>Nederlandse ondertitels ophalen: </source>
         <translation>Fetch Dutch subtitles: </translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="105" />
+        <location filename="../qml/SettingsMenus.qml" line="113" />
         <source>sleutel nodig</source>
         <translation>key needed</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="106" />
+        <location filename="../qml/SettingsMenus.qml" line="114" />
         <source>Reclame overslaan in opnames: </source>
         <translation>Skip ads in recordings: </translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="108" />
+        <location filename="../qml/SettingsMenus.qml" line="116" />
         <source>Snelheid van opnames: </source>
         <translation>Recording speed: </translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="128" />
+        <location filename="../qml/SettingsMenus.qml" line="136" />
         <source>Snelheid van podcasts: </source>
         <translation>Podcast speed: </translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="113" />
+        <location filename="../qml/SettingsMenus.qml" line="121" />
         <source>Infobalk tijdens het kijken: </source>
         <translation>Info bar while watching: </translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="113" />
-        <location filename="../qml/SettingsMenus.qml" line="793" />
+        <location filename="../qml/SettingsMenus.qml" line="121" />
+        <location filename="../qml/SettingsMenus.qml" line="949" />
         <source> seconden</source>
         <translation> seconds</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="107" />
+        <location filename="../qml/SettingsMenus.qml" line="115" />
         <source>Intro overslaan bij series: </source>
         <translation>Skip intro in series: </translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="230" />
+        <location filename="../qml/SettingsMenus.qml" line="315" />
         <source>automatisch</source>
         <translation>automatic</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="230" />
+        <location filename="../qml/SettingsMenus.qml" line="315" />
         <source>knop</source>
         <translation>button</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="120" />
+        <location filename="../qml/SettingsMenus.qml" line="128" />
         <source>Opnames opruimen…</source>
         <translation>Clean up recordings…</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="64" />
+        <location filename="../qml/SettingsMenus.qml" line="72" />
         <source>Nieuwste films en series als achtergrond: </source>
         <translation>Newest movies and series as background: </translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="65" />
+        <location filename="../qml/SettingsMenus.qml" line="73" />
         <source>Bewegende achtergrond: </source>
         <translation>Moving background: </translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="68" />
+        <location filename="../qml/SettingsMenus.qml" line="76" />
         <source>nieuw</source>
         <translation>new</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="79" />
+        <location filename="../qml/SettingsMenus.qml" line="87" />
         <source>Privé kijken: </source>
         <translation>Private viewing: </translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="86" />
+        <location filename="../qml/SettingsMenus.qml" line="94" />
         <source>Maximaal volume 's nachts (22–7 uur): </source>
         <translation>Maximum volume at night (22:00–7:00): </translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="88" />
+        <location filename="../qml/SettingsMenus.qml" line="96" />
         <source>Casten vanaf je telefoon (DLNA): </source>
         <translation>Cast from your phone (DLNA): </translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="90" />
+        <location filename="../qml/SettingsMenus.qml" line="98" />
         <source>Verder kijken op een andere pc: </source>
         <translation>Continue watching on another PC: </translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="93" />
+        <location filename="../qml/SettingsMenus.qml" line="101" />
         <source>Muisstand voor websites (OK vasthouden): </source>
         <translation>Mouse mode for websites (hold OK): </translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="135" />
+        <location filename="../qml/SettingsMenus.qml" line="143" />
         <source>Taal van film- en serie-informatie: </source>
         <translation>Language of film and series information: </translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="135" />
+        <location filename="../qml/SettingsMenus.qml" line="143" />
         <source>Engels</source>
         <translation>English</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="135" />
+        <location filename="../qml/SettingsMenus.qml" line="143" />
         <source>Nederlands</source>
         <translation>Dutch</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="114" />
+        <location filename="../qml/SettingsMenus.qml" line="122" />
         <source>Buffer tegen haperen (live tv): </source>
         <translation>Buffer against stuttering (live tv): </translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="115" />
+        <location filename="../qml/SettingsMenus.qml" line="123" />
         <source>Reservezender als een zender uitvalt: </source>
         <translation>Backup channel if a channel fails: </translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="116" />
+        <location filename="../qml/SettingsMenus.qml" line="124" />
         <source>Zender valt uit, ook aanbieden: </source>
         <translation>When a channel fails, also offer: </translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="116" />
+        <location filename="../qml/SettingsMenus.qml" line="124" />
         <source> diensten</source>
         <translation> services</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="54" />
+        <location filename="../qml/SettingsMenus.qml" line="62" />
         <source>Aanbevelingen op basis van wat je kijkt: </source>
         <translation>Recommendations based on what you watch: </translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="80" />
+        <location filename="../qml/SettingsMenus.qml" line="88" />
         <source>Kijkgeschiedenis wissen</source>
         <translation>Clear watch history</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="140" />
+        <location filename="../qml/SettingsMenus.qml" line="148" />
         <source>Onderhoud en hulp</source>
         <translation>Maintenance and help</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="142" />
+        <location filename="../qml/SettingsMenus.qml" line="150" />
         <source>Zoeken naar een nieuwe versie</source>
         <translation>Check for a new version</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="143" />
+        <location filename="../qml/SettingsMenus.qml" line="151" />
         <source>Release-info (versie </source>
         <translation>Release info (version </translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="144" />
+        <location filename="../qml/SettingsMenus.qml" line="152" />
         <source>Back-up maken of terugzetten…</source>
         <translation>Make or restore backup…</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="145" />
+        <location filename="../qml/SettingsMenus.qml" line="153" />
         <source>Vorige versie terugzetten…</source>
         <translation>Go back to an earlier version…</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="146" />
+        <location filename="../qml/SettingsMenus.qml" line="154" />
         <source>Starten bij opstarten van Windows: </source>
         <translation>Start when Windows starts: </translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="141" />
+        <location filename="../qml/SettingsMenus.qml" line="149" />
         <source>Sneltoetsen en hulp</source>
         <translation>Shortcuts and help</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="39" />
+        <location filename="../qml/SettingsMenus.qml" line="41" />
+        <source>Zoeken in Instellingen…</source>
+        <translation>Search settings…</translation>
+    </message>
+    <message>
+        <location filename="../qml/SettingsMenus.qml" line="47" />
         <source>Live tv en opnames…</source>
         <translation>Live TV and recordings…</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="40" />
+        <location filename="../qml/SettingsMenus.qml" line="48" />
         <source>Radio, podcasts en weer…</source>
         <translation>Radio, podcasts and weather…</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="41" />
+        <location filename="../qml/SettingsMenus.qml" line="49" />
         <source>Diensten en sleutels…</source>
         <translation>Services and keys…</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="68" />
+        <location filename="../qml/SettingsMenus.qml" line="76" />
         <source>Stijl van Films &amp; Series: </source>
         <translation>Movies &amp; Series style: </translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="112" />
+        <location filename="../qml/SettingsMenus.qml" line="120" />
         <source>Live tv en opnames</source>
         <translation>Live TV and recordings</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="124" />
+        <location filename="../qml/SettingsMenus.qml" line="132" />
         <source>Radio, podcasts en weer</source>
         <translation>Radio, podcasts and weather</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="133" />
+        <location filename="../qml/SettingsMenus.qml" line="141" />
         <source>Diensten en sleutels</source>
         <translation>Services and keys</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="136" />
+        <location filename="../qml/SettingsMenus.qml" line="144" />
         <source>Sleutels voor films en foto's…</source>
         <translation>Keys for movies and photos…</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="138" />
+        <location filename="../qml/SettingsMenus.qml" line="146" />
         <source>Sleutels zijn gratis en van jou: TMDB, Movie of the Night, OpenSubtitles, Unsplash en Pixabay.</source>
         <translation>Keys are free and your own: TMDB, Movie of the Night, OpenSubtitles, Unsplash and Pixabay.</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="148" />
+        <location filename="../qml/SettingsMenus.qml" line="156" />
         <source>Logbestand delen (voor hulp aan de maker)</source>
         <translation>Share log file (for help from the maker)</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="165" />
+        <location filename="../qml/SettingsMenus.qml" line="250" />
         <source>Achter de tegel %1 staat nu het overzicht van die dienst</source>
         <translation>The overview of that service is now behind the %1 tile</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="170" />
+        <location filename="../qml/SettingsMenus.qml" line="255" />
         <source>noorderlicht</source>
         <translation>northern lights</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="170" />
+        <location filename="../qml/SettingsMenus.qml" line="255" />
         <source>zee bij zonsondergang</source>
         <translation>sea at sunset</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="170" />
+        <location filename="../qml/SettingsMenus.qml" line="255" />
         <source>wolken</source>
         <translation>clouds</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="170" />
+        <location filename="../qml/SettingsMenus.qml" line="255" />
         <source>zachte lichtjes</source>
         <translation>soft lights</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="170" />
+        <location filename="../qml/SettingsMenus.qml" line="255" />
         <source>eigen video</source>
         <translation>own video</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="174" />
+        <location filename="../qml/SettingsMenus.qml" line="259" />
         <source>Bewegende achtergrond</source>
         <translation>Moving background</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="175" />
+        <location filename="../qml/SettingsMenus.qml" line="260" />
         <source>eigen video kiezen…</source>
         <translation>choose own video…</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="176" />
+        <location filename="../qml/SettingsMenus.qml" line="261" />
         <source>gratis video van Pixabay zoeken…</source>
         <translation>search free video from Pixabay…</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="177" />
+        <location filename="../qml/SettingsMenus.qml" line="262" />
         <source>Beweegt alleen als je op de startpagina bent. Gaat voor een eigen foto; zet hem uit om je foto weer te zien.</source>
         <translation>Only moves while you are on the home screen. Takes priority over your own photo; turn it off to see your photo again.</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="183" />
+        <location filename="../qml/SettingsMenus.qml" line="268" />
         <source>Privé kijken aan: wat je nu kijkt wordt nergens onthouden</source>
         <translation>Private viewing on: what you watch now is not remembered anywhere</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="183" />
+        <location filename="../qml/SettingsMenus.qml" line="268" />
         <source>Privé kijken uit: Kijkluister onthoudt weer waar je was</source>
         <translation>Private viewing off: Kijkluister remembers where you were again</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="195" />
+        <location filename="../qml/SettingsMenus.qml" line="280" />
         <source>Als een zender uitvalt</source>
         <translation>When a channel fails</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="197" />
+        <location filename="../qml/SettingsMenus.qml" line="282" />
         <source>Kies wat je hebt. Werkt een zender niet, dan krijg je een knop naar dezelfde zender bij die dienst. NLZIET en NPO Start openen meteen de zender; bij de andere kies je hem daar zelf.</source>
         <translation>Choose what you have. When a channel does not work, you get a button to the same channel on that service. NLZIET and NPO Start open the channel right away; on the others you pick it yourself.</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="202" />
+        <location filename="../qml/SettingsMenus.qml" line="287" />
         <source>Andere map kiezen…</source>
         <translation>Choose another folder…</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="202" />
+        <location filename="../qml/SettingsMenus.qml" line="287" />
         <source>Gedeelde map kiezen…</source>
         <translation>Choose shared folder…</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="204" />
+        <location filename="../qml/SettingsMenus.qml" line="289" />
         <source>Nu bijwerken</source>
         <translation>Update now</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="205" />
-        <location filename="../qml/SettingsMenus.qml" line="672" />
+        <location filename="../qml/SettingsMenus.qml" line="290" />
+        <location filename="../qml/SettingsMenus.qml" line="828" />
         <source>Uitzetten</source>
         <translation>Turn off</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="208" />
+        <location filename="../qml/SettingsMenus.qml" line="293" />
         <source>Verder kijken op een andere pc</source>
         <translation>Continue watching on another PC</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="210" />
+        <location filename="../qml/SettingsMenus.qml" line="295" />
         <source>Kies op elke pc dezelfde map, bijvoorbeeld in OneDrive of op je NAS. Daarin komt alleen waar je gebleven bent en wat je gezien hebt, geen inloggegevens.</source>
         <translation>Choose the same folder on each PC, for example in OneDrive or on your NAS. It only holds where you left off and what you have seen, no login details.</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="221" />
+        <location filename="../qml/SettingsMenus.qml" line="306" />
         <source>klein</source>
         <translation>small</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="221" />
+        <location filename="../qml/SettingsMenus.qml" line="306" />
         <source>groot</source>
         <translation>large</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="221" />
+        <location filename="../qml/SettingsMenus.qml" line="306" />
         <source>extra groot</source>
         <translation>extra large</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="222" />
+        <location filename="../qml/SettingsMenus.qml" line="307" />
         <source>wit</source>
         <translation>white</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="222" />
+        <location filename="../qml/SettingsMenus.qml" line="307" />
         <source>geel</source>
         <translation>yellow</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="222" />
+        <location filename="../qml/SettingsMenus.qml" line="307" />
         <source>groen</source>
         <translation>green</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="222" />
+        <location filename="../qml/SettingsMenus.qml" line="307" />
         <source>lichtblauw</source>
         <translation>light blue</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="223" />
+        <location filename="../qml/SettingsMenus.qml" line="308" />
         <source>geen (zwarte rand)</source>
         <translation>none (black outline)</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="223" />
+        <location filename="../qml/SettingsMenus.qml" line="308" />
         <source>half doorzichtig</source>
         <translation>semi-transparent</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="223" />
+        <location filename="../qml/SettingsMenus.qml" line="308" />
         <source>zwart</source>
         <translation>black</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="240" />
+        <location filename="../qml/SettingsMenus.qml" line="325" />
         <source>Snelheid van podcasts</source>
         <translation>Podcast speed</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="240" />
+        <location filename="../qml/SettingsMenus.qml" line="325" />
         <source>Snelheid van opnames</source>
         <translation>Recording speed</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="241" />
+        <location filename="../qml/SettingsMenus.qml" line="326" />
         <source>  (gewoon)</source>
         <translation>  (normal)</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="243" />
+        <location filename="../qml/SettingsMenus.qml" line="328" />
         <source>In het podcastscherm wissel je met S (of Y op de controller).</source>
         <translation>In the podcast screen, switch with S (or Y on the controller).</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="244" />
+        <location filename="../qml/SettingsMenus.qml" line="329" />
         <source>Tijdens het kijken wissel je met de Menu-toets (of ☰ op de controller).</source>
         <translation>While watching, switch with the Menu key (or ☰ on the controller).</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="249" />
-        <location filename="../qml/SettingsMenus.qml" line="257" />
+        <location filename="../qml/SettingsMenus.qml" line="334" />
+        <location filename="../qml/SettingsMenus.qml" line="342" />
         <source>na </source>
         <translation>after </translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="249" />
-        <location filename="../qml/SettingsMenus.qml" line="253" />
-        <location filename="../qml/SettingsMenus.qml" line="257" />
-        <location filename="../qml/SettingsMenus.qml" line="405" />
-        <location filename="../qml/SettingsMenus.qml" line="564" />
+        <location filename="../qml/SettingsMenus.qml" line="334" />
+        <location filename="../qml/SettingsMenus.qml" line="338" />
+        <location filename="../qml/SettingsMenus.qml" line="342" />
+        <location filename="../qml/SettingsMenus.qml" line="555" />
+        <location filename="../qml/SettingsMenus.qml" line="723" />
         <source> minuten</source>
         <translation> minutes</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="253" />
+        <location filename="../qml/SettingsMenus.qml" line="338" />
         <source>onbeperkt</source>
         <translation>unlimited</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="253" />
-        <location filename="../qml/SettingsMenus.qml" line="564" />
-        <location filename="../qml/SettingsMenus.qml" line="987" />
+        <location filename="../qml/SettingsMenus.qml" line="338" />
+        <location filename="../qml/SettingsMenus.qml" line="723" />
+        <location filename="../qml/SettingsMenus.qml" line="1143" />
         <source> uur</source>
         <translation> hours</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="257" />
+        <location filename="../qml/SettingsMenus.qml" line="342" />
         <source>na 1 minuut</source>
         <translation>after 1 minute</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="263" />
+        <location filename="../qml/SettingsMenus.qml" line="348" />
         <source>Geen geluidsuitgangen gevonden</source>
         <translation>No sound outputs found</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="266" />
+        <location filename="../qml/SettingsMenus.qml" line="351" />
         <source>Geluid via</source>
         <translation>Sound through</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="267" />
+        <location filename="../qml/SettingsMenus.qml" line="352" />
         <source>Windows-instellingen voor geluid…</source>
         <translation>Windows sound settings…</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="268" />
+        <location filename="../qml/SettingsMenus.qml" line="353" />
         <source>Geldt voor alles: Kijkluister, Netflix, YouTube en de rest.</source>
         <translation>Applies to everything: Kijkluister, Netflix, YouTube and the rest.</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="279" />
+        <location filename="../qml/SettingsMenus.qml" line="364" />
         <source>niet doorzichtig</source>
         <translation>not transparent</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="279" />
+        <location filename="../qml/SettingsMenus.qml" line="364" />
         <source>%1% zichtbaar</source>
         <translation>%1% visible</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="284" />
+        <location filename="../qml/SettingsMenus.qml" line="369" />
         <source>altijd aan</source>
         <translation>always on</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="284" />
+        <location filename="../qml/SettingsMenus.qml" line="369" />
         <source>automatisch (22–7 uur)</source>
         <translation>automatic (10 pm–7 am)</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="291" />
+        <location filename="../qml/SettingsMenus.qml" line="376" />
         <source>  (kind)</source>
         <translation>  (child)</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="294" />
+        <location filename="../qml/SettingsMenus.qml" line="379" />
         <source>Profiel toevoegen…</source>
         <translation>Add profile…</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="295" />
+        <location filename="../qml/SettingsMenus.qml" line="380" />
         <source>Kinderprofiel toevoegen…</source>
         <translation>Add child profile…</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="297" />
+        <location filename="../qml/SettingsMenus.qml" line="382" />
         <source>Profiel %1 verwijderen</source>
         <translation>Remove profile %1</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="301" />
+        <location filename="../qml/SettingsMenus.qml" line="386" />
         <source>Profielen</source>
         <translation>Profiles</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="302" />
+        <location filename="../qml/SettingsMenus.qml" line="387" />
         <source>Nu: </source>
         <translation>Now: </translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="302" />
+        <location filename="../qml/SettingsMenus.qml" line="387" />
         <source>. Elk profiel heeft eigen tegels, rijen, radiozenders en Vaak gebruikt. Wisselen herstart Kijkluister.</source>
         <translation>. Each profile has its own tiles, rows, radio stations and Frequently used. Switching restarts Kijkluister.</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="307" />
-        <location filename="../qml/SettingsMenus.qml" line="313" />
+        <location filename="../qml/SettingsMenus.qml" line="201" />
+        <location filename="../qml/SettingsMenus.qml" line="392" />
+        <location filename="../qml/SettingsMenus.qml" line="398" />
+        <location filename="../qml/SettingsMenus.qml" line="415" />
         <source>Kinderslot</source>
         <translation>Parental lock</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="308" />
+        <location filename="../qml/SettingsMenus.qml" line="393" />
         <source>Kinderslot aanzetten…</source>
         <translation>Turn on parental lock…</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="310" />
+        <location filename="../qml/SettingsMenus.qml" line="395" />
         <source>Met een eigen pincode vergrendel je Live tv, Films, Series en tegels die je kiest. Zenders voor volwassenen zijn dan altijd vergrendeld.</source>
         <translation>With your own PIN you lock Live TV, Movies, Series and tiles you choose. Adult channels are then always locked.</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="314" />
+        <location filename="../qml/SettingsMenus.qml" line="405" />
         <source>Nu vergrendelen</source>
         <translation>Lock now</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="315" />
+        <location filename="../qml/SettingsMenus.qml" line="407" />
         <source>Pincode wijzigen…</source>
         <translation>Change PIN…</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="316" />
+        <location filename="../qml/SettingsMenus.qml" line="408" />
         <source>Kinderslot uitzetten…</source>
         <translation>Turn off parental lock…</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="318" />
-        <source>Nu ontgrendeld (een uur na de pincode). </source>
-        <translation>Unlocked now (for an hour after the PIN). </translation>
-    </message>
-    <message>
-        <location filename="../qml/SettingsMenus.qml" line="319" />
+        <location filename="../qml/SettingsMenus.qml" line="400" />
         <source>Vergrendelde tegels: kies een tegel, druk op Menu en kies Kinderslot.</source>
         <translation>Locked tiles: choose a tile, press Menu and choose Parental lock.</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="323" />
+        <location filename="../qml/SettingsMenus.qml" line="406" />
+        <source>Blijft open na de pincode: </source>
+        <translation>Stays open after the PIN: </translation>
+    </message>
+    <message>
+        <location filename="../qml/SettingsMenus.qml" line="411" />
+        <source>%1 minuten</source>
+        <translation>%1 minutes</translation>
+    </message>
+    <message>
+        <location filename="../qml/SettingsMenus.qml" line="411" />
+        <source>1 uur</source>
+        <translation>1 hour</translation>
+    </message>
+    <message>
+        <location filename="../qml/SettingsMenus.qml" line="411" />
+        <source>%1 uur</source>
+        <translation>%1 hours</translation>
+    </message>
+    <message>
+        <location filename="../qml/SettingsMenus.qml" line="417" />
+        <source>Hoelang blijft alles open?</source>
+        <translation>How long does everything stay open?</translation>
+    </message>
+    <message>
+        <location filename="../qml/SettingsMenus.qml" line="420" />
+        <source>Zolang hoef je na de pincode niet opnieuw te typen. Daarna gaat het slot vanzelf dicht; wat je op dat moment kijkt loopt gewoon door.</source>
+        <translation>For this long you don't have to enter the PIN again. After that it locks by itself; whatever you are watching keeps playing.</translation>
+    </message>
+    <message>
+        <location filename="../qml/SettingsMenus.qml" line="427" />
+        <source>Back-up met wachtwoord maken (ook voor een andere pc)…</source>
+        <translation>Make a backup with a password (also for another PC)…</translation>
+    </message>
+    <message>
+        <location filename="../qml/SettingsMenus.qml" line="428" />
+        <source>Back-up met wachtwoord terugzetten…</source>
+        <translation>Restore a backup with a password…</translation>
+    </message>
+    <message>
+        <location filename="../qml/SettingsMenus.qml" line="429" />
+        <source>Back-up zonder wachtwoord maken (op het bureaublad)</source>
+        <translation>Make a backup without a password (on the desktop)</translation>
+    </message>
+    <message>
+        <location filename="../qml/SettingsMenus.qml" line="436" />
+        <source>Kies een wachtwoord</source>
+        <translation>Choose a password</translation>
+    </message>
+    <message>
+        <location filename="../qml/SettingsMenus.qml" line="436" />
+        <source>Minstens 8 tekens. Onthoud het goed: zonder dit wachtwoord is de back-up niet te openen, ook niet door de maker van Kijkluister.</source>
+        <translation>At least 8 characters. Remember it well: without this password nobody can open the backup, not even the maker of Kijkluister.</translation>
+    </message>
+    <message>
+        <location filename="../qml/SettingsMenus.qml" line="438" />
+        <source>Het wachtwoord is te kort: neem minstens 8 tekens</source>
+        <translation>The password is too short: use at least 8 characters</translation>
+    </message>
+    <message>
+        <location filename="../qml/SettingsMenus.qml" line="442" />
+        <source>Herhaal het wachtwoord</source>
+        <translation>Repeat the password</translation>
+    </message>
+    <message>
+        <location filename="../qml/SettingsMenus.qml" line="442" />
+        <source>Typ hetzelfde wachtwoord nog een keer.</source>
+        <translation>Type the same password once more.</translation>
+    </message>
+    <message>
+        <location filename="../qml/SettingsMenus.qml" line="444" />
+        <source>De wachtwoorden waren niet gelijk. Probeer het opnieuw.</source>
+        <translation>The passwords were not the same. Try again.</translation>
+    </message>
+    <message>
+        <location filename="../qml/SettingsMenus.qml" line="454" />
+        <source>Back-up met wachtwoord terugzetten</source>
+        <translation>Restore a backup with a password</translation>
+    </message>
+    <message>
+        <location filename="../qml/SettingsMenus.qml" line="456" />
+        <source>Bestand kiezen (bijvoorbeeld op een usb-stick)…</source>
+        <translation>Choose a file (for example on a USB stick)…</translation>
+    </message>
+    <message>
+        <location filename="../qml/SettingsMenus.qml" line="457" />
+        <source>Je huidige instellingen worden vervangen en Kijkluister start opnieuw.</source>
+        <translation>Your current settings will be replaced and Kijkluister will restart.</translation>
+    </message>
+    <message>
+        <location filename="../qml/SettingsMenus.qml" line="460" />
+        <source>Wachtwoord van de back-up</source>
+        <translation>Password of the backup</translation>
+    </message>
+    <message>
+        <location filename="../qml/SettingsMenus.qml" line="460" />
+        <source>Na OK worden je huidige instellingen vervangen en start Kijkluister opnieuw.</source>
+        <translation>After OK your current settings are replaced and Kijkluister restarts.</translation>
+    </message>
+    <message>
+        <location filename="../qml/SettingsMenus.qml" line="464" />
+        <source>Het wachtwoord klopt niet, of het bestand is beschadigd</source>
+        <translation>The password is wrong, or the file is damaged</translation>
+    </message>
+    <message>
+        <location filename="../qml/SettingsMenus.qml" line="467" />
+        <source>Back-up wordt teruggezet…</source>
+        <translation>Restoring backup…</translation>
+    </message>
+    <message>
+        <location filename="../qml/SettingsMenus.qml" line="473" />
         <source>Nieuwe pincode</source>
         <translation>New PIN</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="323" />
+        <location filename="../qml/SettingsMenus.qml" line="473" />
         <source>Kies vier cijfers die kinderen niet weten.</source>
         <translation>Choose four digits children don't know.</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="324" />
+        <location filename="../qml/SettingsMenus.qml" line="474" />
         <source>Pincode herhalen</source>
         <translation>Repeat PIN</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="324" />
+        <location filename="../qml/SettingsMenus.qml" line="474" />
         <source>Vul dezelfde vier cijfers nog een keer in.</source>
         <translation>Enter the same four digits again.</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="326" />
+        <location filename="../qml/SettingsMenus.qml" line="476" />
         <source>De pincodes waren niet gelijk. Probeer het opnieuw.</source>
         <translation>The PINs did not match. Please try again.</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="331" />
+        <location filename="../qml/SettingsMenus.qml" line="481" />
         <source>Nieuwe pincode ingesteld</source>
         <translation>New PIN set</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="331" />
+        <location filename="../qml/SettingsMenus.qml" line="481" />
         <source>Kinderslot staat aan: Live tv, Films en Series vragen nu om de pincode</source>
         <translation>Parental lock is on: Live TV, Movies and Series now ask for the PIN</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="339" />
+        <location filename="../qml/SettingsMenus.qml" line="489" />
         <source>Vul de pincode van het kinderslot in.</source>
         <translation>Enter the parental lock PIN.</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="349" />
+        <location filename="../qml/SettingsMenus.qml" line="499" />
         <source>Opnames opruimen</source>
         <translation>Clean up recordings</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="350" />
+        <location filename="../qml/SettingsMenus.qml" line="500" />
         <source>Bewaren: </source>
         <translation>Keep: </translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="350" />
-        <location filename="../qml/SettingsMenus.qml" line="760" />
+        <location filename="../qml/SettingsMenus.qml" line="500" />
+        <location filename="../qml/SettingsMenus.qml" line="916" />
         <source> dagen</source>
         <translation> days</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="350" />
-        <location filename="../qml/SettingsMenus.qml" line="351" />
+        <location filename="../qml/SettingsMenus.qml" line="500" />
+        <location filename="../qml/SettingsMenus.qml" line="501" />
         <source>  (wijzigen)</source>
         <translation>  (change)</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="351" />
+        <location filename="../qml/SettingsMenus.qml" line="501" />
         <source>Ruimte vrijhouden: </source>
         <translation>Keep space free: </translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="351" />
-        <location filename="../qml/SettingsMenus.qml" line="381" />
-        <location filename="../qml/SettingsMenus.qml" line="763" />
+        <location filename="../qml/SettingsMenus.qml" line="501" />
+        <location filename="../qml/SettingsMenus.qml" line="531" />
+        <location filename="../qml/SettingsMenus.qml" line="919" />
         <source> GB</source>
         <translation> GB</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="352" />
+        <location filename="../qml/SettingsMenus.qml" line="502" />
         <source>Nu opruimen…</source>
         <translation>Clean up now…</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="354" />
+        <location filename="../qml/SettingsMenus.qml" line="504" />
         <source>. Kijkluister vraagt het altijd eerst voordat er iets wordt gewist.</source>
         <translation>. Kijkluister always asks first before anything is deleted.</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="360" />
+        <location filename="../qml/SettingsMenus.qml" line="510" />
         <source>Hoeveel minuten eerder beginnen?</source>
         <translation>Start how many minutes earlier?</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="360" />
+        <location filename="../qml/SettingsMenus.qml" line="510" />
         <source>Hoeveel minuten langer doorgaan?</source>
         <translation>Continue for how many extra minutes?</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="362" />
+        <location filename="../qml/SettingsMenus.qml" line="512" />
         <source>Geldt voor alle geplande opnames en series: programma's beginnen en eindigen zelden precies op tijd.</source>
         <translation>Applies to all scheduled recordings and series: programmes rarely start and end exactly on time.</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="368" />
+        <location filename="../qml/SettingsMenus.qml" line="518" />
         <source>Series die worden opgenomen</source>
         <translation>Series being recorded</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="369" />
+        <location filename="../qml/SettingsMenus.qml" line="519" />
         <source>Kies een serie om te stoppen met opnemen.</source>
         <translation>Choose a series to stop recording it.</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="369" />
+        <location filename="../qml/SettingsMenus.qml" line="519" />
         <source>Nog geen series. Kies in de tv-gids bij een programma "Serie opnemen" (of druk op S).</source>
         <translation>No series yet. In the TV guide choose "Record series" for a programme (or press S).</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="375" />
+        <location filename="../qml/SettingsMenus.qml" line="525" />
         <source>Er hoeft niets opgeruimd te worden</source>
         <translation>Nothing needs to be cleaned up</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="381" />
+        <location filename="../qml/SettingsMenus.qml" line="531" />
         <source> MB</source>
         <translation> MB</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="383" />
+        <location filename="../qml/SettingsMenus.qml" line="533" />
         <source>1 opname opruimen?</source>
         <translation>Clean up 1 recording?</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="383" />
+        <location filename="../qml/SettingsMenus.qml" line="533" />
         <source> opnames opruimen?</source>
         <translation> recordings to clean up?</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="384" />
+        <location filename="../qml/SettingsMenus.qml" line="534" />
         <source>Wissen (</source>
         <translation>Delete (</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="385" />
+        <location filename="../qml/SettingsMenus.qml" line="535" />
         <source>Laten staan</source>
         <translation>Keep</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="387" />
+        <location filename="../qml/SettingsMenus.qml" line="537" />
         <source>Reden: </source>
         <translation>Reason: </translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="387" />
+        <location filename="../qml/SettingsMenus.qml" line="537" />
         <source>
 … en </source>
         <translation>
 … and </translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="387" />
+        <location filename="../qml/SettingsMenus.qml" line="537" />
         <source> meer</source>
         <translation> more</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="394" />
+        <location filename="../qml/SettingsMenus.qml" line="544" />
         <source>libCEC ophalen en installeren</source>
         <translation>Download and install libCEC</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="396" />
+        <location filename="../qml/SettingsMenus.qml" line="546" />
         <source>Opnieuw verbinden</source>
         <translation>Reconnect</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="399" />
+        <location filename="../qml/SettingsMenus.qml" line="549" />
         <source>Tv-afstandsbediening</source>
         <translation>TV remote control</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="401" />
+        <location filename="../qml/SettingsMenus.qml" line="551" />
         <source>Bedien Kijkluister met de afstandsbediening van je tv. Nodig: een USB-CEC-adapter van Pulse-Eight tussen computer en tv (HDMI).</source>
         <translation>Control Kijkluister with your TV's remote. Required: a Pulse-Eight USB CEC adapter between computer and TV (HDMI).</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="407" />
+        <location filename="../qml/SettingsMenus.qml" line="557" />
         <source>Slaaptimer uitzetten</source>
         <translation>Turn off sleep timer</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="409" />
+        <location filename="../qml/SettingsMenus.qml" line="559" />
         <source>Daarna de pc uitzetten: </source>
         <translation>Then turn off the PC: </translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="410" />
-        <location filename="../qml/SettingsMenus.qml" line="469" />
-        <location filename="../qml/SettingsMenus.qml" line="817" />
-        <location filename="../qml/SettingsMenus.qml" line="971" />
-        <location filename="../qml/SettingsMenus.qml" line="1037" />
-        <location filename="../qml/SettingsMenus.qml" line="1129" />
-        <location filename="../qml/SettingsMenus.qml" line="1194" />
+        <location filename="../qml/SettingsMenus.qml" line="560" />
+        <location filename="../qml/SettingsMenus.qml" line="628" />
+        <location filename="../qml/SettingsMenus.qml" line="973" />
+        <location filename="../qml/SettingsMenus.qml" line="1127" />
+        <location filename="../qml/SettingsMenus.qml" line="1200" />
+        <location filename="../qml/SettingsMenus.qml" line="1292" />
+        <location filename="../qml/SettingsMenus.qml" line="1357" />
         <source>Annuleren</source>
         <translation>Cancel</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="411" />
+        <location filename="../qml/SettingsMenus.qml" line="561" />
         <source> Daarna gaat de pc uit. Een lopende opname wordt eerst afgemaakt; opnames die later gepland staan gaan dan niet door.</source>
         <translation> Then the PC turns off. A running recording is finished first; recordings planned for later will not happen.</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="412" />
+        <location filename="../qml/SettingsMenus.qml" line="562" />
         <source>Slaaptimer</source>
         <translation>Sleep timer</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="413" />
+        <location filename="../qml/SettingsMenus.qml" line="563" />
         <source>Nog %1. Daarna stoppen radio, tv en films vanzelf.</source>
         <translation>%1 left. Then radio, TV and movies stop by themselves.</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="414" />
+        <location filename="../qml/SettingsMenus.qml" line="564" />
         <source>Radio, tv en films stoppen vanzelf na de gekozen tijd.</source>
         <translation>Radio, TV and movies stop by themselves after the chosen time.</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="426" />
+        <location filename="../qml/SettingsMenus.qml" line="576" />
         <source>Maximaal volume 's nachts</source>
         <translation>Maximum volume at night</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="427" />
+        <location filename="../qml/SettingsMenus.qml" line="577" />
         <source>Geen maximum</source>
         <translation>No maximum</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="429" />
+        <location filename="../qml/SettingsMenus.qml" line="579" />
         <source>Tussen 22 en 7 uur, en zolang de nachtmodus aan staat, gaat het volume van de pc niet hoger dan dit. Ook niet in Netflix of YouTube. Het volume van de tv zelf blijft zoals het is.</source>
         <translation>Between 22:00 and 7:00, and while night mode is on, the PC volume does not go above this. Not in Netflix or YouTube either. The volume of the TV itself stays as it is.</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="433" />
+        <location filename="../qml/SettingsMenus.qml" line="583" />
         <source>Filminformatie in het Engels</source>
         <translation>Film information in English</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="433" />
+        <location filename="../qml/SettingsMenus.qml" line="583" />
         <source>Filminformatie in het Nederlands; Engels waar die er niet is</source>
         <translation>Film information in Dutch; English where there is none</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="441" />
+        <location filename="../qml/SettingsMenus.qml" line="591" />
         <source>Kijkstand wordt bijgewerkt…</source>
         <translation>Updating where you left off…</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="445" />
+        <location filename="../qml/SettingsMenus.qml" line="595" />
         <source>Verder kijken op een andere pc staat uit</source>
         <translation>Continue watching on another PC is off</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="459" />
+        <location filename="../qml/SettingsMenus.qml" line="609" />
         <source>Automatische back-ups</source>
         <translation>Automatic back-ups</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="461" />
-        <source>Versleuteld bewaard en alleen op deze pc te gebruiken. Voor een nieuwe pc maak je zelf een back-up op het bureaublad.</source>
-        <translation>Kept encrypted and usable on this PC only. For a new PC, make a back-up on the desktop yourself.</translation>
-    </message>
-    <message>
-        <location filename="../qml/SettingsMenus.qml" line="465" />
+        <location filename="../qml/SettingsMenus.qml" line="624" />
         <source>Gratis foto zoeken…</source>
         <translation>Search free photo…</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="466" />
+        <location filename="../qml/SettingsMenus.qml" line="625" />
         <source>Eigen afbeelding kiezen…</source>
         <translation>Choose your own image…</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="468" />
+        <location filename="../qml/SettingsMenus.qml" line="627" />
         <source>Standaardachtergrond herstellen</source>
         <translation>Restore default background</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="470" />
+        <location filename="../qml/SettingsMenus.qml" line="629" />
         <source>Achtergrond wijzigen</source>
         <translation>Change background</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="471" />
+        <location filename="../qml/SettingsMenus.qml" line="630" />
         <source>Gratis foto's van Unsplash.</source>
         <translation>Free photos from Unsplash.</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="471" />
+        <location filename="../qml/SettingsMenus.qml" line="630" />
         <source>Gratis foto's met een vrije licentie (Openverse).</source>
         <translation>Free photos with an open licence (Openverse).</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="474" />
+        <location filename="../qml/SettingsMenus.qml" line="633" />
         <source>Gratis foto als achtergrond</source>
         <translation>Free photo as background</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="484" />
+        <location filename="../qml/SettingsMenus.qml" line="643" />
         <source>Layout: tabbladen</source>
         <translation>Layout: tabs</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="484" />
+        <location filename="../qml/SettingsMenus.qml" line="643" />
         <source>Layout: klassiek</source>
         <translation>Layout: classic</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="488" />
+        <location filename="../qml/SettingsMenus.qml" line="647" />
         <source>Thema</source>
         <translation>Theme</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="571" />
+        <location filename="../qml/SettingsMenus.qml" line="430" />
         <source>Elke week automatisch: </source>
         <translation>Every week automatically: </translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="572" />
+        <location filename="../qml/SettingsMenus.qml" line="431" />
         <source>Automatische back-ups (</source>
         <translation>Automatic back-ups (</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="632" />
+        <location filename="../qml/SettingsMenus.qml" line="788" />
         <source>Vul eenmalig een gratis sleutel van OpenSubtitles in</source>
         <translation>Enter a free OpenSubtitles key once</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="649" />
+        <location filename="../qml/SettingsMenus.qml" line="805" />
         <source>Je ziet hier minder van bij Aanbevolen</source>
         <translation>You will see less like this in Recommended</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="665" />
+        <location filename="../qml/SettingsMenus.qml" line="821" />
         <source>Voor Pixabay heb je een eigen gratis sleutel nodig</source>
         <translation>For Pixabay you need your own free key</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="667" />
+        <location filename="../qml/SettingsMenus.qml" line="823" />
         <source>Gratis video van Pixabay</source>
         <translation>Free video from Pixabay</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="671" />
+        <location filename="../qml/SettingsMenus.qml" line="827" />
         <source>Casten vanaf je telefoon</source>
         <translation>Cast from your phone</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="672" />
+        <location filename="../qml/SettingsMenus.qml" line="828" />
         <source>Aanzetten</source>
         <translation>Turn on</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="676" />
+        <location filename="../qml/SettingsMenus.qml" line="832" />
         <source>Stuur films, muziek en foto's van je telefoon naar dit scherm. Iedereen op je eigen wifi kan dan iets afspelen.</source>
         <translation>Send films, music and photos from your phone to this screen. Anyone on your own Wi-Fi can then play something.</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="743" />
+        <location filename="../qml/SettingsMenus.qml" line="899" />
         <source>Weer deze week</source>
         <translation>Weather this week</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="792" />
+        <location filename="../qml/SettingsMenus.qml" line="948" />
         <source>Hoe lang blijft de infobalk staan?</source>
         <translation>How long does the info bar stay?</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="794" />
+        <location filename="../qml/SettingsMenus.qml" line="950" />
         <source>De balk met zender en programma, bij live tv en terugkijken.</source>
         <translation>The bar with channel and programme, for live TV and catch-up.</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="815" />
+        <location filename="../qml/SettingsMenus.qml" line="971" />
         <source>Kijkgeschiedenis wissen?</source>
         <translation>Clear watch history?</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="816" />
+        <location filename="../qml/SettingsMenus.qml" line="972" />
         <source>Ja, wissen</source>
         <translation>Yes, clear</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="818" />
+        <location filename="../qml/SettingsMenus.qml" line="974" />
         <source>Kijkluister onthoudt alleen op deze pc welke zenders en programma's je kijkt, voor de rij Aanbevolen op tv.</source>
         <translation>Kijkluister remembers which channels and programmes you watch only on this PC, for the Recommended on TV row.</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="822" />
+        <location filename="../qml/SettingsMenus.qml" line="978" />
         <source>Kijkgeschiedenis gewist</source>
         <translation>Watch history cleared</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="826" />
+        <location filename="../qml/SettingsMenus.qml" line="982" />
         <source>Verplaatsen</source>
         <translation>Move</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="837" />
-        <location filename="../qml/SettingsMenus.qml" line="851" />
+        <location filename="../qml/SettingsMenus.qml" line="993" />
+        <location filename="../qml/SettingsMenus.qml" line="1007" />
         <source>● Wordt opgenomen: </source>
         <translation>● Will be recorded: </translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="837" />
-        <location filename="../qml/SettingsMenus.qml" line="851" />
+        <location filename="../qml/SettingsMenus.qml" line="993" />
+        <location filename="../qml/SettingsMenus.qml" line="1007" />
         <source>Opname geannuleerd: </source>
         <translation>Recording cancelled: </translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="859" />
+        <location filename="../qml/SettingsMenus.qml" line="1015" />
         <source>Intro overslaan bij series</source>
         <translation>Skip intro in series</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="860" />
+        <location filename="../qml/SettingsMenus.qml" line="1016" />
         <source>Knop laten zien (OK of A slaat over)</source>
         <translation>Show a button (OK or A skips)</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="861" />
+        <location filename="../qml/SettingsMenus.qml" line="1017" />
         <source>Automatisch overslaan</source>
         <translation>Skip automatically</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="864" />
+        <location filename="../qml/SettingsMenus.qml" line="1020" />
         <source>Voor series in Films &amp; Series. Kijkluister vergelijkt het geluid van de afleveringen in de map; de eerste keer duurt dat even.</source>
         <translation>For series in Movies &amp; Series. Kijkluister compares the sound of the episodes in the folder; the first time takes a moment.</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="958" />
+        <location filename="../qml/SettingsMenus.qml" line="1114" />
         <source>Het scherm past zich voortaan aan de video aan (bv. 50 Hz bij Nederlandse tv)</source>
         <translation>The screen now adapts to the video (e.g. 50 Hz for Dutch TV)</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="958" />
+        <location filename="../qml/SettingsMenus.qml" line="1114" />
         <source>Beeldfrequentie blijft zoals in Windows ingesteld</source>
         <translation>Refresh rate stays as set in Windows</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="969" />
+        <location filename="../qml/SettingsMenus.qml" line="1125" />
         <source>Opname wissen?</source>
         <translation>Delete recording?</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="970" />
+        <location filename="../qml/SettingsMenus.qml" line="1126" />
         <source>Wissen</source>
         <translation>Clear</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="976" />
+        <location filename="../qml/SettingsMenus.qml" line="1132" />
         <source>%1 gewist</source>
         <translation>%1 deleted</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="976" />
+        <location filename="../qml/SettingsMenus.qml" line="1132" />
         <source>Wissen lukte niet (wordt de opname nog gemaakt?)</source>
         <translation>Deleting failed (is the recording still running?)</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="989" />
+        <location filename="../qml/SettingsMenus.qml" line="1145" />
         <source>Wekradio: uur</source>
         <translation>Wake-up radio: hour</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="1004" />
+        <location filename="../qml/SettingsMenus.qml" line="1160" />
         <source>Wekradio: zender</source>
         <translation>Wake-up radio: station</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="1011" />
+        <location filename="../qml/SettingsMenus.qml" line="1167" />
         <source>Wekradio</source>
         <translation>Wake-up radio</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="1013" />
+        <location filename="../qml/SettingsMenus.qml" line="1169" />
         <source>Tijd: </source>
         <translation>Time: </translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="1014" />
+        <location filename="../qml/SettingsMenus.qml" line="1170" />
         <source>Dagen: </source>
         <translation>Days: </translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="1015" />
+        <location filename="../qml/SettingsMenus.qml" line="1171" />
         <source>Zender: </source>
         <translation>Station: </translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="1016" />
+        <location filename="../qml/SettingsMenus.qml" line="1172" />
         <source>Nu proberen</source>
         <translation>Try now</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="1019" />
+        <location filename="../qml/SettingsMenus.qml" line="1175" />
         <source>Volgende keer: %1. Laat Kijkluister aan staan; de pc mag in slaapstand (Windows: Energiebeheer → Wektimers toestaan).</source>
         <translation>Next time: %1. Leave Kijkluister running; the PC may sleep (Windows: Power options → Allow wake timers).</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="1020" />
+        <location filename="../qml/SettingsMenus.qml" line="1176" />
         <source>Kijkluister zet op de gekozen tijd de radio aan, eerst zacht en daarna harder.</source>
         <translation>Kijkluister turns on the radio at the chosen time, softly at first and then louder.</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="1052" />
+        <location filename="../qml/SettingsMenus.qml" line="1215" />
         <source>Podcasts spelen voortaan op %1</source>
         <translation>Podcasts now play at %1</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="1052" />
+        <location filename="../qml/SettingsMenus.qml" line="1215" />
         <source>Opnames spelen voortaan op %1</source>
         <translation>Recordings now play at %1</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="1059" />
+        <location filename="../qml/SettingsMenus.qml" line="1222" />
         <source>%1 verwijderd</source>
         <translation>%1 removed</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="1063" />
+        <location filename="../qml/SettingsMenus.qml" line="1226" />
         <source>Wekradio: minuten</source>
         <translation>Wake-up radio: minutes</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="1100" />
+        <location filename="../qml/SettingsMenus.qml" line="1263" />
         <source>Ander profiel kiezen</source>
         <translation>Choose another profile</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="516" />
-        <location filename="../qml/SettingsMenus.qml" line="525" />
+        <location filename="../qml/SettingsMenus.qml" line="675" />
+        <location filename="../qml/SettingsMenus.qml" line="684" />
         <source>Stel eerst een pincode in voor het kinderslot</source>
         <translation>First set a PIN for the parental lock</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="520" />
-        <location filename="../qml/SettingsMenus.qml" line="529" />
+        <location filename="../qml/SettingsMenus.qml" line="679" />
+        <location filename="../qml/SettingsMenus.qml" line="688" />
         <source>Naam van het kinderprofiel</source>
         <translation>Name of the child profile</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="520" />
-        <location filename="../qml/SettingsMenus.qml" line="529" />
+        <location filename="../qml/SettingsMenus.qml" line="679" />
+        <location filename="../qml/SettingsMenus.qml" line="688" />
         <source>Naam van het nieuwe profiel</source>
         <translation>Name of the new profile</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="1109" />
+        <location filename="../qml/SettingsMenus.qml" line="1272" />
         <source>Profiel %1 verwijderd</source>
         <translation>Profile %1 removed</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="539" />
+        <location filename="../qml/SettingsMenus.qml" line="698" />
         <source>Kijkluister start voortaan met Windows</source>
         <translation>Kijkluister will now start with Windows</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="539" />
+        <location filename="../qml/SettingsMenus.qml" line="698" />
         <source>Kijkluister start niet meer met Windows</source>
         <translation>Kijkluister will no longer start with Windows</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="1118" />
+        <location filename="../qml/SettingsMenus.qml" line="1281" />
         <source>🔊 Geluid via </source>
         <translation>🔊 Sound through </translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="1118" />
+        <location filename="../qml/SettingsMenus.qml" line="1281" />
         <source>Wisselen lukte niet; kies het in Windows-instellingen → Geluid</source>
         <translation>Switching failed; choose it in Windows Settings → Sound</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="560" />
+        <location filename="../qml/SettingsMenus.qml" line="719" />
         <source>Stel dit in vanuit het kinderprofiel (met de pincode)</source>
         <translation>Set this from the child profile (with the PIN)</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="563" />
+        <location filename="../qml/SettingsMenus.qml" line="722" />
         <source>Kijktijd instellen</source>
         <translation>Set screen time</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="564" />
+        <location filename="../qml/SettingsMenus.qml" line="723" />
         <source>Onbeperkt</source>
         <translation>Unlimited</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="565" />
+        <location filename="../qml/SettingsMenus.qml" line="724" />
         <source>Daarna vraagt Kijkluister de pincode.</source>
         <translation>After that Kijkluister asks for the PIN.</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="1123" />
+        <location filename="../qml/SettingsMenus.qml" line="1286" />
         <source>Kijktijd: </source>
         <translation>Screen time: </translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="570" />
-        <source>Back-up maken (op het bureaublad)</source>
-        <translation>Make backup (on the desktop)</translation>
-    </message>
-    <message>
-        <location filename="../qml/SettingsMenus.qml" line="459" />
-        <location filename="../qml/SettingsMenus.qml" line="573" />
+        <location filename="../qml/SettingsMenus.qml" line="609" />
+        <location filename="../qml/SettingsMenus.qml" line="729" />
         <source>Terugzetten: </source>
         <translation>Restore: </translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="573" />
+        <location filename="../qml/SettingsMenus.qml" line="729" />
         <source>Kijkluister-backup </source>
         <translation>Kijkluister-backup </translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="575" />
+        <location filename="../qml/SettingsMenus.qml" line="202" />
+        <location filename="../qml/SettingsMenus.qml" line="731" />
         <source>Back-up</source>
         <translation>Backup</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="575" />
-        <source>Bevat zenders, profielen, tegels en instellingen, ook inloggegevens van je tv-aanbieder. Bewaar hem goed.</source>
-        <translation>Contains channels, profiles, tiles and settings, including login details of your TV provider. Keep it safe.</translation>
-    </message>
-    <message>
-        <location filename="../qml/SettingsMenus.qml" line="579" />
+        <location filename="../qml/SettingsMenus.qml" line="449" />
+        <location filename="../qml/SettingsMenus.qml" line="735" />
         <source>Back-up op het bureaublad: </source>
         <translation>Backup on the desktop: </translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="579" />
+        <location filename="../qml/SettingsMenus.qml" line="449" />
+        <location filename="../qml/SettingsMenus.qml" line="735" />
         <source>Back-up maken lukte niet</source>
         <translation>Making the backup failed</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="1035" />
-        <location filename="../qml/SettingsMenus.qml" line="1127" />
+        <location filename="../qml/SettingsMenus.qml" line="1198" />
+        <location filename="../qml/SettingsMenus.qml" line="1290" />
         <source>Back-up terugzetten?</source>
         <translation>Restore backup?</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="1036" />
-        <location filename="../qml/SettingsMenus.qml" line="1128" />
+        <location filename="../qml/SettingsMenus.qml" line="1199" />
+        <location filename="../qml/SettingsMenus.qml" line="1291" />
         <source>Terugzetten en opnieuw starten</source>
         <translation>Restore and restart</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="1038" />
-        <location filename="../qml/SettingsMenus.qml" line="1130" />
+        <location filename="../qml/SettingsMenus.qml" line="1201" />
+        <location filename="../qml/SettingsMenus.qml" line="1293" />
         <source>De huidige instellingen worden vervangen door </source>
         <translation>The current settings will be replaced by </translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="1041" />
-        <location filename="../qml/SettingsMenus.qml" line="1133" />
+        <location filename="../qml/SettingsMenus.qml" line="467" />
+        <location filename="../qml/SettingsMenus.qml" line="1204" />
+        <location filename="../qml/SettingsMenus.qml" line="1296" />
         <source>Dit bestand is geen geldige back-up</source>
         <translation>This file is not a valid backup</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="583" />
+        <location filename="../qml/SettingsMenus.qml" line="739" />
         <source>Logbestand op het bureaublad: </source>
         <translation>Log file on the desktop: </translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="583" />
+        <location filename="../qml/SettingsMenus.qml" line="739" />
         <source>Logbestand maken lukte niet</source>
         <translation>Making the log file failed</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="696" />
+        <location filename="../qml/SettingsMenus.qml" line="852" />
         <source>Terug naar de startpagina met Esc</source>
         <translation>Back to the home page with Esc</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="697" />
+        <location filename="../qml/SettingsMenus.qml" line="853" />
         <source>Esc vasthouden (standaard)</source>
         <translation>Hold Esc (default)</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="698" />
+        <location filename="../qml/SettingsMenus.qml" line="854" />
         <source>Esc twee keer snel indrukken</source>
         <translation>Press Esc twice quickly</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="699" />
+        <location filename="../qml/SettingsMenus.qml" line="855" />
         <source>Esc direct (sluit de app meteen)</source>
         <translation>Esc immediately (closes the app at once)</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="701" />
+        <location filename="../qml/SettingsMenus.qml" line="857" />
         <source>Geldt voor apps en websites die Kijkluister opent. Bij 'direct' verlaat Esc ook geen volledig scherm meer in de app zelf.</source>
         <translation>Applies to apps and websites that Kijkluister opens. With 'immediately', Esc no longer exits full screen inside the app itself.</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="1147" />
+        <location filename="../qml/SettingsMenus.qml" line="1310" />
         <source>Esc: </source>
         <translation>Esc: </translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="704" />
+        <location filename="../qml/SettingsMenus.qml" line="860" />
         <source>Windows-instellingen</source>
         <translation>Windows settings</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="117" />
+        <location filename="../qml/SettingsMenus.qml" line="125" />
         <source>Opnemen: eerder beginnen: </source>
         <translation>Recording: start earlier: </translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="117" />
-        <location filename="../qml/SettingsMenus.qml" line="118" />
-        <location filename="../qml/SettingsMenus.qml" line="361" />
+        <location filename="../qml/SettingsMenus.qml" line="125" />
+        <location filename="../qml/SettingsMenus.qml" line="126" />
+        <location filename="../qml/SettingsMenus.qml" line="511" />
         <source> min</source>
         <translation> min</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="118" />
+        <location filename="../qml/SettingsMenus.qml" line="126" />
         <source>Opnemen: langer doorgaan: </source>
         <translation>Recording: continue longer: </translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="119" />
+        <location filename="../qml/SettingsMenus.qml" line="127" />
         <source>Series die worden opgenomen: </source>
         <translation>Series being recorded: </translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="134" />
+        <location filename="../qml/SettingsMenus.qml" line="142" />
         <source>Mijn diensten: </source>
         <translation>My services: </translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="134" />
+        <location filename="../qml/SettingsMenus.qml" line="142" />
         <source> aan</source>
         <translation> on</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="156" />
+        <location filename="../qml/SettingsMenus.qml" line="241" />
         <source>Mijn diensten</source>
         <translation>My services</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="157" />
+        <location filename="../qml/SettingsMenus.qml" line="242" />
         <source>  (geen abonnement nodig)</source>
         <translation>  (no subscription needed)</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="159" />
+        <location filename="../qml/SettingsMenus.qml" line="244" />
         <source>Kies wat je hebt. Achter de tegel van die dienst komen tegels die meteen de series en films openen.</source>
         <translation>Choose what you have. Behind the tile of that service you get tiles that open its series and films right away.</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="165" />
+        <location filename="../qml/SettingsMenus.qml" line="250" />
         <source>De extra tegels van %1 zijn weg</source>
         <translation>The extra tiles of %1 are gone</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="492" />
+        <location filename="../qml/SettingsMenus.qml" line="399" />
+        <source>Nu ontgrendeld (tot %1 na de pincode). </source>
+        <translation>Unlocked now (until %1 after the PIN). </translation>
+    </message>
+    <message>
+        <location filename="../qml/SettingsMenus.qml" line="611" />
+        <source>Versleuteld bewaard en alleen op deze pc te gebruiken. Voor een nieuwe pc maak je een back-up met wachtwoord.</source>
+        <translation>Stored encrypted and only usable on this PC. For a new PC, make a backup with a password.</translation>
+    </message>
+    <message>
+        <location filename="../qml/SettingsMenus.qml" line="615" />
+        <source>Zoeken in Instellingen</source>
+        <translation>Search settings</translation>
+    </message>
+    <message>
+        <location filename="../qml/SettingsMenus.qml" line="651" />
         <source>Apple TV en Google TV tonen de nieuwste films en series van je tv-aanbieder groot op de startpagina, met tabbladen erboven.</source>
         <translation>Apple TV and Google TV show the newest movies and series from your TV provider large on the home screen, with tabs above them.</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="675" />
+        <location filename="../qml/SettingsMenus.qml" line="731" />
+        <source>Bevat zenders, profielen, tegels en instellingen, ook inloggegevens van je tv-aanbieder. Zonder wachtwoord kan iedereen die het bestand heeft ze lezen.</source>
+        <translation>Contains channels, profiles, tiles and settings, including the login details of your TV provider. Without a password, anyone who has the file can read them.</translation>
+    </message>
+    <message>
+        <location filename="../qml/SettingsMenus.qml" line="831" />
         <source>Kies in de app op je telefoon het cast-teken en dan %1. Werkt met apps die DLNA kennen, zoals BubbleUPnP en Web Video Caster. Netflix en YouTube gebruiken Chromecast en werken hier niet mee.</source>
         <translation>In the app on your phone, tap the cast icon and choose %1. Works with apps that support DLNA, such as BubbleUPnP and Web Video Caster. Netflix and YouTube use Chromecast and do not work with this.</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="705" />
+        <location filename="../qml/SettingsMenus.qml" line="861" />
         <source>Wifi</source>
         <translation>Wi-Fi</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="706" />
+        <location filename="../qml/SettingsMenus.qml" line="862" />
         <source>Bluetooth (koptelefoon, controller, afstandsbediening)</source>
         <translation>Bluetooth (headphones, controller, remote)</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="707" />
+        <location filename="../qml/SettingsMenus.qml" line="863" />
         <source>Beeldscherm</source>
         <translation>Display</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="708" />
+        <location filename="../qml/SettingsMenus.qml" line="864" />
         <source>Geluid</source>
         <translation>Sound</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="709" />
+        <location filename="../qml/SettingsMenus.qml" line="865" />
         <source>Alle instellingen</source>
         <translation>All settings</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="723" />
+        <location filename="../qml/SettingsMenus.qml" line="879" />
         <source>Pincode wijzigen</source>
         <translation>Change PIN</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="726" />
+        <location filename="../qml/SettingsMenus.qml" line="882" />
         <source>Kinderslot uitzetten</source>
         <translation>Turn off parental lock</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="726" />
+        <location filename="../qml/SettingsMenus.qml" line="882" />
         <source>Kinderslot staat uit</source>
         <translation>Parental lock is off</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="730" />
+        <location filename="../qml/SettingsMenus.qml" line="886" />
         <source>Vergrendeld</source>
         <translation>Locked</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="734" />
+        <location filename="../qml/SettingsMenus.qml" line="890" />
         <source> vraagt nu om de pincode</source>
         <translation> now asks for the PIN</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="738" />
+        <location filename="../qml/SettingsMenus.qml" line="894" />
         <source>Kinderslot van %1 halen</source>
         <translation>Remove parental lock from %1</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="738" />
+        <location filename="../qml/SettingsMenus.qml" line="894" />
         <source> is niet meer vergrendeld</source>
         <translation> is no longer locked</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="743" />
+        <location filename="../qml/SettingsMenus.qml" line="899" />
         <source>Weer</source>
         <translation>Weather</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="744" />
+        <location filename="../qml/SettingsMenus.qml" line="900" />
         <source>Plaats kiezen…</source>
         <translation>Choose place…</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="745" />
+        <location filename="../qml/SettingsMenus.qml" line="901" />
         <source>Weer niet tonen</source>
         <translation>Hide weather</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="745" />
+        <location filename="../qml/SettingsMenus.qml" line="901" />
         <source>Weer tonen</source>
         <translation>Show weather</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="747" />
+        <location filename="../qml/SettingsMenus.qml" line="903" />
         <source>Het weer staat naast de klok (Open-Meteo).</source>
         <translation>The weather is shown next to the clock (Open-Meteo).</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="750" />
+        <location filename="../qml/SettingsMenus.qml" line="906" />
         <source>Plaats voor het weer</source>
         <translation>Place for the weather</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="760" />
+        <location filename="../qml/SettingsMenus.qml" line="916" />
         <source>Opnames bewaren</source>
         <translation>Keep recordings</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="760" />
+        <location filename="../qml/SettingsMenus.qml" line="916" />
         <source>Altijd</source>
         <translation>Always</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="763" />
+        <location filename="../qml/SettingsMenus.qml" line="919" />
         <source>Ruimte vrijhouden op de schijf</source>
         <translation>Keep disk space free</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="763" />
-        <location filename="../qml/SettingsMenus.qml" line="862" />
+        <location filename="../qml/SettingsMenus.qml" line="919" />
+        <location filename="../qml/SettingsMenus.qml" line="1018" />
         <source>Uit</source>
         <translation>Off</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="764" />
+        <location filename="../qml/SettingsMenus.qml" line="920" />
         <source>Is de schijf voller, dan stelt Kijkluister voor de oudste opnames te wissen.</source>
         <translation>If the disk gets fuller, Kijkluister suggests deleting the oldest recordings.</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="771" />
+        <location filename="../qml/SettingsMenus.qml" line="927" />
         <source>1 opname gewist</source>
         <translation>1 recording deleted</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="771" />
+        <location filename="../qml/SettingsMenus.qml" line="927" />
         <source> opnames gewist</source>
         <translation> recordings deleted</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="778" />
+        <location filename="../qml/SettingsMenus.qml" line="934" />
         <source>libCEC wordt opgehaald…</source>
         <translation>Downloading libCEC…</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="871" />
+        <location filename="../qml/SettingsMenus.qml" line="1027" />
         <source>Zoeken naar een nieuwe versie…</source>
         <translation>Checking for a new version…</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="878" />
+        <location filename="../qml/SettingsMenus.qml" line="1034" />
         <source>Eerdere versies ophalen…</source>
         <translation>Getting earlier versions…</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="1173" />
+        <location filename="../qml/SettingsMenus.qml" line="1181" />
+        <source>Na de pincode blijft alles %1 open</source>
+        <translation>After the PIN everything stays open for %1</translation>
+    </message>
+    <message>
+        <location filename="../qml/SettingsMenus.qml" line="1336" />
         <source>Niet meer opnemen</source>
         <translation>Stop recording this</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="1192" />
+        <location filename="../qml/SettingsMenus.qml" line="1355" />
         <source>Terug naar Kijkluister %1?</source>
         <translation>Go back to Kijkluister %1?</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="1193" />
+        <location filename="../qml/SettingsMenus.qml" line="1356" />
         <source>Ja, versie %1 installeren</source>
         <translation>Yes, install version %1</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="1195" />
+        <location filename="../qml/SettingsMenus.qml" line="1358" />
         <source>Je hebt nu %1. Windows vraagt om toestemming; daarna start Kijkluister opnieuw. Je instellingen blijven bewaard. Automatisch bijwerken wacht tot er een versie ná %2 is; met "Zoeken naar een nieuwe versie" haal je de nieuwste meteen terug.</source>
         <translation>You have %1 now. Windows asks for permission; then Kijkluister restarts. Your settings are kept. Automatic updates wait until there is a version after %2; "Check for a new version" brings back the newest right away.</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="1199" />
+        <location filename="../qml/SettingsMenus.qml" line="1362" />
         <source>Terugzetten lukte niet. Probeer het later nog eens.</source>
         <translation>Going back did not work. Please try again later.</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="891" />
-        <location filename="../qml/SettingsMenus.qml" line="927" />
-        <source> verwijderd</source>
-        <translation> removed</translation>
-    </message>
-    <message>
-        <location filename="../qml/SettingsMenus.qml" line="907" />
+        <location filename="../qml/SettingsMenus.qml" line="1063" />
         <source>Pictogram kiezen voor </source>
         <translation>Choose icon for </translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="934" />
+        <location filename="../qml/SettingsMenus.qml" line="1090" />
         <source>Achtergrond kiezen</source>
         <translation>Choose background</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsMenus.qml" line="946" />
+        <location filename="../qml/SettingsMenus.qml" line="1102" />
         <source>Alle tegels staan weer op de startpagina</source>
         <translation>All tiles are back on the home screen</translation>
     </message>
@@ -8020,6 +8179,14 @@ Source: NOS Teletext</translation>
         <location filename="../qml/ThumbButton.qml" line="16" />
         <source>Je ziet hier minder van bij Aanbevolen</source>
         <translation>You will see less like this in Recommended</translation>
+    </message>
+</context>
+<context>
+    <name>UndoBar</name>
+    <message>
+        <location filename="../qml/UndoBar.qml" line="64" />
+        <source>Ongedaan maken</source>
+        <translation>Undo</translation>
     </message>
 </context>
 <context>

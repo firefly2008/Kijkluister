@@ -54,6 +54,12 @@ public:
     Q_INVOKABLE bool restoreAutoBackup(const QString &fileName);
     Q_INVOKABLE static bool selfTestBackup();
 
+    // 4.32: back-up met een eigen wachtwoord, ook voor een andere pc. Op het bureaublad; geeft de bestandsnaam
+    Q_INVOKABLE QString makeSafeBackup(const QString &password) const;
+    Q_INVOKABLE QStringList safeBackups() const;       // op het bureaublad, nieuwste eerst
+    // file: naam op het bureaublad of een gekozen bestand (url). Geeft "" (gelukt, start opnieuw), "wachtwoord" of "bestand"
+    Q_INVOKABLE QString restoreSafeBackup(const QString &file, const QString &password);
+
     // 4.29: de pc uitzetten (slaaptimer). Andere programma's met onbewaard werk houden dit tegen
     Q_INVOKABLE bool powerOff();
 

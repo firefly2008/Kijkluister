@@ -19,6 +19,7 @@
 #include <QStandardPaths>
 #include <QSysInfo>
 #include <QTimer>
+#include <QUrl>
 
 #ifdef Q_OS_WIN
 #include <qt_windows.h>
@@ -365,6 +366,35 @@ bool SystemTools::restoreAutoBackup(const QString &fileName)
 bool SystemTools::selfTestBackup()
 {
     return AutoBackup::selfTest();
+}
+
+QString SystemTools::makeSafeBackup(const QString &password) const
+{
+    const QString name = QStringLiteral("Kijkluister-backup %1.kijkluister").arg(QDateTime::currentDateTime().toString(QStringLiteral("yyyy-MM-dd HH.mm")));
+    return AutoBackup::makePortable(appDataDir(), desktopDir() + QLatin1Char('/') + name, password) ? name : QString();
+}
+
+QStringList SystemTools::safeBackups() const
+{
+    return QDir(desktopDir()).entryList({QStringLiteral("*.kijkluister")}, QDir::Files, QDir::Time);
+}
+
+QString SystemTools::restoreSafeBackup(const QString &file, const QString &password)
+{
+    const QUrl url(file);
+    const QString path = url.isLocalFile() ? url.toLocalFile() : desktopDir() + QLatin1Char('/') + QFileInfo(file).fileName();
+    switch (AutoBackup::stagePortable(appDataDir(), path, password)) {
+    case AutoBackup::Result::WrongPassword:
+        return QStringLiteral("wachtwoord");
+    case AutoBackup::Result::NotABackup:
+        return QStringLiteral("bestand");
+    case AutoBackup::Result::Ok:
+        break;
+    }
+    if (qEnvironmentVariableIsEmpty("BIGSCREEN_SELFTEST")) {
+        restart();   // pas bij de nieuwe start terugzetten: dan schrijft er niets meer overheen
+    }
+    return {};
 }
 
 bool SystemTools::powerOff()

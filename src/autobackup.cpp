@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "autobackup.h"
+#include "backupcrypt.h"
 #include "securestore.h"
 
 #include <QDateTime>
@@ -26,10 +27,84 @@ bool wanted(const QString &name)
     return names.match(name).hasMatch();
 }
 
+const QString kSettings = QStringLiteral("settings");   // back-up met wachtwoord: losse waarden in plaats van settings.ini zelf
+
+QJsonObject parse(const QByteArray &packed)
+{
+    const QJsonObject all = QJsonDocument::fromJson(qUncompress(packed)).object();
+    return all.value(QStringLiteral("app")) == QLatin1String("kijkluister") ? all : QJsonObject();
+}
+
+QByteArray pack(const QJsonObject &files, const QByteArray &settings = {})
+{
+    QJsonObject all{{QStringLiteral("app"), QStringLiteral("kijkluister")}, {QStringLiteral("files"), files}};
+    if (!settings.isEmpty()) {
+        all.insert(kSettings, QString::fromLatin1(settings.toBase64()));
+    }
+    return qCompress(QJsonDocument(all).toJson(QJsonDocument::Compact));
+}
+
 QJsonObject readBackup(const QString &path)
 {
-    const QJsonObject all = QJsonDocument::fromJson(qUncompress(SecureStore::readFile(path))).object();
-    return all.value(QStringLiteral("app")) == QLatin1String("kijkluister") ? all.value(QStringLiteral("files")).toObject() : QJsonObject();
+    return parse(SecureStore::readFile(path)).value(QStringLiteral("files")).toObject();
+}
+
+// De bestanden naast settings.ini, leesbaar
+QJsonObject collect(const QString &dataDir)
+{
+    QJsonObject files;
+    const QStringList names = QDir(dataDir).entryList(QDir::Files);
+    for (const QString &name : names) {
+        if (!wanted(name) || name.endsWith(QLatin1String(".ini"))) {
+            continue;
+        }
+        if (const QByteArray data = SecureStore::readFile(dataDir + QLatin1Char('/') + name); !data.isEmpty()) {
+            files.insert(name, QString::fromLatin1(data.toBase64()));
+        }
+    }
+    return files;
+}
+
+// Hoort bij de pc zelf en niet bij de gebruiker: blijft zoals het op deze pc is
+bool ofThisPc(const QString &key)
+{
+    return key.startsWith(QLatin1String("components/")) || key.startsWith(QLatin1String("update/"))
+           || key == QLatin1String("global/syncId") || key == QLatin1String("cast/uuid");
+}
+
+bool writeSettings(const QString &settings, const QByteArray &data)
+{
+    // Eerst helemaal klaar in een los bestand, dan pas de oude vervangen
+    const QString fresh = settings + QStringLiteral(".nieuw");
+    QFile::remove(fresh);
+    if (!SecureStore::importSettings(fresh, data)) {
+        QFile::remove(fresh);
+        return false;
+    }
+    {
+        QSettings to(fresh, QSettings::IniFormat), from(settings, QSettings::IniFormat);
+        const QStringList theirs = to.allKeys(), ours = from.allKeys();
+        for (const QString &k : theirs) {
+            if (ofThisPc(k)) {
+                to.remove(k);
+            }
+        }
+        for (const QString &k : ours) {
+            if (ofThisPc(k)) {
+                to.setValue(k, from.value(k));
+            }
+        }
+        to.sync();
+        if (to.status() != QSettings::NoError) {
+            return false;
+        }
+    }
+    QFile in(fresh);
+    QSaveFile out(settings);
+    const bool ok = in.open(QIODevice::ReadOnly) && out.open(QIODevice::WriteOnly) && out.write(in.readAll()) == in.size() && out.commit();
+    in.close();
+    QFile::remove(fresh);
+    return ok;
 }
 }
 
@@ -57,29 +132,17 @@ bool AutoBackup::due(const QString &dataDir, int days)
 QString AutoBackup::make(const QString &dataDir)
 {
     QSettings(dataDir + QStringLiteral("/settings.ini"), QSettings::IniFormat).sync();
-    QJsonObject files;
-    const QStringList names = QDir(dataDir).entryList(QDir::Files);
-    for (const QString &name : names) {
-        if (!wanted(name)) {
-            continue;
-        }
-        if (name.endsWith(QLatin1String(".ini"))) {
-            QFile f(dataDir + QLatin1Char('/') + name);
-            if (f.open(QIODevice::ReadOnly)) {
-                files.insert(name, QString::fromLatin1(f.readAll().toBase64()));
-            }
-        } else if (const QByteArray data = SecureStore::readFile(dataDir + QLatin1Char('/') + name); !data.isEmpty()) {
-            files.insert(name, QString::fromLatin1(data.toBase64()));
-        }
+    QJsonObject files = collect(dataDir);
+    if (QFile f(dataDir + QStringLiteral("/settings.ini")); f.open(QIODevice::ReadOnly)) {
+        files.insert(QStringLiteral("settings.ini"), QString::fromLatin1(f.readAll().toBase64()));
     }
     if (!files.contains(QStringLiteral("settings.ini")) || !QDir().mkpath(folder(dataDir))) {
         qWarning() << "Auto backup: nothing to save or no folder";
         return {};
     }
     const QString name = QStringLiteral("kijkluister-%1.kbak").arg(QDateTime::currentDateTime().toString(QStringLiteral("yyyy-MM-dd HH.mm")));
-    const QJsonObject all{{QStringLiteral("app"), QStringLiteral("kijkluister")}, {QStringLiteral("files"), files}};
     const QString path = folder(dataDir) + QLatin1Char('/') + name;
-    if (!SecureStore::writeFile(path, qCompress(QJsonDocument(all).toJson(QJsonDocument::Compact)))) {
+    if (!SecureStore::writeFile(path, pack(files))) {
         qWarning() << "Auto backup failed";
         return {};
     }
@@ -108,6 +171,53 @@ bool AutoBackup::stage(const QString &dataDir, const QString &fileName)
     return QFile::copy(source, dataDir + kStaged);
 }
 
+bool AutoBackup::makePortable(const QString &dataDir, const QString &target, const QString &password)
+{
+    const QString ini = dataDir + QStringLiteral("/settings.ini");
+    QSettings(ini, QSettings::IniFormat).sync();
+    if (!QFile::exists(ini)) {
+        return false;
+    }
+    const QByteArray packed = pack(collect(dataDir), SecureStore::exportSettings(ini));
+    const QByteArray sealed = BackupCrypt::seal(packed, password);
+    QSaveFile out(target);
+    if (sealed.isEmpty() || !out.open(QIODevice::WriteOnly) || out.write(sealed) != sealed.size() || !out.commit()) {
+        qWarning() << "Backup with password failed";
+        return false;
+    }
+    // Pas goed als hij van de schijf met dit wachtwoord weer opengaat
+    QFile back(target);
+    if (!back.open(QIODevice::ReadOnly) || BackupCrypt::open(back.readAll(), password) != packed) {
+        qWarning() << "Backup with password: could not read it back";
+        back.close();
+        QFile::remove(target);
+        return false;
+    }
+    qInfo() << "Backup with password made" << sealed.size() << "bytes";
+    return true;
+}
+
+AutoBackup::Result AutoBackup::stagePortable(const QString &dataDir, const QString &source, const QString &password)
+{
+    QFile file(source);
+    if (file.size() > 256 * 1024 * 1024 || !file.open(QIODevice::ReadOnly)) {
+        return Result::NotABackup;
+    }
+    const QByteArray sealed = file.readAll();
+    if (!BackupCrypt::isSealed(sealed)) {
+        return Result::NotABackup;
+    }
+    const QByteArray packed = BackupCrypt::open(sealed, password);
+    if (packed.isEmpty()) {
+        return Result::WrongPassword;
+    }
+    // Klaargezet is hij weer versleuteld voor deze Windows-gebruiker
+    if (parse(packed).value(kSettings).toString().isEmpty() || !SecureStore::writeFile(dataDir + kStaged, packed)) {
+        return Result::NotABackup;
+    }
+    return Result::Ok;
+}
+
 bool AutoBackup::staged(const QString &dataDir)
 {
     return QFile::exists(dataDir + kStaged);
@@ -119,15 +229,21 @@ bool AutoBackup::applyStaged(const QString &dataDir)
     if (!QFile::exists(staged)) {
         return false;
     }
-    const QJsonObject files = readBackup(staged);
+    const QJsonObject all = parse(SecureStore::readFile(staged));
+    const QJsonObject files = all.value(QStringLiteral("files")).toObject();
+    const QByteArray values = QByteArray::fromBase64(all.value(kSettings).toString().toLatin1());
     QFile::remove(staged);       // hooguit één keer proberen: nooit in een lus terechtkomen
-    if (!files.contains(QStringLiteral("settings.ini"))) {
+    if (values.isEmpty() && !files.contains(QStringLiteral("settings.ini"))) {
         qWarning() << "Auto backup: staged file not usable";
         return false;
     }
     const QString settings = dataDir + QStringLiteral("/settings.ini");
     QFile::remove(settings + QStringLiteral(".voor-terugzetten"));
     QFile::copy(settings, settings + QStringLiteral(".voor-terugzetten"));
+    if (!values.isEmpty() && !writeSettings(settings, values)) {
+        qWarning() << "Auto backup: settings not restored";
+        return false;
+    }
     bool ok = true;
     for (auto it = files.begin(); it != files.end(); ++it) {
         if (!wanted(it.key())) {
@@ -176,6 +292,36 @@ bool AutoBackup::selfTest()
     }
     make(d);
     ok = ok && list(d).size() == kKeep;
-    qInfo() << "Auto backup self-test" << ok;
-    return ok;
+
+    // 4.32: met wachtwoord, van de ene pc (d) naar de andere (e)
+    QTemporaryDir other;
+    const QString e = other.path();
+    const QString target = d + QStringLiteral("/overal.kijkluister"), password = QStringLiteral("Zomer in 2027");
+    const QVariantList sources{QVariantMap{{QStringLiteral("name"), QStringLiteral("Aanbieder")}, {QStringLiteral("password"), QStringLiteral("geheim123")}}};
+    {
+        QSettings a(d + QStringLiteral("/settings.ini"), QSettings::IniFormat), b(e + QStringLiteral("/settings.ini"), QSettings::IniFormat);
+        a.setValue(QStringLiteral("skin"), QStringLiteral("appletv"));
+        a.setValue(QStringLiteral("components/ffmpeg"), QStringLiteral("oud"));
+        a.setValue(QStringLiteral("global/syncId"), QStringLiteral("pc-a"));
+        SecureStore::setValue(a, QStringLiteral("iptv/sources"), sources);
+        b.setValue(QStringLiteral("skin"), QStringLiteral("standaard"));
+        b.setValue(QStringLiteral("alleenhier"), 1);
+        b.setValue(QStringLiteral("global/syncId"), QStringLiteral("pc-b"));
+    }
+    bool portable = BackupCrypt::selfTest() && makePortable(d, target, password);
+    QFile sealed(target);
+    portable = portable && sealed.open(QIODevice::ReadOnly);
+    const QByteArray content = sealed.readAll();
+    sealed.close();
+    portable = portable && !content.contains("geheim123") && !content.contains("appletv");
+    const bool refused = stagePortable(e, target, QStringLiteral("zomer in 2027")) == Result::WrongPassword && !staged(e)
+                         && stagePortable(e, d + QStringLiteral("/settings.ini"), password) == Result::NotABackup;
+    const bool applied = stagePortable(e, target, password) == Result::Ok && staged(e) && applyStaged(e) && !staged(e);
+    QSettings b(e + QStringLiteral("/settings.ini"), QSettings::IniFormat);
+    const bool same = b.value(QStringLiteral("skin")) == QLatin1String("appletv") && b.contains(QStringLiteral("iptv/sources_dpapi")) && !b.contains(QStringLiteral("iptv/sources"))
+                      && SecureStore::value(b, QStringLiteral("iptv/sources")).toList() == sources && SecureStore::readFile(e + QStringLiteral("/vod-seen.json")) == "{\"a\":1}";
+    const bool own = b.value(QStringLiteral("global/syncId")) == QLatin1String("pc-b") && !b.contains(QStringLiteral("components/ffmpeg")) && !b.contains(QStringLiteral("alleenhier"))
+                     && !QFile::exists(e + QStringLiteral("/settings.ini.nieuw"));
+    qInfo() << "Auto backup self-test" << ok << "with password" << portable << refused << applied << same << own;
+    return ok && portable && refused && applied && same && own;
 }

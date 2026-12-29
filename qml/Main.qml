@@ -33,6 +33,7 @@ Rectangle {
         const overlayOpen = iptvScreen.visible || libraryScreen.visible || frameScreen.visible || radioPlayer.visible || musicScreen.visible || menu.visible
                             || picker.visible || welcomeOverlay.visible || addOverlay.visible || pinPad.visible || placesPicker.visible
                             || resumeScreen.visible || releaseInfo.visible || helpOverlay.visible || weatherOverlay.visible || teletextScreen.visible || streamScreen.visible || moreScreen.visible || powerOffCard.visible || youtubeScreen.visible || remoteOverlay.visible || kidsLock.visible || sidebar.shown
+                            || passwordBox.visible || undoBar.visible
         // F3 (of Zoeken op de telefoon): zoekscherm
         if (!overlayOpen && (event.key === Qt.Key_F3 || event.key === Qt.Key_Search)) {
             root.openPicker("all", qsTr("Zoeken"), root.currentSection ? root.currentSection.grid : quickRow)
@@ -275,7 +276,7 @@ Rectangle {
     onSectionDefsChanged: Qt.callLater(() => {
         if (!frameScreen.visible && !iptvScreen.visible && !libraryScreen.visible && !radioPlayer.visible && !musicScreen.visible && !weatherOverlay.visible && !teletextScreen.visible && !youtubeScreen.visible && !weatherLabel.activeFocus && root.currentSection === null
                 && !quickRow.activeFocus && !themeHero.activeFocus && !sidebar.shown && !tabList.activeFocus && !homeTabs.buttonFocused && !liveButton.activeFocus && !guideButton.activeFocus && !teletextButton.activeFocus
-                && !menu.visible && !welcomeOverlay.visible && !addOverlay.visible) {
+                && !menu.visible && !welcomeOverlay.visible && !addOverlay.visible && !undoBar.visible && !passwordBox.visible) {
             focusSection(0, 0, false)
         }
     })
@@ -1428,6 +1429,57 @@ Rectangle {
     }
     Timer { id: toastTimer; interval: 3500 }
 
+    // 4.32: tegel weggehaald, met de knop Ongedaan maken
+    UndoBar {
+        id: undoBar
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: root.unit * 7
+        unit: root.unit
+    }
+    function offerUndo(model, name) {
+        toastTimer.stop()
+        undoBar.open(name + qsTr(" verwijderd"), () => {
+            const row = model.undoHide()
+            if (row < 0) return
+            // De rijen kunnen opnieuw gemaakt zijn
+            Qt.callLater(() => {
+                const section = sectionFor(model)
+                if (section) {
+                    section.grid.currentIndex = row
+                    section.grid.forceActiveFocus()
+                }
+                showToast(name + qsTr(" staat weer op zijn plek"))
+            })
+        }, () => root.menuFocus())
+    }
+
+    // 4.32: wachtwoord van een back-up
+    KeyboardSearch {
+        id: passwordBox
+        property var done: null
+        unit: root.unit
+        z: 110
+        entry: true
+        secret: true
+        onClosed: root.menuFocus().forceActiveFocus()
+        onAccepted: (typed) => { const next = done; done = null; if (next) next(typed) }
+        onVisibleChanged: if (!visible) Qt.callLater(() => { if (!passwordBox.visible) passwordBox.text = "" })
+        function ask(boxTitle, boxHint, next) {
+            passwordBox.title = boxTitle
+            passwordBox.hint = boxHint
+            done = next
+            passwordBox.caps = false
+            open("")
+        }
+    }
+    FileDialog {
+        id: backupDialog
+        title: qsTr("Back-up kiezen")
+        nameFilters: [qsTr("Back-up van Kijkluister (*.kijkluister)")]
+        onAccepted: settingsMenus.askRestore(selectedFile.toString())
+    }
+
     // Eenmalige tip, de eerste keer op het startscherm
     Timer {
         id: tipTimer
@@ -1695,6 +1747,7 @@ Rectangle {
                            : mode === "photo" ? qsTr("Waar wil je een foto van? Bv. bos, zee, bergen")
                            : mode === "living" ? qsTr("Waar wil je een video van? Bv. zee, bos, sneeuw")
                            : mode === "place" ? qsTr("Naam van je woonplaats")
+                           : mode === "settings" ? qsTr("Bv. ondertitels, volume of pincode")
                            : qsTr("Zoek een app, zender, programma, film of radiozender")
         picker.pickLabel = mode === "radio" || mode === "podcast" ? qsTr("Toevoegen") : mode === "place" || mode === "photo" || mode === "living" ? qsTr("Kiezen") : qsTr("Openen")
         picker.emptyText = mode === "radio" ? qsTr("Geen zender gevonden. Probeer een ander woord.")
@@ -1942,6 +1995,8 @@ Rectangle {
                 pixabayTimer.restart()
             } else if (root.pickerMode === "name") {
                 picker.results = q.length > 0 ? [{ name: qsTr("Opslaan als “") + q + "”", detail: qsTr("Enter om het profiel te maken"), icon: "glyph:\uE77B" }] : []
+            } else if (root.pickerMode === "settings") {
+                picker.results = settingsMenus.findSettings(q)
             } else if (root.pickerMode === "place") {
                 if (q.length >= 2) weather.searchPlaces(q)
             } else if (root.pickerMode === "podcast") {
@@ -1976,7 +2031,15 @@ Rectangle {
     }
     Connections {
         target: picker
-        function onVisibleChanged() { if (!picker.visible) root.voiceListening = false }
+        function onVisibleChanged() {
+            if (picker.visible) return
+            root.voiceListening = false
+            // Zoeken in Instellingen: Terug gaat naar het menu waar je vandaan kwam
+            if (root.pickerMode === "settings") {
+                root.pickerMode = ""
+                Qt.callLater(() => settingsMenus.openSettings(""))
+            }
+        }
     }
     Connections {
         target: photos
@@ -2022,6 +2085,14 @@ Rectangle {
 
     function pickResult(index, secondary) {
         if (index < 0) return
+        if (pickerMode === "settings") {
+            const hit = picker.results[index]
+            if (!hit || secondary) return
+            pickerMode = ""
+            picker.close()
+            settingsMenus.showSetting(hit)
+            return
+        }
         if (pickerMode === "radio") {
             if (radio.addResult(index)) {
                 showToast(picker.nameAt(index) + qsTr(" staat nu in de rij Radio"))
@@ -2256,7 +2327,7 @@ Rectangle {
             if (Qt.application.state !== Qt.ApplicationActive && selfTest !== "ambient") return
             if (homeBridge.external || sidebar.shown || frameScreen.visible || iptvScreen.visible || libraryScreen.visible || mpc.running
                 || menu.visible || picker.visible || pinPad.visible || welcomeOverlay.visible || resumeScreen.visible
-                || remoteOverlay.visible || kidsLock.visible || reminderCard.visible || recorder.recording && iptvScreen.visible) return
+                || passwordBox.visible || remoteOverlay.visible || kidsLock.visible || reminderCard.visible || recorder.recording && iptvScreen.visible) return
             console.info("Ambient mode: frame after", systemTools.idleSeconds(), "s")
             radioPlayer.visible && radioPlayer.close()
             frameScreen.open(root.menuFocus())
@@ -2679,6 +2750,9 @@ Rectangle {
 
     function goHomeScreen() {
         console.info("Home screen")
+        if (pickerMode === "settings") pickerMode = ""     // niet terug naar het menu
+        if (undoBar.visible) undoBar.close()
+        if (passwordBox.visible) passwordBox.close()
         if (sidebar.shown) sidebar.close()
         if (menu.visible) menu.close()
         if (streamScreen.visible) streamScreen.close()

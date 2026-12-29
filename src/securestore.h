@@ -11,6 +11,10 @@ namespace SecureStore {
 QVariant value(QSettings &settings, const QString &key, const QVariant &fallback = {});
 void setValue(QSettings &settings, const QString &key, const QVariant &value);
 void remove(QSettings &settings, const QString &key);
+// Alle instellingen als losse waarden, leesbaar (alleen voor in een bestand dat zelf versleuteld wordt), en weer terug;
+// bij het terugzetten worden de gevoelige waarden meteen voor deze pc versleuteld
+QByteArray exportSettings(const QString &iniFile);
+bool importSettings(const QString &iniFile, const QByteArray &data);
 // Voor de back-up (naar een andere pc): alle "_dpapi"-waarden in dit bestand weer leesbaar maken
 int unprotectFile(const QString &iniFile);
 // Hele bestanden (zenderlijst-cache, geplande opnames: daarin staan links met inloggegevens)

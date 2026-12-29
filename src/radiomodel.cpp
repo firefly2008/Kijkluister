@@ -276,6 +276,9 @@ void RadioModel::remove(int row)
     }
     beginResetModel();
     const int index = m_visible.at(row);
+    m_removed = m_stations.at(index);
+    m_removedIndex = index;
+    m_removedRow = row;
     if (m_stations.at(index).custom) {
         m_stations.removeAt(index);
         saveCustom();
@@ -295,6 +298,43 @@ void RadioModel::remove(int row)
     Q_EMIT countChanged();
     ++m_revision;
     Q_EMIT revisionChanged();
+}
+
+int RadioModel::undoHide()
+{
+    if (m_removedIndex < 0) {
+        return -1;
+    }
+    const Station station = m_removed;
+    const int at = m_removedIndex;
+    m_removedIndex = -1;
+    beginResetModel();
+    if (station.custom) {
+        const bool known = std::any_of(m_stations.cbegin(), m_stations.cend(), [&station](const Station &s) { return s.custom && s.name == station.name; });
+        if (!known) {
+            m_stations.insert(qMin(at, int(m_stations.size())), station);
+            saveCustom();
+        }
+    } else {
+        QSettings settings(appSettingsFile(), QSettings::IniFormat);
+        const QString key = profileKey(station.extra ? QStringLiteral("radio/shown") : QStringLiteral("radio/hidden"));
+        QStringList names = settings.value(key).toStringList();
+        names.removeAll(station.name);
+        if (station.extra) {
+            names.append(station.name);
+        }
+        settings.setValue(key, names);
+    }
+    rebuild();
+    endResetModel();
+    Q_EMIT countChanged();
+    ++m_revision;
+    Q_EMIT revisionChanged();
+    const int now = rowOfName(station.name);
+    const int to = qMin(m_removedRow, count() - 1);
+    move(now, to);     // doet niets als hij al goed staat
+    qInfo() << "Station back" << station.name << to;
+    return now < 0 ? -1 : to;
 }
 
 void RadioModel::restoreHidden()

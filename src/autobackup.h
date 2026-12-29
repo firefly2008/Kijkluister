@@ -17,5 +17,10 @@ bool due(const QString &dataDir, int days = 7);
 bool stage(const QString &dataDir, const QString &fileName);
 bool staged(const QString &dataDir);
 bool applyStaged(const QString &dataDir);
+// 4.32: back-up met een eigen wachtwoord (backupcrypt.h), ook op een andere pc terug te zetten. Zelfde inhoud.
+bool makePortable(const QString &dataDir, const QString &target, const QString &password);
+enum class Result { Ok, WrongPassword, NotABackup };
+// Openen met het wachtwoord en klaarzetten; bij de volgende start wordt hij toegepast
+Result stagePortable(const QString &dataDir, const QString &source, const QString &password);
 bool selfTest();
 }
