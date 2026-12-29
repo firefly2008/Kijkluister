@@ -261,7 +261,7 @@ void MusicLibrary::finished(const std::shared_ptr<Work> &work, const QList<Track
 
 void MusicLibrary::rebuild()
 {
-    QCollator order(QLocale(QLocale::Dutch));
+    QCollator order{QLocale{QLocale::Dutch}};
     order.setCaseSensitivity(Qt::CaseInsensitive);
     order.setNumericMode(true);
     std::sort(m_tracks.begin(), m_tracks.end(), [&order](const Track &a, const Track &b) {
