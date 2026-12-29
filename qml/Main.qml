@@ -26,7 +26,11 @@ Rectangle {
             event.accepted = true
             return
         }
-        const overlayOpen = iptvScreen.visible || libraryScreen.visible || frameScreen.visible || radioPlayer.visible || menu.visible
+        if (musicScreen.mediaKey(event.key)) {   // eigen muziek op de achtergrond
+            event.accepted = true
+            return
+        }
+        const overlayOpen = iptvScreen.visible || libraryScreen.visible || frameScreen.visible || radioPlayer.visible || musicScreen.visible || menu.visible
                             || picker.visible || welcomeOverlay.visible || addOverlay.visible || pinPad.visible || placesPicker.visible
                             || resumeScreen.visible || releaseInfo.visible || helpOverlay.visible || weatherOverlay.visible || teletextScreen.visible || streamScreen.visible || moreScreen.visible || powerOffCard.visible || youtubeScreen.visible || remoteOverlay.visible || kidsLock.visible
         // F3 (of Zoeken op de telefoon): zoekscherm
@@ -223,7 +227,7 @@ Rectangle {
     readonly property var webModels: [webVideo, webMusic, webPodcasts, webNews]
     // Rij "Verder kijken" verschijnt of verdwijnt: de rijen worden opnieuw gemaakt, focus terugzetten
     onSectionDefsChanged: Qt.callLater(() => {
-        if (!frameScreen.visible && !iptvScreen.visible && !libraryScreen.visible && !radioPlayer.visible && !weatherOverlay.visible && !teletextScreen.visible && !youtubeScreen.visible && !weatherLabel.activeFocus && root.currentSection === null
+        if (!frameScreen.visible && !iptvScreen.visible && !libraryScreen.visible && !radioPlayer.visible && !musicScreen.visible && !weatherOverlay.visible && !teletextScreen.visible && !youtubeScreen.visible && !weatherLabel.activeFocus && root.currentSection === null
                 && !quickRow.activeFocus && !tabList.activeFocus && !liveButton.activeFocus && !guideButton.activeFocus && !teletextButton.activeFocus
                 && !menu.visible && !welcomeOverlay.visible && !addOverlay.visible) {
             focusSection(0, 0, false)
@@ -242,7 +246,7 @@ Rectangle {
     function mouseActive() {
         // Muis boven een volledig scherm (schilderij, live tv, bibliotheek): de tegels
         // eronder mogen dan geen focus pakken, anders werken Esc/B niet meer
-        if (frameScreen.visible || iptvScreen.visible || libraryScreen.visible || radioPlayer.visible || weatherOverlay.visible || teletextScreen.visible || youtubeScreen.visible) {
+        if (frameScreen.visible || iptvScreen.visible || libraryScreen.visible || radioPlayer.visible || musicScreen.visible || weatherOverlay.visible || teletextScreen.visible || youtubeScreen.visible) {
             return false
         }
         return Date.now() - lastMouseMove < 400
@@ -272,7 +276,7 @@ Rectangle {
     // Achtergrond: neemt de kleur van de gekozen streamingdienst aan, naar onder donker
     Rectangle {
         anchors.fill: parent
-        visible: appModel.background === ""
+        visible: appModel.background === "" && !livingBackground.shown
         color: root.accent
         Behavior on color { ColorAnimation { duration: 450 } }
         // Meebewegende achtergrond: het logo van de gekozen tegel, groot en wazig (zoals Apple TV)
@@ -293,7 +297,7 @@ Rectangle {
         // Verborgen zolang een volledig scherm (tv, bibliotheek, schilderij, radio) open is.
         Item {
             anchors.fill: ambientIcon
-            visible: !(iptvScreen.visible || libraryScreen.visible || frameScreen.visible || radioPlayer.visible)
+            visible: !(iptvScreen.visible || libraryScreen.visible || frameScreen.visible || radioPlayer.visible || musicScreen.visible)
             layer.enabled: visible
             opacity: root.focusIcon !== "" ? 0.28 : 0
             Behavior on opacity { NumberAnimation { duration: 450 } }
@@ -611,7 +615,7 @@ Rectangle {
             return
         }
         // Een andere app of film: radio stoppen (bij het schilderij mag hij doorspelen)
-        if (radioPlayer.row >= 0 && path !== "bigscreen:frame") {
+        if ((radioPlayer.row >= 0 || musicScreen.active) && path !== "bigscreen:frame" && path !== "bigscreen:music") {
             radioPlayer.stopPlayback()
         }
         if (path !== "bigscreen:radio-now" && path !== "bigscreen:resume" && categoryOf(model) !== "") {
@@ -764,6 +768,7 @@ Rectangle {
     function commonMenuEntries() {
         return [
             { label: qsTr("🌙  Slaaptimer…") + (sleepTimer.active ? qsTr("  (nog %1)").arg(sleepTimer.remainingText) : ""), action: "sleep-menu" },
+            ...(playback.privateViewing ? [{ label: qsTr("Privé kijken uitzetten"), action: "private-off" }] : []),
             { label: qsTr("⚙  Instellingen…"), action: "personalize-menu" },
             { label: qsTr("Annuleren"), action: "" }
         ]
@@ -878,6 +883,29 @@ Rectangle {
         }
     }
 
+    // 4.30: bewegende achtergrond. Aan zolang er geen eigen foto is gekozen; uit te zetten bij Uiterlijk
+    readonly property string livingScene: {
+        settingsRevision
+        const chosen = String(appModel.setting("livingBackground", ""))
+        return chosen !== "" ? chosen : appModel.background !== "" || (selfTest !== "" && selfTest !== "living") ? "off" : "aurora"
+    }
+    // Staat er iets over de startpagina heen, of iets anders voorop, dan beweegt er niets
+    readonly property bool homeInFront: Qt.application.state === Qt.ApplicationActive && !homeBridge.external && !mpc.running
+        && !iptvScreen.visible && !libraryScreen.visible && !frameScreen.visible && !radioPlayer.visible && !musicScreen.visible && !weatherOverlay.visible
+        && !teletextScreen.visible && !youtubeScreen.visible && !streamScreen.visible && !moreScreen.visible && !resumeScreen.visible
+        && !podcastScreen.visible && !phoneMedia.visible
+    LivingBackground {
+        id: livingBackground
+        anchors.fill: parent
+        scene: root.livingScene
+        video: { root.settingsRevision; return appModel.setting("livingVideo", "") }
+        moving: root.homeInFront
+        onVideoFailed: {
+            appModel.setSetting("livingBackground", "aurora")
+            root.showToast(qsTr("Deze video kan niet worden afgespeeld"), 5000)
+        }
+    }
+
     ListModel {
         id: quickModel
         ListElement { label: qsTr("Zoeken"); code: 0xE721; uri: "search"; about: qsTr("Zoek apps, zenders, programma's, films en radio") }
@@ -944,6 +972,14 @@ Rectangle {
             anchors.rightMargin: root.unit * 2
             anchors.verticalCenter: parent.verticalCenter
             spacing: root.unit * 1.6
+            Text {
+                textFormat: Text.PlainText   // geen HTML uit zenderlijsten/gidsen uitvoeren
+                visible: playback.privateViewing
+                anchors.verticalCenter: parent.verticalCenter
+                text: qsTr("🔒 Privé")
+                color: "#ffb74d"
+                font.pixelSize: (root.unit * 2.4) * appModel.fontScale
+            }
             Text {
                 textFormat: Text.PlainText   // geen HTML uit zenderlijsten/gidsen uitvoeren
                 visible: sleepTimer.active
@@ -1242,8 +1278,27 @@ Rectangle {
                                           : appModel.setBackground(selectedFile)
             if (!ok) {
                 root.showToast(qsTr("Deze afbeelding kon niet gebruikt worden"))
+            } else if (purpose !== "icon") {
+                appModel.setSetting("livingBackground", "off")   // anders zie je de foto niet
             }
         }
+    }
+
+    // 4.30
+    FileDialog {
+        id: livingVideoDialog
+        title: qsTr("Video als achtergrond kiezen")
+        nameFilters: [qsTr("Video's (*.mp4 *.mkv *.mov *.webm *.avi *.m4v *.ts)")]
+        onAccepted: {
+            appModel.setSetting("livingVideo", String(selectedFile))
+            appModel.setSetting("livingCredit", "")
+            appModel.setSetting("livingBackground", "video")
+        }
+    }
+    FolderDialog {
+        id: musicFolderDialog
+        title: qsTr("Map met muziek kiezen")
+        onAccepted: music.addFolder(selectedFolder)
     }
 
     // 4.29: gedeelde map voor verder kijken op een andere pc
@@ -1442,14 +1497,15 @@ Rectangle {
         if (mode === "all" && vod.available && !profiles.kids) vod.prepare()
         if (mode === "all") youtubeFree.load()
         picker.busy = false
-        picker.iconScale = mode === "photo" ? 2 : 1
-        picker.voice = mode === "all" || mode === "radio" || mode === "photo"
+        picker.iconScale = mode === "photo" || mode === "living" ? 2 : 1
+        picker.voice = mode === "all" || mode === "radio" || mode === "photo" || mode === "living"
         picker.placeholder = mode === "radio" ? qsTr("Naam van de zender, bv. Omroep Gelderland")
                            : mode === "podcast" ? qsTr("Naam van de podcast, of een RSS-adres")
                            : mode === "photo" ? qsTr("Waar wil je een foto van? Bv. bos, zee, bergen")
+                           : mode === "living" ? qsTr("Waar wil je een video van? Bv. zee, bos, sneeuw")
                            : mode === "place" ? qsTr("Naam van je woonplaats")
                            : qsTr("Zoek een app, zender, programma, film of radiozender")
-        picker.pickLabel = mode === "radio" || mode === "podcast" ? qsTr("Toevoegen") : mode === "place" || mode === "photo" ? qsTr("Kiezen") : qsTr("Openen")
+        picker.pickLabel = mode === "radio" || mode === "podcast" ? qsTr("Toevoegen") : mode === "place" || mode === "photo" || mode === "living" ? qsTr("Kiezen") : qsTr("Openen")
         picker.emptyText = mode === "radio" ? qsTr("Geen zender gevonden. Probeer een ander woord.")
                          : mode === "podcast" ? qsTr("Geen podcast gevonden. Probeer een ander woord.") : qsTr("Niets gevonden")
         picker.open(title, focusItem, startText)
@@ -1690,6 +1746,9 @@ Rectangle {
                 radio.searchStations(q)
             } else if (root.pickerMode === "photo") {
                 photos.search(q)
+            } else if (root.pickerMode === "living") {
+                pixabayTimer.query = q         // pas zoeken als je even niet typt (Pixabay telt elke vraag)
+                pixabayTimer.restart()
             } else if (root.pickerMode === "name") {
                 picker.results = q.length > 0 ? [{ name: qsTr("Opslaan als “") + q + "”", detail: qsTr("Enter om het profiel te maken"), icon: "glyph:\uE77B" }] : []
             } else if (root.pickerMode === "place") {
@@ -1737,11 +1796,30 @@ Rectangle {
         }
         function onDownloaded(file, credit) {
             if (appModel.setBackground(file)) {
+                appModel.setSetting("livingBackground", "off")
                 picker.close()
                 root.showToast(qsTr("Nieuwe achtergrond. ") + credit, 6000)
             }
         }
         function onFailed(message) { root.showToast(message, 5000) }
+    }
+    Timer { id: pixabayTimer; property string query; interval: 600; onTriggered: if (root.pickerMode === "living") videoSearch.search(query) }
+    Connections {
+        target: videoSearch
+        function onResultsChanged() {
+            if (root.pickerMode !== "living") return
+            picker.busy = videoSearch.busy
+            picker.results = videoSearch.results.map(p => ({ name: p.name, detail: p.detail, icon: p.thumb }))
+        }
+        function onProgress(percent) { root.showToast(qsTr("Video wordt opgehaald… %1%").arg(percent), 20000) }
+        function onDownloaded(file, credit) {
+            appModel.setSetting("livingVideo", String(file))
+            appModel.setSetting("livingCredit", credit)
+            appModel.setSetting("livingBackground", "video")
+            if (root.pickerMode === "living" && picker.visible) picker.close()
+            root.showToast(qsTr("Nieuwe achtergrond. ") + credit, 6000)
+        }
+        function onFailed(message) { root.showToast(message, 6000) }
     }
     Connections {
         target: weather
@@ -1784,6 +1862,11 @@ Rectangle {
         if (pickerMode === "photo") {
             showToast(qsTr("Foto wordt opgehaald…"), 20000)
             photos.download(index)
+            return
+        }
+        if (pickerMode === "living") {
+            showToast(qsTr("Video wordt opgehaald…"), 20000)
+            videoSearch.download(index)
             return
         }
         if (pickerMode === "place") {
@@ -2275,14 +2358,15 @@ Rectangle {
         repeat: true
         running: updater.phase === "ready"
         onTriggered: {
-            const idle = !radioPlayer.active && !iptvScreen.visible && !libraryScreen.visible && !mpc.running && !recorder.recording
+            const idle = !radioPlayer.active && !musicScreen.active && !phoneMedia.visible && !iptvScreen.visible && !libraryScreen.visible && !mpc.running && !recorder.recording
                          && !homeBridge.external && !menu.visible && !picker.visible && !pinPad.visible && !frameScreen.visible
             if (idle) updater.installNow()
         }
     }
 
-    // Zwevende Home-knop bovenaan in het midden zolang een app of website voorop staat
+    // Zwevende Home-knop bovenaan, rechts van het midden, zolang een app of website voorop staat
     HomeButton {}
+    MousePointer {}
     IntroButton {}
     // 4.26: voorbeeld terwijl je bij Instellingen het uiterlijk van ondertitels kiest
     Rectangle {
@@ -2323,6 +2407,7 @@ Rectangle {
     // --- 4.24 ---
     PodcastScreen { id: podcastScreen }
     PhoneMedia { id: phoneMedia }
+    MusicScreen { id: musicScreen }
     WakeRadio { id: wakeRadio; root: root }
     Connections {
         target: remote
@@ -2417,6 +2502,8 @@ Rectangle {
         if (picker.visible) picker.close()
         if (pinPad.visible) pinPad.close()
         if (radioPlayer.visible) radioPlayer.close()
+        if (musicScreen.visible) musicScreen.close()
+        if (phoneMedia.visible) phoneMedia.close()
         if (iptvScreen.visible) iptvScreen.close()
         if (libraryScreen.visible) libraryScreen.close()
         if (frameScreen.visible) frameScreen.close()
@@ -2446,7 +2533,7 @@ Rectangle {
     Connections {
         target: recorder
         function onCleanupSuggested(count, reason) {
-            if (iptvScreen.visible || libraryScreen.visible || radioPlayer.visible || menu.visible) {
+            if (iptvScreen.visible || libraryScreen.visible || radioPlayer.visible || musicScreen.visible || menu.visible) {
                 return   // later nog eens (de opnemer vraagt het hooguit eens per dag)
             }
             settingsMenus.askCleanup(false)
@@ -2553,6 +2640,8 @@ Rectangle {
                 frameScreen.open(mediaGrid())
             } else if (target === "bigscreen:teletext") {
                 teletextScreen.open(mediaGrid(), false)
+            } else if (target === "bigscreen:music") {
+                musicScreen.open(mediaGrid())
             } else {
                 libraryScreen.open(target === "bigscreen:shows" ? "shows" : "movies", mediaGrid())
             }

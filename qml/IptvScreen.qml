@@ -21,6 +21,8 @@ FocusScope {
     property bool viaRelay: false
     property string relayUrl: ""
     property string relayFor: ""       // adres dat de doorgifte nu ophaalt
+    property string bufferUrl: ""      // 4.30: lokaal adres met voorraad (livebuffer.cpp)
+    property string bufferFor: ""
     // --- 4.27.1: reservezender ---
     property var home: ({})            // de gekozen zender; channel is de zender die nu echt speelt
     property var tried: []             // adressen die net niet lukten
@@ -254,6 +256,8 @@ FocusScope {
             if (onReserve) add(qsTr("Terug naar de gewone zender"), "home")
             else if (reserveNext([home.url]).url) add(qsTr("Reservezender proberen"), "reserve")
         }
+        add(qsTr("Verbindingsinfo: ") + settingsMenus.onOff(showConnection), "connection")
+        if (!profiles.kids) add(qsTr("Privé kijken: ") + settingsMenus.onOff(playback.privateViewing), "private")
         if (!profiles.kids) add(qsTr("Andere gids kiezen…"), "guidepick")
         add(qsTr("Openen in andere speler"), "external")
         menuUrl = home.url
@@ -344,6 +348,8 @@ FocusScope {
         }
         const row = iptv.rowOf(menuUrl)
         if (action === "live") goLive()
+        else if (action === "connection") showConnection = !showConnection
+        else if (action === "private") settingsMenus.togglePrivate()
         else if (action === "guidepick") channelEditor.pickGuide(menuUrl, playerView)
         else if (action === "edit") channelEditor.open(menuUrl, grid)
         else if (action === "gridmove") {
@@ -840,6 +846,8 @@ FocusScope {
     }
     // --- 4.27.1: reservezender: dezelfde zender op een ander adres (iptvreserve.cpp) ---
     property int stalls: 0
+    property bool showConnection: false        // 4.30: verbindingsinfo in beeld (Menu, of V); blijft aan bij zappen
+    readonly property alias connection: connectionInfo   // test
     function resetWatch() {
         steadySeconds = 0
         stuckSeconds = 0
@@ -883,6 +891,7 @@ FocusScope {
         onTriggered: {
             if (tv.player.position !== tv.lastPosition) {
                 tv.lastPosition = tv.player.position
+                if (tv.stuckSeconds >= 2) console.info("IPTV: picture froze for", tv.stuckSeconds, "s")
                 tv.stuckSeconds = 0
                 tv.steadySeconds += 1
                 if (tv.steadySeconds > 20) tv.stalls = 0
@@ -997,7 +1006,16 @@ FocusScope {
             stopRelay()      // de opname heeft de verbinding
         }
         return recorder.recording && recorder.url === url && recorder.relayUrl !== ""
-               ? recorder.relayUrl + "?overrun_nonfatal=1&fifo_size=1000000&timeout=15000000" : url
+               ? recorder.relayUrl + "?overrun_nonfatal=1&fifo_size=1000000&timeout=15000000" : bufferedSource(url)
+    }
+    // Zelfde zender = zelfde adres: opnieuw verbinden hoeft geen nieuw adres, en een lopende zender blijft staan
+    function bufferedSource(url) {
+        if (!playback.liveBuffer) return url
+        if (bufferFor !== url) {
+            bufferUrl = liveBuffer.serve(url)
+            bufferFor = url
+        }
+        return bufferUrl !== "" ? bufferUrl : url
     }
 
     Connections {
@@ -1056,6 +1074,11 @@ FocusScope {
         displayMode.restore()
         if (player) {
             player.stop()
+        }
+        if (bufferFor !== "") {
+            bufferFor = ""
+            bufferUrl = ""
+            liveBuffer.stop()
         }
         if (playing) {
             playing = false
@@ -1505,6 +1528,7 @@ FocusScope {
             sourceComponent: Item {
                 property alias mediaPlayer: mediaPlayer
                 readonly property int pictureHeight: video.sourceRect.height
+                readonly property var sink: video.videoSink
                 MediaPlayer {
                     id: mediaPlayer
                     audioOutput: AudioOutput { volume: loudness.gain }
@@ -1631,6 +1655,20 @@ FocusScope {
             fillMode: Image.PreserveAspectFit
             cache: false
         }
+        // 4.30: hapert het, en ligt dat aan de aanbieder?
+        ConnectionInfo {
+            id: connectionInfo
+            unit: tv.unit
+            visible: tv.showConnection && tv.playing && tv.errorText === "" && !tv.retrying
+            player: tv.player
+            sink: playerLoader.item ? playerLoader.item.sink : null
+            buffered: tv.bufferFor !== "" && tv.bufferUrl !== "" && !tv.tsMode && !tv.replayMode && tv.player !== null && String(tv.player.source) === tv.bufferUrl
+            anchors.top: parent.top
+            anchors.left: parent.left
+            anchors.margins: tv.unit * 3
+            z: 5
+        }
+
         // 4.24: pauze / achter op live
         Rectangle {
             visible: tv.tsMode
@@ -1908,6 +1946,9 @@ FocusScope {
             } else if (event.key === Qt.Key_End && (tv.tsMode || tv.replayMode)) {
                 tv.goLive()
                 tv.toast(qsTr("Live"))
+                event.accepted = true
+            } else if (event.key === Qt.Key_V) {
+                tv.showConnection = !tv.showConnection
                 event.accepted = true
             } else if (event.key === Qt.Key_T) {
                 tv.teletextRequested(playerView)

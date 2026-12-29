@@ -18,6 +18,8 @@ class Playback : public QObject
 {
     Q_OBJECT
     Q_PROPERTY(bool loudness READ loudness WRITE setLoudness NOTIFY changed)
+    Q_PROPERTY(bool liveBuffer READ liveBuffer WRITE setLiveBuffer NOTIFY changed)   // voorraad voor live tv (livebuffer.cpp)
+    Q_PROPERTY(bool privateViewing READ privateViewing WRITE setPrivateViewing NOTIFY changed)   // 4.30: tot je het uitzet of Kijkluister opnieuw start
     Q_PROPERTY(QString subSize READ subSize NOTIFY changed)               // small, normal, large, xlarge
     Q_PROPERTY(QString subColor READ subColor NOTIFY changed)             // white, yellow, green, cyan
     Q_PROPERTY(QString subBackground READ subBackground NOTIFY changed)   // none, half, black
@@ -33,6 +35,12 @@ public:
 
     bool loudness() const;
     void setLoudness(bool on);
+    bool liveBuffer() const;
+    void setLiveBuffer(bool on);
+    bool privateViewing() const { return m_private; }
+    void setPrivateViewing(bool on);
+    // Voor alles wat iets onthoudt (kijkgeschiedenis, Verder kijken, gezien, Vaak gebruikt)
+    static bool isPrivate() { return instance() && instance()->m_private; }
     QString subSize() const;
     QString subColor() const;
     QString subBackground() const;
@@ -65,4 +73,5 @@ private:
     void set(const QString &key, const QVariant &value);
 
     QSettings m_settings;
+    bool m_private = false;   // bewust niet bewaard
 };

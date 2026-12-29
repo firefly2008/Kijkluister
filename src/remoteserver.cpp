@@ -71,6 +71,7 @@ input{flex:1;min-width:0;border:0;border-radius:14px;background:#22262e;color:#f
 #hint{display:none;width:284px;background:#1d2026;border:1px solid #3d6fb4;border-radius:14px;padding:12px 38px 12px 14px;margin-bottom:14px;font-size:14px;line-height:1.4;color:#d4d7dc;position:relative}
 #hint button{position:absolute;right:6px;top:6px;width:28px;height:28px;font-size:16px;background:none}
 .upl{display:flex;align-items:center;justify-content:center;width:284px;height:56px;margin-top:10px;border-radius:14px;background:#22262e;font-size:17px}
+#tp{width:284px;height:300px;margin-top:10px;border-radius:18px;background:#1d2026;border:1px solid #3d6fb4;color:#8a8f98;font-size:14px;line-height:1.4;text-align:center;padding:20px;box-sizing:border-box;touch-action:none}#tp[hidden]{display:none}
 .upl{color:#fff;text-decoration:none;flex:none}.upl[hidden]{display:none}
 .upl:active{background:#3d6fb4}
 </style></head><body>
@@ -84,6 +85,8 @@ input{flex:1;min-width:0;border:0;border-radius:14px;background:#22262e;color:#f
 <div class="row"><button data-k="back">↩ Terug</button><button data-k="home">⌂ Home</button><button data-k="menu">☰ Menu</button></div>
 <div class="row"><button data-k="voldown">🔉</button><button data-k="playpause">⏯</button><button data-k="volup">🔊</button></div>
 <div class="row"><button data-k="mute">🔇</button><button data-k="search">🔍 Zoek</button><button data-k="backspace">⌫</button></div>
+<button class="upl" id="mb">🖱 Muis</button>
+<div id="tp" hidden>Veeg om te bewegen, tik om te klikken. Met twee vingers schuif je de pagina.</div>
 <div class="type"><input id="t" placeholder="Typen…" autocomplete="off"><button id="send">Stuur</button></div>
 <a class="upl" id="tv" href="/tv" hidden>📺 Tv kijken op dit apparaat</a>
 <label class="upl">📷 Foto of video op de tv<input id="f" type="file" accept="image/*,video/*" multiple hidden></label>
@@ -121,6 +124,16 @@ if(['up','down','left','right','voldown','volup','backspace'].includes(k))t=setT
 ['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>{clearTimeout(t);t=null}))});
 const i=document.getElementById('t');function go(){if(i.value){send('/t',i.value);i.value=''}}
 document.getElementById('send').onclick=go;i.addEventListener('keydown',e=>{if(e.key==='Enter')go()});
+// 4.30: muisvlak. Bewegingen optellen en pas sturen als het vorige bericht aan is gekomen
+const tp=document.getElementById('tp');document.getElementById('mb').onclick=()=>{tp.hidden=!tp.hidden;if(!tp.hidden)tp.scrollIntoView({block:'end'})};
+let mx=0,my=0,sy=0,clicks=0,busy=false;const touch=new Map();let start=0,far=0,two=false;
+function flush(){if(busy)return;let b='';if(clicks){if(mx||my){b='m,'+mx.toFixed(1)+','+my.toFixed(1);mx=my=0}else{b='c';clicks--}}
+else if(mx||my){b='m,'+mx.toFixed(1)+','+my.toFixed(1);mx=my=0}else if(Math.abs(sy)>=24){const n=Math.trunc(sy/24);b='s,'+n;sy-=n*24}
+if(!b)return;busy=true;fetch('/m?c='+encodeURIComponent(c),{method:'POST',body:b}).then(r=>state(r.status!==403,r.status===403?T.wrong:'')).catch(()=>{mx=my=sy=clicks=0;state(false,T.off)}).finally(()=>{busy=false;flush()})}
+tp.addEventListener('pointerdown',e=>{e.preventDefault();tp.setPointerCapture(e.pointerId);if(!touch.size){start=Date.now();far=0;two=false}touch.set(e.pointerId,[e.clientX,e.clientY]);if(touch.size>1)two=true});
+tp.addEventListener('pointermove',e=>{const p=touch.get(e.pointerId);if(!p)return;const dx=e.clientX-p[0],dy=e.clientY-p[1];touch.set(e.pointerId,[e.clientX,e.clientY]);far+=Math.abs(dx)+Math.abs(dy);
+if(two)sy+=dy/touch.size;else if(far>6){const f=2.2+Math.min(4,Math.hypot(dx,dy)/6);mx+=dx*f;my+=dy*f}flush()});
+['pointerup','pointercancel'].forEach(ev=>tp.addEventListener(ev,e=>{if(!touch.delete(e.pointerId)||touch.size)return;if(ev==='pointerup'&&!two&&far<=10&&Date.now()-start<400){navigator.vibrate&&navigator.vibrate(12);clicks++;flush()}}));
 // Foto's en video's van de telefoon op de tv (een voor een versturen)
 const f=document.getElementById('f');f.onchange=async()=>{for(const file of f.files){s.textContent='Versturen: '+file.name+'…';
 try{const r=await fetch('/u?c='+encodeURIComponent(c)+'&n='+encodeURIComponent(file.name),{method:'POST',body:file});
@@ -564,7 +577,7 @@ void RemoteServer::handle(QTcpSocket *socket)
         handleTv(socket, method, url, body, english);
         return;
     }
-    if (method != "POST" || (path != QLatin1String("/k") && path != QLatin1String("/t"))) {
+    if (method != "POST" || (path != QLatin1String("/k") && path != QLatin1String("/t") && path != QLatin1String("/m"))) {
         respond(socket, 404, "text/plain", "niet gevonden");
         return;
     }
@@ -580,7 +593,12 @@ void RemoteServer::handle(QTcpSocket *socket)
         qInfo() << "Remote: phone connected" << ip;
         Q_EMIT clientsChanged();
     }
-    if (path == QLatin1String("/t")) {
+    if (path == QLatin1String("/m")) {
+        if (HomeBridge *home = HomeBridge::instance()) {
+            home->phonePointer(QString::fromLatin1(body.left(64)));
+        }
+        respond(socket, 200, "text/plain", "ok");
+    } else if (path == QLatin1String("/t")) {
         typeText(QString::fromUtf8(body).left(200));
         respond(socket, 200, "text/plain", "ok");
     } else {

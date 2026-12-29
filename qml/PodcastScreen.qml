@@ -112,7 +112,7 @@ FocusScope {
             return
         }
         if (!player.seekable) return
-        player.position = Math.max(0, Math.min(player.duration > 0 ? player.duration - 1000 : player.position + deltaMs, player.position + deltaMs))
+        player.position = Math.max(1, Math.min(player.duration > 0 ? player.duration - 1000 : player.position + deltaMs, player.position + deltaMs))
     }
 
     Timer { id: seekTimer; interval: 450; onTriggered: { const to = screen.seekTarget; screen.startAt(to) } }
@@ -125,6 +125,8 @@ FocusScope {
             if ((mediaStatus === MediaPlayer.LoadedMedia || mediaStatus === MediaPlayer.BufferedMedia) && screen.resumeAt > 0 && seekable) {
                 position = screen.resumeAt
                 screen.resumeAt = 0
+            } else if (mediaStatus === MediaPlayer.LoadedMedia && position === 0 && seekable) {
+                position = 1   // Qt 6.8: een mp3 met een hoes erin blijft anders op 0 staan (geen tijd, geen plek onthouden)
             }
             if (mediaStatus === MediaPlayer.EndOfMedia) {
                 // Verbinding onderweg verbroken (bijvoorbeeld na een lange pauze): verder waar je was

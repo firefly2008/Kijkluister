@@ -2,13 +2,15 @@
 // - Home-toets van een (Bluetooth-)afstandsbediening of toetsenbord (VK_BROWSER_HOME), overal
 // - Terug-toets van de afstandsbediening (VK_BROWSER_BACK) vasthouden; kort = vorige pagina
 // - Esc een seconde ingedrukt houden (kort Esc blijft van de app: bv. volledig scherm verlaten)
-// - een Home-knop bovenaan in het midden (ons eigen zwevende venster) zolang een app of website voorop staat,
+// - een Home-knop bovenaan, rechts van het midden (ons eigen zwevende venster) zolang een app of website voorop staat,
 //   in plaats van de grijze titelbalk van de browser
 // Een browservenster of MPC-HC wordt daarbij gesloten; een ander programma geminimaliseerd.
 // SPDX-License-Identifier: GPL-2.0-or-later
 #pragma once
 
+#include <QElapsedTimer>
 #include <QObject>
+#include <QPoint>
 #include <QTimer>
 
 class QWindow;
@@ -18,6 +20,13 @@ class HomeBridge : public QObject
     Q_OBJECT
     Q_PROPERTY(bool external READ external NOTIFY changed)       // er staat een app/website voorop
     Q_PROPERTY(bool showButton READ showButton NOTIFY changed)   // Home-knop tonen
+    Q_PROPERTY(bool justOpened READ justOpened NOTIFY changed)   // eerste seconden na het openen: uitleg bij de knop
+    // 4.30: muisstand voor websites. OK vasthouden of Menu zet hem aan en uit; pijltjes bewegen de aanwijzer, OK klikt.
+    // De stick van een controller en het muisvlak op de telefoon bewegen hem ook
+    Q_PROPERTY(bool mouseEnabled READ mouseEnabled WRITE setMouseEnabled NOTIFY mouseChanged)
+    Q_PROPERTY(bool mouseMode READ mouseMode NOTIFY mouseChanged)
+    Q_PROPERTY(bool pointerShown READ pointerShown NOTIFY mouseChanged)   // onze grote aanwijzer tonen
+    Q_PROPERTY(QPoint pointer READ pointer NOTIFY pointerMoved)
 
 public:
     explicit HomeBridge(QWindow *main, QObject *parent = nullptr);
@@ -25,6 +34,21 @@ public:
 
     bool external() const { return m_external; }
     bool showButton() const { return m_showButton; }
+    bool justOpened() const { return m_justOpened; }
+
+    bool mouseEnabled() const { return m_mouseEnabled; }
+    void setMouseEnabled(bool on);
+    bool mouseMode() const { return m_mouseMode; }
+    Q_INVOKABLE void setMouseMode(bool on);
+    bool pointerShown() const { return m_pointerShown; }
+    QPoint pointer() const { return m_pointer; }
+    bool browserInFront() const { return m_external && m_browserFront; }
+    void movePointer(double dx, double dy);        // in beeldpunten van een scherm van 1080 hoog
+    void clickPointer();
+    void wheel(int steps);                         // + = omhoog
+    void stick(double x, double y, double scroll); // controller, elke 16 ms; -1..1
+    void phonePointer(const QString &command);     // "m,dx,dy", "c" of "s,stappen"
+    Q_INVOKABLE void testMouse();
 
     // Na het openen van een app/website/film aanroepen. returnHere (trailer): leave() gaat terug naar het scherm
     // waar je was; backLeaves: kort Terug of Esc doet dat ook, in plaats van de vorige pagina
@@ -61,10 +85,38 @@ public:
 Q_SIGNALS:
     void changed();
     void homeRequested();
+    void mouseChanged();
+    void pointerMoved();
+    void mouseToggled(bool on);                  // door de kijker aan- of uitgezet: uitleg in beeld
     void returned();                             // Kijkluister staat weer voorop, zelfde scherm
     void volumeChanged(int level, bool muted);   // level 0-100
 
 private:
+    bool mouseKeyEvent(unsigned long vk, bool down);
+    void arrowKey(int direction, bool down);
+    void arrowTick();
+    void showPointer();
+
+    bool m_justOpened = false;
+    bool m_mouseEnabled = true;
+    bool m_mouseMode = false;
+    bool m_browserFront = false;
+    bool m_pointerShown = false;
+    QPoint m_pointer;
+    QTimer m_pointerHide;
+    QTimer m_arrowTimer;
+    QElapsedTimer m_arrowHeld;
+    int m_arrows = 0;            // bits: links 1, omhoog 2, rechts 4, omlaag 8
+    int m_arrowKeys = 0;         // idem, zoals de toetshook ze ziet (loopt voor op m_arrows)
+    int m_edgeTicks = 0;
+    double m_restX = 0, m_restY = 0, m_restScroll = 0;
+    QTimer m_okHold;
+    bool m_okDown = false;
+    bool m_okFired = false;
+    bool m_menuKeyDown = false;
+    int m_clicks = 0, m_enters = 0;   // voor de zelftest
+    bool m_mouseTest = false;
+
     void poll();
     void closeExternal();
     void setShowButton(bool show);

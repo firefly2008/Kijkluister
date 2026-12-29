@@ -65,6 +65,10 @@ Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -Win
 ; Telefoon als afstandsbediening (staat standaard uit, werkt alleen met de code): binnenkomend toestaan zonder Windows-melding
 Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=""Kijkluister afstandsbediening"""; Flags: runhidden waituntilterminated
 Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall add rule name=""Kijkluister afstandsbediening"" dir=in action=allow protocol=TCP localport=8642-8651 program=""{app}\{#AppExe}"" profile=private,domain"; Flags: runhidden waituntilterminated
+; Casten vanaf de telefoon (staat standaard uit, alleen thuisnetwerk): vinden (UDP 1900) en besturen
+Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=""Kijkluister casten"""; Flags: runhidden waituntilterminated
+Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall add rule name=""Kijkluister casten"" dir=in action=allow protocol=TCP localport=8652-8661 program=""{app}\{#AppExe}"" remoteip=localsubnet profile=private,domain"; Flags: runhidden waituntilterminated
+Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall add rule name=""Kijkluister casten"" dir=in action=allow protocol=UDP localport=1900 program=""{app}\{#AppExe}"" remoteip=localsubnet profile=private,domain"; Flags: runhidden waituntilterminated
 Filename: "{app}\vc_redist.x64.exe"; Parameters: "/install /quiet /norestart"; StatusMsg: "Microsoft Visual C++ runtime installeren..."; Flags: waituntilterminated skipifdoesntexist
 Filename: "{app}\{#AppExe}"; Description: "{#AppName} nu starten"; Flags: nowait postinstall skipifsilent unchecked
 ; Bijwerken vanuit Kijkluister zelf: na de stille installatie meteen weer starten
@@ -73,6 +77,7 @@ Filename: "{app}\{#AppExe}"; Flags: nowait runasoriginaluser; Check: IsRelaunch
 [UninstallRun]
 Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File ""{app}\register-update-task.ps1"" -Remove"; Flags: runhidden waituntilterminated; RunOnceId: "KijkluisterUpdateTask"
 Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=""Kijkluister afstandsbediening"""; Flags: runhidden waituntilterminated; RunOnceId: "KijkluisterFirewall"
+Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=""Kijkluister casten"""; Flags: runhidden waituntilterminated; RunOnceId: "KijkluisterCastFirewall"
 Filename: "{sys}\reg.exe"; Parameters: "delete HKCU\Software\Microsoft\Windows\CurrentVersion\Run /v Kijkluister /f"; Flags: runhidden waituntilterminated; RunOnceId: "KijkluisterAutostart"
 
 [UninstallDelete]

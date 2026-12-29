@@ -12,6 +12,9 @@
              501 breekt de eerste download halverwege af, 503 is een beveiligde mp4, 504 geeft een afspeellijst
 /uitval.m3u  zenders die niet werken (404), blijven hangen of eigen koppen vragen (#EXTVLCOPT)
 /tweede.m3u  een tweede aanbieder met dezelfde zenders, die wel werken
+/pixabay/    nagebootst antwoord van Pixabay (4.30)
+/muziek.txt  de map met muziekbestanden voor Mijn muziek (4.30)
+/hapert.m3u  een zender die elke 8 seconden 2,5 seconde stokt en het gemiste dan ineens nastuurt (4.30)
 /beheer.m3u  zenderbeheer: versies van een zender, een dode en een geweigerde, Spaanse categorieën en een aanbieder die er uit ligt
 """
 import datetime
@@ -23,6 +26,7 @@ import struct
 import subprocess
 import sys
 import time
+import urllib.parse
 import zlib
 
 # Een effen oranje plaatje van 64 x 64
@@ -204,6 +208,7 @@ def guide(base):
 class Handler(http.server.BaseHTTPRequestHandler):
     data = b""
     film = b""
+    music = ""
     broken = False
     log = ""
 
@@ -281,6 +286,23 @@ class Handler(http.server.BaseHTTPRequestHandler):
                                   '#EXTINF:-1 group-title="Uitval",Hapert TV', f"{base}/stil/2.ts",
                                   '#EXTINF:-1 group-title="Uitval",Koppen TV', "#EXTVLCOPT:http-user-agent=Testspeler/1.0",
                                   "#EXTVLCOPT:http-referrer=http://voorbeeld.test/", f"{base}/koppen/3.ts"]).encode(), "audio/x-mpegurl")
+        elif path == "/pixabay/":
+            asked = urllib.parse.parse_qs(query)
+            self.note("pixabay " + query)
+            if asked.get("key") != ["test+sleutel"]:
+                self.send_error(400)
+            elif asked.get("q") == ["golven & zee"] and asked.get("safesearch") == ["true"]:
+                size = lambda n, s: {"url": f"{base}/movie/u/w/{n}.mkv", "width": 1920, "height": 1080, "size": s, "thumbnail": f"{base}/logo.png"}
+                self.reply(json.dumps({"total": 2, "totalHits": 2, "hits": [
+                    {"id": 77, "tags": "golven, zee, strand, zon", "duration": 20, "user": "Noor", "videos": {"large": {"url": "", "size": 0}, "medium": size(502, 900000000), "small": size(501, 5000)}},
+                    {"id": 78, "tags": "vreemd", "duration": 5, "user": "X", "videos": {"medium": {"url": "http://elders.test/a.mp4", "size": 5}}}]}).encode(), "application/json")
+            else:
+                self.reply(b'{"total":0,"totalHits":0,"hits":[]}', "application/json")
+        elif path == "/muziek.txt":
+            self.reply(os.path.abspath(Handler.music).replace("\\", "/").encode("utf-8"), "text/plain; charset=utf-8")
+        elif path == "/hapert.m3u":
+            self.reply("\n".join(["#EXTM3U", '#EXTINF:-1 group-title="Hapert",Stokkende zender', f"{base}/hapert/1.ts",
+                                  '#EXTINF:-1 group-title="Hapert",Zonder naam', f"{base}/hapert/2"]).encode(), "audio/x-mpegurl")
         elif path == "/beheer.m3u":
             rows = [f'#EXTM3U url-tvg="{base}/gids.xml"']
             for group, name, address in [("NL | BEHEER", "NL: Alfa SD", f"{base}/live/1.ts?a"), ("NL | BEHEER", "NL: Dood TV", f"{base}/dood/9.ts"),
@@ -322,7 +344,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
         elif path == "/koppen/3.ts" and (self.headers.get("User-Agent") != "Testspeler/1.0" or self.headers.get("Referer") != "http://voorbeeld.test/"):
             self.note("koppen fout " + str(self.headers.get("User-Agent")))
             self.send_error(403)
-        elif re.match(r"^/(live|timeshift|stil|koppen)/.*\.ts$", path):
+        elif re.match(r"^/(live|timeshift|stil|koppen|hapert)/.*\.ts$|^/hapert/2$", path):
             archive = "utc=" in query or path.startswith("/timeshift/")
             self.note(("archief " if archive else "live ") + self.path)
             self.send_response(200)
@@ -337,7 +359,11 @@ class Handler(http.server.BaseHTTPRequestHandler):
                             break
                         continue
                     # Drie seconden voorsprong, daarna op ware snelheid
-                    allowed = int((time.time() - begin + 3) * rate) // 188 * 188
+                    ahead = time.time() - begin + 3
+                    if path.startswith("/hapert/"):
+                        run = time.time() - begin
+                        ahead = 0.4 + (run // 8 * 8 + 5.5 if run % 8 > 5.5 else run)
+                    allowed = int(ahead * rate) // 188 * 188
                     if allowed > sent:
                         self.wfile.write(Handler.data[sent:allowed])
                         sent = min(allowed, len(Handler.data))
@@ -349,12 +375,33 @@ class Handler(http.server.BaseHTTPRequestHandler):
             self.send_error(404)
 
 
+def make_music(ffmpeg, folder):
+    """Muziek voor de test van 4.30: elk soort bestand met gegevens erin, en een zonder (dan tellen de mappen)."""
+    root = os.path.join(folder, "muziek")
+    cover = os.path.join(folder, "hoes.jpg")
+    run = lambda *a: subprocess.run([ffmpeg, "-v", "error", "-y", *a], check=True)
+    run("-f", "lavfi", "-i", "color=c=orange:s=300x300", "-frames:v", "1", cover)
+    tone = ["-f", "lavfi", "-i", "sine=frequency=330"]
+    tags = lambda n, title: ["-metadata", "title=" + title, "-metadata", "artist=De Proefband", "-metadata", "album=Eerste plaat", "-metadata", "album_artist=De Proefband",
+                             "-metadata", "date=1987", "-metadata", f"track={n}/5"]
+    os.makedirs(os.path.join(root, "Losse", "Oefenalbum"), exist_ok=True)
+    os.makedirs(os.path.join(root, "plaat"), exist_ok=True)
+    run(*tone, "-i", cover, "-map", "0", "-map", "1", "-t", "6", "-c:v", "mjpeg", "-disposition:v", "attached_pic", *tags(1, "Één met een hoes"), os.path.join(root, "plaat", "z.mp3"))
+    for n, (name, title) in enumerate([("y.flac", "Twee"), ("x.m4a", "Drie"), ("w.opus", "Vier"), ("v.wma", "Vijf")], 2):
+        run(*tone, "-t", "6", *tags(n, title), os.path.join(root, "plaat", name))
+    run(*tone, "-t", "6", os.path.join(root, "Losse", "Oefenalbum", "03 - Zonder_gegevens.wav"))
+    with open(os.path.join(root, "plaat", "kapot.mp3"), "wb") as f:
+        f.write(b"ID3\x03\0\0\x7f\x7f\x7f\x7fTIT2" + b"\xff" * 300)
+    return root
+
+
 def main():
     ffmpeg, folder = sys.argv[1], sys.argv[2]
     port = int(sys.argv[3]) if len(sys.argv) > 3 else 18090
     os.makedirs(folder, exist_ok=True)
     Handler.data = make_channel(ffmpeg, folder)
     Handler.film = make_film(ffmpeg, folder)
+    Handler.music = make_music(ffmpeg, folder)
     Handler.log = os.path.join(folder, "aanvragen.log")
     open(Handler.log, "w").close()
     server = http.server.ThreadingHTTPServer(("127.0.0.1", port), Handler)

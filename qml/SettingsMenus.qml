@@ -60,6 +60,7 @@ QtObject {
             menu.open(qsTr("Uiterlijk"), [
                 { label: qsTr("Layout: ") + (root.layoutName === "tabs" ? qsTr("tabbladen") : qsTr("klassiek")), action: "layout" },
                 { label: qsTr("Thema: ") + root.skinLabel(), action: "skin" },
+                { label: qsTr("Bewegende achtergrond: ") + livingLabel(root.livingScene), action: "living" },
                 { label: qsTr("Achtergrond wijzigen…"), action: "background-menu" },
                 { label: qsTr("Tekstgrootte: ") + (appModel.fontScale > 1 ? qsTr("groter") : qsTr("normaal")), action: "font-scale" },
                 { label: qsTr("Grote naam en logo linksboven: ") + (appModel.showHero ? qsTr("tonen") : qsTr("verbergen")), action: "toggle-hero" },
@@ -76,6 +77,7 @@ QtObject {
                 { label: qsTr("Profielen: ") + profiles.currentName, action: "profiles" },
                 { label: qsTr("Bij opstarten vragen wie er kijkt: ") + onOff(systemTools.globalSetting("askProfile", true)), action: "ask-profile" },
                 { label: qsTr("Kinderslot: ") + onOff(parental.enabled), action: "parental" },
+                ...(profiles.kids ? [] : [{ label: qsTr("Privé kijken: ") + onOff(playback.privateViewing), action: "private" }]),
                 { label: qsTr("Kijktijd per dag") + (profiles.kids ? "" : qsTr(" (kinderprofiel)")) + ": " + kidsLimitLabel(), action: "kids-limit" },
                 back
             ], root.menuFocus(), qsTr("Met kinderslot aan vragen deze instellingen de pincode."))
@@ -85,9 +87,11 @@ QtObject {
                 { label: qsTr("Maximaal volume 's nachts (22–7 uur): ") + nightVolumeLabel(), action: "night-volume" },
                 { label: qsTr("Tv-afstandsbediening (HDMI-CEC)…"), action: "cec" },
                 { label: qsTr("Telefoon als afstandsbediening: ") + onOff(remote.enabled), action: "remote" },
+                { label: qsTr("Casten vanaf je telefoon (DLNA): ") + onOff(castReceiver.enabled), action: "cast" },
                 { label: qsTr("Verder kijken op een andere pc: ") + onOff(watchSync.folder !== ""), action: "sync" },
                 { label: qsTr("Tv kijken op telefoon of andere pc: ") + onOff(remote.watchEnabled), action: "watch-devices" },
                 { label: qsTr("Terug naar de startpagina met Esc: ") + escModeLabel(), action: "esc-mode" },
+                { label: qsTr("Muisstand voor websites (OK vasthouden): ") + onOff(homeBridge.mouseEnabled), action: "mouse-mode" },
                 { label: qsTr("Beeldfrequentie aanpassen aan de video: ") + onOff(displayMode.enabled()), action: "match-rate" },
                 { label: qsTr("Windows: wifi, bluetooth, beeld en geluid…"), action: "windows" },
                 back
@@ -110,6 +114,7 @@ QtObject {
         } else if (group === "tv") {
             menu.open(qsTr("Tv, opnames en sleutels"), [
                 { label: qsTr("Infobalk tijdens het kijken: ") + infoSeconds + qsTr(" seconden"), action: "info-seconds" },
+                { label: qsTr("Buffer tegen haperen (live tv): ") + onOff(playback.liveBuffer), action: "live-buffer" },
                 { label: qsTr("Reservezender als een zender uitvalt: ") + onOff(reserveOn), action: "reserve" },
                 { label: qsTr("Zender valt uit, ook aanbieden: ") + webVideo.liveServices().filter(s => s.on).length + qsTr(" diensten"), action: "live-services" },
                 { label: qsTr("Opnemen: eerder beginnen: ") + recorder.marginBefore + qsTr(" min"), action: "margin-before" },
@@ -119,7 +124,7 @@ QtObject {
                 { label: qsTr("Aanbevelingen op basis van wat je kijkt: ") + onOff(iptv.recommendEnabled), action: "recommend" },
                 { label: qsTr("Kijkgeschiedenis wissen"), action: "history-clear" },
                 { label: qsTr("Mijn diensten: ") + webVideo.directServices().filter(s => s.on).length + qsTr(" aan"), action: "direct" },
-                { label: qsTr("Sleutels voor films en foto's (TMDB, Movie of the Night, OpenSubtitles, Unsplash)…"), action: "keys" },
+                { label: qsTr("Sleutels voor films en foto's (TMDB, Movie of the Night, OpenSubtitles, Unsplash, Pixabay)…"), action: "keys" },
                 back
             ], root.menuFocus())
         } else {
@@ -148,6 +153,26 @@ QtObject {
         const on = !webVideo.directServices().find(s => s.name === name).on
         webVideo.setDirect(name, on)
         root.showToast((on ? qsTr("Achter de tegel %1 staat nu het overzicht van die dienst") : qsTr("De extra tegels van %1 zijn weg")).arg(name), 4000)
+    }
+
+    // --- 4.30 ---
+    function livingLabel(id) {
+        return ({ off: qsTr("uit"), aurora: qsTr("noorderlicht"), sea: qsTr("zee bij zonsondergang"), clouds: qsTr("wolken"), lights: qsTr("zachte lichtjes"), video: qsTr("eigen video") })[id] || id
+    }
+    function openLivingMenu() {
+        const now = root.livingScene, credit = appModel.setting("livingCredit", "")
+        menu.open(qsTr("Bewegende achtergrond"), ["off", "aurora", "sea", "clouds", "lights"].map(id => ({ label: (id === now ? "✓  " : "      ") + livingLabel(id), action: "living-set:" + id }))
+                  .concat([{ label: (now === "video" ? "✓  " : "      ") + qsTr("eigen video kiezen…"), action: "living-video" },
+                           { label: "      " + qsTr("gratis video van Pixabay zoeken…"), action: "living-pixabay" }, { label: qsTr("Terug"), action: "grp:look" }]), root.menuFocus(),
+                  qsTr("Beweegt alleen als je op de startpagina bent. Gaat voor een eigen foto; zet hem uit om je foto weer te zien.") + (now === "video" && credit !== "" ? "\n" + credit : ""))
+        menu.currentIndex = Math.max(0, ["off", "aurora", "sea", "clouds", "lights", "video"].indexOf(now))
+    }
+    // Tijdelijk niets onthouden: na opnieuw starten staat het vanzelf weer uit
+    function togglePrivate() {
+        playback.privateViewing = !playback.privateViewing
+        const text = playback.privateViewing ? qsTr("Privé kijken aan: wat je nu kijkt wordt nergens onthouden") : qsTr("Privé kijken uit: Kijkluister onthoudt weer waar je was")
+        if (iptvScreen.visible) iptvScreen.toast(text)
+        else root.showToast(text, 5000)
     }
 
     // --- 4.29 ---
@@ -618,6 +643,40 @@ QtObject {
         "help-open": function(action) {
             helpOverlay.open(root.menuFocus())
         },
+        "living": function(action) { openLivingMenu() },
+        "living-video": function(action) { livingVideoDialog.open() },
+        "living-pixabay": function(action) {
+            if (apiKeys.pixabayKey === "") {
+                keysOverlay.open(root.menuFocus(), "pixabay")
+                root.showToast(qsTr("Voor Pixabay heb je een eigen gratis sleutel nodig"), 6000)
+            } else {
+                root.openPicker("living", qsTr("Gratis video van Pixabay"), root.menuFocus(), "natuur")
+            }
+        },
+        "cast": function(action) {
+            menu.open(qsTr("Casten vanaf je telefoon"), [
+                { label: castReceiver.enabled ? qsTr("Uitzetten") : qsTr("Aanzetten"), action: "cast-toggle" },
+                { label: qsTr("Terug"), action: "grp:devices" }
+            ], root.menuFocus(), castReceiver.enabled
+                ? qsTr("Kies in de app op je telefoon het cast-teken en dan %1. Werkt met apps die DLNA kennen, zoals BubbleUPnP en Web Video Caster. Netflix en YouTube gebruiken Chromecast en werken hier niet mee.").arg(castReceiver.name)
+                : qsTr("Stuur films, muziek en foto's van je telefoon naar dit scherm. Iedereen op je eigen wifi kan dan iets afspelen."))
+        },
+        "cast-toggle": function(action) {
+            castReceiver.enabled = !castReceiver.enabled
+            handleMenuAction("cast")
+        },
+        "music-folder-add": function(action) { musicFolderDialog.open() },
+        "music-scan": function(action) { music.scan() },
+        "mouse-mode": function(action) {
+            homeBridge.mouseEnabled = !homeBridge.mouseEnabled
+            systemTools.setGlobalSetting("mouseMode", homeBridge.mouseEnabled)
+            openSettings("devices")
+        },
+        "private": function(action) {
+            togglePrivate()
+            if (settingsGroup === "family" && playback.privateViewing) Qt.callLater(() => openSettings("family"))
+        },
+        "private-off": function(action) { if (playback.privateViewing) togglePrivate() },
         "esc-mode": function(action) {
             const cur = systemTools.globalSetting("escMode", "hold")
             menu.open(qsTr("Terug naar de startpagina met Esc"), [
@@ -722,6 +781,10 @@ QtObject {
         "direct": function(action) { openDirectMenu(0) },
         "direct-back": function(action) { openSettings("tv") },
         "youtube-free": function(action) { root.openYoutubeFree() },
+        "live-buffer": function(action) {
+            playback.liveBuffer = !playback.liveBuffer      // geldt vanaf de volgende zender
+            openSettings("tv")
+        },
         "reserve": function(action) {
             appModel.setSetting("reserveChannel", reserveOn ? "off" : "on")
             openSettings("tv")
@@ -1031,6 +1094,11 @@ QtObject {
         }],
         ["backup-restore-yes:", function(action) {
             if (!systemTools.restoreBackup(action.substring(19))) root.showToast(qsTr("Dit bestand is geen geldige back-up"), 5000)
+        }],
+        ["music-folder-remove:", function(action) { music.removeFolder(action.substring(20)) }],
+        ["living-set:", function(action) {
+            appModel.setSetting("livingBackground", action.substring(11))
+            openLivingMenu()
         }],
         ["grp:", function(action) {
             openSettings(action.substring(4))

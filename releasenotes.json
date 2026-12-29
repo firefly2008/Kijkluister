@@ -1,5 +1,31 @@
 [
   {
+    "version": "4.30.0",
+    "date": "2026-12-29",
+    "notes": [
+      "Live tv hapert minder: Kijkluister houdt nu drie seconden voorraad aan, zodat een korte onderbreking bij je tv-aanbieder niet meer meteen een stilstaand beeld geeft. Een zender start daardoor soms een paar tellen later. Uitzetten kan bij Instellingen → Tv, opnames en sleutels",
+      "Tijdens live tv zie je met Menu → Verbindingsinfo (of de V-toets) of het aan je tv-aanbieder ligt als het beeld hapert",
+      "De Kijkluister-knop boven websites zoals NLZIET staat nu verder naar rechts, zodat hij niet meer in de weg zit",
+      "Muisstand voor websites: houd OK op je afstandsbediening even ingedrukt en je beweegt een muis met de pijltjes. OK klikt. Met een controller gaat het met de stick, met je telefoon via de knop Muis",
+      "Bewegende achtergrond op de startpagina: noorderlicht, zee, wolken, lichtjes, een eigen video of een gratis video van Pixabay. Voor Pixabay vul je je eigen gratis sleutel in. Uitzetten kan bij Instellingen → Uiterlijk. Had je zelf een foto gekozen, dan blijft die staan",
+      "Mijn muziek: je eigen muziek op album en artiest, met hoezen en door elkaar afspelen. Je vindt de tegel bij Media. De muziek speelt door terwijl je op de startpagina bent",
+      "Casten vanaf je telefoon: stuur films, muziek en foto's naar Kijkluister met een app die DLNA kent, zoals BubbleUPnP of Web Video Caster. Zet het aan bij Instellingen → Geluid en apparaten. Netflix en YouTube werken hier niet mee",
+      "Privé kijken: zet het aan bij Instellingen → Gezin en veiligheid en Kijkluister onthoudt even niet wat je kijkt. Bij een herstart staat het weer uit",
+      "Podcasts met een hoes in het bestand tonen weer de tijd en onthouden waar je was"
+    ],
+    "notes_en": [
+      "Live tv stutters less: Kijkluister now keeps three seconds in reserve, so a short interruption at your tv provider no longer freezes the picture right away. A channel may therefore start a few seconds later. You can turn this off in Settings → TV, recordings and keys",
+      "During live tv, Menu → Connection info (or the V key) shows whether your tv provider is the cause when the picture stutters",
+      "The Kijkluister button above websites such as NLZIET is now further to the right, so it is no longer in the way",
+      "Mouse mode for websites: hold OK on your remote and move a mouse with the arrows. OK clicks. With a controller you use the stick, with your phone the Mouse button",
+      "Moving background on the home screen: northern lights, sea, clouds, lights, your own video or a free video from Pixabay. For Pixabay you enter your own free key. You can turn it off in Settings → Appearance. If you chose your own photo, it stays",
+      "My music: your own music by album and artist, with covers and shuffle. You will find the tile under Media. The music keeps playing while you are on the home screen",
+      "Cast from your phone: send films, music and photos to Kijkluister with an app that supports DLNA, such as BubbleUPnP or Web Video Caster. Turn it on in Settings → Sound and devices. Netflix and YouTube do not work with this",
+      "Private viewing: turn it on in Settings → Family and safety and Kijkluister does not remember what you watch for a while. It is off again after a restart",
+      "Podcasts with a cover inside the file show the time again and remember where you were"
+    ]
+  },
+  {
     "version": "4.29.0",
     "date": "2026-12-29",
     "notes": [

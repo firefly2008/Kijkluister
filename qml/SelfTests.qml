@@ -126,6 +126,32 @@ QtObject {
                 })
                 ready(60)
             }
+        } else if (selfTest === "nieuw430") {
+            iptv.addSource("m3u-url", "Hapertest", selfTestTv + "/hapert.m3u", "", "")
+            const ready = (left) => testStep.run(1000, () => {
+                if (iptv.groups.indexOf("Hapert") < 0 && left > 0) ready(left - 1)
+                else testRound430()
+            })
+            ready(60)
+        } else if (selfTest === "living") {
+            // 4.30: kiezen, uitzetten en stil als er iets voor staat
+            appModel.setSetting("livingBackground", "")     // een eerdere test zette hem uit
+            const start = root.livingScene
+            settingsMenus.handleMenuAction("living-set:off")
+            const off = root.livingScene === "off" && !livingBackground.shown
+            settingsMenus.handleMenuAction("living-set:sea")
+            const sea = root.livingScene === "sea" && livingBackground.shown
+            settingsMenus.handleMenuAction("living-set:" + "aurora")
+            menu.close()
+            testStep.run(6000, () => console.info("Living ok", start === "aurora" && off && sea && livingBackground.shown, root.livingScene))
+        } else if (selfTest === "livebuffer") {
+            // 4.30: voorraad voor live tv, tegen een zender die steeds even stokt (scripts/testtv.py)
+            iptv.addSource("m3u-url", "Hapertest", selfTestTv + "/hapert.m3u", "", "")
+            const ready = (left) => testStep.run(1000, () => {
+                if (iptv.groups.indexOf("Hapert") < 0 && left > 0) ready(left - 1)
+                else testLiveBuffer()
+            })
+            ready(60)
         } else if (selfTest === "manage") {
             // Zenderbeheer: testen, categorieën, gids koppelen, kwaliteit en zelf bewerken (scripts/testtv.py)
             iptv.addSource("m3u-url", "Beheertest", selfTestTv + "/beheer.m3u", "", "")
@@ -938,6 +964,133 @@ QtObject {
                     console.info("Reserve stall ok", live() && iptvScreen.channel.url === selfTestTv + "/live/2.ts?tweede")
                     iptvScreen.showInfo()
                 })
+            })
+        })
+    }
+
+    // Hoe lang staat het beeld hooguit stil? Eerst zonder en dan met voorraad
+    // 4.30: muisstand, privé kijken, verbindingsinfo, eigen muziek en casten
+    function testRound430() {
+        const until = (left, test, next) => testStep.run(500, () => { if (test() || left <= 0) next(); else until(left - 1, test, next) })
+        const cast = () => {
+            castReceiver.selfTest(selfTestTv + "/movie/u/w/501.mkv")
+            testStep.run(28000, () => console.info("Round 430 done", phoneMedia.visible))
+        }
+        const pixabay = () => {
+            let refused = ""
+            const no = (kind, ok, message) => { if (kind === "pixabay") refused = String(ok) }
+            apiKeys.tested.connect(no)
+            apiKeys.test("pixabay", "fout")
+            until(10, () => refused !== "", () => {
+                apiKeys.tested.disconnect(no)
+                apiKeys.setPixabayKey("test+sleutel")
+                root.openPicker("living", "Gratis video van Pixabay", root.menuFocus(), "golven & zee")
+                until(20, () => videoSearch.results.length > 0, () => {
+                    const r = videoSearch.results, found = r.length === 1 && r[0].name === "Golven, zee, strand" && r[0].detail.indexOf("Noor") > 0
+                    root.pickResult(0)
+                    until(30, () => root.livingScene === "video" && (livingBackground.videoRuns || !root.homeInFront), () => {
+                        console.info("Pixabay ok", refused === "false" && found && root.livingScene === "video" && !picker.visible && String(appModel.setting("livingVideo", "")).endsWith("/backgrounds/pixabay-77.mp4")
+                                     && String(appModel.setting("livingCredit", "")).indexOf("Noor") > 0 && (livingBackground.videoRuns || !root.homeInFront), refused, found, livingBackground.videoRuns, root.homeInFront)
+                        appModel.setSetting("livingBackground", "off")
+                        apiKeys.setPixabayKey("")
+                        songs()
+                    })
+                })
+            })
+        }
+        const songs = () => {
+            const ask = new XMLHttpRequest()
+            ask.onreadystatechange = () => {
+                if (ask.readyState !== XMLHttpRequest.DONE) return
+                const folder = ask.responseText.trim()
+                musicScreen.open(root.mediaGrid())
+                music.addFolder((folder.startsWith("/") ? "file://" : "file:///") + folder)
+                until(60, () => !music.scanning && music.trackCount > 0, () => {
+                    const all = music.allTracks(), plate = music.albums.find(a => a.title === "Eerste plaat") || ({})
+                    const names = music.tracksOf(plate.key || "").map(t => t.title).join("|")
+                    const loose = all.find(t => t.title === "Zonder gegevens") || ({})
+                    console.info("Music library ok", names === "Één met een hoes|Twee|Drie|Vier|Vijf" && plate.year === "1987" && plate.artist === "De Proefband" && String(plate.cover).length > 10
+                                 && loose.artist === "Losse" && loose.album === "Oefenalbum" && loose.track === 3 && music.tracksBy("De Proefband").length === 5, names, JSON.stringify(plate), JSON.stringify(loose))
+                    musicScreen.choose(music.albums.findIndex(a => a.key === plate.key))
+                    musicScreen.playList(musicScreen.tracks, 0)
+                    until(20, () => musicScreen.playing && musicScreen.position > 500, () => {
+                        const first = musicScreen.playing && musicScreen.current.title === "Één met een hoes"
+                        musicScreen.next(false)
+                        until(20, () => musicScreen.playing && musicScreen.position > 500, () => {
+                            const second = musicScreen.current.title === "Twee"
+                            // Elk soort bestand moet ook echt spelen; na het laatste nummer stopt hij
+                            const heard = []
+                            const play = (i) => {
+                                if (i >= 5) {
+                                    musicScreen.close()
+                                    const goesOn = musicScreen.active && !musicScreen.visible
+                                    radioPlayer.stopPlayback()
+                                    console.info("Music play ok", first && second && heard.length === 5 && goesOn && !musicScreen.active, first, second, heard.join(" "), goesOn)
+                                    cast()
+                                    return
+                                }
+                                musicScreen.playAt(i)
+                                until(16, () => musicScreen.playing && musicScreen.position > 400, () => {
+                                    if (musicScreen.playing && musicScreen.position > 400) heard.push(musicScreen.current.title)
+                                    play(i + 1)
+                                })
+                            }
+                            play(0)
+                        })
+                    })
+                })
+            }
+            ask.open("GET", selfTestTv + "/muziek.txt")
+            ask.send()
+        }
+        const info = () => {
+            iptvScreen.open(root.mediaGrid())
+            iptvScreen.play(iptv.rowOf(selfTestTv + "/hapert/2"))
+            iptvScreen.showConnection = true
+            until(50, () => ["provider", "silent"].indexOf(iptvScreen.connection.verdict) >= 0 && iptvScreen.connection.fps > 10, () => {
+                const c = iptvScreen.connection
+                console.info("Connection info ok", c.visible && ["provider", "silent"].indexOf(c.verdict) >= 0 && c.fps > 10 && c.stats.rate > 100000 && c.stats.stock >= 0, c.verdict, JSON.stringify(c.stats), c.fps)
+                iptvScreen.showConnection = false
+                iptvScreen.close()
+                pixabay()
+            })
+        }
+        iptv.group = "Hapert"
+        const before = usage.count
+        playback.privateViewing = true
+        usage.record("video", webVideo.pathAt(0))
+        const hidden = usage.count === before
+        playback.privateViewing = false
+        usage.record("video", webVideo.pathAt(0))
+        console.info("Private ok", hidden && usage.count === before + 1, before, usage.count)
+        homeBridge.testMouse()
+        testStep.run(4000, info)
+    }
+    function testLiveBuffer() {
+        iptv.group = "Hapert"
+        iptvScreen.open(root.mediaGrid())
+        // Naar de beelden zelf kijken: de plek van de speler loopt bij een hapering nog even door
+        const watch = (secs, next) => {
+            const sink = iptvScreen.player.videoOutput.videoSink
+            let last = Date.now(), longest = 0
+            const frame = () => { const now = Date.now(); longest = Math.max(longest, now - last); last = now }
+            sink.videoFrameChanged.connect(frame)
+            testStep.run(secs * 1000, () => { sink.videoFrameChanged.disconnect(frame); frame(); next(longest) })
+        }
+        const started = (left, next) => testStep.run(500, () => {
+            if ((iptvScreen.player && iptvScreen.player.hasVideo && iptvScreen.player.position > 500) || left <= 0) next()
+            else started(left - 1, next)
+        })
+        const measure = (on, path, next) => {
+            playback.liveBuffer = on
+            iptvScreen.play(iptv.rowOf(selfTestTv + path))
+            started(40, () => watch(18, next))
+        }
+        measure(false, "/hapert/1.ts", (without) => {
+            const direct = String(iptvScreen.player.source).startsWith(selfTestTv)
+            measure(true, "/hapert/2", (longest) => {
+                const local = !String(iptvScreen.player.source).startsWith(selfTestTv)
+                console.info("Live buffer ok", direct && local && iptvScreen.errorText === "" && without > 500 && longest < without / 2, "longest freeze without", without, "with", longest, "ms")
             })
         })
     }

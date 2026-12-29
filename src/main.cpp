@@ -56,6 +56,7 @@
 #include "recommendmodel.h"
 #include "downloads.h"
 #include "streamproxy.h"
+#include "livebuffer.h"
 #include "streamsearch.h"
 #include "youtubefree.h"
 #include "vod.h"
@@ -65,6 +66,9 @@
 #include "nosteletext.h"
 #include "devicestream.h"
 #include "podcastmodel.h"
+#include "musiclibrary.h"
+#include "castreceiver.h"
+#include "videosearch.h"
 #include "photosearch.h"
 #include "profiles.h"
 #include "usagemodel.h"
@@ -513,6 +517,7 @@ int main(int argc, char *argv[])
     Vod vod(appDataDir(), &iptv);
     Downloads downloads(appDataDir(), &vod);
     StreamProxy streamProxy;
+    LiveBuffer liveBuffer;
     ChannelTest channelTest(&iptv);
     Ratings ratings(appDataDir(), &library);
     iptv.setRatings(&ratings);
@@ -570,6 +575,7 @@ int main(int argc, char *argv[])
     view.rootContext()->setContextProperty(QStringLiteral("vod"), &vod);
     view.rootContext()->setContextProperty(QStringLiteral("downloads"), &downloads);
     view.rootContext()->setContextProperty(QStringLiteral("streamProxy"), &streamProxy);
+    view.rootContext()->setContextProperty(QStringLiteral("liveBuffer"), &liveBuffer);
     view.rootContext()->setContextProperty(QStringLiteral("channelTest"), &channelTest);
     view.rootContext()->setContextProperty(QStringLiteral("tempo"), &tempo);
     RadioModel radio(appDataDir());
@@ -651,6 +657,12 @@ int main(int argc, char *argv[])
     view.rootContext()->setContextProperty(QStringLiteral("recordings"), &recordings);
     PodcastModel podcasts(appDataDir());
     view.rootContext()->setContextProperty(QStringLiteral("podcasts"), &podcasts);
+    MusicLibrary music(appDataDir());
+    view.rootContext()->setContextProperty(QStringLiteral("music"), &music);
+    VideoSearch videoSearch(appDataDir());
+    view.rootContext()->setContextProperty(QStringLiteral("videoSearch"), &videoSearch);
+    CastReceiver castReceiver(appSettingsFile());
+    view.rootContext()->setContextProperty(QStringLiteral("castReceiver"), &castReceiver);
     SystemTools systemTools;
     view.rootContext()->setContextProperty(QStringLiteral("systemTools"), &systemTools);
     PhotoSearch photos(appDataDir());
@@ -661,6 +673,7 @@ int main(int argc, char *argv[])
 #endif
     view.rootContext()->setContextProperty(QStringLiteral("homeBridge"), &home);
     home.setEscMode(QSettings(appDataDir() + QStringLiteral("/settings.ini"), QSettings::IniFormat).value(QStringLiteral("global/escMode")).toString());
+    home.setMouseEnabled(systemTools.globalSetting(QStringLiteral("mouseMode"), true).toBool());
     QObject::connect(&home, &HomeBridge::homeRequested, &gamepad, &GamepadNavigator::homeRequested);
     QObject::connect(&gamepad, &GamepadNavigator::guidePressed, &home, &HomeBridge::leave);
     QObject::connect(&cec, &Cec::homeRequested, &home, &HomeBridge::leave);

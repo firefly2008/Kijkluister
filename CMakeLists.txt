@@ -108,6 +108,16 @@ qt_add_executable(bigscreen-host WIN32
     src/streamoptions.h
     src/streamproxy.cpp
     src/streamproxy.h
+    src/livebuffer.cpp
+    src/musictags.cpp
+    src/musictags.h
+    src/musiclibrary.cpp
+    src/musiclibrary.h
+    src/castreceiver.cpp
+    src/castreceiver.h
+    src/videosearch.cpp
+    src/videosearch.h
+    src/livebuffer.h
     src/iptvreserve.cpp
     src/iptvalternatives.cpp
     src/iptvmanage.cpp
@@ -136,7 +146,7 @@ set(KIJKLUISTER_VERSION "0.0.0" CACHE STRING "Versie van Kijkluister (voor bijwe
 target_compile_definitions(bigscreen-host PRIVATE KIJKLUISTER_VERSION="${KIJKLUISTER_VERSION}")
 
 # Pictogram (getekend door assets/make_icon.py)
-qt_add_resources(bigscreen-host "icons" PREFIX "/" FILES assets/kijkluister-256.png assets/web-192.png assets/web-512.png assets/web-maskable-512.png assets/logos/nlziet.png assets/logos/simone-fm.png)
+qt_add_resources(bigscreen-host "icons" PREFIX "/" FILES assets/kijkluister-256.png assets/web-192.png assets/web-512.png assets/web-maskable-512.png assets/logos/nlziet.png assets/logos/simone-fm.png assets/shaders/background.frag.qsb)
 # Pagina "Tv kijken op dit apparaat" (4.25); hls.js (Apache-2.0) speelt HLS in browsers die dat zelf niet kunnen
 qt_add_resources(bigscreen-host "webtv" PREFIX "/" FILES assets/web/tv.html assets/web/hls.light.min.js)
 # Release-info (Aanpassen → Release-info); bij elke nieuwe versie bovenaan aanvullen
@@ -163,7 +173,7 @@ endif()
 
 # Zonder alias komt het bestand in de resources onder .../host/qml/Main.qml terecht
 set(BIGSCREEN_QML_FILES qml/Main.qml qml/BannerTile.qml qml/ThumbTile.qml
-    qml/IntroButton.qml qml/KeysOverlay.qml qml/QuickTile.qml qml/MenuOverlay.qml qml/PlacesPicker.qml qml/SectionGrid.qml qml/AddTileOverlay.qml qml/LibraryScreen.qml qml/LibrarySetup.qml qml/FocusButton.qml qml/PosterTile.qml qml/RoundedImage.qml qml/PillButton.qml qml/MediaBackdrop.qml qml/MediaBrowser.qml qml/MediaDetail.qml qml/YoutubeFreeScreen.qml qml/IptvScreen.qml qml/IptvSources.qml qml/EpgPanel.qml qml/FrameScreen.qml qml/RecordPanel.qml qml/HintBar.qml qml/WelcomeOverlay.qml qml/RadioPlayer.qml qml/PinPad.qml qml/OnScreenKeyboard.qml qml/SearchPicker.qml qml/HomeButton.qml qml/ReleaseInfo.qml qml/ResumeScreen.qml qml/HelpOverlay.qml qml/GuideGrid.qml qml/RemoteOverlay.qml qml/SelfTests.qml qml/SettingsMenus.qml qml/VolumeOsd.qml qml/HomeTabs.qml qml/PodcastScreen.qml qml/PhoneMedia.qml qml/WakeRadio.qml qml/ZapBar.qml qml/WeatherOverlay.qml qml/TeletextScreen.qml qml/StreamScreen.qml qml/VodScreen.qml qml/VodPlayer.qml qml/VodDownloads.qml qml/MoreLike.qml qml/PowerOff.qml qml/KeyboardSearch.qml qml/CategoryPanel.qml qml/ChannelTestPanel.qml qml/GuidePicker.qml qml/LogoPicker.qml qml/ChannelEditor.qml)
+    qml/IntroButton.qml qml/KeysOverlay.qml qml/QuickTile.qml qml/MenuOverlay.qml qml/PlacesPicker.qml qml/SectionGrid.qml qml/AddTileOverlay.qml qml/LibraryScreen.qml qml/LibrarySetup.qml qml/FocusButton.qml qml/PosterTile.qml qml/RoundedImage.qml qml/PillButton.qml qml/MediaBackdrop.qml qml/MediaBrowser.qml qml/MediaDetail.qml qml/YoutubeFreeScreen.qml qml/IptvScreen.qml qml/IptvSources.qml qml/EpgPanel.qml qml/FrameScreen.qml qml/RecordPanel.qml qml/HintBar.qml qml/WelcomeOverlay.qml qml/RadioPlayer.qml qml/PinPad.qml qml/OnScreenKeyboard.qml qml/SearchPicker.qml qml/HomeButton.qml qml/MousePointer.qml qml/ConnectionInfo.qml qml/MusicScreen.qml qml/LivingBackground.qml qml/ReleaseInfo.qml qml/ResumeScreen.qml qml/HelpOverlay.qml qml/GuideGrid.qml qml/RemoteOverlay.qml qml/SelfTests.qml qml/SettingsMenus.qml qml/VolumeOsd.qml qml/HomeTabs.qml qml/PodcastScreen.qml qml/PhoneMedia.qml qml/WakeRadio.qml qml/ZapBar.qml qml/WeatherOverlay.qml qml/TeletextScreen.qml qml/StreamScreen.qml qml/VodScreen.qml qml/VodPlayer.qml qml/VodDownloads.qml qml/MoreLike.qml qml/PowerOff.qml qml/KeyboardSearch.qml qml/CategoryPanel.qml qml/ChannelTestPanel.qml qml/GuidePicker.qml qml/LogoPicker.qml qml/ChannelEditor.qml)
 foreach(qml_file IN LISTS BIGSCREEN_QML_FILES)
     get_filename_component(qml_name ${qml_file} NAME)
     set_source_files_properties(${qml_file} PROPERTIES QT_RESOURCE_ALIAS ${qml_name})

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "vod.h"
+#include "playback.h"
 
 #include "iptvshared.h"
 
@@ -749,7 +750,7 @@ QJsonObject Vod::going(const QString &key) const
 void Vod::savePosition(const QVariantMap &item, const QVariantMap &episode, double seconds, double duration)
 {
     const QString key = keyOf(item);
-    if (key.isEmpty()) {
+    if (key.isEmpty() || Playback::isPrivate()) {
         return;
     }
     const bool finished = duration > 0 && seconds > duration - qMax(duration * 0.04, qMin(60.0, duration * 0.1));

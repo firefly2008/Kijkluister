@@ -40,6 +40,16 @@ void Playback::set(const QString &key, const QVariant &value)
 
 bool Playback::loudness() const { return m_settings.value(QStringLiteral("playback/loudness"), true).toBool(); }
 void Playback::setLoudness(bool on) { set(QStringLiteral("playback/loudness"), on); }
+bool Playback::liveBuffer() const { return m_settings.value(QStringLiteral("playback/liveBuffer"), true).toBool(); }
+void Playback::setLiveBuffer(bool on) { set(QStringLiteral("playback/liveBuffer"), on); }
+void Playback::setPrivateViewing(bool on)
+{
+    if (on != m_private) {
+        m_private = on;
+        qInfo() << "Playback: private viewing" << on;
+        Q_EMIT changed();
+    }
+}
 QString Playback::subSize() const { return m_settings.value(QStringLiteral("playback/subSize"), QStringLiteral("normal")).toString(); }
 QString Playback::subColor() const { return m_settings.value(QStringLiteral("playback/subColor"), QStringLiteral("white")).toString(); }
 QString Playback::subBackground() const { return m_settings.value(QStringLiteral("playback/subBackground"), QStringLiteral("half")).toString(); }

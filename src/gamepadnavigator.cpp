@@ -128,6 +128,19 @@ void GamepadNavigator::handleButton(int button, bool pressed)
 
 void GamepadNavigator::handleStick()
 {
+    // Website voorop: linker stick is de muis, rechter stick schuift de pagina (4.30)
+    if (HomeBridge *home = HomeBridge::instance(); home && home->browserInFront()) {
+        double x = 0, y = 0, scroll = 0;
+        const auto stronger = [](double a, double b) { return qAbs(b) > qAbs(a) ? b : a; };
+        for (SDL_Gamepad *pad : std::as_const(m_pads)) {
+            x = stronger(x, SDL_GetGamepadAxis(pad, SDL_GAMEPAD_AXIS_LEFTX) / 32767.0);
+            y = stronger(y, SDL_GetGamepadAxis(pad, SDL_GAMEPAD_AXIS_LEFTY) / 32767.0);
+            scroll = stronger(scroll, SDL_GetGamepadAxis(pad, SDL_GAMEPAD_AXIS_RIGHTY) / 32767.0);
+        }
+        home->stick(x, y, scroll);
+        m_stickKey = 0;
+        return;
+    }
     int key = 0;
     const int threshold = 20000; // van 32767
     for (SDL_Gamepad *pad : std::as_const(m_pads)) {

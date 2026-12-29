@@ -26,6 +26,9 @@ public:
 
     bool running() const;
     bool bundled() const;
+    // Privé kijken: de geschiedenis van MPC-HC apart leggen en terugzetten (dir = map met mpc-hc64.ini)
+    static void keepHistory(const QString &dir);
+    static void restoreHistory(const QString &dir);
     QString executable();      // door Kijkluister opgehaalde MPC-HC, anders een geïnstalleerde
     // Speel één bestand, of een reeks (eerste = nu, rest = daarna). closeAtEnd: MPC-HC sluit na afloop.
     // subtitlesChecked: er is al naar ontbrekende Nederlandse ondertitels gezocht.

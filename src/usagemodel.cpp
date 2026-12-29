@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "usagemodel.h"
+#include "playback.h"
 
 #include <QColor>
 #include <QDateTime>
@@ -116,7 +117,7 @@ void UsageModel::rebuild()
 
 void UsageModel::record(const QString &category, const QString &path)
 {
-    if (category.isEmpty() || path.isEmpty()) {
+    if (category.isEmpty() || path.isEmpty() || Playback::isPrivate()) {
         return;
     }
     const qint64 now = QDateTime::currentSecsSinceEpoch();

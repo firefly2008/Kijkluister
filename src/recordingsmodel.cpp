@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "recordingsmodel.h"
+#include "playback.h"
 
 #include "paths.h"
 #include "recorder.h"
@@ -109,7 +110,9 @@ bool RecordingsModel::launch(int row)
     if (path.isEmpty()) {
         return false;
     }
-    setWatched(row, true);
+    if (!Playback::isPrivate()) {
+        setWatched(row, true);
+    }
     return m_recorder->play(path);
 }
 
