@@ -58,6 +58,8 @@ public:
     Q_INVOKABLE bool addResult(int index);
     Q_INVOKABLE bool hasResult(int index) const;
     Q_INVOKABLE void remove(int row);
+    // De laatst weggehaalde zender terug op zijn oude plek; geeft de rij, of -1
+    Q_INVOKABLE int undoHide();
     Q_INVOKABLE void restoreHidden();
     // Diensten kiezen: alle ingebouwde zenders met aan/uit, en de keuze opslaan
     Q_INVOKABLE QVariantList catalog() const;
@@ -94,6 +96,9 @@ private:
     QString m_dataDir;
     QList<Station> m_stations;
     QList<int> m_visible;
+    Station m_removed;       // laatst weggehaald, voor Ongedaan maken
+    int m_removedIndex = -1;
+    int m_removedRow = -1;
     QVariantList m_results;
     bool m_searching = false;
     QNetworkAccessManager m_network;

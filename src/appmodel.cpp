@@ -656,9 +656,15 @@ void AppModel::hide(int row)
         return;
     }
     const App tile = m_apps.at(row);
+    m_removed = tile;
+    m_removedRow = row;
+    m_removedOwn = -1;
     if (tile.custom) {
         // Zelf toegevoegde tegel: echt weggooien in plaats van verbergen
         QList<App> own = customTiles();
+        for (int i = 0; i < own.size() && m_removedOwn < 0; ++i) {
+            m_removedOwn = own.at(i).path == tile.path ? i : -1;
+        }
         own.erase(std::remove_if(own.begin(), own.end(), [&tile](const App &t) { return t.path == tile.path; }), own.end());
         saveCustomTiles(own);
     } else {
@@ -673,6 +679,36 @@ void AppModel::hide(int row)
     m_apps.removeAt(row);
     endRemoveRows();
     Q_EMIT countChanged();
+}
+
+int AppModel::undoHide()
+{
+    if (m_removedRow < 0) {
+        return -1;
+    }
+    const App tile = m_removed;
+    const int row = m_removedRow;
+    m_removedRow = -1;
+    if (tile.custom) {
+        QList<App> own = customTiles();
+        if (std::none_of(own.cbegin(), own.cend(), [&tile](const App &t) { return t.path == tile.path; })) {
+            own.insert(qBound(0, m_removedOwn, int(own.size())), tile);
+            saveCustomTiles(own);
+        }
+    } else {
+        m_hidden.removeAll(tile.path);
+        m_settings.setValue(key("hiddenApps"), m_hidden);
+    }
+    refresh();
+    for (int i = 0; i < m_apps.size(); ++i) {
+        if (m_apps.at(i).path == tile.path) {
+            const int to = qMin(row, int(m_apps.size()) - 1);
+            move(i, to);     // doet niets als hij al goed staat
+            qInfo() << "Tile back" << tile.name << to;
+            return to;
+        }
+    }
+    return -1;
 }
 
 bool AppModel::addTile(const QString &name, const QString &target)

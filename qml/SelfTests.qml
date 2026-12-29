@@ -134,6 +134,8 @@ QtObject {
             appModel.setSetting("showcase", true)
             if (!iptv.sources.some(s => s.name === "Testaanbieder thema")) iptv.addSource("m3u-url", "Testaanbieder thema", selfTestTv + "/get.php?username=thema&password=w&type=m3u_plus&output=ts", "", "")
             testStep.run(3000, testThemes)
+        } else if (selfTest === "nieuw432" || selfTest === "nieuw432-lang") {
+            testNew432(selfTest === "nieuw432-lang")     // lang: wacht ook tot het kinderslot vanzelf dichtgaat
         } else if (selfTest === "menus") {
             // 4.31: menu's, tabblad Films & Series, het gezamenlijke filmscherm en de knoppen onder de infobalk
             appModel.setSetting("layout", "classic")
@@ -1732,6 +1734,133 @@ QtObject {
             recorder.toggleSchedule("Testzender 2", iptv.channelAt(1).url, "Tweede", now + 8, now + 1800)
             testStep.run(33000, () => console.info("Margins ok", recorder.recording && recorder.channel === "Testzender 2", recorder.channel))
         }
+    }
+
+    // --- 4.32: tegel terug, kinderslot, zoeken in Instellingen, back-up met wachtwoord ---
+    function testNew432(slow) {
+        const say = (name, ok, ...more) => console.info("Extra " + name + " ok", ok, ...more)
+        const names = (m) => { const out = []; for (let i = 0; i < m.count; ++i) out.push(m.nameAt(i)); return out.join("|") }
+        const focus = () => root.Window.window ? root.Window.window.activeFocusItem : null
+        const steps = []
+        const add = (ms, fn) => steps.push([ms, fn])
+        const next = () => { const s = steps.shift(); if (s) testStep.run(s[0], () => { s[1](); next() }) }
+        const pick = (action) => menu.choose(menu.entries.findIndex(e => e.action === action))
+        const at = () => menu.visible ? menu.title + ">" + menu.entries[menu.currentIndex].action : "-"
+        if (parental.enabled) parental.disable("2468")
+
+        // Eigen tegel, meegeleverde tegel en radiozender: weg, en met één druk op de knop terug op dezelfde plek
+        const undo = []
+        const removeAndBack = (label, model, row, action) => {
+            let before = "", gone = false
+            add(700, () => {
+                before = names(model)
+                root.focusSection(root.sectionDefs.findIndex(d => d.model === model), row(), false)
+                root.openTileMenu(model, row(), root.menuFocus())
+            })
+            add(500, () => pick(action))
+            add(700, () => {
+                gone = names(model) !== before && undoBar.visible && undoBar.button.activeFocus
+                undoBar.button.clicked()
+            })
+            add(700, () => undo.push([label, gone, names(model) === before, !undoBar.visible, root.focusModel === model && root.currentSection.grid.currentIndex === row()]))
+        }
+        webVideo.addTile("Testtegel", "https://voorbeeld.test/een")
+        webVideo.addTile("Testtegel twee", "https://voorbeeld.test/twee")
+        const own = () => names(webVideo).split("|").indexOf("Testtegel")
+        add(100, () => webVideo.move(own(), 1))
+        removeAndBack("eigen", webVideo, () => 1, "hide")
+        removeAndBack("vast", webVideo, () => 2, "hide")
+        removeAndBack("media", appModel, () => 1, "hide")
+        removeAndBack("radio", radio, () => 1, "radio-remove")
+        add(300, () => {
+            say("undo", undo.length === 4 && undo.every(u => u.slice(1).every(v => v === true)), JSON.stringify(undo))
+            // Een andere toets: de tegel blijft weg en de focus gaat terug naar de rij
+            root.focusSection(root.sectionDefs.findIndex(d => d.model === webVideo), 1, false)
+            root.openTileMenu(webVideo, 1, root.menuFocus())
+        })
+        add(500, () => pick("hide"))
+        add(700, () => {
+            const open = undoBar.visible
+            undoBar.close()
+            say("undo ignored", open && own() < 0 && root.focusModel === webVideo, String(focus()))
+            const two = names(webVideo).split("|").indexOf("Testtegel twee")
+            webVideo.hide(two)
+            // Kinderslot
+            parental.setPin("2468")
+            const wrong = parental.setOpenMinutes(5, "1111")
+            const standard = parental.openMinutes
+            settingsMenus.settingsGroup = "family"
+            settingsMenus.openParentalTime()
+            for (const d of ["2", "4", "6", "8"]) pinPad.press(d)
+            undo.push(!wrong && standard === 60)
+        })
+        add(900, () => { undo.push(at() === menu.title + ">parental-time-set:60"); pick("parental-time-set:15") })
+        add(700, () => {
+            say("lock time", undo.pop() && undo.pop() && parental.openMinutes === 15 && parental.unlocked && menu.visible && menu.entries.some(e => e.label.indexOf("15") > 0), at())
+            menu.close()
+            if (slow) {
+                parental.setOpenMinutes(1, "2468")
+                const revision = root.parentalRevision
+                steps.unshift([63000, () => say("lock closes", !parental.unlocked && root.parentalRevision === revision + 1, root.parentalRevision - revision)])
+            }
+        })
+        // Zoeken in Instellingen
+        const found = []
+        add(300, () => { parental.disable("2468"); settingsMenus.openPersonalizeMenu() })
+        add(400, () => pick("settings-search"))
+        add(500, () => {
+            found.push(picker.visible && picker.results.length > 45)
+            for (const [q, a] of [["ondertitels", "sub-size"], ["backup wachtwoord", "backup-safe-make"], ["wifi", "windows"], ["chromecast", "cast"], ["subtitles", "sub-size"], ["wekker", "wake-menu"]]) {
+                const hit = settingsMenus.findSettings(q)[0]
+                found.push(hit !== undefined && hit.action === a)
+            }
+            found.push(settingsMenus.findSettings("xyzzy").length === 0)
+            picker.text = "Ondertitels kleur"
+        })
+        add(900, () => { found.push(picker.results.length === 1); picker.pressOk() })
+        add(700, () => {
+            found.push(at().endsWith(">sub-color") && !picker.visible)
+            menu.back()
+        })
+        add(500, () => { found.push(menu.visible); pick("settings-search") })
+        add(500, () => { picker.text = "wachtwoord terugzetten" })
+        add(900, () => picker.pressOk())
+        add(900, () => {
+            found.push(at().endsWith(">backup-safe-restore"))
+            menu.back()
+        })
+        add(500, () => { found.push(at().endsWith(">backup")); menu.close(); settingsMenus.openSettings("") })
+        add(300, () => pick("settings-search"))
+        add(500, () => picker.close())
+        add(500, () => {
+            say("search", found.every(v => v === true) && menu.visible && menu.trail.length === 1, JSON.stringify(found), at())
+            menu.close()
+            settingsMenus.askBackupPassword()
+        })
+        // Back-up met wachtwoord; te kort en ongelijk worden geweigerd
+        const type = (word) => { passwordBox.text = word; passwordBox.close(true) }
+        const safe = []
+        let count = 0
+        add(400, () => { count = systemTools.safeBackups().length; type("kort") })
+        add(400, () => { safe.push(passwordBox.visible); type("Zomer in 2027") })
+        add(400, () => { safe.push(passwordBox.visible && passwordBox.text === ""); type("Zomer in 2028") })
+        add(400, () => { safe.push(passwordBox.visible && systemTools.safeBackups().length === count); type("Zomer in 2027") })
+        add(400, () => type("Zomer in 2027"))
+        add(1500, () => {
+            const files = systemTools.safeBackups()
+            safe.push(!passwordBox.visible && files.length >= 1)
+            appModel.setSetting("testBackup", "daarna")
+            settingsMenus.openSafeRestore()
+            safe.push(menu.entries.length >= 3)
+            pick("backup-safe-file:" + files[0])
+        })
+        add(500, () => { safe.push(passwordBox.visible); type("verkeerd wachtwoord") })
+        add(2000, () => { safe.push(passwordBox.visible); type("Zomer in 2027") })
+        add(2000, () => {
+            safe.push(!passwordBox.visible)
+            say("backup", safe.every(v => v === true), JSON.stringify(safe))
+        })
+        next()
     }
 
     // --- 4.31: menu's ---

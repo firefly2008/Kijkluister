@@ -28,9 +28,17 @@ QtObject {
         }
         settingsGroup = group
         console.info("Settings group", group === "" ? "top" : group)
+        const p = settingsPage(group)
+        menu.open(p.title, p.entries, root.menuFocus(), p.message)
+    }
+    readonly property var settingsGroups: ["home", "look", "family", "devices", "play", "tv", "radio", "services", "system"]
+    function page(title, entries, message) { return { title: title, entries: entries, message: message || "" } }
+    // De regels van één groep ("" = de groepenlijst); ook gebruikt door Zoeken in Instellingen
+    function settingsPage(group) {
         const back = { label: qsTr("Terug"), action: "personalize-menu" }
         if (group === "") {
-            menu.open(qsTr("Instellingen"), [
+            return page(qsTr("Instellingen"), [
+                { label: qsTr("Zoeken in Instellingen…"), action: "settings-search" },
                 { label: qsTr("Startpagina…"), action: "grp:home" },
                 { label: qsTr("Uiterlijk…"), action: "grp:look" },
                 { label: qsTr("Gezin en veiligheid…"), action: "grp:family" },
@@ -41,7 +49,7 @@ QtObject {
                 { label: qsTr("Diensten en sleutels…"), action: "grp:services" },
                 { label: qsTr("Onderhoud en hulp…"), action: "grp:system" },
                 { label: qsTr("Sluiten"), action: "" }
-            ], root.menuFocus(), qsTr("Kies een onderwerp"))
+            ], qsTr("Kies een onderwerp"))
         } else if (group === "home") {
             const entries = [{ label: qsTr("Tegel toevoegen…"), action: "add" }]
             let hidden = appModel.hiddenCount
@@ -56,9 +64,9 @@ QtObject {
                 { label: qsTr("Logo doorzichtig: ") + logoOpacityLabel(), action: "logo-opacity" },
                 { label: qsTr("Live voorbeeld op TV & Gids (tabbladen): ") + onOff(appModel.setting("livePreview", true)), action: "live-preview" },
                 back)
-            menu.open(qsTr("Startpagina"), entries, root.menuFocus())
+            return page(qsTr("Startpagina"), entries)
         } else if (group === "look") {
-            menu.open(qsTr("Uiterlijk"), [
+            return page(qsTr("Uiterlijk"), [
                 { label: qsTr("Layout: ") + (root.layoutName === "tabs" ? qsTr("tabbladen") : qsTr("klassiek")), action: "layout" },
                 { label: qsTr("Thema: ") + root.skinLabel(), action: "skin" },
                 ...(root.themed ? [{ label: qsTr("Nieuwste films en series als achtergrond: ") + onOff(appModel.setting("showcase", true)), action: "showcase" }] : []),
@@ -69,9 +77,9 @@ QtObject {
                 { label: qsTr("Nachtmodus: ") + nightModeLabel(), action: "night" },
                 { label: qsTr("Sfeerstand (Schilderij als je niets doet): ") + ambientLabel(), action: "ambient" },
                 back
-            ], root.menuFocus())
+            ])
         } else if (group === "family") {
-            menu.open(qsTr("Gezin en veiligheid"), [
+            return page(qsTr("Gezin en veiligheid"), [
                 { label: qsTr("Profielen: ") + profiles.currentName, action: "profiles" },
                 { label: qsTr("Bij opstarten vragen wie er kijkt: ") + onOff(systemTools.globalSetting("askProfile", true)), action: "ask-profile" },
                 { label: qsTr("Kinderslot: ") + onOff(parental.enabled), action: "parental" },
@@ -79,9 +87,9 @@ QtObject {
                 ...(profiles.kids ? [] : [{ label: qsTr("Privé kijken: ") + onOff(playback.privateViewing), action: "private" }]),
                 { label: qsTr("Kijkgeschiedenis wissen"), action: "history-clear" },
                 back
-            ], root.menuFocus(), qsTr("Met kinderslot aan vragen deze instellingen de pincode."))
+            ], qsTr("Met kinderslot aan vragen deze instellingen de pincode."))
         } else if (group === "devices") {
-            menu.open(qsTr("Geluid en apparaten"), [
+            return page(qsTr("Geluid en apparaten"), [
                 { label: qsTr("Geluid via: ") + (systemTools.audioOutputName() || qsTr("standaard")), action: "audio" },
                 { label: qsTr("Maximaal volume 's nachts (22–7 uur): ") + nightVolumeLabel(), action: "night-volume" },
                 { label: qsTr("Telefoon als afstandsbediening: ") + onOff(remote.enabled), action: "remote" },
@@ -93,10 +101,10 @@ QtObject {
                 { label: qsTr("Muisstand voor websites (OK vasthouden): ") + onOff(homeBridge.mouseEnabled), action: "mouse-mode" },
                 { label: qsTr("Windows: wifi, bluetooth, beeld en geluid…"), action: "windows" },
                 back
-            ], root.menuFocus())
+            ])
         } else if (group === "play") {
             // 4.26
-            menu.open(qsTr("Afspelen en ondertitels"), [
+            return page(qsTr("Afspelen en ondertitels"), [
                 { label: qsTr("Gelijk volume (harde reclame zachter): ") + onOff(playback.loudness), action: "loudness" },
                 { label: qsTr("Beeldfrequentie aanpassen aan de video: ") + onOff(displayMode.enabled()), action: "match-rate" },
                 { label: qsTr("Ondertitels, grootte: ") + subLabel("size", playback.subSize), action: "sub-size" },
@@ -107,9 +115,9 @@ QtObject {
                 { label: qsTr("Intro overslaan bij series: ") + skipLabel(introSkip.mode), action: "intro-skip" },
                 { label: qsTr("Snelheid van opnames: ") + playback.speedText(playback.recordingSpeed), action: "speed-recording" },
                 back
-            ], root.menuFocus())
+            ])
         } else if (group === "tv") {
-            menu.open(qsTr("Live tv en opnames"), [
+            return page(qsTr("Live tv en opnames"), [
                 { label: qsTr("Infobalk tijdens het kijken: ") + infoSeconds + qsTr(" seconden"), action: "info-seconds" },
                 { label: qsTr("Buffer tegen haperen (live tv): ") + onOff(playback.liveBuffer), action: "live-buffer" },
                 { label: qsTr("Reservezender als een zender uitvalt: ") + onOff(reserveOn), action: "reserve" },
@@ -119,25 +127,25 @@ QtObject {
                 { label: qsTr("Series die worden opgenomen: ") + iptv.seriesRules.length, action: "series-list" },
                 { label: qsTr("Opnames opruimen…"), action: "cleanup-settings" },
                 back
-            ], root.menuFocus())
+            ])
         } else if (group === "radio") {
-            menu.open(qsTr("Radio, podcasts en weer"), [
+            return page(qsTr("Radio, podcasts en weer"), [
                 { label: qsTr("Wekradio: ") + wakeRadio.label(), action: "wake-menu" },
                 { label: qsTr("Radio hervatten bij opstarten: ") + onOff(appModel.setting("resumeRadio", false)), action: "resume-radio" },
                 { label: qsTr("Radio-schermbeveiliging: ") + radioIdleLabel(), action: "radio-idle" },
                 { label: qsTr("Snelheid van podcasts: ") + playback.speedText(playback.podcastSpeed), action: "speed-podcast" },
                 { label: qsTr("Weer: ") + (weather.enabled ? (weather.place || qsTr("aan")) : qsTr("uit")), action: "weather" },
                 back
-            ], root.menuFocus())
+            ])
         } else if (group === "services") {
-            menu.open(qsTr("Diensten en sleutels"), [
+            return page(qsTr("Diensten en sleutels"), [
                 { label: qsTr("Mijn diensten: ") + webVideo.directServices().filter(s => s.on).length + qsTr(" aan"), action: "direct" },
                 { label: qsTr("Taal van film- en serie-informatie: ") + (library.infoLanguage === "en" ? qsTr("Engels") : qsTr("Nederlands")), action: "info-language" },
                 { label: qsTr("Sleutels voor films en foto's…"), action: "keys" },
                 back
-            ], root.menuFocus(), qsTr("Sleutels zijn gratis en van jou: TMDB, Movie of the Night, OpenSubtitles, Unsplash en Pixabay."))
+            ], qsTr("Sleutels zijn gratis en van jou: TMDB, Movie of the Night, OpenSubtitles, Unsplash en Pixabay."))
         } else {
-            menu.open(qsTr("Onderhoud en hulp"), [
+            return page(qsTr("Onderhoud en hulp"), [
                 { label: qsTr("Sneltoetsen en hulp"), action: "help-open" },
                 { label: qsTr("Zoeken naar een nieuwe versie"), action: "update-check" },
                 { label: qsTr("Release-info (versie ") + updater.current + ")", action: "release-info" },
@@ -147,8 +155,85 @@ QtObject {
                 { label: "Taal / Language: " + (uiLanguage === "en" ? "English" : "Nederlands"), action: "language" },
                 { label: qsTr("Logbestand delen (voor hulp aan de maker)"), action: "share-log" },
                 back
-            ], root.menuFocus(), "Kijkluister " + updater.current)
+            ], "Kijkluister " + updater.current)
         }
+    }
+
+    // --- 4.32: Zoeken in Instellingen ---
+    // Andere woorden waarop een regel te vinden is, Nederlands en Engels door elkaar (niet in beeld)
+    readonly property var searchWords: ({
+        "add": "app website snelkoppeling programma shortcut", "unhide": "herstellen weg verborgen restore hidden", "welcome": "wizard begin netflix videoland setup",
+        "auto-collapse": "rij rijen verbergen rows", "recommend": "tips suggesties suggestions", "toggle-hero": "kop header", "logo-opacity": "transparant transparent",
+        "live-preview": "beeld tv preview", "layout": "indeling tabs startpagina home", "skin": "google apple tv kleur stijl theme design", "showcase": "hero foto background",
+        "living": "animatie video beweging animation motion", "background-menu": "foto wallpaper behang afbeelding unsplash image", "font-scale": "letters groot lettergrootte leesbaar slechtziend font text size",
+        "media-style": "mome uiterlijk design", "night": "donker dimmen avond dark", "ambient": "screensaver schermbeveiliging kunst schilderij foto",
+        "profiles": "gebruiker gebruikers account kind kinderen user", "ask-profile": "wie kijkt er start", "parental": "pincode pin code kinderen vergrendelen slot wachtwoord lock kids",
+        "kids-limit": "schermtijd kinderen tijd screen time", "private": "incognito geschiedenis onthouden history", "history-clear": "verwijderen onthouden privacy delete",
+        "audio": "speaker soundbar koptelefoon luidspreker uitgang sound output", "night-volume": "geluid zacht hard loud sound", "remote": "mobiel app qr phone", "cast": "chromecast airplay telefoon phone",
+        "watch-devices": "tablet laptop stream", "sync": "onedrive nas gelijk", "cec": "hdmi remote", "esc-mode": "terug knop home back", "mouse-mode": "cursor pijl mouse pointer",
+        "windows": "netwerk internet beeldscherm network display", "loudness": "geluid stem stemmen reclame normaliseren sound voice", "match-rate": "hz hertz schokken haperen refresh rate",
+        "sub-size": "ondertiteling groot klein letters subtitles", "sub-color": "ondertiteling kleur subtitles colour", "sub-background": "ondertiteling zwart rand subtitles", "sub-find": "ondertiteling opensubtitles zoeken subtitles",
+        "ad-skip": "commercials blok ads", "intro-skip": "begintune aflevering", "speed-recording": "sneller langzamer tempo afspeelsnelheid speed", "speed-podcast": "sneller langzamer tempo afspeelsnelheid speed",
+        "info-seconds": "balk tijd zapbalk osd", "live-buffer": "hapert vastlopen stotteren haperende stutter", "reserve": "storing uitval backup zender", "live-services": "storing uitval ziggo nlziet npo",
+        "margin-before": "opname marge eerder record", "margin-after": "opname uitloop later record", "series-list": "opname serie record", "cleanup-settings": "schijf ruimte vol wissen disk space",
+        "wake-menu": "wekker alarm opstaan clock", "resume-radio": "autoplay start", "radio-idle": "screensaver scherm", "weather": "plaats regen buienradar temperatuur stad city",
+        "direct": "netflix videoland nlziet disney abonnement streaming subscription", "info-language": "engels nederlands taal beschrijving language", "keys": "tmdb api key unsplash pixabay opensubtitles",
+        "help-open": "knoppen toetsen toetsenbord uitleg handleiding keyboard shortcuts", "update-check": "update bijwerken upgrade", "release-info": "nieuw wijzigingen versie changelog", "backup": "bewaren herstellen nieuwe pc restore",
+        "rollback": "oude terug downgrade", "autostart": "aanzetten boot startup", "language": "engels english dutch", "share-log": "fout storing probleem help bug",
+        "parental-time": "minuten uur open tijd pin lock", "parental-lock-now": "pin slot dicht lock", "parental-change": "pin code slot wijzigen", "backup-safe-make": "nieuwe andere pc computer verhuizen password",
+        "backup-safe-restore": "nieuwe andere pc computer verhuizen herstellen password restore", "backup-auto": "wekelijks bewaren weekly", "backup-auto-list": "wekelijks herstellen weekly"
+    })
+    function plainWords(text) {
+        return text.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[-–'’]/g, "").replace(/[^a-z0-9]+/g, " ").trim()
+    }
+    // Alle regels uit de groepen, plus die van Kinderslot en Back-up een menu dieper
+    function allSettings() {
+        const list = []
+        const add = (group, title, parent, entries) => {
+            for (const e of entries) {
+                if (e.action === "" || e.action === "personalize-menu") continue
+                list.push({ name: e.label.replace(/…$/, ""), detail: title, icon: "glyph:\uE713", group: group, parent: parent, action: e.action })
+            }
+        }
+        for (const group of settingsGroups) {
+            const p = settingsPage(group)
+            add(group, p.title, "", p.entries)
+            if (group === "family") add(group, p.title + "  ›  " + qsTr("Kinderslot"), "parental", parentalEntries())
+            if (group === "system") add(group, p.title + "  ›  " + qsTr("Back-up"), "backup", backupEntries())
+        }
+        return list
+    }
+    // Elk woord moet ergens voorkomen; een woord uit de naam zelf telt zwaarder dan een ander woord ervoor
+    function findSettings(query) {
+        const words = plainWords(query).split(" ").filter(w => w !== "")
+        const all = allSettings()
+        if (words.length === 0) return all
+        const scored = []
+        all.forEach((s, i) => {
+            const name = " " + plainWords(s.name), extra = " " + plainWords(searchWords[s.action] || ""), where = " " + plainWords(s.detail)
+            let score = 0
+            for (const w of words) {
+                const points = name.startsWith(" " + w) ? 0 : name.includes(" " + w) ? 1 : name.includes(w) ? 2 : extra.includes(" " + w) ? 3 : where.includes(" " + w) ? 5 : -1
+                if (points < 0) return
+                score += points
+            }
+            scored.push({ s: s, score: score, i: i })
+        })
+        scored.sort((a, b) => a.score - b.score || a.i - b.i)
+        return scored.map(x => x.s)
+    }
+    // Het menu openen met de keuze op deze regel
+    function showSetting(hit) {
+        const go = () => {
+            openSettings(hit.group)
+            const row = (action) => menu.entries.findIndex(e => e.action === action)
+            menu.currentIndex = Math.max(0, row(hit.parent || hit.action))
+            if (!hit.parent) return
+            menu.choose(menu.currentIndex)       // een menu dieper; Terug gaat daarna gewoon naar deze groep
+            Qt.callLater(() => Qt.callLater(() => { menu.currentIndex = Math.max(0, row(hit.action)) }))
+        }
+        if (parental.enabled && !parental.unlocked) withPin(qsTr("Instellingen"), () => Qt.callLater(go))
+        else go()
     }
 
     // 4.28: welke diensten je hebt; die krijgen tegels die meteen het overzicht met series en films openen
@@ -310,13 +395,78 @@ QtObject {
             ], root.menuFocus(), qsTr("Met een eigen pincode vergrendel je Live tv, Films, Series en tegels die je kiest. Zenders voor volwassenen zijn dan altijd vergrendeld."))
             return
         }
-        menu.open(qsTr("Kinderslot"), [
-            { label: qsTr("Nu vergrendelen"), action: "parental-lock-now" },
-            { label: qsTr("Pincode wijzigen…"), action: "parental-change" },
-            { label: qsTr("Kinderslot uitzetten…"), action: "parental-off" },
-            { label: qsTr("Sluiten"), action: "" }
-        ], root.menuFocus(), (parental.unlocked ? qsTr("Nu ontgrendeld (een uur na de pincode). ") : "")
+        menu.open(qsTr("Kinderslot"), parentalEntries().concat([{ label: qsTr("Sluiten"), action: "" }]), root.menuFocus(),
+                     (parental.unlocked ? qsTr("Nu ontgrendeld (tot %1 na de pincode). ").arg(openTimeLabel(parental.openMinutes)) : "")
                      + qsTr("Vergrendelde tegels: kies een tegel, druk op Menu en kies Kinderslot."))
+    }
+
+    function parentalEntries() {
+        return !parental.enabled ? [] : [
+            { label: qsTr("Nu vergrendelen"), action: "parental-lock-now" },
+            { label: qsTr("Blijft open na de pincode: ") + openTimeLabel(parental.openMinutes), action: "parental-time" },
+            { label: qsTr("Pincode wijzigen…"), action: "parental-change" },
+            { label: qsTr("Kinderslot uitzetten…"), action: "parental-off" }
+        ]
+    }
+    function openTimeLabel(m) { return m < 60 ? qsTr("%1 minuten").arg(m) : m === 60 ? qsTr("1 uur") : qsTr("%1 uur").arg(m / 60) }
+    // Met de pincode: een kind dat de instellingen open vindt staan, mag de tijd niet verlengen
+    property string openTimePin: ""
+    function openParentalTime() {
+        withPin(qsTr("Kinderslot"), (pin) => {
+            openTimePin = pin
+            Qt.callLater(() => menu.open(qsTr("Hoelang blijft alles open?"), [5, 15, 30, 60, 120].map(m => ({
+                label: (m === parental.openMinutes ? "✓  " : "      ") + openTimeLabel(m), action: "parental-time-set:" + m }))
+                .concat([{ label: qsTr("Terug"), action: "parental" }]), root.menuFocus(),
+                qsTr("Zolang hoef je na de pincode niet opnieuw te typen. Daarna gaat het slot vanzelf dicht; wat je op dat moment kijkt loopt gewoon door.")))
+        })
+    }
+
+    // --- 4.32: back-up met een eigen wachtwoord ---
+    function backupEntries() {
+        const own = systemTools.autoBackups()
+        const entries = [{ label: qsTr("Back-up met wachtwoord maken (ook voor een andere pc)…"), action: "backup-safe-make" },
+                         { label: qsTr("Back-up met wachtwoord terugzetten…"), action: "backup-safe-restore" },
+                         { label: qsTr("Back-up zonder wachtwoord maken (op het bureaublad)"), action: "backup-make" },
+                         { label: qsTr("Elke week automatisch: ") + onOff(systemTools.globalSetting("autoBackup", true)), action: "backup-auto" }]
+        if (own.length > 0) entries.push({ label: qsTr("Automatische back-ups (") + own.length + ")…", action: "backup-auto-list" })
+        return entries
+    }
+    readonly property int shortestPassword: 8
+    function askBackupPassword() {
+        passwordBox.ask(qsTr("Kies een wachtwoord"), qsTr("Minstens 8 tekens. Onthoud het goed: zonder dit wachtwoord is de back-up niet te openen, ook niet door de maker van Kijkluister."), (first) => {
+            if (first.length < shortestPassword) {
+                root.showToast(qsTr("Het wachtwoord is te kort: neem minstens 8 tekens"), 5000)
+                Qt.callLater(askBackupPassword)
+                return
+            }
+            Qt.callLater(() => passwordBox.ask(qsTr("Herhaal het wachtwoord"), qsTr("Typ hetzelfde wachtwoord nog een keer."), (second) => {
+                if (second !== first) {
+                    root.showToast(qsTr("De wachtwoorden waren niet gelijk. Probeer het opnieuw."), 5000)
+                    Qt.callLater(askBackupPassword)
+                    return
+                }
+                const name = systemTools.makeSafeBackup(first)
+                root.showToast(name ? qsTr("Back-up op het bureaublad: ") + name : qsTr("Back-up maken lukte niet"), 8000)
+            }))
+        })
+    }
+    function openSafeRestore() {
+        menu.open(qsTr("Back-up met wachtwoord terugzetten"), systemTools.safeBackups().slice(0, 6).map(f => ({
+            label: f.replace("Kijkluister-backup ", "").replace(".kijkluister", ""), action: "backup-safe-file:" + f }))
+            .concat([{ label: qsTr("Bestand kiezen (bijvoorbeeld op een usb-stick)…"), action: "backup-safe-pick" }, { label: qsTr("Terug"), action: "backup" }]), root.menuFocus(),
+            qsTr("Je huidige instellingen worden vervangen en Kijkluister start opnieuw."))
+    }
+    function askRestore(file) {
+        passwordBox.ask(qsTr("Wachtwoord van de back-up"), qsTr("Na OK worden je huidige instellingen vervangen en start Kijkluister opnieuw."), (password) => {
+            const wrong = systemTools.restoreSafeBackup(file, password)
+            console.info("Restore backup", wrong === "" ? "ok" : wrong)
+            if (wrong === "wachtwoord") {
+                root.showToast(qsTr("Het wachtwoord klopt niet, of het bestand is beschadigd"), 5000)
+                Qt.callLater(() => askRestore(file))
+            } else {
+                root.showToast(wrong === "" ? qsTr("Back-up wordt teruggezet…") : qsTr("Dit bestand is geen geldige back-up"), 5000)
+            }
+        })
     }
 
     function askNewPin() {
@@ -458,8 +608,17 @@ QtObject {
         "backup-auto-list": function(action) {
             menu.open(qsTr("Automatische back-ups"), systemTools.autoBackups().map(f => ({ label: qsTr("Terugzetten: ") + autoBackupDate(f), action: "backup-auto-ask:" + f }))
                       .concat([{ label: qsTr("Terug"), action: "backup" }]), root.menuFocus(),
-                      qsTr("Versleuteld bewaard en alleen op deze pc te gebruiken. Voor een nieuwe pc maak je zelf een back-up op het bureaublad."))
+                      qsTr("Versleuteld bewaard en alleen op deze pc te gebruiken. Voor een nieuwe pc maak je een back-up met wachtwoord."))
         },
+        // --- 4.32 ---
+        "settings-search": function(action) {
+            root.openPicker("settings", qsTr("Zoeken in Instellingen"), root.menuFocus())
+            picker.results = findSettings("")
+        },
+        "parental-time": function(action) { openParentalTime() },
+        "backup-safe-make": function(action) { askBackupPassword() },
+        "backup-safe-restore": function(action) { openSafeRestore() },
+        "backup-safe-pick": function(action) { backupDialog.open() },
         "background-menu": function(action) {
             const bg = [
                 { label: qsTr("Gratis foto zoeken…"), action: "background-photo" },
@@ -566,13 +725,10 @@ QtObject {
         },
         "backup": function(action) {
             const files = systemTools.backups()
-            const own = systemTools.autoBackups()
-            const entries = [{ label: qsTr("Back-up maken (op het bureaublad)"), action: "backup-make" },
-                             { label: qsTr("Elke week automatisch: ") + onOff(systemTools.globalSetting("autoBackup", true)), action: "backup-auto" }]
-            if (own.length > 0) entries.push({ label: qsTr("Automatische back-ups (") + own.length + ")…", action: "backup-auto-list" })
+            const entries = backupEntries()
             for (const f of files.slice(0, 6)) entries.push({ label: qsTr("Terugzetten: ") + f.replace(qsTr("Kijkluister-backup "), "").replace(".ini", ""), action: "backup-restore:" + f })
             entries.push({ label: qsTr("Sluiten"), action: "" })
-            menu.open(qsTr("Back-up"), entries, root.menuFocus(), qsTr("Bevat zenders, profielen, tegels en instellingen, ook inloggegevens van je tv-aanbieder. Bewaar hem goed."))
+            menu.open(qsTr("Back-up"), entries, root.menuFocus(), qsTr("Bevat zenders, profielen, tegels en instellingen, ook inloggegevens van je tv-aanbieder. Zonder wachtwoord kan iedereen die het bestand heeft ze lezen."))
         },
         "backup-make": function(action) {
             const name = systemTools.makeBackup()
@@ -888,7 +1044,7 @@ QtObject {
             const name = radio.nameAt(root.editRow)
             if (radioPlayer.row === root.editRow) radioPlayer.stopPlayback()
             radio.remove(root.editRow)
-            root.showToast(name + qsTr(" verwijderd"))
+            root.offerUndo(radio, name)
         },
         "quit": function(action) {
             Qt.quit()
@@ -922,9 +1078,9 @@ QtObject {
             openMoreMenu()
         },
         "hide": function(action) {
-            const name = root.editModel.nameAt(root.editRow)
-            root.editModel.hide(root.editRow)
-            root.showToast(name + qsTr(" verwijderd"))
+            const model = root.editModel, name = model.nameAt(root.editRow)
+            model.hide(root.editRow)
+            root.offerUndo(model, name)
         },
         "add": function(action) {
             addOverlay.open(root.menuFocus())
@@ -1020,6 +1176,13 @@ QtObject {
             : qsTr("Kijkluister zet op de gekozen tijd de radio aan, eerst zacht en daarna harder."))
     }
     readonly property var menuPrefixActions: [
+        ["parental-time-set:", function(action) {
+            const minutes = parseInt(action.substring(18))
+            if (parental.setOpenMinutes(minutes, openTimePin)) root.showToast(qsTr("Na de pincode blijft alles %1 open").arg(openTimeLabel(minutes)), 4000)
+            openTimePin = ""
+            openParentalMenu()
+        }],
+        ["backup-safe-file:", function(action) { askRestore(action.substring(17)) }],
         ["night-v:", function(action) {
             systemTools.setGlobalSetting("nightVolume", parseInt(action.substring(8)))
             root.updateNight()

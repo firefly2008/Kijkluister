@@ -136,6 +136,8 @@ public:
 
     // Tegels aanpassen
     Q_INVOKABLE void hide(int row);
+    // De laatst weggehaalde tegel terug op zijn oude plek; geeft de rij, of -1
+    Q_INVOKABLE int undoHide();
     Q_INVOKABLE void move(int from, int to);
     // Tegels van Kijkluister zelf (Teletekst, Live tv...): [{ name, path }], en zo'n tegel vooraan zetten
     Q_INVOKABLE QVariantList builtinTiles() const;
@@ -191,6 +193,9 @@ private:
 
     QList<App> m_apps;
     QStringList m_hidden;
+    App m_removed;           // laatst weggehaald, voor Ongedaan maken
+    int m_removedRow = -1;
+    int m_removedOwn = -1;   // plek tussen de zelf toegevoegde tegels
     QVariantMap m_customIcons; // pad van snelkoppeling -> file-URL van eigen pictogram
     QString m_background;
     int m_revision = 0;
