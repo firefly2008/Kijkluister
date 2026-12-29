@@ -7,7 +7,7 @@ Item {
     property real blur: 16
     property real strength: 0.55
     property real offsetY: 0
-    readonly property int layers: 10
+    readonly property int layers: 18
 
     Repeater {
         model: shadow.visible ? shadow.layers : 0
