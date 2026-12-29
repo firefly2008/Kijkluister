@@ -1709,7 +1709,7 @@ QtObject {
             add(3000, () => { say("apple", root.tabsMode && root.heroHere && themeHero.fits && root.appLook(webVideo) === "wide" && seen()); themeHero.enter() })
             add(2500, () => { say("apple hero shot", true); go("apps") })
             add(2500, () => {
-                say("apple apps", root.currentSection !== null && root.currentSection.columns === 6 && root.currentSection.dock && seen(), root.currentSection ? root.currentSection.columns : 0)
+                say("apple apps", root.currentSection !== null && root.currentSection.columns === (root.width >= root.unit * 144 ? 6 : root.columnsFor(webVideo)) && root.currentSection.columns >= 3 && root.currentSection.dock && seen(), root.currentSection ? root.currentSection.columns : 0)
                 root.openSidebar(root.currentSection.grid)
             })
             add(2500, () => {
@@ -1738,7 +1738,12 @@ QtObject {
             add(2500, () => { say("google classic", !root.tabsMode && root.heroHere && seen()); root.focusSection(1, 0, false) })
             add(2000, () => { say("fold", !root.heroOpen && root.currentSection.index === 1); settingsMenus.handleMenuAction("showcase"); menu.close() })
             add(2500, () => { say("off", !root.showcaseOn && !themeHero.visible && seen()); settingsMenus.handleMenuAction("skin-set:standaard") })
-            add(2500, () => say("standard", !root.themed && root.layoutName === "classic" && seen(), root.layoutName))
+            add(2500, () => {
+                // Op Windows delen de tests hun instellingen: de volgende test (vod) verwacht alleen zijn eigen aanbieder
+                appModel.setSetting("showcase", true)
+                iptv.removeSource(iptv.sources.findIndex(s => s.name === "Testaanbieder thema"))
+                say("standard", !root.themed && root.layoutName === "classic" && seen() && !iptv.sources.some(s => s.name === "Testaanbieder thema"), root.layoutName)
+            })
             next()
         })
     }
