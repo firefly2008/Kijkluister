@@ -187,6 +187,8 @@ foreach ($mode in $modes) {
     $env:BIGSCREEN_TEST_PODCAST_FEED = [Uri]::new("$tv\podcast.xml").AbsoluteUri
   }
   if ($mode -eq 'recordlocal' -or $mode -eq 'timeshift') {
+    # Geplande opnames van eerdere tests weg: op het hele of halve uur begint er anders een, en dan wordt deze test niet opgenomen
+    Remove-Item "$env:LOCALAPPDATA\Kijkluister\recordings-schedule.json" -ErrorAction SilentlyContinue
     # 4.23: opnemen van een lokale stream (geen internet nodig): ffmpeg maakt een live HLS-stream
     # van de testaflevering, Python serveert die op 127.0.0.1 (meerdere verbindingen tegelijk)
     $live = "$env:RUNNER_TEMP\live"; New-Item -ItemType Directory -Force $live | Out-Null
