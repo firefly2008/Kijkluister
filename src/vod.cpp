@@ -1089,13 +1089,18 @@ QJsonObject Vod::exportState() const
     for (auto it = progress.begin(); it != progress.end(); ++it) {
         QJsonObject p = it.value().toObject();
         QJsonObject item = p.value(QStringLiteral("item")).toObject();
-        if (!item.isEmpty()) {
+        if (item.value(QStringLiteral("adult")).toBool()) {
+            it.value() = QJsonObject();   // titels voor volwassenen blijven op deze pc
+        } else if (!item.isEmpty()) {
             // Plaatjes staan vaak op de server van de aanbieder: dat adres hoort niet in een gedeelde map
             item.remove(QStringLiteral("poster"));
             item.remove(QStringLiteral("backdrop"));
             p.insert(QStringLiteral("item"), item);
             it.value() = p;
         }
+    }
+    for (auto it = progress.begin(); it != progress.end();) {
+        it = it.value().toObject().isEmpty() ? progress.erase(it) : std::next(it);
     }
     return {{QStringLiteral("progress"), progress}, {QStringLiteral("seen"), m_seen}};
 }

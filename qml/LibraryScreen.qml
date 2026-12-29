@@ -70,11 +70,11 @@ FocusScope {
     readonly property var rows: rowsOf(allItems, (resume.revision, started()))
     function started() {
         const found = []
-        for (let r = 0; r < resume.count; ++r) {
-            const item = allItems.find(i => i.title === resume.nameAt(r))
-            if (item && !found.includes(item)) found.push(item)
+        for (const item of allItems) {
+            const row = resume.rowOf(item)
+            if (row >= 0) found.push({ item: item, row: row })
         }
-        return found
+        return found.sort((a, b) => a.row - b.row).map(f => f.item)
     }
     function rowsOf(list, going) {
         if (!list || list.length === 0) return []
@@ -88,8 +88,36 @@ FocusScope {
         return list.slice(0, limit)
     }
     function progressOf(item) {
-        for (let r = 0; r < resume.count; ++r) if (resume.nameAt(r) === item.title) return resume.progressAt(r)
-        return -1
+        const row = resume.rowOf(item)
+        return row >= 0 ? resume.progressAt(row) : -1
+    }
+    // 4.29: Menu op een poster
+    function askTitle(item) {
+        if (!item) return
+        const entries = [{ label: watchlist.hasTitle(item.path) ? qsTr("Van kijklijst halen") : qsTr("＋  Op kijklijst"), action: "watchlist" }]
+        if (!profiles.kids) entries.push({ label: qsTr("Meer zoals dit"), action: "more" })
+        if (resume.rowOf(item) >= 0) entries.push({ label: qsTr("Verwijderen uit Verder kijken"), action: "forget" })
+        entries.push({ label: qsTr("Terug"), action: "" })
+        titleMenu.item = item
+        titleMenu.open(item.title, entries, browser)
+    }
+    function handleTitle(action, item) {
+        if (action === "forget") forgetTitle(item)
+        else if (action === "more") root.openMore(item, browser)
+        else if (action === "watchlist") toggleWatchlist(item)
+    }
+    function toggleWatchlist(item) {
+        message.text = watchlist.toggleTitle(item) ? qsTr("Op je kijklijst gezet") : qsTr("Van je kijklijst gehaald")
+        messageTimer.restart()
+    }
+    function forgetTitle(item) {
+        const row = resume.rowOf(item)
+        if (row < 0) return
+        resume.remove(row)
+        message.text = qsTr("Uit Verder kijken gehaald")
+        messageTimer.restart()
+        if (detail !== null) playButton.forceActiveFocus()
+        else browser.focusContent()
     }
     function choose(key) {
         if (key === "overview") {
@@ -152,12 +180,12 @@ FocusScope {
     // 4.27.1: films en series van de tv-aanbieder; item = meteen deze titel
     property alias vodScreen: vodScreen
     property bool vodOnly: false
-    function openVod(kind, focusItem, item) {
+    function openVod(kind, focusItem, item, playNow) {
         returnFocusTo = focusItem
         detail = null
         vodOnly = true
         visible = true
-        vodScreen.open(kind, item)
+        vodScreen.open(kind, item, playNow)
     }
 
     function openSetup() {
@@ -305,6 +333,8 @@ FocusScope {
     function back() {
         if (vodScreen.visible) {
             vodScreen.back()
+        } else if (titleMenu.visible) {
+            titleMenu.close()
         } else if (searchBox.visible) {
             searchBox.close()
         } else if (setup.visible) {
@@ -326,7 +356,7 @@ FocusScope {
     Shortcut {
         sequences: ["Esc", "Back"]
         context: Qt.WindowShortcut
-        enabled: lib.visible
+        enabled: lib.visible && !moreScreen.visible && !streamScreen.visible && !keysOverlay.visible && !powerOffCard.visible
         onActivated: lib.back()
     }
 
@@ -367,6 +397,7 @@ FocusScope {
                      : (library.showsFolder !== "" ? qsTr("Geen series gevonden in ") + library.showsFolders.join(", ") : qsTr("Nog geen map met series gekozen: kies \"Mappen kiezen\""))
         onGridIndexChanged: if (!lib.restoring && !lib.overview) lib.savedIndex = gridIndex
         onActivated: (item) => lib.showDetail(item)
+        onMenuRequested: (item) => lib.askTitle(item)
         onChipChosen: (key) => lib.choose(key)
         onMoreRequested: (key) => lib.choose(key)
         onTyped: (text) => searchBox.open(lib.searchText + text)
@@ -466,10 +497,22 @@ FocusScope {
             readonly property bool listed: lib.detail !== null && (watchlist.revision, watchlist.hasTitle(lib.detail.path))
             icon: listed ? "\uE73E" : "\uE710"
             text: qsTr("Kijklijst")
-            onClicked: {
-                message.text = watchlist.toggleTitle(lib.detail) ? qsTr("Op je kijklijst gezet") : qsTr("Van je kijklijst gehaald")
-                messageTimer.restart()
-            }
+            onClicked: lib.toggleWatchlist(lib.detail)
+        }
+        PillButton {
+            id: moreButton
+            unit: lib.unit
+            visible: !profiles.kids
+            icon: "\uE8B2"
+            text: qsTr("Meer zoals dit")
+            onClicked: root.openMore(lib.detail, moreButton)
+        }
+        PillButton {
+            unit: lib.unit
+            visible: lib.detail !== null && (resume.revision, resume.rowOf(lib.detail)) >= 0
+            icon: "\uE74D"
+            text: qsTr("Uit Verder kijken")
+            onClicked: lib.forgetTitle(lib.detail)
         }
         ThumbButton { value: 1 }
         ThumbButton { value: -1 }
@@ -586,6 +629,13 @@ FocusScope {
                 text: qsTr("OK of Terug: naar de resultaten.  Wissen: alles tonen.")
             }
         }
+    }
+
+    MenuOverlay {
+        id: titleMenu
+        property var item: null
+        z: 35
+        onChosen: (action) => lib.handleTitle(action, item)
     }
 
     VodScreen {

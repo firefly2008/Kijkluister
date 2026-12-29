@@ -47,6 +47,16 @@ public:
     // Terugzetten en Kijkluister opnieuw starten
     Q_INVOKABLE bool restoreBackup(const QString &fileName);
 
+    // 4.29: automatische back-up, eens per week (autobackup.h)
+    Q_INVOKABLE void autoBackupIfDue();
+    Q_INVOKABLE QString makeAutoBackup() const;
+    Q_INVOKABLE QStringList autoBackups() const;
+    Q_INVOKABLE bool restoreAutoBackup(const QString &fileName);
+    Q_INVOKABLE static bool selfTestBackup();
+
+    // 4.29: de pc uitzetten (slaaptimer). Andere programma's met onbewaard werk houden dit tegen
+    Q_INVOKABLE bool powerOff();
+
 Q_SIGNALS:
     void autostartChanged();
 

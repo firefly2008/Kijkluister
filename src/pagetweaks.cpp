@@ -46,11 +46,52 @@ const char kTrailerScript[] = R"JS(
 (() => {
   if (window.__kijkluister) return;
   window.__kijkluister = true;
+  const watching = () => location.pathname === '/watch';
   document.addEventListener('ended', (e) => {
     const player = e.target.closest && e.target.closest('#movie_player');
-    if (location.pathname === '/watch' && player && !player.classList.contains('ad-showing') && window.kijkluisterEnded)
+    if (watching() && player && !player.classList.contains('ad-showing') && window.kijkluisterEnded)
       window.kijkluisterEnded('');
   }, true);
+  // Alleen de speler, over het hele venster: geen balk, geen reacties. Ook als echt volledig scherm niet mag.
+  const css = `
+    html.kijkluister-film, html.kijkluister-film body { overflow: hidden !important; background: #000 !important; }
+    html.kijkluister-film ytd-masthead, html.kijkluister-film #masthead-container, html.kijkluister-film #guide,
+    html.kijkluister-film ytd-mini-guide-renderer, html.kijkluister-film #secondary, html.kijkluister-film #below,
+    html.kijkluister-film #comments { display: none !important; }
+    html.kijkluister-film #movie_player { position: fixed !important; inset: 0 !important; width: 100vw !important;
+      height: 100vh !important; max-width: none !important; max-height: none !important; z-index: 99999 !important; background: #000 !important; }
+    html.kijkluister-film #movie_player video { left: 0 !important; top: 0 !important; width: 100vw !important;
+      height: 100vh !important; object-fit: contain !important; }`;
+  const arrange = () => {
+    if (!document.documentElement) return;
+    document.documentElement.classList.toggle('kijkluister-film', watching());
+    if (!document.getElementById('kijkluister-stijl') && document.head) {
+      const style = document.createElement('style');
+      style.id = 'kijkluister-stijl';
+      style.textContent = css;
+      document.head.appendChild(style);
+    }
+    // Geen trailer bekend bij TMDB: dan opent Kijkluister de zoekresultaten. De eerste video daarvan is hem bijna altijd
+    if (location.pathname === '/results' && !sessionStorage.kijkluisterKeuze) {
+      const first = document.querySelector('ytd-video-renderer a#video-title[href^="/watch"], ytd-video-renderer a#thumbnail[href^="/watch"]');
+      if (first) {
+        sessionStorage.kijkluisterKeuze = '1';
+        location.assign(first.href);
+      }
+    }
+  };
+  setInterval(arrange, 400);
+  arrange();
+  // Kijkluister roept dit aan alsof er op een knop is gedrukt: zonder dat staat de browser geen volledig scherm toe
+  window.kijkluisterFull = () => {
+    if (document.fullscreenElement) return 'full';
+    const player = watching() && document.querySelector('#movie_player');
+    if (!player || !player.querySelector('video')) return 'wait';
+    const button = player.querySelector('.ytp-fullscreen-button');
+    if (button) button.click();
+    else player.requestFullscreen().catch(() => {});
+    return 'asked';
+  };
 })();
 )JS";
 }
@@ -124,9 +165,33 @@ void PageTweaks::tryConnect()
             send(1, QStringLiteral("Page.addScriptToEvaluateOnNewDocument"), {{QStringLiteral("source"), m_script}});
             send(2, QStringLiteral("Runtime.evaluate"), {{QStringLiteral("expression"), m_script}});
             qInfo() << "PageTweaks: script added for" << m_url;
+            if (m_trailer) {
+                // Elke seconde vragen tot de speler het hele scherm vult; daarna niet meer, want wie er zelf uit gaat bedoelt dat
+                auto *ask = new QTimer(socket);
+                ask->setObjectName(QStringLiteral("fullscreen"));
+                connect(ask, &QTimer::timeout, socket, [send, ask, left = 90]() mutable {
+                    send(6, QStringLiteral("Runtime.evaluate"), {{QStringLiteral("expression"), QStringLiteral("window.kijkluisterFull ? window.kijkluisterFull() : 'wait'")},
+                                                                 {QStringLiteral("userGesture"), true}, {QStringLiteral("returnByValue"), true}});
+                    if (--left <= 0) {
+                        ask->stop();
+                    }
+                });
+                ask->start(1000);
+            }
         });
         if (m_trailer) {
-            connect(socket, &QWebSocket::textMessageReceived, this, [](const QString &message) {
+            connect(socket, &QWebSocket::textMessageReceived, this, [socket](const QString &message) {
+                if (message.contains(QLatin1String("\"id\":6"))) {
+                    const QJsonObject answer = QJsonDocument::fromJson(message.toUtf8()).object();
+                    if (answer.value(QStringLiteral("id")).toInt() == 6
+                        && answer.value(QStringLiteral("result")).toObject().value(QStringLiteral("result")).toObject().value(QStringLiteral("value")) == QLatin1String("full")) {
+                        qInfo() << "PageTweaks: trailer fills the screen";
+                        if (auto *ask = socket->findChild<QTimer *>(QStringLiteral("fullscreen"))) {
+                            ask->stop();
+                        }
+                    }
+                    return;
+                }
                 if (!message.contains(QLatin1String("Runtime.bindingCalled"))
                     || QJsonDocument::fromJson(message.toUtf8()).object().value(QStringLiteral("method")).toString() != QLatin1String("Runtime.bindingCalled")) {
                     return;

@@ -19,6 +19,8 @@ FocusScope {
     property bool overview: true        // rijen per categorie, of alles van een categorie
     property int revision: 0            // omhoog = rijen opnieuw vullen
     property var extra: ({})            // al opgehaalde beschrijving en beeld, per titel
+    property var known: ({})            // tekst en beeld van TMDB in de gekozen taal, per titel
+    property bool autoPlay: false       // meteen afspelen zodra de gegevens er zijn (Verder kijken op het startscherm)
     readonly property var sortModes: ["added", "title", "year", "rating"]
     signal closed()
     signal setupRequested()             // eigen mappen kiezen
@@ -32,7 +34,7 @@ FocusScope {
     Binding { target: downloads; property: "hold"; value: iptvScreen.playing || recorder.recording || deviceStream.active || channelTest.running || (vodPlayer.isOpen && !vodPlayer.local) }
     Binding { target: vod; property: "hideAdult"; value: parental.enabled && !parental.unlocked }
 
-    function open(kind, item) {
+    function open(kind, item, playNow) {
         direct = !!item
         detail = null
         visible = true
@@ -40,28 +42,37 @@ FocusScope {
         vod.open(kind)
         toOverview()
         browser.reset()
-        if (item) showDetail(item)
-        else browser.focusContent()
+        if (item) {
+            showDetail(item)
+            autoPlay = playNow === true
+        } else {
+            browser.focusContent()
+        }
         console.info("Vod screen", kind, vod.count, "titles")
     }
     function shut() {
         vodPlayer.shutDown()
         downloadMenu.visible = false
         titleMenu.visible = false
+        episodeMenu.visible = false
         downloadPanel.visible = false
         searchBox.visible = false
         detail = null
+        autoPlay = false
         visible = false
     }
     function back() {
         if (vodPlayer.isOpen) vodPlayer.back()
         else if (downloadMenu.visible) downloadMenu.close()
         else if (titleMenu.visible) titleMenu.close()
+        else if (episodeMenu.visible) episodeMenu.close()
         else if (downloadPanel.visible) downloadPanel.back()
         else if (searchBox.visible) searchBox.close()
         else if (detail !== null && !direct) {
             detail = null
+            autoPlay = false
             revision += 1                // "Verder kijken" kan veranderd zijn
+            if (!overview && vod.search === "" && vod.category !== listed) toOverview()   // de lijst is leeg en dus weg
             browser.focusContent()
         } else if (!overview && !direct) {
             toOverview()
@@ -77,7 +88,8 @@ FocusScope {
         overview = true
     }
     readonly property var rows: {
-        const going = vod.categories.filter(c => c === "Verder kijken"), rest = vod.categories.filter(c => c !== "Verder kijken")
+        const own = ["Verder kijken", "Gevolgd"]
+        const going = vod.categories.filter(c => own.includes(c)), rest = vod.categories.filter(c => !own.includes(c))
         return rest.length < 2 ? [] : going.concat(rest).map(c => ({ key: c, title: c === "Alles" ? qsTr("Nieuw toegevoegd") : categoryLabel(c) }))
     }
     Connections {
@@ -101,9 +113,21 @@ FocusScope {
         }
     }
 
-    // "Alles" en "Verder kijken" komen uit vod.cpp; de rest zijn namen van de aanbieder
+    // "Alles", "Verder kijken" en "Gevolgd" komen uit vod.cpp; de rest zijn namen van de aanbieder
     function categoryLabel(name) {
-        return name === "Alles" ? qsTr("Alles") : name === "Verder kijken" ? qsTr("Verder kijken") : name
+        return name === "Alles" ? qsTr("Alles") : name === "Verder kijken" ? qsTr("Verder kijken") : name === "Gevolgd" ? qsTr("Je volgt") : name
+    }
+    // Vinkje op de poster van een film die je gezien hebt; bij een gevolgde serie het aantal nieuwe afleveringen
+    function badgeOf(item) {
+        if (!item || !item.key) return ""
+        if (item.kind !== "show") return vod.isSeen(item) ? "✓" : ""
+        const fresh = vod.freshCodes(item).length
+        return fresh > 0 ? qsTr("%1 nieuw").arg(fresh) : ""
+    }
+    // Beschrijving in de gekozen taal gaat voor die van de aanbieder; jaar en score blijven van de aanbieder
+    function enriched(item) {
+        const found = item ? known[item.key] : undefined
+        return found ? Object.assign({}, item, found, { backdrop: item.backdrop || found.backdrop || "" }) : item
     }
     function sortLabel(mode) {
         return mode === "title" ? qsTr("Titel") : mode === "year" ? qsTr("Jaar") : mode === "rating" ? qsTr("Score") : qsTr("Nieuw toegevoegd")
@@ -120,32 +144,54 @@ FocusScope {
         return parts.join("    ·    ")
     }
 
+    property string listed: ""          // categorie waar de titel in gekozen is
     function showDetail(item) {
         if (!item || !item.key) return
-        detail = item
+        listed = vod.category
+        autoPlay = false
+        detail = enriched(item)
         loadingDetail = true
         progress = vod.progressFor(item)
         vod.loadDetails(item)
+        if (!item.adult) streams.info(item)
         playButton.forceActiveFocus()
     }
     Connections {
         target: vod
         function onDetailsReady(item) {
-            const known = Object.assign({}, vs.extra)
-            known[item.key] = item
-            vs.extra = known
+            const all = Object.assign({}, vs.extra)
+            all[item.key] = item
+            vs.extra = all
             if (vs.detail === null || item.key !== vs.detail.key || !vs.loadingDetail) return
             vs.loadingDetail = false
-            vs.detail = item
+            vs.detail = vs.enriched(item)
+            vod.clearFresh(item)
             page.showEpisode(vs.resumeIndex())
             console.info("Vod detail", item.kind, "episodes", vs.episodes.length)
+            if (vs.autoPlay) {
+                vs.autoPlay = false
+                if (vs.visible && !vodPlayer.isOpen) vs.play(false)
+            }
         }
     }
-    // Aflevering waar je was, of de volgende als die uit is
+    Connections {
+        target: streams
+        function onInfoFound(key, info) {
+            const all = Object.assign({}, vs.known)
+            all[key] = info
+            vs.known = all
+            if (vs.detail !== null && vs.detail.key === key) vs.detail = vs.enriched(vs.detail)
+        }
+        // Andere taal gekozen: opnieuw ophalen zodra een titel weer opengaat
+        function onChanged() { vs.known = ({}) }
+    }
+    // Aflevering waar je was, of de volgende als die uit is; anders de eerste na wat je al gezien hebt
     function resumeIndex() {
         const i = episodes.findIndex(e => e.id === progress.episode)
-        if (i < 0) return 0
-        return progress.finished ? Math.min(i + 1, episodes.length - 1) : i
+        if (i >= 0) return progress.finished ? Math.min(i + 1, episodes.length - 1) : i
+        let last = -1
+        episodes.forEach((e, n) => { if (vod.isSeen(detail, e.id)) last = n })
+        return Math.max(0, Math.min(last + 1, episodes.length - 1))
     }
     readonly property bool canResume: detail !== null && progress.position > 5
     function play(fromStart) {
@@ -167,6 +213,50 @@ FocusScope {
         progress = detail ? vod.progressFor(detail) : ({})
         if (episodes.length > 0) episodeList.forceActiveFocus()
         else playButton.forceActiveFocus()
+    }
+    // --- Menuknop op een poster ---
+    function askTitle(item) {
+        if (!item || !item.key) return
+        const entries = []
+        if (item.kind === "show") entries.push({ label: vod.follows(item) ? qsTr("Niet meer volgen") : qsTr("Volgen: melding bij nieuwe afleveringen"), action: "follow" })
+        else entries.push({ label: vod.isSeen(item) ? qsTr("Markeren als niet gezien") : qsTr("Markeren als gezien"), action: "seen" })
+        entries.push({ label: watchlist.hasTitle("vod:" + item.key) ? qsTr("Van kijklijst halen") : qsTr("＋  Op kijklijst"), action: "watchlist" })
+        if (!item.adult) entries.push({ label: qsTr("Meer zoals dit"), action: "more" })
+        if (vod.progressFor(item).when > 0) entries.push({ label: qsTr("Verwijderen uit Verder kijken"), action: "forget" })
+        entries.push({ label: qsTr("Terug"), action: "" })
+        titleMenu.item = item
+        titleMenu.open(item.title, entries, browser)
+    }
+    function handleTitle(action, item) {
+        if (action === "forget") forgetTitle(item)
+        else if (action === "follow") toggleFollow(item)
+        else if (action === "seen") toggleSeen(item)
+        else if (action === "watchlist") toggleWatchlist(item)
+        else if (action === "more") root.openMore(item, browser)
+    }
+    function toggleFollow(item) {
+        // Vanaf de poster zijn de afleveringen er vaak nog niet: de eerste controle haalt ze op
+        const on = vod.toggleFollow(extra[item.key] || item)
+        if (on) vod.checkFollowed()
+        root.showToast(on ? qsTr("Je krijgt een melding als er een nieuwe aflevering van %1 is").arg(item.title) : qsTr("Je volgt %1 niet meer").arg(item.title), 5000)
+        settle()
+    }
+    function toggleWatchlist(item) {
+        root.showToast(watchlist.toggleTitle(item) ? qsTr("Op je kijklijst gezet") : qsTr("Van je kijklijst gehaald"), 3000)
+    }
+    function toggleSeen(item, ids) {
+        const list = ids || []
+        const seen = list.length > 0 ? !list.every(id => vod.isSeen(item, id)) : !vod.isSeen(item)
+        vod.setSeen(item, list, seen)
+        root.showToast(seen ? qsTr("Gemarkeerd als gezien") : qsTr("Gemarkeerd als niet gezien"), 3000)
+    }
+    // Is de lijst waar je in stond leeg en dus weg, dan terug naar het overzicht
+    function settle() {
+        revision += 1
+        if (detail === null && !overview && vod.search === "" && browser.gridCount === 0) {
+            toOverview()
+            browser.focusContent()
+        }
     }
     // --- Uit Verder kijken halen: menuknop op een poster, of de knop bij de titel zelf ---
     function askForget(item) {
@@ -195,6 +285,28 @@ FocusScope {
     // --- Downloaden om zonder internet te kijken ---
     function stateLabel(state) {
         return state === "done" ? qsTr("gedownload") : state === "active" ? qsTr("wordt gedownload") : state === "waiting" ? qsTr("in de wachtrij") : ""
+    }
+    // Menuknop op een aflevering: gezien of niet, en downloaden
+    function askEpisode(index) {
+        const e = detail ? episodes[index] : undefined
+        if (!e) return
+        const season = episodes.filter(x => x.season === e.season)
+        const until = episodes.slice(0, index + 1)
+        const entries = [{ label: vod.isSeen(detail, e.id) ? qsTr("Markeren als niet gezien") : qsTr("Markeren als gezien"), action: "seen:one" }]
+        if (index > 0 && !until.every(x => vod.isSeen(detail, x.id))) entries.push({ label: qsTr("Alles tot en met deze gezien"), action: "seen:until" })
+        entries.push({ label: (season.every(x => vod.isSeen(detail, x.id)) ? qsTr("Seizoen %1 niet gezien") : qsTr("Seizoen %1 gezien")).arg(e.season), action: "seen:season" })
+        entries.push({ label: qsTr("Downloaden…"), action: "download" })
+        entries.push({ label: qsTr("Terug"), action: "" })
+        episodeMenu.index = index
+        episodeMenu.open(e.code + (e.title ? "   " + e.title : ""), entries, episodeList)
+    }
+    function handleEpisode(action, index) {
+        const e = detail ? episodes[index] : undefined
+        if (!e) return
+        if (action === "seen:one") toggleSeen(detail, [e.id])
+        else if (action === "seen:until") toggleSeen(detail, episodes.slice(0, index + 1).map(x => x.id))
+        else if (action === "seen:season") toggleSeen(detail, episodes.filter(x => x.season === e.season).map(x => x.id))
+        else if (action === "download") askDownload(index)
     }
     function askDownload(index) {
         if (!detail) return
@@ -278,13 +390,15 @@ FocusScope {
         gridModel: vs.overview ? [] : vod
         gridItemAt: (index) => vod.itemAt(index)
         progressOf: vs.progressOf
-        details: current && current.key ? vs.extra[current.key] || null : null
+        badgeOf: vs.badgeOf
+        badgeRevision: vod.watchRevision
+        details: current && current.key && (vs.extra[current.key] || vs.known[current.key]) ? vs.enriched(vs.extra[current.key] || current) : null
         metaFor: vs.metaLine
         emptyText: vod.status !== "" ? vod.status : vod.search !== "" ? qsTr("Niets gevonden.")
                    : vod.kind === "show" ? qsTr("Je aanbieder heeft geen series.") : qsTr("Je aanbieder heeft geen films.")
         onCurrentChanged: extraTimer.restart()
         onActivated: (item) => vs.showDetail(item)
-        onMenuRequested: (item) => vs.askForget(item)
+        onMenuRequested: (item) => vs.askTitle(item)
         onChipChosen: (key) => vs.choose(key)
         onMoreRequested: (key) => vs.choose(key)
         onTyped: (text) => searchBox.open(vod.search + text)
@@ -349,14 +463,14 @@ FocusScope {
         }
         episodes: vs.episodes
         cast: vs.detail && vs.detail.castText ? String(vs.detail.castText).split(",").map(n => ({ name: n.trim() })).filter(c => c.name !== "") : []
-        episodeTitle: (e) => (vs.progress.episode === e.id && vs.progress.finished ? "✓  " : "") + e.code + (e.title ? "   " + e.title : "")
+        episodeTitle: (e) => ((vod.watchRevision, vs.detail !== null && vod.isSeen(vs.detail, e.id)) ? "✓  " : "") + e.code + (e.title ? "   " + e.title : "")
         episodeMeta: (e) => {
             const label = vs.detail ? vs.stateLabel((downloads.openCount, downloads.count, downloads.stateOf(vs.detail, e))) : ""
             return [e.runtime ? qsTr("%1 min").arg(e.runtime) : "", label].filter(t => t !== "").join("   ·   ")
         }
         episodeProgress: (e) => vs.progress.episode === e.id && !vs.progress.finished && vs.progress.duration > 0 ? vs.progress.position / vs.progress.duration : -1
         onEpisodeChosen: (index) => vs.playEpisode(index, false)
-        onEpisodeMenu: (index) => vs.askDownload(index)
+        onEpisodeMenu: (index) => vs.askEpisode(index)
 
         PillButton {
             id: playButton
@@ -383,7 +497,42 @@ FocusScope {
             unit: vs.unit
             icon: "\uE714"
             text: qsTr("Trailer")
-            onClicked: library.findTrailer({ kind: vs.detail.kind, title: vs.detail.title, year: String(vs.detail.year || "") })
+            onClicked: streams.trailer({ kind: vs.detail.kind, title: vs.detail.title, year: String(vs.detail.year || ""), tmdbId: vs.detail.tmdbId || 0 })
+        }
+        PillButton {
+            unit: vs.unit
+            visible: vs.detail !== null && vs.detail.kind === "show"
+            enabled: !vs.loadingDetail
+            checked: vs.detail !== null && (vod.watchRevision, vod.follows(vs.detail))
+            accent: page.accent
+            icon: checked ? "\uE73E" : "\uEA8F"
+            text: checked ? qsTr("Je volgt deze serie") : qsTr("Volgen")
+            onClicked: vs.toggleFollow(vs.detail)
+        }
+        PillButton {
+            unit: vs.unit
+            checked: vs.detail !== null && (watchlist.revision, watchlist.hasTitle("vod:" + vs.detail.key))
+            accent: page.accent
+            icon: checked ? "\uE73E" : "\uE710"
+            text: qsTr("Kijklijst")
+            onClicked: vs.toggleWatchlist(vs.detail)
+        }
+        PillButton {
+            unit: vs.unit
+            visible: vs.detail !== null && vs.detail.kind !== "show"
+            checked: vs.detail !== null && (vod.watchRevision, vod.isSeen(vs.detail))
+            accent: page.accent
+            icon: checked ? "\uE73E" : "\uE7B3"
+            text: checked ? qsTr("Gezien") : qsTr("Nog niet gezien")
+            onClicked: vs.toggleSeen(vs.detail)
+        }
+        PillButton {
+            id: moreButton
+            unit: vs.unit
+            visible: vs.detail !== null && !vs.detail.adult
+            icon: "\uE8B2"
+            text: qsTr("Meer zoals dit")
+            onClicked: root.openMore(vs.detail, moreButton)
         }
         PillButton {
             id: downloadButton
@@ -501,7 +650,13 @@ FocusScope {
         id: titleMenu
         property var item: null
         z: 35
-        onChosen: (action) => { if (action === "forget") vs.forgetTitle(item) }
+        onChosen: (action) => vs.handleTitle(action, item)
+    }
+    MenuOverlay {
+        id: episodeMenu
+        property int index: 0
+        z: 35
+        onChosen: (action) => vs.handleEpisode(action, index)
     }
 
     VodPlayer {

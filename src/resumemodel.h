@@ -34,6 +34,7 @@ public:
     bool withVod() const { return m_withVod; }
     void setWithVod(bool on);
     // Een film of serie uit de eigen bibliotheek: rij in dit model, -1 = staat er niet in
+    Q_INVOKABLE bool isVod(int row) const { return row >= 0 && row < m_items.size() && m_items.at(row).value(QStringLiteral("kind")) == QLatin1String("vod"); }
     Q_INVOKABLE int rowOf(const QVariantMap &item) const;
     // Verder op een andere pc: plek per bestandsnaam (de map kan daar anders heten)
     QJsonObject exportState() const;

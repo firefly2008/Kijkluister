@@ -122,6 +122,10 @@ public:
     Q_INVOKABLE bool launch(int row);
     Q_INVOKABLE bool openUri(const QString &uri);
     static QString webDefaultUrl(const QString &name);   // adres van een meegeleverde web-tegel, bv. "Netflix"
+    // 4.29: diensten die worden aangeboden als een live zender uitvalt: [{ name, on }]
+    Q_INVOKABLE QVariantList liveServices() const;
+    Q_INVOKABLE bool liveOn(const QString &service) const;
+    Q_INVOKABLE void setLive(const QString &service, bool on);
     Q_INVOKABLE bool openWebsite(const QString &url) { return launchWeb(url); }   // schermvullend, zoals een web-tegel
     Q_INVOKABLE bool openTrailer(const QString &url) { return launchWeb(url, true); }   // sluit vanzelf na de video
     Q_INVOKABLE QString nameAt(int row) const;

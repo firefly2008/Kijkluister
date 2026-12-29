@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "systemtools.h"
+#include "autobackup.h"
 #include "paths.h"
 #include "securestore.h"
 
@@ -332,6 +333,54 @@ bool SystemTools::restoreBackup(const QString &fileName)
     QProcess::startDetached(QCoreApplication::applicationFilePath(), QCoreApplication::arguments().mid(1));
     QTimer::singleShot(300, qApp, &QCoreApplication::quit);
     return true;
+}
+
+void SystemTools::autoBackupIfDue()
+{
+    if (globalSetting(QStringLiteral("autoBackup"), true).toBool() && AutoBackup::due(appDataDir())) {
+        AutoBackup::make(appDataDir());
+    }
+}
+
+QString SystemTools::makeAutoBackup() const
+{
+    return AutoBackup::make(appDataDir());
+}
+
+QStringList SystemTools::autoBackups() const
+{
+    return AutoBackup::list(appDataDir());
+}
+
+bool SystemTools::restoreAutoBackup(const QString &fileName)
+{
+    if (!AutoBackup::stage(appDataDir(), fileName)) {
+        return false;
+    }
+    // Pas bij de nieuwe start terugzetten: dan schrijft er niets meer overheen
+    restart();
+    return true;
+}
+
+bool SystemTools::selfTestBackup()
+{
+    return AutoBackup::selfTest();
+}
+
+bool SystemTools::powerOff()
+{
+    if (!qEnvironmentVariableIsEmpty("BIGSCREEN_SELFTEST")) {
+        qInfo() << "Power off (test, nothing happens)";
+        return true;
+    }
+#ifdef Q_OS_WIN
+    const QString program = qEnvironmentVariable("SystemRoot", QStringLiteral("C:\\Windows")) + QStringLiteral("\\System32\\shutdown.exe");
+    const bool ok = QProcess::startDetached(program, {QStringLiteral("/s"), QStringLiteral("/t"), QStringLiteral("0")});
+    qInfo() << "Power off" << ok;
+    return ok;
+#else
+    return false;
+#endif
 }
 
 void SystemTools::restart()

@@ -168,6 +168,10 @@ public:
     // --- 4.27.1: reservezender en extra regels uit M3U-lijsten (iptvreserve.cpp) ---
     // Dezelfde zender op een ander adres, het liefst van een andere bron; tried = al geprobeerde adressen.
     // {} = geen; anders zoals channelAt, met source = naam van de bron
+    // 4.29: dezelfde zender bij een dienst: [{ service, url, direct }]; direct = meteen die zender (iptvalternatives.cpp)
+    static QVariantList alternativesFor(const QString &name, const QString &epgId);
+    Q_INVOKABLE QVariantList alternativesForUrl(const QString &url) const;
+    Q_INVOKABLE static bool selfTestAlternatives();
     Q_INVOKABLE QVariantMap reserveFor(const QString &url, const QStringList &tried, bool hideAdult = false) const;
     // Heeft deze zender een eigen User-Agent of andere koppen nodig? Dan kijken via de doorgifte.
     Q_INVOKABLE bool hasOptions(const QString &url) const;

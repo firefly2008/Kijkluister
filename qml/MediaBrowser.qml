@@ -20,6 +20,8 @@ FocusScope {
     property var gridModel: []
     property var gridItemAt: (index) => null
     property var progressOf: (item) => -1
+    property var badgeOf: (item) => ""     // klein label op de poster, bijvoorbeeld een vinkje
+    property int badgeRevision: 0          // omhoog = labels opnieuw bepalen
     property var metaFor: (item) => ""
     property var details: null             // meer gegevens bij de gekozen titel (beeld, beschrijving)
     property string emptyText: ""
@@ -322,6 +324,7 @@ FocusScope {
                     height: posters.height
                     selected: posters.activeFocus && posters.currentIndex === index
                     progress: more ? -1 : (browser.revision, browser.progressOf(modelData))
+                    badge: more ? "" : (browser.badgeRevision, browser.badgeOf(modelData))
                     onActivated: { posters.currentIndex = index; posters.forceActiveFocus(); section.choose(index) }
                     onMenuRequested: { posters.currentIndex = index; posters.forceActiveFocus(); section.menu(index) }
                     onHovered: if (browser.hoverSelects) { posters.currentIndex = index; posters.forceActiveFocus() }
@@ -376,6 +379,7 @@ FocusScope {
             height: grid.cellHeight
             selected: grid.activeFocus && grid.currentIndex === index
             progress: (browser.revision, browser.progressOf(modelData))
+            badge: (browser.badgeRevision, browser.badgeOf(modelData))
             onActivated: { grid.currentIndex = index; grid.forceActiveFocus(); browser.activated(modelData) }
             onMenuRequested: { grid.currentIndex = index; grid.forceActiveFocus(); browser.menuRequested(modelData) }
             onHovered: if (browser.hoverSelects) { grid.currentIndex = index; grid.forceActiveFocus() }

@@ -11,6 +11,8 @@ Item {
     property real unit: 10
     property color ground: "#14161c"
     property real progress: -1             // 0..1, -1 = geen balkje
+    property string badge: ""              // "✓" of "2 nieuw", rechtsboven
+    property string note: ""               // regel onder de titel, bijvoorbeeld de streamingdiensten
     property bool wide: false              // liggend vlak, voor titels zonder poster
     readonly property real ratio: wide ? 0.56 : 1.5
     readonly property bool more: modelData.more === true     // laatste tegel van een rij: alles bekijken
@@ -75,6 +77,25 @@ Item {
             }
         }
         Rectangle {
+            anchors.right: parent.right
+            anchors.top: parent.top
+            anchors.margins: tile.unit * 0.8
+            visible: tile.badge !== ""
+            height: badgeText.height + tile.unit * 0.8
+            width: Math.max(height, badgeText.width + tile.unit * 1.6)
+            radius: height / 2
+            color: tile.badge === "✓" ? "#d01d6f42" : "#e6c8391f"
+            Text {
+                id: badgeText
+                textFormat: Text.PlainText
+                anchors.centerIn: parent
+                color: "white"
+                font.pixelSize: (tile.unit * 1.6) * appModel.fontScale
+                font.weight: Font.Bold
+                text: tile.badge
+            }
+        }
+        Rectangle {
             anchors.fill: parent
             anchors.margins: -border.width
             visible: tile.selected
@@ -92,13 +113,25 @@ Item {
         width: frame.width
         visible: !tile.more
         wrapMode: Text.Wrap
-        maximumLineCount: 2
+        maximumLineCount: tile.note !== "" ? 1 : 2
         elide: Text.ElideRight
         color: tile.selected ? "white" : "#c8ccd3"
         font.pixelSize: (tile.unit * 1.8) * appModel.fontScale
         font.weight: Font.DemiBold
         // caption: de titel staat al in het vlak (kanaal zonder poster)
         text: tile.modelData.caption !== undefined ? tile.modelData.caption : (tile.modelData.title || "") + (tile.modelData.year ? " (" + tile.modelData.year + ")" : "")
+    }
+
+    Text {
+        textFormat: Text.PlainText
+        anchors.top: label.bottom
+        x: frame.x
+        width: frame.width
+        visible: tile.note !== ""
+        elide: Text.ElideRight
+        color: tile.selected ? "#e8eaed" : "#9aa0a8"
+        font.pixelSize: (tile.unit * 1.6) * appModel.fontScale
+        text: tile.note
     }
 
     MouseArea {

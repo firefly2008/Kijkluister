@@ -36,6 +36,8 @@
 #include "artframe.h"
 #include "paths.h"
 #include "apikeys.h"
+#include "autobackup.h"
+#include "watchsync.h"
 #include "recorder.h"
 #include "streamrelay.h"
 #include "timeshift.h"
@@ -81,6 +83,7 @@
 #include <QNetworkAccessManager>
 #include <QNetworkDiskCache>
 #include <QNetworkReply>
+#include <QThread>
 #include <QTimer>
 #include <QQmlNetworkAccessManagerFactory>
 
@@ -434,6 +437,12 @@ int main(int argc, char *argv[])
     QGuiApplication::setWindowIcon(QIcon(QStringLiteral(":/assets/kijkluister-256.png")));
     QGuiApplication::setOrganizationName(QStringLiteral("KDE"));
 
+    // Klaargezette automatische back-up terugzetten, voordat er iets uit de instellingen is gelezen
+    if (AutoBackup::staged(appDataDir())) {
+        QThread::msleep(1500);   // het vorige proces is dan klaar met opslaan
+        AutoBackup::applyStaged(appDataDir());
+    }
+
     // Taal: Nederlands (standaard) of Engels (Instellingen → Meer instellingen → Taal / Language)
     // (BIGSCREEN_LANGUAGE: voor de rooktest)
     const QString uiLanguage = qEnvironmentVariableIsSet("BIGSCREEN_LANGUAGE")
@@ -566,6 +575,8 @@ int main(int argc, char *argv[])
     RadioModel radio(appDataDir());
     view.rootContext()->setContextProperty(QStringLiteral("radio"), &radio);
     ResumeModel resume(appDataDir(), &library, &vod);
+    WatchSync watchSync(appDataDir(), &vod, &resume);
+    view.rootContext()->setContextProperty(QStringLiteral("watchSync"), &watchSync);
     view.rootContext()->setContextProperty(QStringLiteral("resume"), &resume);
     Parental parental;
     view.rootContext()->setContextProperty(QStringLiteral("parental"), &parental);
