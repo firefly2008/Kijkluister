@@ -4,19 +4,20 @@
 #ifndef AppVersion
   #define AppVersion "6.8.2"
 #endif
-; Programmamap en exe houden de oude naam: de updater van oudere versies start {app}\Kijkluister.exe,
-; en vastgezette pictogrammen, automatisch starten en terugzetten naar een oudere versie blijven zo werken
+; Sinds 4.38 heten ook de programmamap en de exe Mirasono. De updater van oudere versies start na het bijwerken
+; nog Kijkluister\Kijkluister.exe: daar komt een klein startprogramma (src\starter.cpp). De app ruimt de oude map
+; daarna op via de geplande taak (zie src\relocate.h en kijkluister-update.ps1)
 #define AppName "Mirasono"
 #define OldName "Kijkluister"
-#define AppExe "Kijkluister.exe"
+#define AppExe "Mirasono.exe"
 
 [Setup]
 AppId={{6B0D5C1E-8E0B-4D53-9A61-B16C5C3EE2A7}
 AppName={#AppName}
 AppVersion={#AppVersion}
 AppPublisher=Mirasono (gebaseerd op KDE Plasma Bigscreen)
-DefaultDirName={autopf}\{#OldName}
-; Niet de oude map "Bigscreen Host" hergebruiken: vanaf 3.8.3 heet de programmamap Kijkluister
+DefaultDirName={autopf}\{#AppName}
+; Niet de oude map (Kijkluister, Bigscreen Host) hergebruiken
 UsePreviousAppDir=no
 DefaultGroupName={#AppName}
 ; Niet de oude startmenumap "Kijkluister" hergebruiken
@@ -62,6 +63,8 @@ Source: "..\dist\*"; DestDir: "{app}"; Flags: recursesubdirs createallsubdirs ig
 ; Automatisch bijwerken zonder Windows-melding (geplande taak met hoogste rechten)
 Source: "kijkluister-update.ps1"; DestDir: "{app}"; Flags: ignoreversion
 Source: "register-update-task.ps1"; DestDir: "{app}"; Flags: ignoreversion
+; Als laatste: pas als al het andere er staat
+Source: "..\build\starter\{#OldName}.exe"; DestDir: "{autopf}\{#OldName}"; Flags: ignoreversion uninsneveruninstall; Check: HasOldProgram
 
 [Icons]
 Name: "{group}\{#AppName}"; Filename: "{app}\{#AppExe}"
@@ -90,11 +93,25 @@ Filename: "{sys}\reg.exe"; Parameters: "delete HKCU\Software\Microsoft\Windows\C
 
 [UninstallDelete]
 Type: filesandordirs; Name: "{app}\update"
+Type: filesandordirs; Name: "{autopf}\{#OldName}"
 
 [Code]
 function IsRelaunch: Boolean;
 begin
   Result := ExpandConstant('{param:relaunch|0}') = '1';
+end;
+
+function HasOldProgram: Boolean;
+begin
+  Result := FileExists(ExpandConstant('{autopf}\{#OldName}\{#OldName}.exe'))
+    and (CompareText(ExpandConstant('{app}'), ExpandConstant('{autopf}\{#OldName}')) <> 0);
+end;
+
+// Draait de oude versie nog (uit de oude map), dan ook die eerst sluiten
+procedure RegisterExtraCloseApplicationsResources;
+begin
+  if HasOldProgram then
+    RegisterExtraCloseApplicationsResource(False, ExpandConstant('{autopf}\{#OldName}\{#OldName}.exe'));
 end;
 
 // Snelkoppelingen met de oude naam hernoemen in plaats van wissen: ook een zelfgemaakte blijft zo bestaan

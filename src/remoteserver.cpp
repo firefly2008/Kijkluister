@@ -662,7 +662,7 @@ void RemoteServer::typeText(const QString &text)
 }
 
 // --- 4.24: foto's en video's van de telefoon op de tv ---
-// POST /u?c=<code>&n=<bestandsnaam> met het bestand als body. Opslag in %LOCALAPPDATA%\Kijkluister\telefoon
+// POST /u?c=<code>&n=<bestandsnaam> met het bestand als body. Opslag in %LOCALAPPDATA%\Mirasono\telefoon
 // onder een eigen naam (alleen de extensie van de telefoon telt, en alleen foto- en videobestanden).
 QString RemoteServer::uploadDir() const
 {

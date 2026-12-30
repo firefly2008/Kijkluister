@@ -8626,59 +8626,59 @@ Source: NOS Teletext</translation>
 <context>
     <name>Updater</name>
     <message>
-        <location filename="../src/updater.cpp" line="176" />
+        <location filename="../src/updater.cpp" line="191" />
         <source>Mirasono %1 wordt geïnstalleerd en start zo opnieuw…</source>
         <translation>Mirasono %1 is being installed and will restart shortly…</translation>
     </message>
     <message>
-        <location filename="../src/updater.cpp" line="262" />
+        <location filename="../src/updater.cpp" line="277" />
         <source>Zoeken naar een nieuwe versie…</source>
         <translation>Checking for a new version…</translation>
     </message>
     <message>
-        <location filename="../src/updater.cpp" line="273" />
+        <location filename="../src/updater.cpp" line="288" />
         <source>Nog geen versie gevonden op de downloadplek (github.com/firefly2008/kijkluister-releases).</source>
         <translation>No version found at the download location yet (github.com/firefly2008/kijkluister-releases).</translation>
     </message>
     <message>
-        <location filename="../src/updater.cpp" line="274" />
+        <location filename="../src/updater.cpp" line="289" />
         <source>Zoeken naar een nieuwe versie lukte niet. Is er internet?</source>
         <translation>Checking for a new version failed. Is there internet?</translation>
     </message>
     <message>
-        <location filename="../src/updater.cpp" line="298" />
+        <location filename="../src/updater.cpp" line="313" />
         <source>Mirasono %1 is er.</source>
         <translation>Mirasono %1 is available.</translation>
     </message>
     <message>
-        <location filename="../src/updater.cpp" line="299" />
+        <location filename="../src/updater.cpp" line="314" />
         <source>Je hebt de nieuwste versie (%1).</source>
         <translation>You have the latest version (%1).</translation>
     </message>
     <message>
-        <location filename="../src/updater.cpp" line="396" />
+        <location filename="../src/updater.cpp" line="411" />
         <source>Mirasono %1 ophalen…</source>
         <translation>Downloading Mirasono %1…</translation>
     </message>
     <message>
-        <location filename="../src/updater.cpp" line="403" />
+        <location filename="../src/updater.cpp" line="418" />
         <source>Kon de nieuwe versie niet opslaan.</source>
         <translation>Could not save the new version.</translation>
     </message>
     <message>
-        <location filename="../src/updater.cpp" line="421" />
         <location filename="../src/updater.cpp" line="436" />
-        <location filename="../src/updater.cpp" line="456" />
+        <location filename="../src/updater.cpp" line="451" />
+        <location filename="../src/updater.cpp" line="471" />
         <source>Ophalen lukte niet. Probeer het later nog eens.</source>
         <translation>Download failed. Please try again later.</translation>
     </message>
     <message>
-        <location filename="../src/updater.cpp" line="476" />
+        <location filename="../src/updater.cpp" line="491" />
         <source>Bijwerken… Mirasono start zo opnieuw.</source>
         <translation>Updating… Mirasono will restart shortly.</translation>
     </message>
     <message>
-        <location filename="../src/updater.cpp" line="483" />
+        <location filename="../src/updater.cpp" line="506" />
         <source>De installer kon niet starten.</source>
         <translation>The installer could not start.</translation>
     </message>

@@ -69,10 +69,10 @@ jobs:
           # Taak eenmaal laten lopen (er is mogelijk nog geen openbare versie: dan staat er een fout in het log)
           schtasks /Run /TN "Kijkluister bijwerken" | Out-Null
           Start-Sleep 25
-          $app = "$env:ProgramFiles\Kijkluister"
+          $app = "$env:ProgramFiles\Mirasono"
           if (Test-Path "$app\update\update.log") { Get-Content "$app\update\update.log" }
-          if (Test-Path "$env:LOCALAPPDATA\Kijkluister\update-status.txt") { "Status: " + (Get-Content "$env:LOCALAPPDATA\Kijkluister\update-status.txt") }
-          Get-Process Kijkluister -ErrorAction SilentlyContinue | Stop-Process -Force
+          if (Test-Path "$env:LOCALAPPDATA\Mirasono\update-status.txt") { "Status: " + (Get-Content "$env:LOCALAPPDATA\Mirasono\update-status.txt") }
+          Get-Process Mirasono -ErrorAction SilentlyContinue | Stop-Process -Force
           exit 0
       - name: Oude release van dezelfde versie opruimen (opnieuw gepushte release-branch)
         if: startsWith(github.ref, 'refs/heads/release/')
@@ -108,8 +108,8 @@ jobs:
         run: |
           $setup = Get-ChildItem out/*-x64-setup.exe | Select-Object -First 1
           if (-not (Test-Path "$($setup.FullName).sig")) { "Geen .sig (proefbouw zonder geheim): overgeslagen"; exit 0 }
-          $exe = Get-ChildItem dist/Kijkluister.exe -ErrorAction SilentlyContinue | Select-Object -First 1
-          if (-not $exe) { $exe = Get-ChildItem "$env:ProgramFiles\Kijkluister\Kijkluister.exe" | Select-Object -First 1 }
+          $exe = Get-ChildItem dist/Mirasono.exe -ErrorAction SilentlyContinue | Select-Object -First 1
+          if (-not $exe) { $exe = Get-ChildItem "$env:ProgramFiles\Mirasono\Mirasono.exe" | Select-Object -First 1 }
           $p = Start-Process $exe.FullName -ArgumentList '--verify-signature', "`"$($setup.FullName)`"", "`"$($setup.FullName).sig`"" -Wait -PassThru
           if ($p.ExitCode -ne 0) { throw "App: handtekening afgekeurd ($($p.ExitCode))" }
           # Zelfde functie als in kijkluister-update.ps1 (sleutel en code daaruit gelezen)

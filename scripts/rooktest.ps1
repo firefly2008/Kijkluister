@@ -1,5 +1,5 @@
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing
-$log = "$env:LOCALAPPDATA\Kijkluister\kijkluister.log"
+$log = "$env:LOCALAPPDATA\Mirasono\kijkluister.log"
 $films = "$env:RUNNER_TEMP\media\Films"; $series = "$env:RUNNER_TEMP\media\Series"
 New-Item -ItemType Directory -Force "$films\The.Matrix.1999.1080p.BluRay.x264", "$series\Westworld (2016)\Season 1", "$series\Breaking Bad\Seizoen 2" | Out-Null
 foreach ($f in "$films\The.Matrix.1999.1080p.BluRay.x264\The.Matrix.1999.1080p.BluRay.x264.mkv", "$films\Inception (2010).mkv",
@@ -79,10 +79,10 @@ function Test-Sluiten($folder) {
   Add-Type -Namespace Sluit -Name Win -ErrorAction SilentlyContinue -MemberDefinition '[DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h); [DllImport("user32.dll")] public static extern void keybd_event(byte vk, byte scan, uint flags, UIntPtr extra);'
   $cdb = "${env:ProgramFiles(x86)}\Windows Kits\10\Debuggers\x64\cdb.exe"
   $symbols = "`"$PWD\build;srv*$env:RUNNER_TEMP\sym*https://msdl.microsoft.com/download/symbols`""
-  $wlog = "$folder\Kijkluister\watchdog.log"; $clog = "$folder\Kijkluister\kijkluister.log"
+  $wlog = "$folder\Mirasono\watchdog.log"; $clog = "$folder\Mirasono\kijkluister.log"
   # Crasht hij, dan bewaart Windows het geheugen, om te laten zien waar
   $dumps = "$env:RUNNER_TEMP\dumps"; New-Item -ItemType Directory -Force $dumps | Out-Null
-  $wer = 'HKLM:\SOFTWARE\Microsoft\Windows\Windows Error Reporting\LocalDumps\Kijkluister.exe'
+  $wer = 'HKLM:\SOFTWARE\Microsoft\Windows\Windows Error Reporting\LocalDumps\Mirasono.exe'
   New-Item -Force $wer | Out-Null
   New-ItemProperty -Force $wer -Name DumpFolder -PropertyType ExpandString -Value $dumps | Out-Null
   New-ItemProperty -Force $wer -Name DumpType -PropertyType DWord -Value 2 | Out-Null
@@ -96,9 +96,9 @@ function Test-Sluiten($folder) {
   $wrong = @()
   foreach ($how in 'Alt+F4', 'sluiten') {
     Remove-Item $wlog -ErrorAction SilentlyContinue
-    $p = Start-Process dist\Kijkluister.exe -ArgumentList '--profile-chosen' -PassThru
+    $p = Start-Process dist\Mirasono.exe -ArgumentList '--profile-chosen' -PassThru
     Start-Sleep 21
-    $app = Get-Process Kijkluister -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne 0 } | Select-Object -First 1
+    $app = Get-Process Mirasono -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne 0 } | Select-Object -First 1
     if ($how -eq 'Alt+F4') {
       # Losse Alt-tik: anders laat Windows een ander programma het venster niet naar voren halen
       [Sluit.Win]::keybd_event(0x12, 0, 0, [UIntPtr]::Zero); [Sluit.Win]::SetForegroundWindow($app.MainWindowHandle) | Out-Null; [Sluit.Win]::keybd_event(0x12, 0, 2, [UIntPtr]::Zero)
@@ -107,12 +107,12 @@ function Test-Sluiten($folder) {
       [Sluit.Win]::keybd_event(0x73, 0, 2, [UIntPtr]::Zero); [Sluit.Win]::keybd_event(0x12, 0, 2, [UIntPtr]::Zero)
     } else { $app.CloseMainWindow() | Out-Null }
     Start-Sleep 12
-    $left = @(Get-Process Kijkluister -ErrorAction SilentlyContinue).Count
+    $left = @(Get-Process Mirasono -ErrorAction SilentlyContinue).Count
     "--- $how ---"; if (Test-Path $wlog) { Get-Content $wlog }
     Get-Content $clog | Select-Object -Last 25
     # Blijft hij hangen, dan laat de debugger zien waarop
     if ($left -ne 0) { Show-Cdb 'hangt op' @('-p', $app.Id, '-c', '"~*kn 40; qd"') }
-    Get-Process Kijkluister -ErrorAction SilentlyContinue | Stop-Process -Force
+    Get-Process Mirasono -ErrorAction SilentlyContinue | Stop-Process -Force
     foreach ($dump in Get-ChildItem $dumps -Filter *.dmp) {
       Show-Cdb "crash $($dump.Name)" @('-z', $dump.FullName, '-c', '".ecxr; kn 60; ~*kn 30; q"'); Remove-Item $dump.FullName
     }
@@ -121,18 +121,18 @@ function Test-Sluiten($folder) {
   }
   if ($wrong -and (Test-Path $cdb)) {
     # Nog eens met strenge geheugencontrole: dan stopt hij op de regel die het geheugen beschadigt
-    $ifeo = 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\Kijkluister.exe'
+    $ifeo = 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\Mirasono.exe'
     New-Item -Force $ifeo | Out-Null
     New-ItemProperty -Force $ifeo -Name GlobalFlag -PropertyType DWord -Value 0x02000000 | Out-Null
     New-ItemProperty -Force $ifeo -Name PageHeapFlags -PropertyType DWord -Value 3 | Out-Null
     $env:KIJKLUISTER_WATCHED = '1'   # zonder waakhond
     Remove-Item $clog -ErrorAction SilentlyContinue
-    Start-Process dist\Kijkluister.exe -ArgumentList '--profile-chosen'
+    Start-Process dist\Mirasono.exe -ArgumentList '--profile-chosen'
     for ($w = 0; $w -lt 90 -and -not (Select-String -Path $clog -Pattern 'Window shown' -SimpleMatch -Quiet -ErrorAction SilentlyContinue); $w++) { Start-Sleep 1 }
     Start-Sleep 20
-    Get-Process Kijkluister -ErrorAction SilentlyContinue | ForEach-Object { $_.CloseMainWindow() | Out-Null }
+    Get-Process Mirasono -ErrorAction SilentlyContinue | ForEach-Object { $_.CloseMainWindow() | Out-Null }
     Start-Sleep 25
-    Get-Process Kijkluister -ErrorAction SilentlyContinue | Stop-Process -Force
+    Get-Process Mirasono -ErrorAction SilentlyContinue | Stop-Process -Force
     foreach ($dump in Get-ChildItem $dumps -Filter *.dmp) {
       Show-Cdb 'crash met geheugencontrole' @('-z', $dump.FullName, '-c', '".ecxr; kn 60; !heap -p -a @rcx; !heap -p -a @rax; ~*kn 30; q"'); Remove-Item $dump.FullName
     }
@@ -157,12 +157,12 @@ foreach ($mode in $modes) {
   if ($mode -eq 'english') { $env:BIGSCREEN_LANGUAGE = 'en' } else { Remove-Item Env:BIGSCREEN_LANGUAGE -ErrorAction SilentlyContinue }
   if ($mode -eq 'u-home' -or $mode -eq 'u-bigtext' -or $mode -like 'tabs*') {
     $ep = "$series\Breaking Bad\Seizoen 2\Breaking.Bad.2x04.mp4"
-    New-Item -ItemType Directory -Force "$env:LOCALAPPDATA\Kijkluister\mpc-hc" | Out-Null
-    "[MediaHistory\TESTRESUME]`r`nFilename=$ep`r`nFilePosition=120000`r`nLastOpened=2099-01-01T00:00:00`r`n" | Set-Content -Encoding UTF8 "$env:LOCALAPPDATA\Kijkluister\mpc-hc\mpc-hc64.ini"
-    @{ $ep = 300000 } | ConvertTo-Json -Compress | Set-Content -Encoding UTF8 "$env:LOCALAPPDATA\Kijkluister\resume-durations.json"
+    New-Item -ItemType Directory -Force "$env:LOCALAPPDATA\Mirasono\mpc-hc" | Out-Null
+    "[MediaHistory\TESTRESUME]`r`nFilename=$ep`r`nFilePosition=120000`r`nLastOpened=2099-01-01T00:00:00`r`n" | Set-Content -Encoding UTF8 "$env:LOCALAPPDATA\Mirasono\mpc-hc\mpc-hc64.ini"
+    @{ $ep = 300000 } | ConvertTo-Json -Compress | Set-Content -Encoding UTF8 "$env:LOCALAPPDATA\Mirasono\resume-durations.json"
   }
   if ($mode -eq 'resume') {
-    $ini = "$env:LOCALAPPDATA\Kijkluister\mpc-hc\mpc-hc64.ini"
+    $ini = "$env:LOCALAPPDATA\Mirasono\mpc-hc\mpc-hc64.ini"
     "`r`n[MediaHistory\TESTRESUME]`r`nFilename=$series\Breaking Bad\Seizoen 2\Breaking.Bad.2x04.mp4`r`nFilePosition=120000`r`nLastOpened=2099-01-01T00:00:00`r`n" | Add-Content -Encoding UTF8 $ini
   }
   if ($mode -eq 'cleanup') {
@@ -188,9 +188,9 @@ foreach ($mode in $modes) {
   }
   if ($mode -eq 'recordlocal' -or $mode -eq 'timeshift') {
     # Geplande opnames van eerdere tests weg: op het hele of halve uur begint er anders een, en dan wordt deze test niet opgenomen
-    Remove-Item "$env:LOCALAPPDATA\Kijkluister\recordings-schedule.json" -ErrorAction SilentlyContinue
+    Remove-Item "$env:LOCALAPPDATA\Mirasono\recordings-schedule.json" -ErrorAction SilentlyContinue
     # Ook de serie die de test 'series' laat opnemen: die plant bij het starten meteen weer een opname
-    $ini = Join-Path $env:LOCALAPPDATA 'Kijkluister\settings.ini'
+    $ini = Join-Path $env:LOCALAPPDATA 'Mirasono\settings.ini'
     $rules = '^series(_dpapi)?='
     "Series-regels gewist: $(@(Select-String -Path $ini -Pattern $rules).Count)"
     [IO.File]::WriteAllLines($ini, [string[]]@([IO.File]::ReadAllLines($ini) | Where-Object { $_ -notmatch $rules }))
@@ -208,11 +208,11 @@ foreach ($mode in $modes) {
     # 4.25: twee afleveringen met dezelfde intro, in een eigen map (telt niet mee in de bibliotheek)
     python scripts\testafleveringen.py build\ffmpeg\ffmpeg.exe "$env:RUNNER_TEMP\intro"
     # De tests tabs* en resume zetten een eigen ini neer; Kijkluister maakt zo de echte weer aan (zonder updatevraag)
-    Remove-Item "$env:LOCALAPPDATA\Kijkluister\mpc-hc\mpc-hc64.ini" -ErrorAction SilentlyContinue
+    Remove-Item "$env:LOCALAPPDATA\Mirasono\mpc-hc\mpc-hc64.ini" -ErrorAction SilentlyContinue
     $env:BIGSCREEN_TEST_INTRO = "$env:RUNNER_TEMP\intro" -replace '\\', '/'
   }
   # Idem na tabs-teletext: met een ini zonder UpdaterAutoCheck=0 blijft MPC-HC op zijn updatevraag staan
-  if ($mode -eq 'adskip' -or $mode -eq 'nieuw433') { Remove-Item "$env:LOCALAPPDATA\Kijkluister\mpc-hc\mpc-hc64.ini" -ErrorAction SilentlyContinue }
+  if ($mode -eq 'adskip' -or $mode -eq 'nieuw433') { Remove-Item "$env:LOCALAPPDATA\Mirasono\mpc-hc\mpc-hc64.ini" -ErrorAction SilentlyContinue }
   if (('subfind', 'podcastspeed', 'adskip', 'nieuw429', 'nieuw433') -contains $mode -and -not $test426) {
     # 4.26: opname met reclame, een podcast en een nagemaakte ondertiteldienst op 127.0.0.1
     $test426 = Start-Process python -ArgumentList 'scripts\test426.py', 'build\ffmpeg\ffmpeg.exe', "`"$env:RUNNER_TEMP\test426`"" -PassThru -WindowStyle Hidden
@@ -296,12 +296,12 @@ foreach ($mode in $modes) {
     # laden duurt op de runner een minuut. ffmpeg gaat mee, zodat hij niet opnieuw opgehaald wordt
     $localAppData = $env:LOCALAPPDATA
     $env:LOCALAPPDATA = "$env:RUNNER_TEMP\schoon"
-    New-Item -ItemType Directory -Force "$env:LOCALAPPDATA\Kijkluister" | Out-Null
-    Copy-Item -Recurse "$localAppData\Kijkluister\ffmpeg" "$env:LOCALAPPDATA\Kijkluister\ffmpeg"
-    $log = "$env:LOCALAPPDATA\Kijkluister\kijkluister.log"
+    New-Item -ItemType Directory -Force "$env:LOCALAPPDATA\Mirasono" | Out-Null
+    Copy-Item -Recurse "$localAppData\Mirasono\ffmpeg" "$env:LOCALAPPDATA\Mirasono\ffmpeg"
+    $log = "$env:LOCALAPPDATA\Mirasono\kijkluister.log"
   }
-  if ($mode -eq 'english') { $p = Start-Process dist\Kijkluister.exe -ArgumentList '--autostart', '--profile-chosen' -PassThru }
-  else { $p = Start-Process dist\Kijkluister.exe -PassThru }
+  if ($mode -eq 'english') { $p = Start-Process dist\Mirasono.exe -ArgumentList '--autostart', '--profile-chosen' -PassThru }
+  else { $p = Start-Process dist\Mirasono.exe -PassThru }
   # De allereerste start laadt Qt van een koude schijf: op een trage bouwmachine duurde dat meer dan 14 seconden
   # (22-12-2026, versie 4.25.0 op main). Eerst op het venster wachten, daarna pas de tijd voor de test laten lopen.
   for ($w = 0; $w -lt 60 -and -not (Select-String -Path $log -Pattern 'Window shown' -SimpleMatch -Quiet -ErrorAction SilentlyContinue); $w++) { Start-Sleep 1 }
@@ -417,7 +417,7 @@ public class Inp {
     if ($mode -eq 'security') {
       if (Select-String -Path $log -Pattern "geheimwachtwoord" -SimpleMatch -Quiet) { throw "Rooktest mislukt: wachtwoord staat in het logbestand" }
       if (-not (Select-String -Path $log -Pattern "8080/***/***/1332" -SimpleMatch -Quiet)) { throw "Rooktest mislukt: adres niet afgeschermd in het log" }
-      $ini = Join-Path $env:LOCALAPPDATA 'Kijkluister\settings.ini'
+      $ini = Join-Path $env:LOCALAPPDATA 'Mirasono\settings.ini'
       if (-not (Select-String -Path $ini -Pattern "sources_dpapi" -SimpleMatch -Quiet)) { throw "Rooktest mislukt: zenderbronnen niet versleuteld" }
       if (Select-String -Path $ini -Pattern "^sources=" -Quiet) { throw "Rooktest mislukt: zenderbronnen staan nog onversleuteld" }
     }
@@ -459,7 +459,7 @@ public class Inp {
   if ($mode -eq 'adskip') {
     # MPC-HC schrijft bij het sluiten zijn hele ini opnieuw: staat onze stijl er dan nog in, dan heeft hij hem begrepen
     Get-Process mpc-hc64 -ErrorAction SilentlyContinue | Wait-Process -Timeout 10 -ErrorAction SilentlyContinue
-    $ini = "$env:LOCALAPPDATA\Kijkluister\mpc-hc\mpc-hc64.ini"
+    $ini = "$env:LOCALAPPDATA\Mirasono\mpc-hc\mpc-hc64.ini"
     $own = @(Select-String -Path $ini -Pattern '^(SPDefaultStyle|AudioNormalize\w*|EnableAudioSwitcher|AudioMaxNormFactor|InterfaceLanguage)=' -ErrorAction SilentlyContinue | ForEach-Object { $_.Line })
     $own
     if (-not ($own -match '^AudioNormalize=1') -or -not ($own -match '^SPDefaultStyle=.*;Arial;23\.4')) { $failed425 += 'adskip (instellingen van MPC-HC)' }
@@ -471,7 +471,7 @@ public class Inp {
   if ($mode -eq 'mpcplay') {
     $m = Get-Process mpc-hc64 -ErrorAction SilentlyContinue
     "MPC-HC processen: $(@($m).Count)"
-    $ini = "$env:LOCALAPPDATA\Kijkluister\mpc-hc\mpc-hc64.ini"
+    $ini = "$env:LOCALAPPDATA\Mirasono\mpc-hc\mpc-hc64.ini"
     if (Test-Path $ini) { Get-Content $ini | Select-Object -First 12 }
     $m | Stop-Process -Force -ErrorAction SilentlyContinue
     if (-not (Select-String -Path $log -Pattern "MPC-HC: playing 2 file" -Quiet)) { throw "Rooktest mislukt: MPC-HC speelt de afleveringen niet" }
@@ -495,7 +495,7 @@ if ($test426 -and -not $test426.HasExited) { Stop-Process -Id $test426.Id -Force
 if ($testtv) {
   if (-not $testtv.HasExited) { Stop-Process -Id $testtv.Id -Force }
   $env:LOCALAPPDATA = $localAppData
-  $log = "$env:LOCALAPPDATA\Kijkluister\kijkluister.log"
+  $log = "$env:LOCALAPPDATA\Mirasono\kijkluister.log"
   # Pas aan het eind stoppen, zodat ook de waakhond hieronder altijd getest is
   if ($failed425) { "::error::Rooktest mislukt: $($failed425 -join '; ')" }
 }
@@ -504,17 +504,17 @@ if ($testtv) {
 # na 8 s (KIJKLUISTER_TEST_CRASH) en de waakhond moet het opnieuw starten.
 if (-not $manual) {
   Remove-Item Env:BIGSCREEN_SELFTEST -ErrorAction SilentlyContinue
-  $wlog = "$env:LOCALAPPDATA\Kijkluister\watchdog.log"
+  $wlog = "$env:LOCALAPPDATA\Mirasono\watchdog.log"
   Remove-Item $wlog -ErrorAction SilentlyContinue
   $env:KIJKLUISTER_TEST_CRASH = '1'
-  $p = Start-Process dist\Kijkluister.exe -ArgumentList '--profile-chosen' -PassThru
+  $p = Start-Process dist\Mirasono.exe -ArgumentList '--profile-chosen' -PassThru
   Start-Sleep 30
   Remove-Item Env:KIJKLUISTER_TEST_CRASH
   "--- watchdog ---"; if (Test-Path $wlog) { Get-Content $wlog } else { "NO WATCHDOG LOG" }
   Select-String -Path $log -Pattern "main\(\) reached|Restarted after crash|Watchdog" | ForEach-Object { $_.Line }
-  $alive = @(Get-Process Kijkluister -ErrorAction SilentlyContinue).Count
+  $alive = @(Get-Process Mirasono -ErrorAction SilentlyContinue).Count
   "Kijkluister-processen: $alive"
-  Get-Process Kijkluister -ErrorAction SilentlyContinue | Stop-Process -Force
+  Get-Process Mirasono -ErrorAction SilentlyContinue | Stop-Process -Force
   if (-not (Test-Path $wlog) -or -not (Select-String -Path $wlog -Pattern "opnieuw starten (1)" -SimpleMatch -Quiet)) { throw "Rooktest mislukt: waakhond start Kijkluister niet opnieuw" }
   if (-not (Select-String -Path $log -Pattern "restarts 1" -SimpleMatch -Quiet)) { throw "Rooktest mislukt: herstart na storing niet in het log" }
   if ($alive -lt 2) { throw "Rooktest mislukt: na de herstart draait Kijkluister niet (waakhond + app)" }

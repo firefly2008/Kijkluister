@@ -1,6 +1,6 @@
 // Tv kijken op een telefoon, tablet of andere pc (4.25).
 //
-// ffmpeg haalt de zender op en knipt hem in stukjes (HLS) in %LOCALAPPDATA%\Kijkluister\apparaten; RemoteServer
+// ffmpeg haalt de zender op en knipt hem in stukjes (HLS) in %LOCALAPPDATA%\Mirasono\apparaten; RemoteServer
 // geeft die door op het thuisnetwerk. H.264-beeld gaat ongewijzigd door, ander beeld (HEVC, MPEG-2) wordt omgezet
 // omdat browsers dat niet kunnen; geluid wordt altijd AAC. Eén zender tegelijk: alle apparaten die dezelfde
 // zender kijken delen de verbinding. Kijkt er een halve minuut niemand meer, dan stopt het vanzelf.
