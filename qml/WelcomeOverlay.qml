@@ -121,7 +121,7 @@ FocusScope {
             Image {
                 anchors.verticalCenter: parent.verticalCenter
                 width: welcome.unit * 6; height: width
-                source: "qrc:/assets/kijkluister-256.png"
+                source: "qrc:/assets/mirasono-256.png"
                 sourceSize: Qt.size(128, 128)
             }
             Text {
@@ -130,7 +130,7 @@ FocusScope {
                 color: "white"
                 font.pixelSize: (welcome.unit * 5) * appModel.fontScale
                 font.weight: Font.DemiBold
-                text: qsTr("Welkom bij Kijkluister")
+                text: qsTr("Welkom bij Mirasono")
             }
         }
         Text {

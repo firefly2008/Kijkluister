@@ -121,7 +121,7 @@ FocusScope {
         progressOf: (film) => film.startSecs <= Date.now() / 1000 ? (Date.now() / 1000 - film.startSecs) / Math.max(1, film.stopSecs - film.startSecs) : -1
         metaFor: (film) => [screen.when(film), film.channel, screen.score(film), film.year ? String(film.year) : ""].filter(t => t !== "").join("    ·    ")
         emptyText: filmGuide.busy ? qsTr("Films worden opgezocht…")
-                   : !streams.ready ? qsTr("Je tv-gids noemt nu geen films. Met een gratis sleutel van TMDB (Instellingen → Diensten en sleutels) herkent Kijkluister ze ook zelf.")
+                   : !streams.ready ? qsTr("Je tv-gids noemt nu geen films. Met een gratis sleutel van TMDB (Instellingen → Diensten en sleutels) herkent Mirasono ze ook zelf.")
                    : qsTr("Geen films gevonden in de tv-gids van je zenders.")
         onActivated: (film) => screen.activate(film)
         onMenuRequested: (film) => screen.openActions(film)

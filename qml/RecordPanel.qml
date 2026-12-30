@@ -252,7 +252,7 @@ FocusScope {
             color: "#9fb4d0"
             font.pixelSize: (panel.unit * 2.2) * appModel.fontScale
             text: qsTr("Gepland") + (gamepad.connectedCount > 0 ? qsTr("   ·   Ⓧ annuleren") : qsTr("   ·   F2 of rechtermuisknop: annuleren"))
-                  + qsTr("   ·   Laat Kijkluister aan staan; de computer gaat tijdens een opname niet slapen")
+                  + qsTr("   ·   Laat Mirasono aan staan; de computer gaat tijdens een opname niet slapen")
         }
         ListView {
             id: planned

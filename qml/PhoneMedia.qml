@@ -110,7 +110,7 @@ FocusScope {
             console.warn("Phone media error:", errorString)
             if (viewer.casting) {
                 castReceiver.failed()
-                root.showToast(qsTr("Dit kan Kijkluister niet afspelen. Sommige apps sturen beveiligde beelden, die werken niet."), 6000)
+                root.showToast(qsTr("Dit kan Mirasono niet afspelen. Sommige apps sturen beveiligde beelden, die werken niet."), 6000)
                 Qt.callLater(viewer.close)
             }
         }

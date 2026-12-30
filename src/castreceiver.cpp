@@ -184,7 +184,7 @@ QByteArray scpd(const QByteArray &service)
 CastReceiver::CastReceiver(const QString &settingsFile, QObject *parent)
     : QObject(parent)
     , m_settingsFile(settingsFile)
-    , m_name(QStringLiteral("Kijkluister (%1)").arg(QHostInfo::localHostName()))
+    , m_name(QStringLiteral("Mirasono (%1)").arg(QHostInfo::localHostName()))
 {
     QSettings settings(settingsFile, QSettings::IniFormat);
     m_uuid = settings.value(QStringLiteral("cast/uuid")).toByteArray();
@@ -432,7 +432,7 @@ void CastReceiver::handle(QTcpSocket *socket, const Request &request)
     }
     if (request.method == "GET" && request.path == "/device.xml") {
         QByteArray d = "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<root xmlns=\"urn:schemas-upnp-org:device-1-0\"><specVersion><major>1</major><minor>0</minor></specVersion><device><deviceType>" + kDevice
-                       + "</deviceType><friendlyName>" + xml(m_name) + "</friendlyName><manufacturer>Kijkluister</manufacturer><modelName>Kijkluister</modelName><UDN>uuid:" + m_uuid
+                       + "</deviceType><friendlyName>" + xml(m_name) + "</friendlyName><manufacturer>Mirasono</manufacturer><modelName>Mirasono</modelName><UDN>uuid:" + m_uuid
                        + "</UDN><dlna:X_DLNADOC xmlns:dlna=\"urn:schemas-dlna-org:device-1-0\">DMR-1.50</dlna:X_DLNADOC><serviceList>";
         for (const QByteArray &s : kServices) {
             d += "<service><serviceType>" + kServicePrefix + s + ":1</serviceType><serviceId>urn:upnp-org:serviceId:" + s + "</serviceId><SCPDURL>/" + s + ".xml</SCPDURL><controlURL>/" + s

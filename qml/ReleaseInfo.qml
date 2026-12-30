@@ -53,7 +53,7 @@ FocusScope {
         }
         Text {
             textFormat: Text.PlainText   // geen HTML uit zenderlijsten/gidsen uitvoeren
-            text: qsTr("Geïnstalleerd: Kijkluister ") + updater.current
+            text: qsTr("Geïnstalleerd: Mirasono ") + updater.current
                   + (updater.updateAvailable ? qsTr("   ·   Nieuwste versie: ") + updater.latest : qsTr("   ·   Dit is de nieuwste versie"))
             color: "#d5d8dc"
             font.pixelSize: info.unit * 2.6 * appModel.fontScale

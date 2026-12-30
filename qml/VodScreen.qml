@@ -309,7 +309,7 @@ FocusScope {
         titleMenu.open(item.title, [
             { label: qsTr("Verwijderen uit Verder kijken"), action: "forget" },
             { label: qsTr("Terug"), action: "" }
-        ], detail !== null ? forgetButton : browser, qsTr("Kijkluister vergeet dan ook waar je gebleven was."))
+        ], detail !== null ? forgetButton : browser, qsTr("Mirasono vergeet dan ook waar je gebleven was."))
     }
     function forgetTitle(item) {
         const index = browser.gridIndex, category = vod.category

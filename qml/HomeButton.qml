@@ -41,7 +41,7 @@ Window {
             Text {
                 textFormat: Text.PlainText   // geen HTML uit zenderlijsten/gidsen uitvoeren
                 anchors.verticalCenter: parent.verticalCenter
-                text: qsTr("Kijkluister")
+                text: qsTr("Mirasono")
                 font.pixelSize: homeWindow.unit * 2.2
                 font.weight: Font.DemiBold
                 color: "white"

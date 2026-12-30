@@ -434,7 +434,7 @@ public class Inp {
     if ($mode -eq 'remote' -and -not (Select-String -Path $log -Pattern "Remote icon 200 \d{4,}" -Quiet)) { throw "Rooktest mislukt: app-pictogram is leeg" }
     if ($mode -eq 'remote' -and -not (Select-String -Path $log -Pattern "Remote icon 200" -SimpleMatch -Quiet)) { throw "Rooktest mislukt: app-pictogram voor de telefoon ontbreekt" }
     if ($mode -eq 'backup' -and -not (Select-String -Path $log -Pattern "Autostart on: true" -SimpleMatch -Quiet)) { throw "Rooktest mislukt: starten met Windows gaat niet aan" }
-    if ($mode -eq 'backup' -and -not (Select-String -Path $log -Pattern "Backup made: Kijkluister-backup" -SimpleMatch -Quiet)) { throw "Rooktest mislukt: back-up niet gemaakt" }
+    if ($mode -eq 'backup' -and -not (Select-String -Path $log -Pattern "Backup made: Mirasono-backup" -SimpleMatch -Quiet)) { throw "Rooktest mislukt: back-up niet gemaakt" }
     if ($mode -eq 'phonemedia') {
       if (-not (Select-String -Path $log -Pattern "Phone upload test foto.jpg wrong code 403" -SimpleMatch -Quiet)) { throw "Rooktest mislukt: upload met verkeerde code werd niet geweigerd" }
       if (-not (Select-String -Path $log -Pattern "Phone upload test script.exe right code 400" -SimpleMatch -Quiet)) { throw "Rooktest mislukt: upload van een programma werd niet geweigerd" }

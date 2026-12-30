@@ -181,7 +181,7 @@ FocusScope {
                 color: "#c4c7cc"
                 font.pixelSize: (setup.unit * 2.2) * appModel.fontScale
                 text: qsTr("Kies de map met je films en de map met je series. Meer mappen mag ook, bijvoorbeeld op een ")
-                      + qsTr("externe schijf. Kijkluister zoekt er zelf de titels, plaatjes en beschrijvingen bij.")
+                      + qsTr("externe schijf. Mirasono zoekt er zelf de titels, plaatjes en beschrijvingen bij.")
             }
 
             // Films: een of meer mappen/locaties

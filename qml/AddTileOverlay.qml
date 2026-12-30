@@ -82,7 +82,7 @@ FocusScope {
                 textFormat: Text.PlainText
                 color: "#9fb4d0"
                 font.pixelSize: (panel.unit * 2.2) * appModel.fontScale
-                text: qsTr("Tegel van Kijkluister")
+                text: qsTr("Tegel van Mirasono")
             }
             ListView {
                 id: builtins

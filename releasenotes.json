@@ -1,32 +1,30 @@
 [
   {
-    "version": "4.34.0",
+    "version": "4.35.0",
     "date": "2026-12-30",
     "notes": [
-      "Tv-gidsen voor heel Europa: heb je zenders uit een ander Europees land, dan haalt Kijkluister de gids van dat land er vanzelf bij",
+      "Kijkluister heet nu Mirasono, met een nieuw logo. Alles blijft werken: je instellingen, zenders, opnames en automatisch bijwerken",
+      "Snelkoppelingen op het bureaublad en in Opstarten krijgen vanzelf de nieuwe naam. In het startmenu zoek je voortaan op Mirasono",
+      "Back-ups van Kijkluister kun je gewoon blijven terugzetten",
+      "Nieuw: Films op tv. Alle films op je zenders van nu tot en met morgen, met tijd en score. Kijk meteen, of laat je herinneren of opnemen",
+      "Geluid uit? Dan gaan de ondertitels vanzelf aan, bij live tv (888) en bij films en series. Zet je het geluid weer aan, dan verdwijnen ze",
+      "Nederlandse ondertiteling gaat vanzelf aan bij Engelstalige en andere niet-Nederlandse films en series die hem hebben. Uit te zetten bij Instellingen → Afspelen en ondertitels",
+      "Een gekozen video van Pixabay is meteen te zien als achtergrond",
+      "Tv-gidsen voor heel Europa: heb je zenders uit een ander Europees land, dan haalt Mirasono de gids van dat land er vanzelf bij",
       "Zelf landen aan- of uitzetten: Live tv → Zenders beheren → Tv-gidsen per land",
       "Grote tv-gidsen worden veel sneller ingelezen"
     ],
     "notes_en": [
-      "TV guides for all of Europe: if you have channels from another European country, Kijkluister adds that country's guide automatically",
-      "Switch countries on or off yourself: Live TV → Manage channels → TV guides by country",
-      "Large TV guides load much faster"
-    ]
-  },
-  {
-    "version": "4.33.0",
-    "date": "2026-12-30",
-    "notes": [
-      "Nieuw: Films op tv. Alle films op je zenders van nu tot en met morgen, met tijd en score. Kijk meteen, of laat je herinneren of opnemen",
-      "Geluid uit? Dan gaan de ondertitels vanzelf aan, bij live tv (888) en bij films en series. Zet je het geluid weer aan, dan verdwijnen ze",
-      "Nederlandse ondertiteling gaat vanzelf aan bij Engelstalige en andere niet-Nederlandse films en series die hem hebben. Uit te zetten bij Instellingen → Afspelen en ondertitels",
-      "Een gekozen video van Pixabay is meteen te zien als achtergrond"
-    ],
-    "notes_en": [
+      "Kijkluister is now called Mirasono, with a new logo. Everything keeps working: your settings, channels, recordings and automatic updates",
+      "Shortcuts on the desktop and in Startup get the new name by themselves. In the Start menu, search for Mirasono from now on",
+      "You can still restore backups made with Kijkluister",
       "New: Movies on TV. All movies on your channels from now through tomorrow, with time and rating. Watch right away, get a reminder or record",
       "Sound off? Subtitles turn on by themselves, on live TV (teletext 888) and in movies and series. Turn the sound back on and they disappear",
       "Dutch subtitles turn on automatically for movies and series in English and other languages, if they have them. You can turn this off in Settings → Playback and subtitles",
-      "A video you pick from Pixabay now shows as the background right away"
+      "A video you pick from Pixabay now shows as the background right away",
+      "TV guides for all of Europe: if you have channels from another European country, Mirasono adds that country's guide automatically",
+      "Switch countries on or off yourself: Live TV → Manage channels → TV guides by country",
+      "Large TV guides load much faster"
     ]
   },
   {

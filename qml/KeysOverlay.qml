@@ -265,13 +265,13 @@ FocusScope {
                 wrapMode: Text.Wrap
                 color: "#c4c7cc"
                 font.pixelSize: (overlay.unit * 2.1) * appModel.fontScale
-                text: qsTr("Kijkluister heeft geen eigen sleutels meer. Maak gratis een eigen sleutel aan (klik op de link, of scan de QR-code met je telefoon). Ze worden versleuteld op deze pc bewaard.")
+                text: qsTr("Mirasono heeft geen eigen sleutels meer. Maak gratis een eigen sleutel aan (klik op de link, of scan de QR-code met je telefoon). Ze worden versleuteld op deze pc bewaard.")
             }
             KeyBlock {
                 id: tmdbBlock
                 kind: "tmdb"
                 title: qsTr("TMDB: films en series, ook bij streamingdiensten")
-                purpose: qsTr("Zonder sleutel komen series van TVmaze, tonen films alleen hun titel en zoekt Kijkluister alleen in wat je zelf hebt.")
+                purpose: qsTr("Zonder sleutel komen series van TVmaze, tonen films alleen hun titel en zoekt Mirasono alleen in wat je zelf hebt.")
                 downTarget: streamingBlock.link
             }
             KeyBlock {
@@ -286,7 +286,7 @@ FocusScope {
                 id: subtitlesBlock
                 kind: "opensubtitles"
                 title: qsTr("OpenSubtitles: ontbrekende Nederlandse ondertitels")
-                purpose: qsTr("Met een sleutel haalt Kijkluister ondertitels vanzelf op zodra je een film of serie start die ze nog niet heeft.")
+                purpose: qsTr("Met een sleutel haalt Mirasono ondertitels vanzelf op zodra je een film of serie start die ze nog niet heeft.")
                 upTarget: streamingBlock.field
                 downTarget: unsplashBlock.link
             }
