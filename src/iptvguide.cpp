@@ -369,3 +369,163 @@ QString IptvModel::nameForUrl(const QString &url) const
     const Channel *c = channelByUrl(url);
     return c ? c->name : QString();
 }
+
+// ---------------------------------------------------------------- 4.33: films op tv
+
+// 2 = film volgens de gids, 1 = misschien (dan moet TMDB hem kennen), 0 = geen film.
+// title wordt de titel zonder jaartal en genre erachter ("Seized Actie" -> "Seized"), year het jaartal als dat er staat
+int IptvModel::filmKind(const QString &category, const QString &description, int minutes, bool filmChannel, QString &title, int &year)
+{
+    using Option = QRegularExpression;
+    static const Option film(QStringLiteral("\\b(speel|tv-|televisie|bioscoop|actie|avonturen|familie|horror|animatie|teken|misdaad|oorlogs)?(film|movie|cinema|spielfilm)s?\\b"), Option::CaseInsensitiveOption);
+    static const Option other(QStringLiteral("serie|series|show|sport|voetbal|documentaire|documentary|magazine|nieuws|news|journaal|muziek|kort"), Option::CaseInsensitiveOption);
+    static const Option genre(QStringLiteral("\\s+(actie|avontuur|komedie|drama|thriller|horror|misdaad|romantiek|romantisch|oorlog|western|science ?fiction|scifi|animatie|familie|fantasy|mysterie|(?:speel|actie|familie|horror|animatie)film)$"), Option::CaseInsensitiveOption);
+    static const Option dated(QStringLiteral("\\b\\w*(film|komedie|thriller|drama|western)\\b[^.]{0,40}?\\b((?:19[3-9]|20[0-4])\\d)\\b"), Option::CaseInsensitiveOption);
+    static const Option feature(QStringLiteral("^\\s*(speel|televisie|tv-)film\\b"), Option::CaseInsensitiveOption);
+    static const Option noFilm(QStringLiteral("\\b(verslag|wedstrijd|talkshow|documentaire\\w*|\\w*serie|aflevering|seizoen|season|s\\d+ ?e\\d+|live|concert|voetbal|finale|korte film|making of|nieuws|journaal|presentat\\w+|kijkers)\\b"), Option::CaseInsensitiveOption);
+    static const Option match(QStringLiteral("\\s(-|vs\\.?|v)\\s"), Option::CaseInsensitiveOption);
+    static const Option bracketYear(QStringLiteral("\\s*[\\(\\[]((?:19|20)\\d{2})[\\)\\]]\\s*$"));
+    static const Option prefix(QStringLiteral("^\\s*(speel)?film\\s*:\\s*"), Option::CaseInsensitiveOption);
+
+    if (minutes < 60 || minutes > 330) {
+        return 0;
+    }
+    title = title.simplified();
+    if (const auto m = bracketYear.match(title); m.hasMatch() && m.capturedStart() > 0) {
+        year = m.captured(1).toInt();
+        title.truncate(m.capturedStart());
+    }
+    bool named = false;
+    if (const auto m = prefix.match(title); m.hasMatch() && m.capturedEnd() < title.size()) {
+        title.remove(0, m.capturedEnd());
+        named = true;
+    }
+    if (const auto m = genre.match(title); m.hasMatch()) {
+        // "Het Drama" is zelf een titel: alleen op een filmkanaal of als er meer woorden voor staan
+        if (filmChannel || title.left(m.capturedStart()).contains(QLatin1Char(' '))) {
+            title.truncate(m.capturedStart());
+            named = named || filmChannel;
+        }
+    }
+    if (const auto m = dated.match(description); m.hasMatch() && !noFilm.match(description).hasMatch()) {
+        year = year > 0 ? year : m.captured(2).toInt();
+        named = true;
+    }
+    if (title.isEmpty()) {
+        return 0;
+    }
+    if (film.match(category).hasMatch() && !other.match(category).hasMatch()) {
+        return 2;
+    }
+    if (!category.isEmpty() && category != QLatin1String("vide")) {
+        return 0;
+    }
+    if (noFilm.match(title).hasMatch() || match.match(title).hasMatch()) {
+        return 0;
+    }
+    if (named || feature.match(description).hasMatch() || (filmChannel && minutes >= 75)) {
+        return 2;
+    }
+    return minutes >= 80 && minutes <= 240 && !noFilm.match(description).hasMatch() ? 1 : 0;
+}
+
+// Films van nu tot morgennacht op de zenders van de kijker. Zenders uit het buitenland alleen als favoriet: sommige
+// aanbieders hebben er duizenden
+QVariantList IptvModel::filmBroadcasts() const
+{
+    static const QRegularExpression filmName(QStringLiteral("\\b(film ?1|film|films|movies?|cinema|cinemax|hbo)\\b"), QRegularExpression::CaseInsensitiveOption);
+    static const QRegularExpression adultTitle(QStringLiteral("\\((hard|soft)\\)|\\berotiek\\b|\\berotic\\b"), QRegularExpression::CaseInsensitiveOption);
+    const QRegularExpression &adult = adultPattern();
+    const qint64 now = QDateTime::currentSecsSinceEpoch();
+    const QDate today = QDateTime::currentDateTime().addSecs(-5 * 3600).date();   // de tv-dag loopt tot vijf uur
+    const qint64 until = QDateTime(today.addDays(2), QTime(5, 0)).toSecsSinceEpoch();
+
+    // Dezelfde zender staat er vaak in meer kwaliteiten: één keer, liefst je favoriet, en liever in Kijkluister dan op een site
+    QHash<QString, const Channel *> channels;
+    QStringList order;
+    const auto worth = [this](const Channel &c) { return (m_favorites.contains(c.url) ? 2 : 0) + (c.url.startsWith(webPrefix) ? 0 : 1); };
+    for (const Channel &c : m_all) {
+        if (!offered(c) || adult.match(c.group).hasMatch() || adult.match(c.name).hasMatch()) {
+            continue;
+        }
+        const QString country = countryOf(c.matchName(), c.epgId), group = groupPrefix(c.group).toLower();
+        const auto dutch = [](const QString &code) { return code.isEmpty() || code == QLatin1String("nl") || code == QLatin1String("be") || code == QLatin1String("nld"); };
+        if (!m_favorites.contains(c.url) && !(dutch(country) && dutch(group))) {
+            continue;
+        }
+        const QString key = epgKey(c);
+        if (key.isEmpty() || !m_epg.programmes.contains(key)) {
+            continue;
+        }
+        if (const Channel *had = channels.value(key); !had) {
+            channels.insert(key, &c);
+            order << key;
+        } else if (worth(c) > worth(*had)) {
+            channels.insert(key, &c);
+        }
+    }
+    QVariantList result;
+    QSet<QString> seen;
+    for (const QString &key : std::as_const(order)) {
+        const Channel &c = *channels.value(key);
+        const QList<Programme> &list = m_epg.programmes[key];
+        QHash<QString, int> times;
+        for (const Programme &p : list) {
+            ++times[p.title];
+        }
+        const bool filmChannel = filmName.match(c.matchName()).hasMatch();
+        for (const Programme &p : list) {
+            if (p.stop <= now || p.start >= until || adultTitle.match(p.title).hasMatch() || adult.match(p.category).hasMatch()) {
+                continue;
+            }
+            QString title = p.title;
+            int year = 0;
+            const int kind = filmKind(p.category, p.description, int((p.stop - p.start) / 60), filmChannel, title, year);
+            // Komt het om de haverklap terug, dan is het een programma en geen film
+            if (kind == 0 || (kind == 1 && times.value(p.title) > 3)) {
+                continue;
+            }
+            const QString once = title.toLower() + QLatin1Char('|') + QString::number(p.start) + QLatin1Char('|') + guideName(c.matchName());
+            if (seen.contains(once)) {
+                continue;
+            }
+            seen.insert(once);
+            const auto clock = [](qint64 secs) { return QDateTime::fromSecsSinceEpoch(secs).toString(QStringLiteral("HH:mm")); };
+            result.append(QVariantMap{{QStringLiteral("key"), channelId(c.url) + QLatin1Char('/') + QString::number(p.start)}, {QStringLiteral("kind"), QStringLiteral("movie")},
+                                      {QStringLiteral("title"), title}, {QStringLiteral("guideTitle"), p.title}, {QStringLiteral("year"), year > 0 ? QString::number(year) : QString()},
+                                      {QStringLiteral("overview"), p.description}, {QStringLiteral("sure"), kind == 2},
+                                      {QStringLiteral("startSecs"), double(p.start)}, {QStringLiteral("stopSecs"), double(p.stop)},
+                                      {QStringLiteral("start"), clock(p.start)}, {QStringLiteral("stop"), clock(p.stop)},
+                                      {QStringLiteral("channel"), c.name}, {QStringLiteral("url"), c.url}, {QStringLiteral("logo"), c.logo},
+                                      {QStringLiteral("web"), c.url.startsWith(webPrefix)}});
+        }
+    }
+    std::stable_sort(result.begin(), result.end(), [](const QVariant &a, const QVariant &b) {
+        return a.toMap().value(QStringLiteral("startSecs")).toDouble() < b.toMap().value(QStringLiteral("startSecs")).toDouble();
+    });
+    return result;
+}
+
+bool IptvModel::selfTestFilms()
+{
+    const auto is = [](const char *category, const char *description, int minutes, bool channel, const char *name, int kind, const char *plain, int wantedYear) {
+        QString title = QString::fromUtf8(name);
+        int year = 0;
+        const int found = filmKind(QString::fromUtf8(category), QString::fromUtf8(description), minutes, channel, title, year);
+        const bool ok = found == kind && (kind == 0 || (title == QString::fromUtf8(plain) && year == wantedYear));
+        if (!ok) {
+            qWarning() << "Film kind" << name << found << title << year;
+        }
+        return ok;
+    };
+    bool ok = is("Film", "", 95, false, "Zwartboek (2006)", 2, "Zwartboek", 2006);
+    ok &= is("", "Een studiebeurs.", 120, true, "Cairo Conspiracy Drama", 2, "Cairo Conspiracy", 0);
+    ok &= is("", "Amerikaanse actiefilm uit 1988 met Bruce Willis.", 130, false, "Die Hard", 2, "Die Hard", 1988);
+    ok &= is("", "Een agent zit vast in een flat.", 130, false, "Die Hard", 1, "Die Hard", 0);
+    ok &= is("", "Verslag van een wedstrijd.", 106, false, "Keuken Kampioen Divisie: MVV - Vitesse", 0, "", 0);
+    ok &= is("Série/Feuilleton", "", 90, false, "Capitaine Marleau", 0, "", 0);
+    ok &= is("Documentaire film", "", 90, false, "Oerwoud", 0, "", 0);
+    ok &= is("", "Een influencer vertelt leugens; een film gaat in première.", 20, false, "Hamster & Grietje", 0, "", 0);
+    ok &= is("", "Laatste aflevering van het seizoen.", 90, false, "Boer zoekt vrouw", 0, "", 0);
+    return ok;
+}

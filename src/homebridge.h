@@ -77,6 +77,8 @@ public:
     Q_INVOKABLE void changeVolume(int step);   // +1, -1 of 0 = dempen aan/uit
     // 4.29: niet harder dan dit (0-100) zolang het nacht is, wat er ook speelt; 100 = geen grens
     Q_INVOKABLE void setMaxVolume(int percent);
+    // 4.33: staat het geluid uit (gedempt of 0)? Gemeten zolang er iets speelt; doorgegeven aan Playback
+    void checkSound();
     // Alleen voor de zelftest: de volumebalk tonen zonder het volume te veranderen
     Q_INVOKABLE void testVolumeOsd(int level) { Q_EMIT volumeChanged(level, false); }
 
@@ -125,6 +127,7 @@ private:
     QWindow *m_main;
     QTimer m_poll;
     QTimer m_volumeGuard;
+    QTimer m_soundCheck;
     int m_maxVolume = 100;
     QTimer m_escHold;
     QString m_escMode = QStringLiteral("hold");

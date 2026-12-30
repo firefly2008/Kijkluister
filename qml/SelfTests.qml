@@ -177,7 +177,7 @@ QtObject {
                 else testManage()
             })
             ready(60)
-        } else if (["catchup", "zapbar", "teletext", "nosteletext", "devices", "recommend", "reminderswitch", "margins", "watchlist"].indexOf(selfTest) >= 0) {
+        } else if (["catchup", "zapbar", "teletext", "nosteletext", "devices", "recommend", "reminderswitch", "margins", "watchlist", "quiet433"].indexOf(selfTest) >= 0) {
             // 4.25: tegen de nagebootste aanbieder (scripts/testtv.py)
             if (!iptv.sources.some(s => s.name === "Testaanbieder")) iptv.addSource("m3u-url", "Testaanbieder", selfTestTv + (selfTestTv.indexOf("get.php") > 0 ? "" : "/lijst.m3u"), "", "")
             // Wachten tot de zenders en hun gids er zijn (in de rooktest staan er ook andere bronnen in)
@@ -833,13 +833,42 @@ QtObject {
                 }
             })
             subtitleFinder.selfTestFind(video)
+        } else if (selfTest === "films433") {
+            // 4.33: films uit de gids van scripts/testtv.py (/films.m3u), scores van scripts/teststreaming.py
+            console.info("Films kind ok", filmGuide.selfTest())
+            library.setApiKey("testsleutel")
+            iptv.addSource("m3u-url", "Filmtest", selfTestTv + "/films.m3u", "", "")
+            const ready = (left) => testStep.run(1000, () => {
+                if (iptv.groups.indexOf("Films") < 0 && left > 0) { ready(left - 1); return }
+                iptv.group = "Films"
+                if (iptv.guide(0).length === 0 && left > 0) { ready(left - 1); return }
+                let tile = -1
+                for (let r = 0; r < appModel.count; ++r) if (appModel.pathAt(r) === "bigscreen:tvfilms") tile = r
+                root.launch(appModel, tile)
+                const scored = (n) => testStep.run(1000, () => {
+                    if (n > 0 && (filmGuide.busy || filmGuide.items("all").length === 0)) { scored(n - 1); return }
+                    testFilms()
+                })
+                scored(15)
+            })
+            ready(60)
         } else if (selfTest === "nieuw433") {
             // 4.33: echt in MPC-HC. Engels gesproken: Nederlandse ondertiteling aan; Nederlands gesproken: zo laten.
             // De uitkomst staat in de regels "MPC-HC: subtitles …" (scripts/rooktest.ps1)
             library.play(selfTest426 + "/film/Engels.2021.mkv")
             testStep.run(25000, () => {
                 library.play(selfTest426 + "/film/Nederlands.2021.mkv")
-                testStep.run(15000, () => { mpc.stop(); console.info("Dutch subtitles done") })
+                // Daarna: ondertitels uit, geluid uit = aan, geluid aan = weer uit
+                testStep.run(12000, () => {
+                    mpc.setSubtitle(-1)
+                    testStep.run(3000, () => {
+                        playback.testSoundOff(true)
+                        testStep.run(4000, () => {
+                            playback.testSoundOff(false)
+                            testStep.run(4000, () => { mpc.stop(); console.info("Dutch subtitles done") })
+                        })
+                    })
+                })
             })
         } else if (selfTest === "podcastspeed") {
             // 4.26: podcast op dubbele snelheid; plek en duur in de tijd van de aflevering zelf
@@ -1347,6 +1376,16 @@ QtObject {
                     player.subAsked = false
                     player.autoSubtitles()
                     console.info("Vod Dutch ok", quiet === -1 && shown === 0 && player.player.activeSubtitleTrack === -1, quiet, shown, player.player.activeSubtitleTrack)
+                    // Geluid uit: ondertitels erbij, geluid aan: weer weg; een eigen keuze blijft staan
+                    playback.testSoundOff(true)
+                    const muted = player.player.activeSubtitleTrack
+                    playback.testSoundOff(false)
+                    const back = player.player.activeSubtitleTrack
+                    player.player.activeSubtitleTrack = 0
+                    playback.testSoundOff(true)
+                    playback.testSoundOff(false)
+                    console.info("Quiet film ok", muted === 0 && back === -1 && player.player.activeSubtitleTrack === 0, muted, back, player.player.activeSubtitleTrack)
+                    player.player.activeSubtitleTrack = -1
                     playback.dutchSubtitles = true
                     player.player.activeAudioTrack = 0
                     player.seek(30)
@@ -1550,6 +1589,43 @@ QtObject {
         })
     }
 
+    function testFilms() {
+        // Er staan ook echte zenders met een gids in: alleen de testzenders tellen
+        const own = (part) => filmGuide.items(part).filter(f => f.channel === "Film Een" || f.channel === "Gewoon Twee")
+        const names = (part) => own(part).map(f => f.title).join(",")
+        const all = own("all"), vuur = all.find(f => f.title === "De Laatste Vuurtoren")
+        console.info("Films list ok", filmsScreen.visible && names("now") === "Vuurproef" && all.length === 4 && vuur !== undefined && vuur.rating > 7.8 && names("best").startsWith("De Laatste Vuurtoren")
+                     && !all.some(f => f.title === "Praten met Piet" || f.title === "Kort Verhaal"), names("now"), "/", names("all"), "/", names("best"))
+        const time = filmsScreen.browser.metaFor(vuur)
+        console.info("Films line ok", time.indexOf(vuur.start + " – " + vuur.stop) >= 0 && time.indexOf(vuur.channel) >= 0 && time.indexOf("★ 7,8") >= 0, time)
+        testStep.run(6000, () => {     // tijd voor een schermafdruk
+            filmsScreen.activate(vuur)
+            const menu = filmsScreen.actions.visible
+            filmsScreen.handle("remind")
+            const set = iptv.isReminder(vuur.url, vuur.startSecs)
+            filmsScreen.handle("remind")
+            const unset = !iptv.isReminder(vuur.url, vuur.startSecs)
+            filmsScreen.handle("record")
+            const recording = recorder.isScheduled(vuur.url, vuur.startSecs)
+            filmsScreen.handle("record")
+            const cancelled = !recorder.isScheduled(vuur.url, vuur.startSecs)
+            filmsScreen.back()
+            const open = filmsScreen.visible && !filmsScreen.actions.visible
+            console.info("Films menu ok", menu && set && unset && recording && cancelled && open, menu, set, unset, recording, cancelled, open)
+            filmsScreen.choose("best")
+            testStep.run(4000, () => {
+                const grid = filmsScreen.gridItems.length > 0
+                filmsScreen.back()
+                const overview = filmsScreen.visible && filmsScreen.part === ""
+                filmsScreen.activate(filmGuide.items("now").find(f => f.channel === "Film Een"))
+                testStep.run(6000, () => {
+                    const playing = iptvScreen.visible && iptvScreen.playing && !filmsScreen.visible && iptvScreen.channel.name === "Film Een"
+                    console.info("Films watch ok", grid && overview && playing, grid, overview, playing)
+                })
+            })
+        })
+    }
+
     // --- 4.25: de testzenders heten Testzender 1 t/m 4 en hebben archief, gids, twee audiotalen en 888 ---
     function testTv(mode) {
         const playing = () => iptvScreen.playing && iptvScreen.player !== null && iptvScreen.player.hasVideo && iptvScreen.errorText === ""
@@ -1690,6 +1766,37 @@ QtObject {
                     console.info("Teletext ok", seen.indexOf("Een café in 888") >= 0 && playing() && iptvScreen.player.activeAudioTrack === 1)
                 })
                 look(25)
+            })
+        } else if (mode === "quiet433") {
+            // 4.33: geluid uit = 888 erbij, geluid aan = tekst weg zonder het beeld te onderbreken; de voorkeur blijft zoals hij was
+            openAndPlay(0, 5000, () => {
+                const before = playing() && !iptvScreen.ttxShown
+                playback.testSoundOff(true)
+                let seen = ""
+                const look = (left) => testStep.run(1000, () => {
+                    if (teletext.text !== "" && iptvScreen.ttxShown) seen = teletext.text
+                    if (left > 0 && seen === "") { look(left - 1); return }
+                    const on = seen.indexOf("888") >= 0 && playing()
+                    console.info("Quiet text", seen)
+                    playback.testSoundOff(false)
+                    const off = !iptvScreen.ttxShown && playing() && !iptvScreen.trackPrefs().ttx
+                    playback.testSoundOff(true)
+                    const again = iptvScreen.ttxShown
+                    playback.muteSubtitles = false
+                    const switched = !iptvScreen.ttxShown && !playback.quiet
+                    playback.muteSubtitles = true
+                    // Andere zender met het geluid nog uit: vanzelf weer
+                    iptvScreen.play(1)
+                    const reset = !iptvScreen.ttxShown
+                    const next = (n) => testStep.run(1000, () => {
+                        if (n > 0 && !(iptvScreen.ttxShown && iptvScreen.ttxRelay !== "" && playing())) { next(n - 1); return }
+                        const zapped = iptvScreen.ttxShown && playing()
+                        playback.testSoundOff(false)
+                        console.info("Quiet tv ok", before && on && off && again && switched && reset && zapped, before, on, off, again, switched, reset, zapped)
+                    })
+                    next(25)
+                })
+                look(30)
             })
         } else if (mode === "devices") {
             recorder.folder = selfTestRecordDir

@@ -46,6 +46,8 @@ public:
     Q_INVOKABLE void info(const QVariantMap &item);
     // 4.29: trailer van een titel van de aanbieder: eerst het TMDB-nummer erbij zoeken (antwoord via MediaLibrary::trailerReady)
     Q_INVOKABLE void trailer(const QVariantMap &item);
+    // 4.33: film met precies deze titel, met score en aantal stemmen ("votes"); leeg = niet gevonden, ok = er was antwoord
+    void film(const QString &title, int year, const std::function<void(const QVariantMap &film, bool ok)> &done);
     // TMDB-nummer bij een titel; 0 = niet zeker genoeg. Ook voor de ondertitels
     void identify(const QVariantMap &item, const std::function<void(int tmdbId)> &done);
     // "NL | De Film [4K] (2019)" -> "De Film"

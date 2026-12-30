@@ -10,13 +10,13 @@ import urllib.parse
 import zlib
 
 PORT = 18092
-FILM = {"id": 101, "media_type": "movie", "title": "De Laatste Vuurtoren", "release_date": "2024-03-07", "vote_average": 7.84,
+FILM = {"id": 101, "media_type": "movie", "title": "De Laatste Vuurtoren", "release_date": "2024-03-07", "vote_average": 7.84, "vote_count": 900,
         "poster_path": "/blauw.png", "backdrop_path": "/blauw.png",
         "overview": "Een vuurtorenwachter ontdekt dat het licht al jaren naar iemand seint. Als er antwoord komt, moet hij kiezen: "
                     "het eiland verlaten, of blijven tot de laatste boot."}
 SHOW = {"id": 202, "media_type": "tv", "name": "Vuur aan de Kade", "first_air_date": "2022-10-01", "vote_average": 8.1,
         "poster_path": "/rood.png", "backdrop_path": "/rood.png", "overview": ""}
-NOWHERE = {"id": 303, "media_type": "movie", "title": "Vuurproef", "release_date": "1987-05-01", "vote_average": 6.2, "poster_path": None, "overview": "Een oude film."}
+NOWHERE = {"id": 303, "media_type": "movie", "title": "Vuurproef", "release_date": "1987-05-01", "vote_average": 6.2, "vote_count": 300, "poster_path": None, "overview": "Een oude film."}
 PERSON = {"id": 404, "media_type": "person", "name": "Vera Vuur"}
 
 

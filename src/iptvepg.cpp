@@ -184,8 +184,13 @@ IptvModel::EpgData IptvModel::parseXmltv(const QList<QByteArray> &files, const Q
                         p.title = reader.readElementText().trimmed();
                     } else if (reader.name() == QLatin1String("desc") && p.description.isEmpty()) {
                         p.description = reader.readElementText().trimmed();
-                    } else if (reader.name() == QLatin1String("category") && p.category.isEmpty()) {
-                        p.category = reader.readElementText().trimmed();
+                    } else if (reader.name() == QLatin1String("category")) {
+                        // Meestal telt de eerste; staat er ook "film" bij, dan die (4.33, films op tv)
+                        const QString category = reader.readElementText().trimmed();
+                        if (p.category.isEmpty() || category.compare(QLatin1String("film"), Qt::CaseInsensitive) == 0
+                            || category.compare(QLatin1String("movie"), Qt::CaseInsensitive) == 0) {
+                            p.category = category;
+                        }
                     }
                 }
                 // Om zelf een gids te kunnen kiezen: alleen zenders waar nog iets komt

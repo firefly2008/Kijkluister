@@ -26,6 +26,9 @@ Playback::Playback(const QString &dataDir, QObject *parent)
     , m_settings(dataDir + QStringLiteral("/settings.ini"), QSettings::IniFormat)
 {
     s_instance = this;
+    m_soundTimer.setSingleShot(true);
+    m_soundTimer.setInterval(1200);
+    connect(&m_soundTimer, &QTimer::timeout, this, [this] { applySound(m_soundWanted); });
 }
 
 Playback *Playback::instance()
@@ -81,6 +84,77 @@ int Playback::dutchTrack(const QStringList &audio, int activeAudio, const QStrin
             return -1;
         }
         const int score = deaf.match(name).hasMatch() ? 1 : 2;
+        if (score > bestScore) {
+            bestScore = score;
+            best = i;
+        }
+    }
+    return best;
+}
+
+bool Playback::muteSubtitles() const { return m_settings.value(QStringLiteral("playback/muteSubtitles"), true).toBool(); }
+
+void Playback::setMuteSubtitles(bool on)
+{
+    const bool was = quiet();
+    set(QStringLiteral("playback/muteSubtitles"), on);
+    if (quiet() != was) {
+        Q_EMIT quietChanged();
+    }
+}
+
+void Playback::setWatching(bool on)
+{
+    if (on != m_watching) {
+        m_watching = on;
+        Q_EMIT changed();
+    }
+}
+
+void Playback::setSoundOff(bool off)
+{
+    if (m_soundTest || off == m_soundWanted) {
+        return;
+    }
+    m_soundWanted = off;
+    m_soundTimer.start();
+}
+
+void Playback::testSoundOff(bool off)
+{
+    m_soundTest = true;
+    m_soundWanted = off;
+    m_soundTimer.stop();
+    applySound(off);
+}
+
+void Playback::applySound(bool off)
+{
+    if (off == m_soundOff) {
+        return;
+    }
+    const bool was = quiet();
+    m_soundOff = off;
+    if (quiet() != was) {
+        qInfo() << "Playback: sound off, subtitles wanted" << quiet();
+        Q_EMIT quietChanged();
+    }
+}
+
+int Playback::muteTrack(const QStringList &subtitles, int activeSubtitle) const
+{
+    static const QRegularExpression partly(QStringLiteral("forced|geforceerd|signs|songs"), QRegularExpression::CaseInsensitiveOption);
+    static const QRegularExpression english(QStringLiteral(R"((?<![a-z])(english|engels|eng|en)(?![a-z]))"), QRegularExpression::CaseInsensitiveOption);
+    if (activeSubtitle >= 0 && !partly.match(subtitles.value(activeSubtitle)).hasMatch()) {
+        return -1;
+    }
+    int best = -1, bestScore = 0;
+    for (int i = 0; i < subtitles.size(); ++i) {
+        const QString &name = subtitles.at(i);
+        if (partly.match(name).hasMatch()) {
+            continue;
+        }
+        const int score = isDutchTrack(name) ? 3 : english.match(name).hasMatch() ? 2 : 1;
         if (score > bestScore) {
             bestScore = score;
             best = i;
@@ -291,6 +365,10 @@ bool Playback::selfTest()
     m_settings.setValue(QStringLiteral("playback/dutchSubtitles"), false);
     const bool okOff = dutchTrack({en}, 0, subs, 0) == -1;
     m_settings.setValue(QStringLiteral("playback/dutchSubtitles"), was);
+    const bool okMute = muteTrack(subs, -1) >= 2 && muteTrack(subs, 0) == -1 && muteTrack({QStringLiteral("French"), en}, -1) == 1
+                        && muteTrack({QStringLiteral("French")}, -1) == 0 && muteTrack({}, -1) == -1
+                        && muteTrack({QStringLiteral("Dutch (Forced)"), en}, 0) == 1;
+    qInfo() << "Playback mute ok" << okMute;
     qInfo() << "Playback ini" << okPlain << okWide << okEmpty << okStyle << okTrack << okOff;
-    return okPlain && okWide && okEmpty && okStyle && okTrack && okOff;
+    return okPlain && okWide && okEmpty && okStyle && okTrack && okOff && okMute;
 }

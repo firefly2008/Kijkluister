@@ -349,6 +349,8 @@ bool MpcPlayer::play(const QStringList &files, bool closeAtEnd, bool subtitlesCh
     m_speedFile.clear();
     m_trackFile.clear();
     m_tracks = Tracks::Idle;
+    m_quietAsked = false;
+    m_quietTrack = -1;
     // 4.26: gelijk volume en uiterlijk van ondertitels (alleen in onze eigen MPC-HC)
     if (Playback *playback = Playback::instance(); playback && bundled()) {
         playback->applyToMpc(QFileInfo(exe).absolutePath() + QStringLiteral("/mpc-hc64.ini"));
@@ -472,6 +474,13 @@ void MpcPlayer::apiMessage(quintptr window, unsigned long command, const QString
             if (file != m_trackFile) {
                 m_trackFile = file;
                 m_tracks = Tracks::Idle;
+                m_quietTrack = -1;
+                // Na de keuze van Nederlandse ondertitels (die mag hooguit vier seconden duren)
+                QTimer::singleShot(4500, this, [this, file] {
+                    if (file == m_trackFile && Playback::instance() && Playback::instance()->quiet()) {
+                        askQuiet();
+                    }
+                });
                 if (Playback::instance() && Playback::instance()->dutchSubtitles()) {
                     askTracks(file, 5);
                 }
@@ -498,6 +507,9 @@ void MpcPlayer::apiMessage(quintptr window, unsigned long command, const QString
         (command == kApiAudio ? m_activeAudio : m_activeSubtitle) = names.isEmpty() ? -1 : active;
         (command == kApiAudio ? m_hasAudio : m_hasSubtitles) = !names.isEmpty();
         takeTracks();
+        if (command == kApiSubtitles) {
+            takeQuiet();
+        }
     } else if (command == kApiPosition) {
         bool ok = false;
         const double seconds = text.toDouble(&ok);
@@ -555,6 +567,62 @@ void MpcPlayer::takeTracks()
         qInfo() << "MPC-HC: subtitles left as they are" << now << "audio" << m_audio.value(m_activeAudio);
     }
     m_tracks = Tracks::Idle;
+}
+
+// Het geluid ging uit of weer aan: vragen welke ondertitels er nu zijn, takeQuiet beslist
+void MpcPlayer::askQuiet()
+{
+    if (!running() || !m_api) {
+        return;
+    }
+    if (m_tracks != Tracks::Idle) {   // eerst de Nederlandse ondertitels kiezen
+        QTimer::singleShot(1000, this, &MpcPlayer::askQuiet);
+        return;
+    }
+    m_quietAsked = true;
+    sendApi(kApiGetSubtitles);
+}
+
+void MpcPlayer::setSubtitle(int track)
+{
+    sendApi(kApiSetSubtitle, QString::number(track));
+    QTimer::singleShot(800, this, [this] {   // navragen, voor het logboek
+        m_quietCheck = true;
+        sendApi(kApiGetSubtitles);
+    });
+}
+
+void MpcPlayer::takeQuiet()
+{
+    const Playback *playback = Playback::instance();
+    if (m_quietCheck) {
+        m_quietCheck = false;
+        qInfo() << "MPC-HC: subtitles now" << m_activeSubtitle << m_subtitles.value(m_activeSubtitle);
+    }
+    if (!m_quietAsked || !playback) {
+        return;
+    }
+    m_quietAsked = false;
+    if (playback->quiet()) {
+        if (m_quietTrack >= 0) {
+            return;
+        }
+        const int track = playback->muteTrack(m_subtitles, m_activeSubtitle);
+        qInfo() << "MPC-HC: sound off, subtitle track" << track << "of" << m_subtitles.size() << "active" << m_activeSubtitle;
+        if (track >= 0) {
+            m_quietBefore = std::max(-1, m_activeSubtitle);
+            m_quietTrack = track;
+            setSubtitle(track);
+        }
+    } else if (m_quietTrack >= 0) {
+        // Koos de kijker intussen zelf iets anders? Dan blijft dat zo
+        const bool ours = m_activeSubtitle == m_quietTrack;
+        qInfo() << "MPC-HC: sound on, subtitles back to" << m_quietBefore << ours;
+        if (ours) {
+            setSubtitle(m_quietBefore);
+        }
+        m_quietTrack = -1;
+    }
 }
 
 void MpcPlayer::seek(double seconds)

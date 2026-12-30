@@ -3,10 +3,14 @@
     "version": "4.33.0",
     "date": "2026-12-30",
     "notes": [
+      "Nieuw: Films op tv. Alle films op je zenders van nu tot en met morgen, met tijd en score. Kijk meteen, of laat je herinneren of opnemen",
+      "Geluid uit? Dan gaan de ondertitels vanzelf aan, bij live tv (888) en bij films en series. Zet je het geluid weer aan, dan verdwijnen ze",
       "Nederlandse ondertiteling gaat vanzelf aan bij Engelstalige en andere niet-Nederlandse films en series die hem hebben. Uit te zetten bij Instellingen → Afspelen en ondertitels",
       "Een gekozen video van Pixabay is meteen te zien als achtergrond"
     ],
     "notes_en": [
+      "New: Movies on TV. All movies on your channels from now through tomorrow, with time and rating. Watch right away, get a reminder or record",
+      "Sound off? Subtitles turn on by themselves, on live TV (teletext 888) and in movies and series. Turn the sound back on and they disappear",
       "Dutch subtitles turn on automatically for movies and series in English and other languages, if they have them. You can turn this off in Settings → Playback and subtitles",
       "A video you pick from Pixabay now shows as the background right away"
     ]

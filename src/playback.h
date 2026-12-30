@@ -12,6 +12,7 @@
 #include <QObject>
 #include <QSettings>
 #include <QString>
+#include <QTimer>
 #include <QVariantList>
 
 class Playback : public QObject
@@ -20,6 +21,9 @@ class Playback : public QObject
     Q_PROPERTY(bool loudness READ loudness WRITE setLoudness NOTIFY changed)
     Q_PROPERTY(bool liveBuffer READ liveBuffer WRITE setLiveBuffer NOTIFY changed)   // voorraad voor live tv (livebuffer.cpp)
     Q_PROPERTY(bool dutchSubtitles READ dutchSubtitles WRITE setDutchSubtitles NOTIFY changed)   // 4.33: vanzelf aan bij een film die niet Nederlands gesproken is
+    Q_PROPERTY(bool muteSubtitles READ muteSubtitles WRITE setMuteSubtitles NOTIFY changed)      // 4.33: geluid uit = ondertitels aan
+    Q_PROPERTY(bool quiet READ quiet NOTIFY quietChanged)                    // het geluid staat uit en er moeten dus ondertitels bij
+    Q_PROPERTY(bool watching READ watching WRITE setWatching NOTIFY changed) // er speelt beeld in Kijkluister zelf
     Q_PROPERTY(bool privateViewing READ privateViewing WRITE setPrivateViewing NOTIFY changed)   // 4.30: tot je het uitzet of Kijkluister opnieuw start
     Q_PROPERTY(QString subSize READ subSize NOTIFY changed)               // small, normal, large, xlarge
     Q_PROPERTY(QString subColor READ subColor NOTIFY changed)             // white, yellow, green, cyan
@@ -43,6 +47,17 @@ public:
     // Welk ondertitelspoor moet aan? -1 = zo laten (uitgezet, Nederlands gesproken, geen Nederlandse, of staat al aan)
     Q_INVOKABLE int dutchTrack(const QStringList &audio, int activeAudio, const QStringList &subtitles, int activeSubtitle) const;
     static bool isDutchTrack(const QString &name);
+    bool muteSubtitles() const;
+    void setMuteSubtitles(bool on);
+    bool quiet() const { return m_soundOff && muteSubtitles(); }
+    bool watching() const { return m_watching; }
+    void setWatching(bool on);
+    // Gemeten door HomeBridge: gedempt of volume 0. Even wachten, want bij zachter en harder zetten kom je langs 0
+    void setSoundOff(bool off);
+    // Welk spoor moet aan als het geluid uit staat? -1 = zo laten (er staat er al een aan, of er is er geen)
+    Q_INVOKABLE int muteTrack(const QStringList &subtitles, int activeSubtitle) const;
+    // Alleen voor de zelftest: doen alsof het geluid uit of aan is; de echte stand telt dan niet meer
+    Q_INVOKABLE void testSoundOff(bool off);
     bool privateViewing() const { return m_private; }
     void setPrivateViewing(bool on);
     // Voor alles wat iets onthoudt (kijkgeschiedenis, Verder kijken, gezien, Vaak gebruikt)
@@ -73,11 +88,16 @@ public:
 
 Q_SIGNALS:
     void changed();
+    void quietChanged();
 
 private:
+    void applySound(bool off);
+
     QString mpcSubtitleStyle() const;
     void set(const QString &key, const QVariant &value);
 
     QSettings m_settings;
+    QTimer m_soundTimer;
+    bool m_soundOff = false, m_soundWanted = false, m_soundTest = false, m_watching = false;
     bool m_private = false;   // bewust niet bewaard
 };
