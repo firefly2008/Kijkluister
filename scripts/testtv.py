@@ -16,9 +16,11 @@
 /pixabay/    nagebootst antwoord van Pixabay (4.30)
 /muziek.txt  de map met muziekbestanden voor Mijn muziek (4.30)
 /hapert.m3u  een zender die elke 8 seconden 2,5 seconde stokt en het gemiste dan ineens nastuurt (4.30)
+/europa.m3u  zenders uit drie landen; hun gidsen staan op /gidsen/<land>.xml.gz (tv-gidsen per land)
 /beheer.m3u  zenderbeheer: versies van een zender, een dode en een geweigerde, Spaanse categorieën en een aanbieder die er uit ligt
 """
 import datetime
+import gzip
 import http.server
 import json
 import os
@@ -361,6 +363,21 @@ class Handler(http.server.BaseHTTPRequestHandler):
         elif path == "/hapert.m3u":
             self.reply("\n".join(["#EXTM3U", '#EXTINF:-1 group-title="Hapert",Stokkende zender', f"{base}/hapert/1.ts",
                                   '#EXTINF:-1 group-title="Hapert",Zonder naam', f"{base}/hapert/2"]).encode(), "audio/x-mpegurl")
+        elif path == "/europa.m3u":
+            rows = ["#EXTM3U"]
+            for n, name in enumerate(["SE: SVT1 HD", "SE: TV4 HD", "|SE| Kanal 5", "PL: TV4 HD", "PL: TVP Łódź", "PL - TV Eén", "GR: ERT1", "Alleen Zweeds", "Overal"]):
+                rows += [f'#EXTINF:-1 group-title="Europa",{name}', f"{base}/live/{n % 4 + 1}.ts?eu{n}"]
+            self.reply("\n".join(rows).encode(), "audio/x-mpegurl")
+        elif re.match(r"^/gidsen/\w\w\.xml\.gz$", path):
+            land = path[8:10]
+            self.note("gids " + land)
+            names = {"se": ["SVT 1", "[TV4X] TV4", "Kanal 5 HD", "Alleen Zweeds", "Overal"], "pl": ["TV 4", "TVP Lodz", "Overal"], "gr": ["ΕΡΤ1 HD"]}.get(land, [])
+            start = datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(minutes=20)
+            when = lambda h: (start + datetime.timedelta(hours=h)).strftime("%Y%m%d%H%M%S +0000")
+            xml = "<tv>" + "".join(f'<channel id="z{i}.{land}"><display-name>{n}</display-name></channel>' for i, n in enumerate(names))
+            xml += "".join(f'<programme start="{when(h)}" stop="{when(h + 1)}" channel="z{i}.{land}"><title>{land} {n} {h}</title></programme>'
+                           for i, n in enumerate(names) for h in range(4)) + "</tv>"
+            self.reply(gzip.compress(xml.encode()), "application/gzip")
         elif path == "/beheer.m3u":
             rows = [f'#EXTM3U url-tvg="{base}/gids.xml"']
             for group, name, address in [("NL | BEHEER", "NL: Alfa SD", f"{base}/live/1.ts?a"), ("NL | BEHEER", "NL: Dood TV", f"{base}/dood/9.ts"),

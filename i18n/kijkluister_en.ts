@@ -1293,6 +1293,54 @@ Leave Mirasono running. You will find the recording under Live TV → Record.</t
     </message>
 </context>
 <context>
+    <name>GuideCountries</name>
+    <message>
+        <location filename="../qml/GuideCountries.qml" line="33" />
+        <source>De tv-gidsen worden opgehaald. Bij veel landen kan dat even duren.</source>
+        <translation>Loading the TV guides. With many countries this can take a while.</translation>
+    </message>
+    <message>
+        <location filename="../qml/GuideCountries.qml" line="74" />
+        <source>Tv-gidsen per land</source>
+        <translation>TV guides by country</translation>
+    </message>
+    <message>
+        <location filename="../qml/GuideCountries.qml" line="82" />
+        <source>Landen waarvan je zenders hebt gaan vanzelf aan. Zet er hier een bij of uit; de gids van Nederland staat altijd aan. Hoe meer landen, hoe langer het ophalen duurt.</source>
+        <translation>Countries you have channels from are switched on automatically. Add or remove one here; the guide for the Netherlands is always on. The more countries, the longer loading takes.</translation>
+    </message>
+    <message>
+        <location filename="../qml/GuideCountries.qml" line="90" />
+        <source>Automatisch</source>
+        <translation>Automatic</translation>
+    </message>
+    <message>
+        <location filename="../qml/GuideCountries.qml" line="98" />
+        <source>Heel Europa</source>
+        <translation>All of Europe</translation>
+    </message>
+    <message>
+        <location filename="../qml/GuideCountries.qml" line="107" />
+        <source>Alles uit</source>
+        <translation>All off</translation>
+    </message>
+    <message>
+        <location filename="../qml/GuideCountries.qml" line="116" />
+        <source>Klaar</source>
+        <translation>Done</translation>
+    </message>
+    <message>
+        <location filename="../qml/GuideCountries.qml" line="170" />
+        <source>1 zender</source>
+        <translation>1 channel</translation>
+    </message>
+    <message>
+        <location filename="../qml/GuideCountries.qml" line="170" />
+        <source>%1 zenders</source>
+        <translation>%1 channels</translation>
+    </message>
+</context>
+<context>
     <name>GuideGrid</name>
     <message>
         <location filename="../qml/GuideGrid.qml" line="36" />
@@ -1939,65 +1987,65 @@ Leave Mirasono running. You will find the recording under Live TV → Record.</t
         <translation>No guide found</translation>
     </message>
     <message>
-        <location filename="../src/iptvepg.cpp" line="543" />
+        <location filename="../src/iptvepg.cpp" line="717" />
         <location filename="../src/iptvmodel.cpp" line="93" />
         <source>Gids: %1 zenders</source>
         <translation>Guide: %1 channels</translation>
     </message>
     <message>
-        <location filename="../src/iptvmodel.cpp" line="105" />
-        <location filename="../src/iptvmodel.cpp" line="666" />
+        <location filename="../src/iptvmodel.cpp" line="106" />
+        <location filename="../src/iptvmodel.cpp" line="668" />
         <source>%1 zenders</source>
         <translation>%1 channels</translation>
     </message>
     <message>
-        <location filename="../src/iptvmodel.cpp" line="316" />
+        <location filename="../src/iptvmodel.cpp" line="317" />
         <source>Gratis: %1</source>
         <translation>Free: %1</translation>
     </message>
     <message>
-        <location filename="../src/iptvmodel.cpp" line="414" />
+        <location filename="../src/iptvmodel.cpp" line="415" />
         <source>Zenders laden…</source>
         <translation>Loading channels…</translation>
     </message>
     <message>
-        <location filename="../src/iptvmodel.cpp" line="428" />
+        <location filename="../src/iptvmodel.cpp" line="429" />
         <source>Zenders laden: %1</source>
         <translation>Loading channels: %1</translation>
     </message>
     <message>
-        <location filename="../src/iptvmodel.cpp" line="439" />
+        <location filename="../src/iptvmodel.cpp" line="440" />
         <source>%1: bestand niet te openen</source>
         <translation>%1: cannot open file</translation>
     </message>
     <message>
-        <location filename="../src/iptvmodel.cpp" line="453" />
+        <location filename="../src/iptvmodel.cpp" line="454" />
         <source>%1: %2</source>
         <translation>%1: %2</translation>
     </message>
     <message>
-        <location filename="../src/iptvmodel.cpp" line="580" />
+        <location filename="../src/iptvmodel.cpp" line="581" />
         <source>%1: inloggen mislukt of server niet bereikbaar</source>
         <translation>%1: login failed or server unreachable</translation>
     </message>
     <message>
-        <location filename="../src/iptvmodel.cpp" line="596" />
+        <location filename="../src/iptvmodel.cpp" line="597" />
         <source>%1: zenderlijst niet op te halen</source>
         <translation>%1: cannot fetch channel list</translation>
     </message>
     <message>
-        <location filename="../src/iptvepg.cpp" line="45" />
+        <location filename="../src/iptvepg.cpp" line="151" />
         <source>Gids laden…</source>
         <translation>Loading guide…</translation>
     </message>
     <message>
-        <location filename="../src/iptvepg.cpp" line="386" />
+        <location filename="../src/iptvepg.cpp" line="556" />
         <location filename="../src/iptvguide.cpp" line="37" />
         <source>Vandaag</source>
         <translation>Today</translation>
     </message>
     <message>
-        <location filename="../src/iptvepg.cpp" line="386" />
+        <location filename="../src/iptvepg.cpp" line="556" />
         <location filename="../src/iptvguide.cpp" line="37" />
         <location filename="../src/iptvrecommend.cpp" line="224" />
         <location filename="../src/iptvrecommend.cpp" line="293" />
@@ -2005,7 +2053,7 @@ Leave Mirasono running. You will find the recording under Live TV → Record.</t
         <translation>Tomorrow</translation>
     </message>
     <message>
-        <location filename="../src/iptvepg.cpp" line="386" />
+        <location filename="../src/iptvepg.cpp" line="556" />
         <location filename="../src/iptvrecommend.cpp" line="293" />
         <source>Gisteren</source>
         <translation>Yesterday</translation>
@@ -2047,606 +2095,846 @@ Leave Mirasono running. You will find the recording under Live TV → Record.</t
         <source>Terugkijken: </source>
         <translation>Catch-up: </translation>
     </message>
+    <message>
+        <location filename="../src/guidecountries.cpp" line="15" />
+        <source>Nederland</source>
+        <translation>Netherlands</translation>
+    </message>
+    <message>
+        <location filename="../src/guidecountries.cpp" line="16" />
+        <source>Albanië</source>
+        <translation>Albania</translation>
+    </message>
+    <message>
+        <location filename="../src/guidecountries.cpp" line="17" />
+        <source>Andorra</source>
+        <translation>Andorra</translation>
+    </message>
+    <message>
+        <location filename="../src/guidecountries.cpp" line="18" />
+        <source>België</source>
+        <translation>Belgium</translation>
+    </message>
+    <message>
+        <location filename="../src/guidecountries.cpp" line="19" />
+        <source>Bosnië en Herzegovina</source>
+        <translation>Bosnia and Herzegovina</translation>
+    </message>
+    <message>
+        <location filename="../src/guidecountries.cpp" line="20" />
+        <source>Bulgarije</source>
+        <translation>Bulgaria</translation>
+    </message>
+    <message>
+        <location filename="../src/guidecountries.cpp" line="21" />
+        <source>Cyprus</source>
+        <translation>Cyprus</translation>
+    </message>
+    <message>
+        <location filename="../src/guidecountries.cpp" line="22" />
+        <source>Denemarken</source>
+        <translation>Denmark</translation>
+    </message>
+    <message>
+        <location filename="../src/guidecountries.cpp" line="23" />
+        <source>Duitsland</source>
+        <translation>Germany</translation>
+    </message>
+    <message>
+        <location filename="../src/guidecountries.cpp" line="24" />
+        <source>Estland</source>
+        <translation>Estonia</translation>
+    </message>
+    <message>
+        <location filename="../src/guidecountries.cpp" line="25" />
+        <source>Finland</source>
+        <translation>Finland</translation>
+    </message>
+    <message>
+        <location filename="../src/guidecountries.cpp" line="26" />
+        <source>Frankrijk</source>
+        <translation>France</translation>
+    </message>
+    <message>
+        <location filename="../src/guidecountries.cpp" line="27" />
+        <source>Griekenland</source>
+        <translation>Greece</translation>
+    </message>
+    <message>
+        <location filename="../src/guidecountries.cpp" line="28" />
+        <source>Hongarije</source>
+        <translation>Hungary</translation>
+    </message>
+    <message>
+        <location filename="../src/guidecountries.cpp" line="29" />
+        <source>Ierland</source>
+        <translation>Ireland</translation>
+    </message>
+    <message>
+        <location filename="../src/guidecountries.cpp" line="30" />
+        <source>IJsland</source>
+        <translation>Iceland</translation>
+    </message>
+    <message>
+        <location filename="../src/guidecountries.cpp" line="31" />
+        <source>Italië</source>
+        <translation>Italy</translation>
+    </message>
+    <message>
+        <location filename="../src/guidecountries.cpp" line="32" />
+        <source>Kosovo</source>
+        <translation>Kosovo</translation>
+    </message>
+    <message>
+        <location filename="../src/guidecountries.cpp" line="33" />
+        <source>Kroatië</source>
+        <translation>Croatia</translation>
+    </message>
+    <message>
+        <location filename="../src/guidecountries.cpp" line="34" />
+        <source>Letland</source>
+        <translation>Latvia</translation>
+    </message>
+    <message>
+        <location filename="../src/guidecountries.cpp" line="35" />
+        <source>Liechtenstein</source>
+        <translation>Liechtenstein</translation>
+    </message>
+    <message>
+        <location filename="../src/guidecountries.cpp" line="36" />
+        <source>Litouwen</source>
+        <translation>Lithuania</translation>
+    </message>
+    <message>
+        <location filename="../src/guidecountries.cpp" line="37" />
+        <source>Luxemburg</source>
+        <translation>Luxembourg</translation>
+    </message>
+    <message>
+        <location filename="../src/guidecountries.cpp" line="38" />
+        <source>Malta</source>
+        <translation>Malta</translation>
+    </message>
+    <message>
+        <location filename="../src/guidecountries.cpp" line="39" />
+        <source>Moldavië</source>
+        <translation>Moldova</translation>
+    </message>
+    <message>
+        <location filename="../src/guidecountries.cpp" line="40" />
+        <source>Monaco</source>
+        <translation>Monaco</translation>
+    </message>
+    <message>
+        <location filename="../src/guidecountries.cpp" line="41" />
+        <source>Montenegro</source>
+        <translation>Montenegro</translation>
+    </message>
+    <message>
+        <location filename="../src/guidecountries.cpp" line="42" />
+        <source>Noord-Macedonië</source>
+        <translation>North Macedonia</translation>
+    </message>
+    <message>
+        <location filename="../src/guidecountries.cpp" line="43" />
+        <source>Noorwegen</source>
+        <translation>Norway</translation>
+    </message>
+    <message>
+        <location filename="../src/guidecountries.cpp" line="44" />
+        <source>Oekraïne</source>
+        <translation>Ukraine</translation>
+    </message>
+    <message>
+        <location filename="../src/guidecountries.cpp" line="45" />
+        <source>Oostenrijk</source>
+        <translation>Austria</translation>
+    </message>
+    <message>
+        <location filename="../src/guidecountries.cpp" line="46" />
+        <source>Polen</source>
+        <translation>Poland</translation>
+    </message>
+    <message>
+        <location filename="../src/guidecountries.cpp" line="47" />
+        <source>Portugal</source>
+        <translation>Portugal</translation>
+    </message>
+    <message>
+        <location filename="../src/guidecountries.cpp" line="48" />
+        <source>Roemenië</source>
+        <translation>Romania</translation>
+    </message>
+    <message>
+        <location filename="../src/guidecountries.cpp" line="49" />
+        <source>Rusland</source>
+        <translation>Russia</translation>
+    </message>
+    <message>
+        <location filename="../src/guidecountries.cpp" line="50" />
+        <source>San Marino</source>
+        <translation>San Marino</translation>
+    </message>
+    <message>
+        <location filename="../src/guidecountries.cpp" line="51" />
+        <source>Servië</source>
+        <translation>Serbia</translation>
+    </message>
+    <message>
+        <location filename="../src/guidecountries.cpp" line="52" />
+        <source>Slovenië</source>
+        <translation>Slovenia</translation>
+    </message>
+    <message>
+        <location filename="../src/guidecountries.cpp" line="53" />
+        <source>Slowakije</source>
+        <translation>Slovakia</translation>
+    </message>
+    <message>
+        <location filename="../src/guidecountries.cpp" line="54" />
+        <source>Spanje</source>
+        <translation>Spain</translation>
+    </message>
+    <message>
+        <location filename="../src/guidecountries.cpp" line="55" />
+        <source>Tsjechië</source>
+        <translation>Czechia</translation>
+    </message>
+    <message>
+        <location filename="../src/guidecountries.cpp" line="56" />
+        <source>Turkije</source>
+        <translation>Turkey</translation>
+    </message>
+    <message>
+        <location filename="../src/guidecountries.cpp" line="57" />
+        <source>Vaticaanstad</source>
+        <translation>Vatican City</translation>
+    </message>
+    <message>
+        <location filename="../src/guidecountries.cpp" line="58" />
+        <source>Verenigd Koninkrijk</source>
+        <translation>United Kingdom</translation>
+    </message>
+    <message>
+        <location filename="../src/guidecountries.cpp" line="59" />
+        <source>Wit-Rusland</source>
+        <translation>Belarus</translation>
+    </message>
+    <message>
+        <location filename="../src/guidecountries.cpp" line="60" />
+        <source>Zweden</source>
+        <translation>Sweden</translation>
+    </message>
+    <message>
+        <location filename="../src/guidecountries.cpp" line="61" />
+        <source>Zwitserland</source>
+        <translation>Switzerland</translation>
+    </message>
 </context>
 <context>
     <name>IptvScreen</name>
     <message>
-        <location filename="../qml/IptvScreen.qml" line="741" />
+        <location filename="../qml/IptvScreen.qml" line="744" />
         <source>Nog geen vorige zender</source>
         <translation>No previous channel yet</translation>
     </message>
     <message>
-        <location filename="../qml/IptvScreen.qml" line="300" />
-        <location filename="../qml/IptvScreen.qml" line="868" />
+        <location filename="../qml/IptvScreen.qml" line="301" />
+        <location filename="../qml/IptvScreen.qml" line="871" />
         <source>Terug naar live</source>
         <translation>Back to live</translation>
     </message>
     <message>
-        <location filename="../qml/IptvScreen.qml" line="82" />
+        <location filename="../qml/IptvScreen.qml" line="83" />
         <source>Deze zender kan niet teruggekeken worden bij je aanbieder</source>
         <translation>Your provider offers no catch-up for this channel</translation>
     </message>
     <message>
-        <location filename="../qml/IptvScreen.qml" line="133" />
+        <location filename="../qml/IptvScreen.qml" line="134" />
         <source>Deze uitzending is niet (meer) terug te kijken; terug naar live</source>
         <translation>This broadcast is not (or no longer) available; back to live</translation>
     </message>
     <message>
-        <location filename="../qml/IptvScreen.qml" line="159" />
+        <location filename="../qml/IptvScreen.qml" line="160" />
         <source>Spoor %1</source>
         <translation>Track %1</translation>
     </message>
     <message>
-        <location filename="../qml/IptvScreen.qml" line="232" />
+        <location filename="../qml/IptvScreen.qml" line="233" />
         <source>888 werkt alleen bij live kijken</source>
         <translation>888 only works when watching live</translation>
     </message>
     <message>
-        <location filename="../qml/IptvScreen.qml" line="236" />
+        <location filename="../qml/IptvScreen.qml" line="237" />
         <source>888 kan niet terwijl deze zender wordt opgenomen</source>
         <translation>888 is not possible while this channel is being recorded</translation>
     </message>
     <message>
-        <location filename="../qml/IptvScreen.qml" line="244" />
+        <location filename="../qml/IptvScreen.qml" line="245" />
         <source>888 uit</source>
         <translation>888 off</translation>
     </message>
     <message>
-        <location filename="../qml/IptvScreen.qml" line="247" />
-        <location filename="../qml/IptvScreen.qml" line="1632" />
+        <location filename="../qml/IptvScreen.qml" line="248" />
+        <location filename="../qml/IptvScreen.qml" line="1635" />
         <source>888 zoeken…</source>
         <translation>Looking for 888…</translation>
     </message>
     <message>
-        <location filename="../qml/IptvScreen.qml" line="289" />
+        <location filename="../qml/IptvScreen.qml" line="290" />
         <source>Deze zender heeft geen 888</source>
         <translation>This channel has no 888</translation>
     </message>
     <message>
-        <location filename="../qml/IptvScreen.qml" line="301" />
+        <location filename="../qml/IptvScreen.qml" line="302" />
         <source>⏮  Vanaf het begin</source>
         <translation>⏮  From the start</translation>
     </message>
     <message>
-        <location filename="../qml/IptvScreen.qml" line="302" />
+        <location filename="../qml/IptvScreen.qml" line="303" />
         <source>Tv-gids en terugkijken</source>
         <translation>TV guide and catch-up</translation>
     </message>
     <message>
-        <location filename="../qml/IptvScreen.qml" line="304" />
+        <location filename="../qml/IptvScreen.qml" line="305" />
         <source>Ondertitels: </source>
         <translation>Subtitles: </translation>
     </message>
     <message>
-        <location filename="../qml/IptvScreen.qml" line="304" />
         <location filename="../qml/IptvScreen.qml" line="305" />
-        <location filename="../qml/IptvScreen.qml" line="361" />
+        <location filename="../qml/IptvScreen.qml" line="306" />
+        <location filename="../qml/IptvScreen.qml" line="363" />
         <source>uit</source>
         <translation>off</translation>
     </message>
     <message>
-        <location filename="../qml/IptvScreen.qml" line="305" />
+        <location filename="../qml/IptvScreen.qml" line="306" />
         <source>Teletekst 888: </source>
         <translation>Teletext 888: </translation>
     </message>
     <message>
-        <location filename="../qml/IptvScreen.qml" line="305" />
-        <location filename="../qml/IptvScreen.qml" line="361" />
+        <location filename="../qml/IptvScreen.qml" line="306" />
+        <location filename="../qml/IptvScreen.qml" line="363" />
         <source>aan</source>
         <translation>on</translation>
     </message>
     <message>
-        <location filename="../qml/IptvScreen.qml" line="306" />
+        <location filename="../qml/IptvScreen.qml" line="307" />
         <source>888 eerder of later tonen: </source>
         <translation>Show 888 earlier or later: </translation>
     </message>
     <message>
-        <location filename="../qml/IptvScreen.qml" line="307" />
+        <location filename="../qml/IptvScreen.qml" line="308" />
         <source>NOS Teletekst</source>
         <translation>NOS Teletext</translation>
     </message>
     <message>
-        <location filename="../qml/IptvScreen.qml" line="308" />
+        <location filename="../qml/IptvScreen.qml" line="309" />
         <source>Audiotaal: </source>
         <translation>Audio language: </translation>
     </message>
     <message>
-        <location filename="../qml/IptvScreen.qml" line="309" />
-        <location filename="../qml/IptvScreen.qml" line="327" />
+        <location filename="../qml/IptvScreen.qml" line="310" />
+        <location filename="../qml/IptvScreen.qml" line="328" />
         <source>Uit Favorieten halen</source>
         <translation>Remove from Favourites</translation>
     </message>
     <message>
-        <location filename="../qml/IptvScreen.qml" line="309" />
-        <location filename="../qml/IptvScreen.qml" line="327" />
+        <location filename="../qml/IptvScreen.qml" line="310" />
+        <location filename="../qml/IptvScreen.qml" line="328" />
         <source>Toevoegen aan Favorieten</source>
         <translation>Add to Favourites</translation>
     </message>
     <message>
-        <location filename="../qml/IptvScreen.qml" line="312" />
-        <location filename="../qml/IptvScreen.qml" line="943" />
+        <location filename="../qml/IptvScreen.qml" line="313" />
+        <location filename="../qml/IptvScreen.qml" line="946" />
         <source>Terug naar de gewone zender</source>
         <translation>Back to the regular channel</translation>
     </message>
     <message>
-        <location filename="../qml/IptvScreen.qml" line="313" />
+        <location filename="../qml/IptvScreen.qml" line="314" />
         <source>Reservezender proberen</source>
         <translation>Try the backup channel</translation>
     </message>
     <message>
-        <location filename="../qml/IptvScreen.qml" line="315" />
+        <location filename="../qml/IptvScreen.qml" line="316" />
         <source>Verbindingsinfo: </source>
         <translation>Connection info: </translation>
     </message>
     <message>
-        <location filename="../qml/IptvScreen.qml" line="316" />
+        <location filename="../qml/IptvScreen.qml" line="317" />
         <source>Privé kijken: </source>
         <translation>Private viewing: </translation>
     </message>
     <message>
-        <location filename="../qml/IptvScreen.qml" line="317" />
+        <location filename="../qml/IptvScreen.qml" line="318" />
         <source>Andere gids kiezen…</source>
         <translation>Choose another guide…</translation>
     </message>
     <message>
-        <location filename="../qml/IptvScreen.qml" line="318" />
+        <location filename="../qml/IptvScreen.qml" line="319" />
         <source>Openen in andere speler</source>
         <translation>Open in another player</translation>
     </message>
     <message>
-        <location filename="../qml/IptvScreen.qml" line="326" />
+        <location filename="../qml/IptvScreen.qml" line="327" />
         <source>Kijken</source>
         <translation>Watch</translation>
     </message>
     <message>
-        <location filename="../qml/IptvScreen.qml" line="329" />
+        <location filename="../qml/IptvScreen.qml" line="330" />
         <source>Nummer kiezen (nu %1)</source>
         <translation>Choose number (now %1)</translation>
     </message>
     <message>
-        <location filename="../qml/IptvScreen.qml" line="333" />
+        <location filename="../qml/IptvScreen.qml" line="334" />
         <source>Verplaatsen</source>
         <translation>Move</translation>
     </message>
     <message>
-        <location filename="../qml/IptvScreen.qml" line="335" />
+        <location filename="../qml/IptvScreen.qml" line="336" />
         <source>Zender uitzetten</source>
         <translation>Switch off channel</translation>
     </message>
     <message>
-        <location filename="../qml/IptvScreen.qml" line="356" />
+        <location filename="../qml/IptvScreen.qml" line="357" />
         <source>Bronnen: je zenderlijsten en tv-abonnement…</source>
         <translation>Sources: your channel lists and TV subscription…</translation>
     </message>
     <message>
         <location filename="../qml/IptvScreen.qml" line="362" />
+        <source>Tv-gidsen per land</source>
+        <translation>TV guides by country</translation>
+    </message>
+    <message>
+        <location filename="../qml/IptvScreen.qml" line="364" />
         <source>Zenders en gids opnieuw ophalen</source>
         <translation>Reload channels and guide</translation>
     </message>
     <message>
-        <location filename="../qml/IptvScreen.qml" line="363" />
-        <location filename="../qml/IptvScreen.qml" line="1394" />
+        <location filename="../qml/IptvScreen.qml" line="365" />
+        <location filename="../qml/IptvScreen.qml" line="1397" />
         <source>Zenders beheren</source>
         <translation>Manage channels</translation>
     </message>
     <message>
-        <location filename="../qml/IptvScreen.qml" line="358" />
+        <location filename="../qml/IptvScreen.qml" line="359" />
         <source>Zenders testen (bezig: %1 van %2)</source>
         <translation>Test channels (busy: %1 of %2)</translation>
     </message>
     <message>
-        <location filename="../qml/IptvScreen.qml" line="359" />
-        <location filename="../qml/IptvScreen.qml" line="370" />
+        <location filename="../qml/IptvScreen.qml" line="360" />
+        <location filename="../qml/IptvScreen.qml" line="372" />
         <source>Zenders testen</source>
         <translation>Test channels</translation>
     </message>
     <message>
-        <location filename="../qml/IptvScreen.qml" line="359" />
+        <location filename="../qml/IptvScreen.qml" line="360" />
         <source> uitgezet</source>
         <translation> switched off</translation>
     </message>
     <message>
-        <location filename="../qml/IptvScreen.qml" line="360" />
+        <location filename="../qml/IptvScreen.qml" line="361" />
         <source> verborgen</source>
         <translation> hidden</translation>
     </message>
     <message>
-        <location filename="../qml/IptvScreen.qml" line="372" />
+        <location filename="../qml/IptvScreen.qml" line="374" />
         <source>Verbergen</source>
         <translation>Hide</translation>
     </message>
     <message>
-        <location filename="../qml/IptvScreen.qml" line="372" />
+        <location filename="../qml/IptvScreen.qml" line="374" />
         <source>Omhoog</source>
         <translation>Move up</translation>
     </message>
     <message>
-        <location filename="../qml/IptvScreen.qml" line="372" />
+        <location filename="../qml/IptvScreen.qml" line="374" />
         <source>Omlaag</source>
         <translation>Move down</translation>
     </message>
     <message>
-        <location filename="../qml/IptvScreen.qml" line="374" />
+        <location filename="../qml/IptvScreen.qml" line="376" />
         <source>Volgorde van de zenders herstellen</source>
         <translation>Restore the order of the channels</translation>
     </message>
     <message>
-        <location filename="../qml/IptvScreen.qml" line="375" />
+        <location filename="../qml/IptvScreen.qml" line="377" />
         <source>Alle categorieën beheren…</source>
         <translation>Manage all categories…</translation>
     </message>
     <message>
-        <location filename="../qml/IptvScreen.qml" line="419" />
+        <location filename="../qml/IptvScreen.qml" line="422" />
         <source>Pijltjes: verplaatsen.  OK: klaar.</source>
         <translation>Arrows: move.  OK: done.</translation>
     </message>
     <message>
-        <location filename="../qml/IptvScreen.qml" line="432" />
+        <location filename="../qml/IptvScreen.qml" line="435" />
         <source>Reservezender</source>
         <translation>Backup channel</translation>
     </message>
     <message>
-        <location filename="../qml/IptvScreen.qml" line="436" />
+        <location filename="../qml/IptvScreen.qml" line="439" />
         <source>888 eerder of later tonen</source>
         <translation>Show 888 earlier or later</translation>
     </message>
     <message>
-        <location filename="../qml/IptvScreen.qml" line="437" />
+        <location filename="../qml/IptvScreen.qml" line="440" />
         <source>%1 seconden wachten</source>
         <translation>Wait %1 seconds</translation>
     </message>
     <message>
-        <location filename="../qml/IptvScreen.qml" line="444" />
+        <location filename="../qml/IptvScreen.qml" line="447" />
         <source>Uit</source>
         <translation>Off</translation>
     </message>
     <message>
-        <location filename="../qml/IptvScreen.qml" line="445" />
+        <location filename="../qml/IptvScreen.qml" line="448" />
         <source>Audiotaal</source>
         <translation>Audio language</translation>
     </message>
     <message>
-        <location filename="../qml/IptvScreen.qml" line="445" />
+        <location filename="../qml/IptvScreen.qml" line="448" />
         <source>Ondertitels</source>
         <translation>Subtitles</translation>
     </message>
     <message>
-        <location filename="../qml/IptvScreen.qml" line="446" />
+        <location filename="../qml/IptvScreen.qml" line="449" />
         <source>Zie je niets? Dan zendt deze zender ze uit als teletekst: zet 888 aan.</source>
         <translation>Nothing showing? Then this channel sends them as teletext: turn on 888.</translation>
     </message>
     <message>
-        <location filename="../qml/IptvScreen.qml" line="466" />
+        <location filename="../qml/IptvScreen.qml" line="469" />
         <source>Welk nummer krijgt %1?</source>
         <translation>Which number should %1 get?</translation>
     </message>
     <message>
-        <location filename="../qml/IptvScreen.qml" line="471" />
+        <location filename="../qml/IptvScreen.qml" line="474" />
         <source>%1 heeft nu nummer %2</source>
         <translation>%1 now has number %2</translation>
     </message>
     <message>
-        <location filename="../qml/IptvScreen.qml" line="591" />
+        <location filename="../qml/IptvScreen.qml" line="594" />
         <source>Vanaf het begin kijken: druk op B of kies het in het menu (☰)</source>
         <translation>Watch from the start: press B or choose it in the menu (☰)</translation>
     </message>
     <message>
-        <location filename="../qml/IptvScreen.qml" line="732" />
+        <location filename="../qml/IptvScreen.qml" line="735" />
         <source>Geen zender met nummer %1</source>
         <translation>No channel with number %1</translation>
     </message>
     <message>
-        <location filename="../qml/IptvScreen.qml" line="893" />
+        <location filename="../qml/IptvScreen.qml" line="896" />
         <source>Je aanbieder weigert deze zender (misschien kijkt er al iemand anders).</source>
         <translation>Your provider refuses this channel (maybe someone else is already watching).</translation>
     </message>
     <message>
-        <location filename="../qml/IptvScreen.qml" line="894" />
-        <location filename="../qml/IptvScreen.qml" line="980" />
-        <location filename="../qml/SelfTests.qml" line="1561" />
+        <location filename="../qml/IptvScreen.qml" line="897" />
+        <location filename="../qml/IptvScreen.qml" line="983" />
+        <location filename="../qml/SelfTests.qml" line="1615" />
         <source>Zender reageert niet.</source>
         <translation>The channel is not responding.</translation>
     </message>
     <message>
-        <location filename="../qml/IptvScreen.qml" line="944" />
+        <location filename="../qml/IptvScreen.qml" line="947" />
         <source>Deze zender hapert</source>
         <translation>This channel is failing</translation>
     </message>
     <message>
-        <location filename="../qml/IptvScreen.qml" line="944" />
+        <location filename="../qml/IptvScreen.qml" line="947" />
         <source>: nu via </source>
         <translation>: now via </translation>
     </message>
     <message>
-        <location filename="../qml/IptvScreen.qml" line="1170" />
+        <location filename="../qml/IptvScreen.qml" line="1173" />
         <source> toegevoegd aan Favorieten</source>
         <translation> added to Favourites</translation>
     </message>
     <message>
-        <location filename="../qml/IptvScreen.qml" line="1170" />
+        <location filename="../qml/IptvScreen.qml" line="1173" />
         <source> uit Favorieten gehaald</source>
         <translation> removed from Favourites</translation>
     </message>
     <message>
-        <location filename="../qml/IptvScreen.qml" line="1218" />
+        <location filename="../qml/IptvScreen.qml" line="1221" />
         <source>Live tv</source>
         <translation>Live TV</translation>
     </message>
     <message>
-        <location filename="../qml/IptvScreen.qml" line="1275" />
+        <location filename="../qml/IptvScreen.qml" line="1278" />
         <source>Zender zoeken</source>
         <translation>Search channel</translation>
     </message>
     <message>
-        <location filename="../qml/IptvScreen.qml" line="1376" />
+        <location filename="../qml/IptvScreen.qml" line="1379" />
         <source>Gids</source>
         <translation>Guide</translation>
     </message>
     <message>
-        <location filename="../qml/IptvScreen.qml" line="1385" />
+        <location filename="../qml/IptvScreen.qml" line="1388" />
         <source>●  Opnames</source>
         <translation>●  Recordings</translation>
     </message>
     <message>
-        <location filename="../qml/IptvScreen.qml" line="1385" />
+        <location filename="../qml/IptvScreen.qml" line="1388" />
         <source>Opnames</source>
         <translation>Recordings</translation>
     </message>
     <message>
-        <location filename="../qml/IptvScreen.qml" line="362" />
-        <location filename="../qml/IptvScreen.qml" line="1403" />
-        <location filename="../qml/IptvScreen.qml" line="1940" />
+        <location filename="../qml/IptvScreen.qml" line="364" />
+        <location filename="../qml/IptvScreen.qml" line="1406" />
+        <location filename="../qml/IptvScreen.qml" line="1943" />
         <source>Terug</source>
         <translation>Back</translation>
     </message>
     <message>
-        <location filename="../qml/IptvScreen.qml" line="1421" />
+        <location filename="../qml/IptvScreen.qml" line="1424" />
         <source>Zoeken: </source>
         <translation>Search: </translation>
     </message>
     <message>
-        <location filename="../qml/IptvScreen.qml" line="1433" />
+        <location filename="../qml/IptvScreen.qml" line="1436" />
         <source>Zenders testen: %1 van %2</source>
         <translation>Testing channels: %1 of %2</translation>
     </message>
     <message>
-        <location filename="../qml/IptvScreen.qml" line="1434" />
+        <location filename="../qml/IptvScreen.qml" line="1437" />
         <source> zenders</source>
         <translation> channels</translation>
     </message>
     <message>
-        <location filename="../qml/IptvScreen.qml" line="1435" />
+        <location filename="../qml/IptvScreen.qml" line="1438" />
         <source>  ·  Ⓧ favoriet  ·  Ⓨ tv-gids  ·  RB opnemen</source>
         <translation>  ·  Ⓧ favourite  ·  Ⓨ TV guide  ·  RB record</translation>
     </message>
     <message>
-        <location filename="../qml/IptvScreen.qml" line="1466" />
+        <location filename="../qml/IptvScreen.qml" line="1469" />
         <source>Werkt niet</source>
         <translation>Not working</translation>
     </message>
     <message>
-        <location filename="../qml/IptvScreen.qml" line="1547" />
+        <location filename="../qml/IptvScreen.qml" line="1550" />
         <source>Zenders laden…</source>
         <translation>Loading channels…</translation>
     </message>
     <message>
-        <location filename="../qml/IptvScreen.qml" line="1549" />
+        <location filename="../qml/IptvScreen.qml" line="1552" />
         <source>Geen zender gevonden</source>
         <translation>No channel found</translation>
     </message>
     <message>
-        <location filename="../qml/IptvScreen.qml" line="1550" />
+        <location filename="../qml/IptvScreen.qml" line="1553" />
         <source>Nog geen favorieten: druk F2 of X op een zender</source>
         <translation>No favourites yet: press F2 or X on a channel</translation>
     </message>
     <message>
-        <location filename="../qml/IptvScreen.qml" line="1551" />
+        <location filename="../qml/IptvScreen.qml" line="1554" />
         <source>Geen zenders in deze groep</source>
         <translation>No channels in this group</translation>
     </message>
     <message>
-        <location filename="../qml/IptvScreen.qml" line="1632" />
+        <location filename="../qml/IptvScreen.qml" line="1635" />
         <source>Deze zender is nu niet te zien</source>
         <translation>This channel is not available right now</translation>
     </message>
     <message>
-        <location filename="../qml/IptvScreen.qml" line="1632" />
+        <location filename="../qml/IptvScreen.qml" line="1635" />
         <source>Laden…</source>
         <translation>Loading…</translation>
     </message>
     <message>
-        <location filename="../qml/IptvScreen.qml" line="895" />
+        <location filename="../qml/IptvScreen.qml" line="898" />
         <source>Soms zendt een zender even niet uit, of is hij alleen in een ander land te zien.</source>
         <translation>Sometimes a channel is briefly off air, or only available in another country.</translation>
     </message>
     <message>
-        <location filename="../qml/IptvScreen.qml" line="334" />
+        <location filename="../qml/IptvScreen.qml" line="335" />
         <source>Zender bewerken…</source>
         <translation>Edit channel…</translation>
     </message>
     <message>
-        <location filename="../qml/IptvScreen.qml" line="360" />
+        <location filename="../qml/IptvScreen.qml" line="361" />
         <source>Categorieën beheren</source>
         <translation>Manage categories</translation>
     </message>
     <message>
-        <location filename="../qml/IptvScreen.qml" line="361" />
+        <location filename="../qml/IptvScreen.qml" line="363" />
         <source>Beste kwaliteit bovenaan: </source>
         <translation>Best quality first: </translation>
     </message>
     <message>
-        <location filename="../qml/IptvScreen.qml" line="364" />
+        <location filename="../qml/IptvScreen.qml" line="366" />
         <source>Naam, logo of gids van één zender wijzigen kan met Menu (☰) op die zender.</source>
         <translation>To change the name, logo or guide of one channel, press Menu (☰) on that channel.</translation>
     </message>
     <message>
-        <location filename="../qml/IptvScreen.qml" line="388" />
+        <location filename="../qml/IptvScreen.qml" line="391" />
         <source>%1 verborgen. Terughalen kan bij Zenders beheren.</source>
         <translation>%1 hidden. You can bring it back under Manage channels.</translation>
     </message>
     <message>
-        <location filename="../qml/IptvScreen.qml" line="422" />
+        <location filename="../qml/IptvScreen.qml" line="425" />
         <source>%1 uitgezet. Weer aanzetten kan bij Zenders beheren → Zenders testen.</source>
         <translation>%1 turned off. You can turn it back on under Manage channels → Test channels.</translation>
     </message>
     <message>
-        <location filename="../qml/IptvScreen.qml" line="556" />
-        <location filename="../qml/IptvScreen.qml" line="634" />
+        <location filename="../qml/IptvScreen.qml" line="559" />
+        <location filename="../qml/IptvScreen.qml" line="637" />
         <source>Pauzeren lukt nu niet; terug naar live</source>
         <translation>Pausing isn't possible right now; back to live</translation>
     </message>
     <message>
-        <location filename="../qml/IptvScreen.qml" line="592" />
+        <location filename="../qml/IptvScreen.qml" line="595" />
         <source>Terugspoelen kan nadat je op pauze hebt gedrukt (⏯ of spatie)</source>
         <translation>You can rewind after pressing pause (⏯ or space)</translation>
     </message>
     <message>
-        <location filename="../qml/IptvScreen.qml" line="1368" />
+        <location filename="../qml/IptvScreen.qml" line="1371" />
         <source>Films &amp; Series</source>
         <translation>Movies &amp; Series</translation>
     </message>
     <message>
-        <location filename="../qml/IptvScreen.qml" line="1435" />
+        <location filename="../qml/IptvScreen.qml" line="1438" />
         <source>  ·  F2: favoriet  ·  Menu of rechtermuisknop: meer  ·  I: tv-gids  ·  G: gids alle zenders  ·  R: opnemen</source>
         <translation>  ·  F2: favourite  ·  Menu or right-click: more  ·  I: TV guide  ·  G: guide for all channels  ·  R: record</translation>
     </message>
     <message>
-        <location filename="../qml/IptvScreen.qml" line="1548" />
+        <location filename="../qml/IptvScreen.qml" line="1551" />
         <source>Nog geen bron: kies Zenders beheren → Bronnen om een M3U-lijst of Xtream-account toe te voegen</source>
         <translation>No source yet: choose Manage channels → Sources to add an M3U list or Xtream account</translation>
     </message>
     <message>
-        <location filename="../qml/IptvScreen.qml" line="1594" />
+        <location filename="../qml/IptvScreen.qml" line="1597" />
         <source>Einde van de uitzending; terug naar live</source>
         <translation>End of the broadcast; back to live</translation>
     </message>
     <message>
-        <location filename="../qml/IptvScreen.qml" line="1657" />
+        <location filename="../qml/IptvScreen.qml" line="1660" />
         <source>Kijk via %1</source>
         <translation>Watch on %1</translation>
     </message>
     <message>
-        <location filename="../qml/IptvScreen.qml" line="1657" />
+        <location filename="../qml/IptvScreen.qml" line="1660" />
         <source>Open %1</source>
         <translation>Open %1</translation>
     </message>
     <message>
-        <location filename="../qml/IptvScreen.qml" line="1672" />
+        <location filename="../qml/IptvScreen.qml" line="1675" />
         <source>Volgende zender</source>
         <translation>Next channel</translation>
     </message>
     <message>
-        <location filename="../qml/IptvScreen.qml" line="1680" />
+        <location filename="../qml/IptvScreen.qml" line="1683" />
         <source>Probeer in andere speler</source>
         <translation>Try another player</translation>
     </message>
     <message>
-        <location filename="../qml/IptvScreen.qml" line="1691" />
+        <location filename="../qml/IptvScreen.qml" line="1694" />
         <source>Technische melding: </source>
         <translation>Technical message: </translation>
     </message>
     <message>
-        <location filename="../qml/IptvScreen.qml" line="1744" />
+        <location filename="../qml/IptvScreen.qml" line="1747" />
         <source>Gepauzeerd</source>
         <translation>Paused</translation>
     </message>
     <message>
-        <location filename="../qml/IptvScreen.qml" line="1745" />
+        <location filename="../qml/IptvScreen.qml" line="1748" />
         <source>%1 achter live</source>
         <translation>%1 behind live</translation>
     </message>
     <message>
-        <location filename="../qml/IptvScreen.qml" line="1745" />
+        <location filename="../qml/IptvScreen.qml" line="1748" />
         <source>Bufferen…</source>
         <translation>Buffering…</translation>
     </message>
     <message>
-        <location filename="../qml/IptvScreen.qml" line="1752" />
+        <location filename="../qml/IptvScreen.qml" line="1755" />
         <source>← 10 s terug   → 30 s vooruit   End = live</source>
         <translation>← 10 s back   → 30 s forward   End = live</translation>
     </message>
     <message>
-        <location filename="../qml/IptvScreen.qml" line="1803" />
+        <location filename="../qml/IptvScreen.qml" line="1806" />
         <source>← → 1 minuut   End = live</source>
         <translation>← → 1 minute   End = live</translation>
     </message>
     <message>
-        <location filename="../qml/IptvScreen.qml" line="1892" />
+        <location filename="../qml/IptvScreen.qml" line="1895" />
         <source>NU</source>
         <translation>NOW</translation>
     </message>
     <message>
-        <location filename="../qml/IptvScreen.qml" line="1923" />
+        <location filename="../qml/IptvScreen.qml" line="1926" />
         <source>Straks  </source>
         <translation>Later  </translation>
     </message>
     <message>
-        <location filename="../qml/IptvScreen.qml" line="1930" />
-        <location filename="../qml/IptvScreen.qml" line="1930" />
+        <location filename="../qml/IptvScreen.qml" line="1933" />
+        <location filename="../qml/IptvScreen.qml" line="1933" />
         <source>Gids laden…</source>
         <translation>Loading guide…</translation>
     </message>
     <message>
-        <location filename="../qml/IptvScreen.qml" line="93" />
-        <location filename="../qml/IptvScreen.qml" line="1930" />
+        <location filename="../qml/IptvScreen.qml" line="94" />
+        <location filename="../qml/IptvScreen.qml" line="1933" />
         <source>Geen gidsinformatie voor deze zender</source>
         <translation>No guide information for this channel</translation>
     </message>
     <message>
-        <location filename="../qml/IptvScreen.qml" line="1938" />
+        <location filename="../qml/IptvScreen.qml" line="1941" />
         <source>Enter</source>
         <translation>Enter</translation>
     </message>
     <message>
-        <location filename="../qml/IptvScreen.qml" line="302" />
-        <location filename="../qml/IptvScreen.qml" line="326" />
+        <location filename="../qml/IptvScreen.qml" line="303" />
+        <location filename="../qml/IptvScreen.qml" line="327" />
         <source>Tv-gids</source>
         <translation>TV guide</translation>
     </message>
     <message>
-        <location filename="../qml/IptvScreen.qml" line="310" />
-        <location filename="../qml/IptvScreen.qml" line="331" />
+        <location filename="../qml/IptvScreen.qml" line="311" />
+        <location filename="../qml/IptvScreen.qml" line="332" />
         <source>Opnemen</source>
         <translation>Record</translation>
     </message>
     <message>
-        <location filename="../qml/IptvScreen.qml" line="1940" />
+        <location filename="../qml/IptvScreen.qml" line="1943" />
         <source>Esc</source>
         <translation>Esc</translation>
     </message>
     <message>
-        <location filename="../qml/IptvScreen.qml" line="105" />
-        <location filename="../qml/IptvScreen.qml" line="1990" />
+        <location filename="../qml/IptvScreen.qml" line="106" />
+        <location filename="../qml/IptvScreen.qml" line="1993" />
         <source>Live</source>
         <translation>Live</translation>
     </message>
     <message>
-        <location filename="../qml/IptvScreen.qml" line="1937" />
+        <location filename="../qml/IptvScreen.qml" line="1940" />
         <source>Zapbalk</source>
         <translation>Channel bar</translation>
     </message>
     <message>
-        <location filename="../qml/IptvScreen.qml" line="1938" />
+        <location filename="../qml/IptvScreen.qml" line="1941" />
         <source>Knoppen</source>
         <translation>Buttons</translation>
     </message>
     <message>
-        <location filename="../qml/IptvScreen.qml" line="1939" />
+        <location filename="../qml/IptvScreen.qml" line="1942" />
         <source>Menu</source>
         <translation>Menu</translation>
     </message>
     <message>
-        <location filename="../qml/IptvScreen.qml" line="1939" />
+        <location filename="../qml/IptvScreen.qml" line="1942" />
         <source>888, taal, meer</source>
         <translation>888, language, more</translation>
     </message>
     <message>
-        <location filename="../qml/IptvScreen.qml" line="2148" />
+        <location filename="../qml/IptvScreen.qml" line="2151" />
         <source>REC  </source>
         <translation>REC  </translation>
     </message>
     <message>
-        <location filename="../qml/IptvScreen.qml" line="2184" />
+        <location filename="../qml/IptvScreen.qml" line="2187" />
         <source>Opname stoppen</source>
         <translation>Stop recording</translation>
     </message>
@@ -3393,8 +3681,8 @@ Leave Mirasono running. You will find the recording under Live TV → Record.</t
         <location filename="../qml/Main.qml" line="1215" />
         <location filename="../qml/Main.qml" line="1226" />
         <location filename="../qml/Main.qml" line="1763" />
-        <location filename="../qml/SelfTests.qml" line="272" />
-        <location filename="../qml/SelfTests.qml" line="626" />
+        <location filename="../qml/SelfTests.qml" line="282" />
+        <location filename="../qml/SelfTests.qml" line="636" />
         <source>Zoeken</source>
         <translation>Search</translation>
     </message>
@@ -3406,7 +3694,7 @@ Leave Mirasono running. You will find the recording under Live TV → Record.</t
     <message>
         <location filename="../qml/Main.qml" line="65" />
         <location filename="../qml/Main.qml" line="1889" />
-        <location filename="../qml/SelfTests.qml" line="445" />
+        <location filename="../qml/SelfTests.qml" line="455" />
         <source>Nu op tv</source>
         <translation>Now on TV</translation>
     </message>
@@ -3655,7 +3943,7 @@ Leave Mirasono running. You will find the recording under Live TV → Record.</t
     <message>
         <location filename="../qml/Main.qml" line="983" />
         <location filename="../qml/Main.qml" line="1221" />
-        <location filename="../qml/SelfTests.qml" line="445" />
+        <location filename="../qml/SelfTests.qml" line="455" />
         <source>Instellingen</source>
         <translation>Settings</translation>
     </message>
@@ -3670,7 +3958,7 @@ Leave Mirasono running. You will find the recording under Live TV → Record.</t
         <translation>Sleep timer</translation>
     </message>
     <message>
-        <location filename="../qml/SelfTests.qml" line="382" />
+        <location filename="../qml/SelfTests.qml" line="392" />
         <source>Gratis foto als achtergrond</source>
         <translation>Free photo as background</translation>
     </message>
@@ -3680,7 +3968,7 @@ Leave Mirasono running. You will find the recording under Live TV → Record.</t
         <translation>Choose another profile</translation>
     </message>
     <message>
-        <location filename="../qml/SelfTests.qml" line="451" />
+        <location filename="../qml/SelfTests.qml" line="461" />
         <source>Naam van het nieuwe profiel</source>
         <translation>Name of the new profile</translation>
     </message>
@@ -3695,12 +3983,12 @@ Leave Mirasono running. You will find the recording under Live TV → Record.</t
         <translation>Back</translation>
     </message>
     <message>
-        <location filename="../qml/SelfTests.qml" line="583" />
+        <location filename="../qml/SelfTests.qml" line="593" />
         <source>Terugzetten: </source>
         <translation>Restore: </translation>
     </message>
     <message>
-        <location filename="../qml/SelfTests.qml" line="583" />
+        <location filename="../qml/SelfTests.qml" line="593" />
         <source>Back-up</source>
         <translation>Backup</translation>
     </message>
@@ -3715,12 +4003,12 @@ Leave Mirasono running. You will find the recording under Live TV → Record.</t
         <translation>Tile added</translation>
     </message>
     <message>
-        <location filename="../qml/SelfTests.qml" line="451" />
+        <location filename="../qml/SelfTests.qml" line="461" />
         <source>Kees</source>
         <translation>Kees</translation>
     </message>
     <message>
-        <location filename="../qml/SelfTests.qml" line="583" />
+        <location filename="../qml/SelfTests.qml" line="593" />
         <source>Back-up maken</source>
         <translation>Make backup</translation>
     </message>
