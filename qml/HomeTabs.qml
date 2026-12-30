@@ -14,7 +14,7 @@ Item {
     property alias teletextButton: teletextButton
     property alias tvFilmsButton: tvFilmsButton
     property alias filmsButton: filmsButton
-    readonly property bool buttonFocused: filmsButton.activeFocus || showsButton.activeFocus || findButton.activeFocus || freeButton.activeFocus
+    readonly property bool buttonFocused: filmsButton.activeFocus || showsButton.activeFocus || findButton.activeFocus
     function heroNumbers() { return [heroText.mapToItem(tabsHero, 0, 0).y, openButton.mapToItem(tabsHero, 0, openButton.height).y, tabsHero.height, heroText.implicitHeight, heroText.scale].map(n => n.toFixed(2)).join(" ") }
     // Staat de knop Openen helemaal in het vlak? (zelftest)
     function openButtonFits() {
@@ -384,17 +384,6 @@ Item {
                         text: qsTr("Zoeken")
                         onClicked: root.openPicker("all", qsTr("Zoeken"), findButton)
                         KeyNavigation.left: showsButton
-                        KeyNavigation.right: freeButton.visible ? freeButton : null
-                        Keys.onUpPressed: tabList.forceActiveFocus()
-                        Keys.onDownPressed: root.focusSection(0, 0, false)
-                    }
-                    FocusButton {
-                        id: freeButton
-                        unit: root.unit
-                        visible: !profiles.kids
-                        text: qsTr("Gratis op YouTube")
-                        onClicked: root.openYoutubeFree()
-                        KeyNavigation.left: findButton
                         Keys.onUpPressed: tabList.forceActiveFocus()
                         Keys.onDownPressed: root.focusSection(0, 0, false)
                     }
