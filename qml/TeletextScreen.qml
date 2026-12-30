@@ -197,7 +197,7 @@ FocusScope {
             wrapMode: Text.Wrap
             text: nosTeletext.error === "missing" && nosTeletext.page === "888" ? qsTr("888 is de ondertiteling van een zender. Zet die aan tijdens live tv: menu (☰), Teletekst 888.")
                   : nosTeletext.error === "missing" ? qsTr("Pagina %1 is er niet. Typ een ander nummer, of ga naar 100.").arg(nosTeletext.page)
-                  : qsTr("NOS Teletekst is nu niet bereikbaar. Kijkluister probeert het elke minuut opnieuw.")
+                  : qsTr("NOS Teletekst is nu niet bereikbaar. Mirasono probeert het elke minuut opnieuw.")
             color: "white"
             font.pixelSize: ttx.unit * 3 * appModel.fontScale
         }

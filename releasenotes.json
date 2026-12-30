@@ -1,5 +1,19 @@
 [
   {
+    "version": "4.35.0",
+    "date": "2026-12-30",
+    "notes": [
+      "Kijkluister heet nu Mirasono, met een nieuw logo. Alles blijft werken: je instellingen, zenders, opnames en automatisch bijwerken",
+      "Snelkoppelingen op het bureaublad en in Opstarten krijgen vanzelf de nieuwe naam. In het startmenu zoek je voortaan op Mirasono",
+      "Back-ups van Kijkluister kun je gewoon blijven terugzetten"
+    ],
+    "notes_en": [
+      "Kijkluister is now called Mirasono, with a new logo. Everything keeps working: your settings, channels, recordings and automatic updates",
+      "Shortcuts on the desktop and in Startup get the new name by themselves. In the Start menu, search for Mirasono from now on",
+      "You can still restore backups made with Kijkluister"
+    ]
+  },
+  {
     "version": "4.33.0",
     "date": "2026-12-30",
     "notes": [

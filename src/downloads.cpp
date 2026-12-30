@@ -416,7 +416,10 @@ QString Downloads::folder() const
         return own;
     }
     const QString videos = QStandardPaths::writableLocation(QStandardPaths::MoviesLocation);
-    return QDir::toNativeSeparators((videos.isEmpty() ? QDir::homePath() : videos) + QStringLiteral("/Kijkluister downloads"));
+    const QString base = videos.isEmpty() ? QDir::homePath() : videos;
+    // Bestaat de map van vóór de nieuwe naam (4.35) al, dan blijft die in gebruik
+    const QString old = base + QStringLiteral("/Kijkluister downloads");
+    return QDir::toNativeSeparators(QDir(old).exists() ? old : base + QStringLiteral("/Mirasono downloads"));
 }
 
 void Downloads::setFolder(const QString &folder)
@@ -495,7 +498,7 @@ void Downloads::next()
         const QString url = m_vod->streamUrl(job.item, job.episode);
         if (url.isEmpty()) {
             job.state = QStringLiteral("failed");
-            job.error = tr("Het abonnement van deze titel staat niet meer in Kijkluister.");
+            job.error = tr("Het abonnement van deze titel staat niet meer in Mirasono.");
             save();
             touch(n);
             continue;

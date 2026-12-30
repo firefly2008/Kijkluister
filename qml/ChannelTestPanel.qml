@@ -99,7 +99,7 @@ FocusScope {
         }
         Line {
             color: "#9fb4d0"
-            text: qsTr("Kijkluister opent elke zender kort en kijkt of er beeld komt en hoe scherp het is. Dat gaat één voor één, omdat je aanbieder vaak maar één verbinding toestaat. Ga je kijken of opnemen, dan wacht de test vanzelf.")
+            text: qsTr("Mirasono opent elke zender kort en kijkt of er beeld komt en hoe scherp het is. Dat gaat één voor één, omdat je aanbieder vaak maar één verbinding toestaat. Ga je kijken of opnemen, dan wacht de test vanzelf.")
         }
 
         Column {

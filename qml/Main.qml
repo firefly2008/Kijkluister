@@ -467,7 +467,7 @@ Rectangle {
             iptv.toggleReminder(it.channel, it.url, it.logo || "", it.title, it.startSecs)
             showToast(iptv.isReminder(it.url, it.startSecs) ? qsTr("🔔 Herinnering: ") + it.title + "  ·  " + it.time : qsTr("Herinnering weg: ") + it.title, 5000)
         } else {
-            showToast(it.title + qsTr(" staat nog niet in de tv-gids. Kijkluister blijft zoeken."), 5000)
+            showToast(it.title + qsTr(" staat nog niet in de tv-gids. Mirasono blijft zoeken."), 5000)
         }
     }
 
@@ -901,7 +901,7 @@ Rectangle {
         // 4.23: de waakhond heeft Kijkluister na een storing opnieuw gestart
         if (crashRestarts > 0) {
             console.info("Restarted after crash", crashRestarts)
-            showToast(qsTr("Kijkluister is opnieuw gestart na een storing"), 6000)
+            showToast(qsTr("Mirasono is opnieuw gestart na een storing"), 6000)
         }
     }
 
@@ -981,7 +981,7 @@ Rectangle {
         ListElement { label: qsTr("Zoeken"); code: 0xE721; uri: "search"; about: qsTr("Zoek apps, zenders, programma's, films en radio") }
         ListElement { label: qsTr("Slaaptimer"); code: 0xE708; uri: "sleep"; about: qsTr("Radio, tv en films stoppen vanzelf") }
         ListElement { label: qsTr("Instellingen"); code: 0xE713; uri: "personalize"; about: qsTr("Tegels, geluid, kinderslot, hulp en meer") }
-        ListElement { label: qsTr("Sluiten"); code: 0xE711; uri: ""; about: qsTr("Kijkluister sluiten (de computer blijft aan)") }
+        ListElement { label: qsTr("Sluiten"); code: 0xE711; uri: ""; about: qsTr("Mirasono sluiten (de computer blijft aan)") }
     }
 
     // --- Bovenbalk: naam links, snelknoppen in het midden, klok rechts ---
@@ -1000,7 +1000,7 @@ Rectangle {
             anchors.verticalCenter: parent.verticalCenter
             width: root.unit * 4.4
             height: width
-            source: "qrc:/assets/kijkluister-256.png"
+            source: "qrc:/assets/mirasono-256.png"
             sourceSize: Qt.size(128, 128)
             smooth: true
             opacity: settingsMenus.logoOpacity
@@ -1016,7 +1016,7 @@ Rectangle {
             font.pixelSize: (root.unit * 3.2) * appModel.fontScale
             font.weight: Font.DemiBold
             opacity: settingsMenus.logoOpacity
-            text: qsTr("Kijkluister")
+            text: qsTr("Mirasono")
         }
 
         Text {
@@ -1126,11 +1126,11 @@ Rectangle {
         function run(item) {
             if (item.uri === "") {
                 // Eerst vragen: de computer blijft aan, geplande opnames gaan niet door
-                menu.open(qsTr("Kijkluister sluiten?"), [
+                menu.open(qsTr("Mirasono sluiten?"), [
                     { label: qsTr("Sluiten"), action: "quit" },
                     { label: qsTr("Annuleren"), action: "" }
                 ], root.menuFocus(), recorder.schedule.length > 0
-                    ? qsTr("Je computer blijft aan. Geplande opnames gaan niet door zolang Kijkluister dicht is.")
+                    ? qsTr("Je computer blijft aan. Geplande opnames gaan niet door zolang Mirasono dicht is.")
                     : qsTr("Je computer blijft aan."))
             } else if (item.uri === "personalize") {
                 settingsMenus.openPersonalizeMenu()
@@ -1476,7 +1476,7 @@ Rectangle {
     FileDialog {
         id: backupDialog
         title: qsTr("Back-up kiezen")
-        nameFilters: [qsTr("Back-up van Kijkluister (*.kijkluister)")]
+        nameFilters: [qsTr("Back-up van Mirasono (*.mirasono *.kijkluister)")]
         onAccepted: settingsMenus.askRestore(selectedFile.toString())
     }
 
@@ -2296,7 +2296,7 @@ Rectangle {
                         root.closeReminder()
                         if (r) {
                             root.reminderSwitch = r
-                            root.showToast(qsTr("Om %1 schakelt Kijkluister over naar %2").arg(r.time).arg(r.channel), 5000)
+                            root.showToast(qsTr("Om %1 schakelt Mirasono over naar %2").arg(r.time).arg(r.channel), 5000)
                         }
                     }
                     KeyNavigation.left: reminderWatch
@@ -2620,8 +2620,8 @@ Rectangle {
             color: "white"
             font.pixelSize: root.unit * 2 * appModel.fontScale
             text: updater.phase === "downloading" ? qsTr("⬇  Nieuwe versie ") + updater.latest + qsTr(" wordt op de achtergrond gedownload…")
-                : updater.phase === "ready" ? qsTr("✓  Kijkluister ") + updater.latest + qsTr(" wordt geïnstalleerd zodra er niets speelt")
-                : qsTr("⟳  Kijkluister ") + updater.latest + qsTr(" wordt geïnstalleerd en start zo opnieuw…")
+                : updater.phase === "ready" ? qsTr("✓  Mirasono ") + updater.latest + qsTr(" wordt geïnstalleerd zodra er niets speelt")
+                : qsTr("⟳  Mirasono ") + updater.latest + qsTr(" wordt geïnstalleerd en start zo opnieuw…")
         }
     }
     Timer {
@@ -2823,13 +2823,13 @@ Rectangle {
             if (onHold) {
                 return   // teruggezet naar een eerdere versie: niet opnieuw aanbieden
             } else if (updater.silent && updater.updateAvailable) {
-                if (manual) root.showToast(qsTr("Kijkluister ") + updater.latest + qsTr(" wordt op de achtergrond opgehaald en geïnstalleerd"), 6000)
+                if (manual) root.showToast(qsTr("Mirasono ") + updater.latest + qsTr(" wordt op de achtergrond opgehaald en geïnstalleerd"), 6000)
             } else if (updater.shouldOffer() || (manual && updater.updateAvailable)) {
-                menu.open(qsTr("Kijkluister ") + updater.latest + qsTr(" is er"), [
+                menu.open(qsTr("Mirasono ") + updater.latest + qsTr(" is er"), [
                     { label: qsTr("Nu bijwerken"), action: "update-install" },
                     { label: qsTr("Later"), action: "update-later" }
                 ], root.currentSection ? root.currentSection.grid : quickRow,
-                   qsTr("Je hebt nu ") + updater.current + qsTr(". Bijwerken duurt ongeveer een minuut; daarna start Kijkluister vanzelf weer."))
+                   qsTr("Je hebt nu ") + updater.current + qsTr(". Bijwerken duurt ongeveer een minuut; daarna start Mirasono vanzelf weer."))
             } else if (manual) {
                 root.showToast(updater.status, 6000)
             }
@@ -2844,7 +2844,7 @@ Rectangle {
                 return
             }
             menu.open(qsTr("Vorige versie terugzetten"),
-                      list.map(o => ({ label: qsTr("Kijkluister %1").arg(o.version) + (o.date ? "   (" + o.date + ")" : ""), action: "rollback-ask:" + o.version }))
+                      list.map(o => ({ label: qsTr("Mirasono %1").arg(o.version) + (o.date ? "   (" + o.date + ")" : ""), action: "rollback-ask:" + o.version }))
                           .concat([{ label: qsTr("Terug"), action: "grp:system" }]),
                       root.menuFocus(), qsTr("Handig als er na een update iets niet meer goed werkt. Nu geïnstalleerd: %1.").arg(updater.current))
         }

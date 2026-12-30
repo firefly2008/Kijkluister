@@ -38,7 +38,7 @@ FocusScope {
     }
     function link_(id, label) {
         const n = iptv.setGuideLink(url, id)
-        const what = id === "" ? qsTr("Kijkluister zoekt de gids weer zelf") : id === "-" ? qsTr("Geen gids voor deze zender") : qsTr("Gids gekoppeld: ") + label
+        const what = id === "" ? qsTr("Mirasono zoekt de gids weer zelf") : id === "-" ? qsTr("Geen gids voor deze zender") : qsTr("Gids gekoppeld: ") + label
         close(what + (n > 1 ? qsTr(" (voor %1 versies)").arg(n) : ""))
     }
     Connections {

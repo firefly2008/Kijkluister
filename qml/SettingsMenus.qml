@@ -157,7 +157,7 @@ QtObject {
                 { label: "Taal / Language: " + (uiLanguage === "en" ? "English" : "Nederlands"), action: "language" },
                 { label: qsTr("Logbestand delen (voor hulp aan de maker)"), action: "share-log" },
                 back
-            ], "Kijkluister " + updater.current)
+            ], "Mirasono " + updater.current)
         }
     }
 
@@ -267,7 +267,7 @@ QtObject {
     // Tijdelijk niets onthouden: na opnieuw starten staat het vanzelf weer uit
     function togglePrivate() {
         playback.privateViewing = !playback.privateViewing
-        const text = playback.privateViewing ? qsTr("Privé kijken aan: wat je nu kijkt wordt nergens onthouden") : qsTr("Privé kijken uit: Kijkluister onthoudt weer waar je was")
+        const text = playback.privateViewing ? qsTr("Privé kijken aan: wat je nu kijkt wordt nergens onthouden") : qsTr("Privé kijken uit: Mirasono onthoudt weer waar je was")
         if (iptvScreen.visible) iptvScreen.toast(text)
         else root.showToast(text, 5000)
     }
@@ -296,6 +296,8 @@ QtObject {
                   on ? watchSync.folder + "\n" + watchSync.status
                      : qsTr("Kies op elke pc dezelfde map, bijvoorbeeld in OneDrive of op je NAS. Daarin komt alleen waar je gebleven bent en wat je gezien hebt, geen inloggegevens."))
     }
+    // Back-ups van vóór 4.35 heten nog Kijkluister-backup
+    function backupDate(file) { return file.replace(/^(Kijkluister|Mirasono)-backup /, "").replace(/\.(ini|kijkluister|mirasono)$/, "") }
     function autoBackupDate(file) { return file.replace("kijkluister-", "").replace(".kbak", "") }
 
     // Opent de groep waar je net in zat (na een schakelaar blijft het menu zo open)
@@ -352,7 +354,7 @@ QtObject {
         }
         menu.open(qsTr("Geluid via"), outs.map(o => ({ label: (o.isDefault ? "✓  " : "      ") + o.name, action: o.isDefault ? "" : "audio-set:" + o.id }))
                   .concat([{ label: qsTr("Windows-instellingen voor geluid…"), action: "uri:ms-settings:sound" }, { label: qsTr("Sluiten"), action: "" }]),
-                  focusItem, qsTr("Geldt voor alles: Kijkluister, Netflix, YouTube en de rest."))
+                  focusItem, qsTr("Geldt voor alles: Mirasono, Netflix, YouTube en de rest."))
     }
 
     // 4.23: logo (pictogram en naam linksboven) doorzichtig, instelbaar
@@ -386,7 +388,7 @@ QtObject {
         }
         entries.push({ label: qsTr("Sluiten"), action: "" })
         menu.open(qsTr("Profielen"), entries, root.menuFocus(),
-                  qsTr("Nu: ") + profiles.currentName + qsTr(". Elk profiel heeft eigen tegels, rijen, radiozenders en Vaak gebruikt. Wisselen herstart Kijkluister."))
+                  qsTr("Nu: ") + profiles.currentName + qsTr(". Elk profiel heeft eigen tegels, rijen, radiozenders en Vaak gebruikt. Wisselen herstart Mirasono."))
     }
 
     function openParentalMenu() {
@@ -435,7 +437,7 @@ QtObject {
     }
     readonly property int shortestPassword: 8
     function askBackupPassword() {
-        passwordBox.ask(qsTr("Kies een wachtwoord"), qsTr("Minstens 8 tekens. Onthoud het goed: zonder dit wachtwoord is de back-up niet te openen, ook niet door de maker van Kijkluister."), (first) => {
+        passwordBox.ask(qsTr("Kies een wachtwoord"), qsTr("Minstens 8 tekens. Onthoud het goed: zonder dit wachtwoord is de back-up niet te openen, ook niet door de maker van Mirasono."), (first) => {
             if (first.length < shortestPassword) {
                 root.showToast(qsTr("Het wachtwoord is te kort: neem minstens 8 tekens"), 5000)
                 Qt.callLater(askBackupPassword)
@@ -454,12 +456,12 @@ QtObject {
     }
     function openSafeRestore() {
         menu.open(qsTr("Back-up met wachtwoord terugzetten"), systemTools.safeBackups().slice(0, 6).map(f => ({
-            label: f.replace("Kijkluister-backup ", "").replace(".kijkluister", ""), action: "backup-safe-file:" + f }))
+            label: backupDate(f), action: "backup-safe-file:" + f }))
             .concat([{ label: qsTr("Bestand kiezen (bijvoorbeeld op een usb-stick)…"), action: "backup-safe-pick" }, { label: qsTr("Terug"), action: "backup" }]), root.menuFocus(),
-            qsTr("Je huidige instellingen worden vervangen en Kijkluister start opnieuw."))
+            qsTr("Je huidige instellingen worden vervangen en Mirasono start opnieuw."))
     }
     function askRestore(file) {
-        passwordBox.ask(qsTr("Wachtwoord van de back-up"), qsTr("Na OK worden je huidige instellingen vervangen en start Kijkluister opnieuw."), (password) => {
+        passwordBox.ask(qsTr("Wachtwoord van de back-up"), qsTr("Na OK worden je huidige instellingen vervangen en start Mirasono opnieuw."), (password) => {
             const wrong = systemTools.restoreSafeBackup(file, password)
             console.info("Restore backup", wrong === "" ? "ok" : wrong)
             if (wrong === "wachtwoord") {
@@ -503,7 +505,7 @@ QtObject {
             { label: qsTr("Ruimte vrijhouden: ") + (gb > 0 ? gb + qsTr(" GB") : qsTr("uit")) + qsTr("  (wijzigen)"), action: "cleanup-space" },
             { label: qsTr("Nu opruimen…"), action: "cleanup-now" },
             { label: qsTr("Sluiten"), action: "" }
-        ], root.menuFocus(), recorder.diskText + qsTr(". Kijkluister vraagt het altijd eerst voordat er iets wordt gewist."))
+        ], root.menuFocus(), recorder.diskText + qsTr(". Mirasono vraagt het altijd eerst voordat er iets wordt gewist."))
     }
 
     // 4.25: extra minuten rond een geplande opname
@@ -550,7 +552,7 @@ QtObject {
         entries.push({ label: qsTr("Sluiten"), action: "" })
         menu.open(qsTr("Tv-afstandsbediening"), entries, root.menuFocus(),
                   (cec.installed ? cec.status + ". " : "")
-                  + qsTr("Bedien Kijkluister met de afstandsbediening van je tv. Nodig: een USB-CEC-adapter van Pulse-Eight tussen computer en tv (HDMI)."))
+                  + qsTr("Bedien Mirasono met de afstandsbediening van je tv. Nodig: een USB-CEC-adapter van Pulse-Eight tussen computer en tv (HDMI)."))
     }
 
     function openSleepMenu(focusItem) {
@@ -693,11 +695,11 @@ QtObject {
             menu.open("Taal / Language", [
                 { label: (uiLanguage === "nl" ? "✓  " : "      ") + "Nederlands", action: uiLanguage === "nl" ? "" : "language-set:nl" },
                 { label: (uiLanguage === "en" ? "✓  " : "      ") + "English", action: uiLanguage === "en" ? "" : "language-set:en" }
-            ], root.menuFocus(), uiLanguage === "en" ? "Kijkluister restarts in the chosen language." : "Kijkluister start opnieuw in de gekozen taal.")
+            ], root.menuFocus(), uiLanguage === "en" ? "Mirasono restarts in the chosen language." : "Mirasono start opnieuw in de gekozen taal.")
         },
         "autostart": function(action) {
             systemTools.autostart = !systemTools.autostart
-            root.showToast(systemTools.autostart ? qsTr("Kijkluister start voortaan met Windows") : qsTr("Kijkluister start niet meer met Windows"), 4000)
+            root.showToast(systemTools.autostart ? qsTr("Mirasono start voortaan met Windows") : qsTr("Mirasono start niet meer met Windows"), 4000)
             openMoreMenu()
         },
         "audio": function(action) {
@@ -723,12 +725,12 @@ QtObject {
             }
             withPin(qsTr("Kijktijd instellen"), () => Qt.callLater(() => menu.open(qsTr("Kijktijd per dag"), [0, 30, 60, 90, 120, 180].map(m => ({
                 label: (m === parental.kidsMinutes() ? "✓  " : "      ") + (m === 0 ? qsTr("Onbeperkt") : m < 60 ? m + qsTr(" minuten") : (m / 60) + qsTr(" uur")),
-                action: "kids-limit-" + m })), root.menuFocus(), qsTr("Daarna vraagt Kijkluister de pincode."))))
+                action: "kids-limit-" + m })), root.menuFocus(), qsTr("Daarna vraagt Mirasono de pincode."))))
         },
         "backup": function(action) {
             const files = systemTools.backups()
             const entries = backupEntries()
-            for (const f of files.slice(0, 6)) entries.push({ label: qsTr("Terugzetten: ") + f.replace(qsTr("Kijkluister-backup "), "").replace(".ini", ""), action: "backup-restore:" + f })
+            for (const f of files.slice(0, 6)) entries.push({ label: qsTr("Terugzetten: ") + backupDate(f), action: "backup-restore:" + f })
             entries.push({ label: qsTr("Sluiten"), action: "" })
             menu.open(qsTr("Back-up"), entries, root.menuFocus(), qsTr("Bevat zenders, profielen, tegels en instellingen, ook inloggegevens van je tv-aanbieder. Zonder wachtwoord kan iedereen die het bestand heeft ze lezen."))
         },
@@ -864,7 +866,7 @@ QtObject {
                 { label: (cur === "double" ? "✓  " : "      ") + qsTr("Esc twee keer snel indrukken"), action: "esc-set:double" },
                 { label: (cur === "direct" ? "✓  " : "      ") + qsTr("Esc direct (sluit de app meteen)"), action: "esc-set:direct" },
                 { label: qsTr("Terug"), action: "grp:" + settingsGroup }
-            ], root.menuFocus(), qsTr("Geldt voor apps en websites die Kijkluister opent. Bij 'direct' verlaat Esc ook geen volledig scherm meer in de app zelf."))
+            ], root.menuFocus(), qsTr("Geldt voor apps en websites die Mirasono opent. Bij 'direct' verlaat Esc ook geen volledig scherm meer in de app zelf."))
         },
         "windows": function(action) {
             menu.open(qsTr("Windows-instellingen"), [
@@ -927,7 +929,7 @@ QtObject {
         },
         "cleanup-space": function(action) {
             menu.open(qsTr("Ruimte vrijhouden op de schijf"), [0, 5, 10, 25, 50].map(g => ({ label: g === 0 ? qsTr("Uit") : g + qsTr(" GB"), action: "cleanup-space-" + g })), quickRow,
-                      qsTr("Is de schijf voller, dan stelt Kijkluister voor de oudste opnames te wissen."))
+                      qsTr("Is de schijf voller, dan stelt Mirasono voor de oudste opnames te wissen."))
         },
         "cleanup-now": function(action) {
             askCleanup(true)
@@ -981,7 +983,7 @@ QtObject {
             menu.open(qsTr("Kijkgeschiedenis wissen?"), [
                 { label: qsTr("Ja, wissen"), action: "history-clear-yes" },
                 { label: qsTr("Annuleren"), action: "grp:" + settingsGroup }
-            ], root.menuFocus(), qsTr("Kijkluister onthoudt alleen op deze pc welke zenders en programma's je kijkt, voor de rij Aanbevolen op tv."))
+            ], root.menuFocus(), qsTr("Mirasono onthoudt alleen op deze pc welke zenders en programma's je kijkt, voor de rij Aanbevolen op tv."))
         },
         "history-clear-yes": function(action) {
             iptv.clearHistory()
@@ -1027,7 +1029,7 @@ QtObject {
                 { id: "auto", label: qsTr("Automatisch overslaan") },
                 { id: "off", label: qsTr("Uit") }
             ].map(m => ({ label: (m.id === introSkip.mode ? "✓  " : "") + m.label, action: "intro-m:" + m.id })),
-            root.menuFocus(), qsTr("Voor series in Films & Series. Kijkluister vergelijkt het geluid van de afleveringen in de map; de eerste keer duurt dat even."))
+            root.menuFocus(), qsTr("Voor series in Films & Series. Mirasono vergelijkt het geluid van de afleveringen in de map; de eerste keer duurt dat even."))
         },
         "cec-start": function(action) {
             cec.start()
@@ -1182,8 +1184,8 @@ QtObject {
             { label: qsTr("Nu proberen"), action: "wake-test" },
             { label: qsTr("Terug"), action: "grp:" + settingsGroup }
         ], root.menuFocus(), wakeRadio.enabled
-            ? qsTr("Volgende keer: %1. Laat Kijkluister aan staan; de pc mag in slaapstand (Windows: Energiebeheer → Wektimers toestaan).").arg(wakeRadio.nextText())
-            : qsTr("Kijkluister zet op de gekozen tijd de radio aan, eerst zacht en daarna harder."))
+            ? qsTr("Volgende keer: %1. Laat Mirasono aan staan; de pc mag in slaapstand (Windows: Energiebeheer → Wektimers toestaan).").arg(wakeRadio.nextText())
+            : qsTr("Mirasono zet op de gekozen tijd de radio aan, eerst zacht en daarna harder."))
     }
     readonly property var menuPrefixActions: [
         ["parental-time-set:", function(action) {
@@ -1362,10 +1364,10 @@ QtObject {
         }],
         ["rollback-ask:", function(action) {
             const v = action.substring(13)
-            menu.open(qsTr("Terug naar Kijkluister %1?").arg(v), [
+            menu.open(qsTr("Terug naar Mirasono %1?").arg(v), [
                 { label: qsTr("Ja, versie %1 installeren").arg(v), action: "rollback-go:" + v },
                 { label: qsTr("Annuleren"), action: "" }
-            ], root.menuFocus(), qsTr("Je hebt nu %1. Windows vraagt om toestemming; daarna start Kijkluister opnieuw. Je instellingen blijven bewaard. Automatisch bijwerken wacht tot er een versie ná %2 is; met \"Zoeken naar een nieuwe versie\" haal je de nieuwste meteen terug.").arg(updater.current).arg(updater.latest !== "" ? updater.latest : updater.current))
+            ], root.menuFocus(), qsTr("Je hebt nu %1. Windows vraagt om toestemming; daarna start Mirasono opnieuw. Je instellingen blijven bewaard. Automatisch bijwerken wacht tot er een versie ná %2 is; met \"Zoeken naar een nieuwe versie\" haal je de nieuwste meteen terug.").arg(updater.current).arg(updater.latest !== "" ? updater.latest : updater.current))
         }],
         ["rollback-go:", function(action) {
             const v = action.substring(12)

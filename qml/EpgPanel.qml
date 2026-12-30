@@ -141,7 +141,7 @@ FocusScope {
         iptv.toggleSeries(channel.name, channel.url, p.title)
         const on = iptv.isSeries(channel.url, p.title)
         recordToastTitle.text = on ? qsTr("● Serie wordt opgenomen: ") + p.title : qsTr("Serie-opname gestopt: ") + p.title
-        recordToastText.text = on ? qsTr("Elke uitzending van \u201c") + p.title + qsTr("\u201d op ") + channel.name + qsTr(" wordt opgenomen.\nLaat Kijkluister aan staan.") : ""
+        recordToastText.text = on ? qsTr("Elke uitzending van \u201c") + p.title + qsTr("\u201d op ") + channel.name + qsTr(" wordt opgenomen.\nLaat Mirasono aan staan.") : ""
         recordToastTimer.restart()
     }
 
@@ -178,7 +178,7 @@ FocusScope {
         recorder.toggleSchedule(channel.name, channel.url, p.title, p.startSecs, p.stopSecs)
         recordToastTitle.text = was ? qsTr("Opname geannuleerd: ") + p.title : qsTr("Wordt opgenomen: ") + p.title
         recordToastText.text = was ? "" : p.day.toLowerCase() + " " + p.start + " – " + p.stop + " · " + channel.name
-                                         + qsTr("\nLaat Kijkluister aan staan. Je vindt de opname straks bij Live tv → Opnemen.")
+                                         + qsTr("\nLaat Mirasono aan staan. Je vindt de opname straks bij Live tv → Opnemen.")
         recordToastTimer.restart()
     }
 

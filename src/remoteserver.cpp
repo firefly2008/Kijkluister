@@ -42,11 +42,11 @@ const char page[] = R"HTML(<!doctype html>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Kijkluister">
+<meta name="apple-mobile-web-app-title" content="Mirasono">
 <link rel="manifest" href="/manifest.webmanifest?c=__CODE__">
 <link rel="icon" href="/icon-192.png">
 <link rel="apple-touch-icon" href="/icon-192.png">
-<title>Kijkluister</title>
+<title>Mirasono</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
 html,body{height:100%}
@@ -75,8 +75,8 @@ input{flex:1;min-width:0;border:0;border-radius:14px;background:#22262e;color:#f
 .upl{color:#fff;text-decoration:none;flex:none}.upl[hidden]{display:none}
 .upl:active{background:#3d6fb4}
 </style></head><body>
-<header><img src="/icon-192.png" alt=""><b>Kijkluister</b><span id="dot" title=""></span><button id="fs" aria-label="Volledig scherm">⛶</button></header>
-<div id="hint"><span id="hintText">Zet Kijkluister als app op je telefoon: tik in Chrome op ⋮ en kies <b>Toevoegen aan startscherm</b>.</span><button id="hx" aria-label="Sluiten">✕</button></div>
+<header><img src="/icon-192.png" alt=""><b>Mirasono</b><span id="dot" title=""></span><button id="fs" aria-label="Volledig scherm">⛶</button></header>
+<div id="hint"><span id="hintText">Zet Mirasono als app op je telefoon: tik in Chrome op ⋮ en kies <b>Toevoegen aan startscherm</b>.</span><button id="hx" aria-label="Sluiten">✕</button></div>
 <div class="pad">
 <span></span><button data-k="up">▲</button><span></span>
 <button data-k="left">◀</button><button class="ok" data-k="ok">OK</button><button data-k="right">▶</button>
@@ -96,12 +96,12 @@ input{flex:1;min-width:0;border:0;border-radius:14px;background:#22262e;color:#f
 const q=new URLSearchParams(location.search).get('c');
 let c=q||'';try{if(q)localStorage.setItem('kl-code',q);else c=localStorage.getItem('kl-code')||''}catch(e){}
 const s=document.getElementById('s'),dot=document.getElementById('dot');
-const T={wrong:'Code klopt niet: scan de QR-code opnieuw',off:'Geen verbinding met Kijkluister. Staat de pc aan en zit je op dezelfde wifi?',on:'Verbonden'};
+const T={wrong:'Code klopt niet: scan de QR-code opnieuw',off:'Geen verbinding met Mirasono. Staat de pc aan en zit je op dezelfde wifi?',on:'Verbonden'};
 function state(ok,msg){dot.className=ok?'on':'off';dot.title=ok?T.on:T.off;s.textContent=msg||''}
 function send(path,body){fetch(path+'?c='+encodeURIComponent(c),{method:'POST',body:body||''})
 .then(r=>state(r.status!==403,r.status===403?T.wrong:'')).catch(()=>state(false,T.off))}
 function ping(){fetch('/ping?c='+encodeURIComponent(c),{cache:'no-store'}).then(r=>state(r.ok,r.status===403?T.wrong:'')).catch(()=>state(false,T.off))}
-// Tv kijken op dit apparaat (alleen als dat in Kijkluister aan staat)
+// Tv kijken op dit apparaat (alleen als dat in Mirasono aan staat)
 fetch('/api/info?c='+encodeURIComponent(c),{cache:'no-store'}).then(r=>{if(r.ok){const a=document.getElementById('tv');a.href='/tv?c='+encodeURIComponent(c);a.hidden=false}}).catch(()=>{});
 ping();setInterval(()=>{if(!document.hidden)ping()},5000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)ping()});
 const standalone=matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches||navigator.standalone;
@@ -116,7 +116,7 @@ const hint=document.getElementById('hint');let seen='';try{seen=localStorage.get
 if(!standalone&&!seen)hint.style.display='block';
 document.getElementById('hx').onclick=e=>{e.stopPropagation();hint.style.display='none';try{localStorage.setItem('kl-hint','1')}catch(x){}};
 let deferred=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;
-document.getElementById('hintText').innerHTML='Zet Kijkluister als app op je telefoon: <b>tik hier</b>.';
+document.getElementById('hintText').innerHTML='Zet Mirasono als app op je telefoon: <b>tik hier</b>.';
 hint.onclick=()=>{deferred.prompt();deferred=null;hint.style.display='none'}});
 document.querySelectorAll('[data-k]').forEach(b=>{let t=null;const k=b.dataset.k;
 b.addEventListener('pointerdown',e=>{e.preventDefault();navigator.vibrate&&navigator.vibrate(12);send('/k',k);
@@ -493,15 +493,15 @@ void RemoteServer::handle(QTcpSocket *socket)
                 {"lang=\"nl\"", "lang=\"en\""}, {"↩ Terug", "↩ Back"}, {"🔍 Zoek", "🔍 Search"},
                 {"Typen…", "Type…"}, {">Stuur<", ">Send<"}, {"Volledig scherm", "Full screen"}, {"\"Sluiten\"", "\"Close\""},
                 {"Code klopt niet: scan de QR-code opnieuw", "Wrong code: scan the QR code again"},
-                {"Geen verbinding met Kijkluister. Staat de pc aan en zit je op dezelfde wifi?",
-                 "No connection to Kijkluister. Is the PC on and are you on the same Wi-Fi?"},
+                {"Geen verbinding met Mirasono. Staat de pc aan en zit je op dezelfde wifi?",
+                 "No connection to Mirasono. Is the PC on and are you on the same Wi-Fi?"},
                 {"on:'Verbonden'", "on:'Connected'"},
                 {"📺 Tv kijken op dit apparaat", "📺 Watch TV on this device"},
                 {"📷 Foto of video op de tv", "📷 Photo or video on the TV"}, {"'Versturen: '", "'Sending: '"},
                 {"'Op de tv: '", "'On the TV: '"}, {"'Lukt niet: '", "'Failed: '"},
-                {"Zet Kijkluister als app op je telefoon: tik in Chrome op ⋮ en kies <b>Toevoegen aan startscherm</b>.",
-                 "Put Kijkluister on your phone as an app: tap ⋮ in Chrome and choose <b>Add to Home screen</b>."},
-                {"Zet Kijkluister als app op je telefoon: <b>tik hier</b>.", "Put Kijkluister on your phone as an app: <b>tap here</b>."}};
+                {"Zet Mirasono als app op je telefoon: tik in Chrome op ⋮ en kies <b>Toevoegen aan startscherm</b>.",
+                 "Put Mirasono on your phone as an app: tap ⋮ in Chrome and choose <b>Add to Home screen</b>."},
+                {"Zet Mirasono als app op je telefoon: <b>tik hier</b>.", "Put Mirasono on your phone as an app: <b>tap here</b>."}};
             for (const auto &pair : en) {
                 html.replace(pair.first, pair.second);
             }
@@ -513,8 +513,8 @@ void RemoteServer::handle(QTcpSocket *socket)
     if (method == "GET" && path == QLatin1String("/manifest.webmanifest")) {
         const QString start = code.isEmpty() ? QStringLiteral("/") : QStringLiteral("/?c=") + code;
         const QByteArray manifest = QStringLiteral(R"({
-  "name": "Kijkluister",
-  "short_name": "Kijkluister",
+  "name": "Mirasono",
+  "short_name": "Mirasono",
   "description": "%1",
   "lang": "%2",
   "start_url": "%3",
@@ -528,7 +528,7 @@ void RemoteServer::handle(QTcpSocket *socket)
     {"src": "/icon-512.png", "sizes": "512x512", "type": "image/png"},
     {"src": "/icon-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
   ]
-})").arg(english ? QStringLiteral("Remote control for Kijkluister") : QStringLiteral("Afstandsbediening voor Kijkluister"),
+})").arg(english ? QStringLiteral("Remote control for Mirasono") : QStringLiteral("Afstandsbediening voor Mirasono"),
          english ? QStringLiteral("en") : QStringLiteral("nl"), start).toUtf8();
         respond(socket, 200, "application/manifest+json", manifest);
         return;
@@ -617,7 +617,7 @@ bool RemoteServer::command(const QString &key)
     else if (key == QLatin1String("right")) sendKeys({VK_RIGHT});
     else if (key == QLatin1String("ok")) sendKeys({VK_RETURN});
     else if (key == QLatin1String("back")) {
-        // In een website: vorige pagina; in Kijkluister en spelers: Esc
+        // In een website: vorige pagina; in Mirasono en spelers: Esc
         HomeBridge *home = HomeBridge::instance();
         if (home && home->backLeaves()) QMetaObject::invokeMethod(home, &HomeBridge::leave, Qt::QueuedConnection);   // trailer
         else if (browserInFront()) sendKeys({VK_MENU, VK_LEFT});
@@ -814,7 +814,7 @@ void RemoteServer::handleTv(QTcpSocket *socket, const QByteArray &method, const 
         QJsonArray list;
         for (const QVariant &v : m_recorder->recordings()) {
             const QVariantMap r = v.toMap();
-            // Browsers spelen alleen MP4 af (zo neemt Kijkluister op); andere bestanden in de map overslaan
+            // Browsers spelen alleen MP4 af (zo neemt Mirasono op); andere bestanden in de map overslaan
             if (r.value(QStringLiteral("busy")).toBool() || !r.value(QStringLiteral("path")).toString().endsWith(QLatin1String(".mp4"), Qt::CaseInsensitive)) {
                 continue;
             }

@@ -180,7 +180,7 @@ FocusScope {
         const entries = music.folders.map(f => ({ label: qsTr("Weghalen: ") + f, action: "music-folder-remove:" + f }))
         menu.open(qsTr("Mappen met muziek"), [{ label: qsTr("Map toevoegen…"), action: "music-folder-add" }, { label: qsTr("Opnieuw zoeken"), action: "music-scan" }]
                   .concat(entries).concat([{ label: qsTr("Sluiten"), action: "" }]), foldersButton,
-                  qsTr("Kijkluister zoekt hierin naar albums en artiesten. Er wordt niets gewijzigd of gewist."))
+                  qsTr("Mirasono zoekt hierin naar albums en artiesten. Er wordt niets gewijzigd of gewist."))
     }
 
     Connections {

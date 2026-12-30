@@ -151,8 +151,8 @@ qt_add_executable(bigscreen-host WIN32
 set(KIJKLUISTER_VERSION "0.0.0" CACHE STRING "Versie van Kijkluister (voor bijwerken)")
 target_compile_definitions(bigscreen-host PRIVATE KIJKLUISTER_VERSION="${KIJKLUISTER_VERSION}")
 
-# Pictogram (getekend door assets/make_icon.py)
-qt_add_resources(bigscreen-host "icons" PREFIX "/" FILES assets/kijkluister-256.png assets/web-192.png assets/web-512.png assets/web-maskable-512.png assets/logos/nlziet.png assets/logos/simone-fm.png assets/logos/films-series.png assets/logos/live-tv.png assets/shaders/background.frag.qsb)
+# Pictogram (bron: assets/mirasono.svg)
+qt_add_resources(bigscreen-host "icons" PREFIX "/" FILES assets/mirasono-256.png assets/web-192.png assets/web-512.png assets/web-maskable-512.png assets/logos/nlziet.png assets/logos/simone-fm.png assets/logos/films-series.png assets/logos/live-tv.png assets/shaders/background.frag.qsb)
 # Pagina "Tv kijken op dit apparaat" (4.25); hls.js (Apache-2.0) speelt HLS in browsers die dat zelf niet kunnen
 qt_add_resources(bigscreen-host "webtv" PREFIX "/" FILES assets/web/tv.html assets/web/hls.light.min.js)
 # Release-info (Aanpassen → Release-info); bij elke nieuwe versie bovenaan aanvullen

@@ -173,7 +173,7 @@ void Updater::installNow()
         flag.close();
     }
     setPhase(QStringLiteral("installing"));
-    setStatus(tr("Kijkluister %1 wordt geïnstalleerd en start zo opnieuw…").arg(m_latest), true);
+    setStatus(tr("Mirasono %1 wordt geïnstalleerd en start zo opnieuw…").arg(m_latest), true);
     qInfo() << "Update: install now" << m_latest;
     QTimer::singleShot(2500, qApp, &QCoreApplication::quit);
 }
@@ -295,7 +295,7 @@ void Updater::check(bool manual)
         m_settings.setValue(QStringLiteral("update/digest"), m_digest);
         m_settings.setValue(QStringLiteral("update/notes"), m_notes);
         qInfo() << "Update check: current" << current() << "latest" << m_latest;
-        setStatus(updateAvailable() ? tr("Kijkluister %1 is er.").arg(m_latest)
+        setStatus(updateAvailable() ? tr("Mirasono %1 is er.").arg(m_latest)
                                     : tr("Je hebt de nieuwste versie (%1).").arg(current()), false);
         const bool onHold = !held().isEmpty() && compare(m_latest, held()) <= 0;
         if (onHold) {
@@ -390,10 +390,10 @@ bool Updater::installVersion(const QString &version)
 void Updater::download(const QString &version, const QUrl &asset, const QString &digestIn)
 {
     const QString dir = QStandardPaths::writableLocation(QStandardPaths::TempLocation);
-    const QString file = QDir(dir).filePath(QStringLiteral("Kijkluister-%1-x64-setup.exe").arg(version));
+    const QString file = QDir(dir).filePath(QStringLiteral("Mirasono-%1-x64-setup.exe").arg(version));
     m_progress = 0;
     m_digest = digestIn;
-    setStatus(tr("Kijkluister %1 ophalen…").arg(version), true);
+    setStatus(tr("Mirasono %1 ophalen…").arg(version), true);
     QNetworkRequest request(asset);
     request.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::NoLessSafeRedirectPolicy);
     QNetworkReply *reply = m_network.get(request);
@@ -473,7 +473,7 @@ void Updater::undoHoldFor(const QString &version)
 void Updater::runInstaller(const QString &file, const QString &version)
 {
     qInfo() << "Update downloaded" << file;
-    setStatus(tr("Bijwerken… Kijkluister start zo opnieuw."), true);
+    setStatus(tr("Bijwerken… Mirasono start zo opnieuw."), true);
     // Installer stil laten lopen; /relaunch=1 start Kijkluister daarna weer (zie bigscreen-host.iss)
     if (QProcess::startDetached(file, {QStringLiteral("/SILENT"), QStringLiteral("/SUPPRESSMSGBOXES"),
                                        QStringLiteral("/NORESTART"), QStringLiteral("/relaunch=1")})) {

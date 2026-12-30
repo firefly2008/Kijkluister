@@ -212,7 +212,10 @@ bool Recorder::available() const
 QString Recorder::defaultFolder() const
 {
     const QString videos = QStandardPaths::writableLocation(QStandardPaths::MoviesLocation);
-    return QDir::toNativeSeparators((videos.isEmpty() ? QDir::homePath() : videos) + QStringLiteral("/Kijkluister opnames"));
+    const QString base = videos.isEmpty() ? QDir::homePath() : videos;
+    // Bestaat de map van vóór de nieuwe naam (4.35) al, dan blijft die in gebruik
+    const QString old = base + QStringLiteral("/Kijkluister opnames");
+    return QDir::toNativeSeparators(QDir(old).exists() ? old : base + QStringLiteral("/Mirasono opnames"));
 }
 
 void Recorder::setFolder(const QString &folder)

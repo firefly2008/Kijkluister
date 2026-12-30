@@ -1,32 +1,37 @@
-; Inno Setup 6 script -- Kijkluister voor Windows 10/11 (x64)
+; Inno Setup 6 script -- Mirasono (tot 4.34 Kijkluister) voor Windows 10/11 (x64)
 ; Zelfde AppId als "Bigscreen Host" (tot 3.7), zodat over de oude versie heen wordt geinstalleerd
 ; Bouwen: iscc /DAppVersion=6.8.2 installer\bigscreen-host.iss   (na scripts\build-installer.ps1 stap 1-3)
 #ifndef AppVersion
   #define AppVersion "6.8.2"
 #endif
-#define AppName "Kijkluister"
+; Programmamap en exe houden de oude naam: de updater van oudere versies start {app}\Kijkluister.exe,
+; en vastgezette pictogrammen, automatisch starten en terugzetten naar een oudere versie blijven zo werken
+#define AppName "Mirasono"
+#define OldName "Kijkluister"
 #define AppExe "Kijkluister.exe"
 
 [Setup]
 AppId={{6B0D5C1E-8E0B-4D53-9A61-B16C5C3EE2A7}
 AppName={#AppName}
 AppVersion={#AppVersion}
-AppPublisher=Kijkluister (gebaseerd op KDE Plasma Bigscreen)
-DefaultDirName={autopf}\{#AppName}
+AppPublisher=Mirasono (gebaseerd op KDE Plasma Bigscreen)
+DefaultDirName={autopf}\{#OldName}
 ; Niet de oude map "Bigscreen Host" hergebruiken: vanaf 3.8.3 heet de programmamap Kijkluister
 UsePreviousAppDir=no
 DefaultGroupName={#AppName}
+; Niet de oude startmenumap "Kijkluister" hergebruiken
+UsePreviousGroup=no
 DisableProgramGroupPage=yes
 LicenseFile=..\LICENSE-GPL-2.0.txt
 OutputDir=..\out
-OutputBaseFilename=Kijkluister-{#AppVersion}-x64-setup
+OutputBaseFilename=Mirasono-{#AppVersion}-x64-setup
 Compression=lzma2
 SolidCompression=yes
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 MinVersion=10.0.17763
 WizardStyle=modern
-SetupIconFile=..\assets\kijkluister.ico
+SetupIconFile=..\assets\mirasono.ico
 UninstallDisplayIcon={app}\{#AppExe}
 
 [Languages]
@@ -35,7 +40,7 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 
 [Tasks]
 Name: "desktopicon"; Description: "Snelkoppeling op het bureaublad"; Flags: unchecked
-Name: "autostart"; Description: "Kijkluister automatisch starten bij aanmelden (tv-/mediacenter-pc)"; Flags: unchecked
+Name: "autostart"; Description: "Mirasono automatisch starten bij aanmelden (tv-/mediacenter-pc)"; Flags: unchecked
 
 [InstallDelete]
 ; Tot en met 3.8.8 zaten MPC-HC en ffmpeg in de installer; nu haalt Kijkluister ze zelf op
@@ -48,6 +53,9 @@ Type: files; Name: "{userstartup}\Bigscreen Host.lnk"
 Type: files; Name: "{autodesktop}\Bigscreen Host.lnk"
 Type: filesandordirs; Name: "{autoprograms}\Bigscreen Host"
 Type: files; Name: "{autoprograms}\Bigscreen Host.lnk"
+; Startmenu van voor de nieuwe naam (bureaublad en Opstarten: zie RenameShortcut)
+Type: files; Name: "{autoprograms}\{#OldName}\{#OldName}.lnk"
+Type: dirifempty; Name: "{autoprograms}\{#OldName}"
 
 [Files]
 Source: "..\dist\*"; DestDir: "{app}"; Flags: recursesubdirs createallsubdirs ignoreversion
@@ -87,4 +95,41 @@ Type: filesandordirs; Name: "{app}\update"
 function IsRelaunch: Boolean;
 begin
   Result := ExpandConstant('{param:relaunch|0}') = '1';
+end;
+
+// Snelkoppelingen met de oude naam hernoemen in plaats van wissen: ook een zelfgemaakte blijft zo bestaan
+procedure RenameShortcut(const Folder: String);
+var
+  OldLink, NewLink: String;
+begin
+  OldLink := ExpandConstant(Folder + '\{#OldName}.lnk');
+  NewLink := ExpandConstant(Folder + '\{#AppName}.lnk');
+  if FileExists(OldLink) then
+  begin
+    if FileExists(NewLink) then
+      DeleteFile(OldLink)
+    else
+      RenameFile(OldLink, NewLink);
+  end;
+end;
+
+procedure CurStepChanged(CurStep: TSetupStep);
+begin
+  if CurStep = ssInstall then
+  begin
+    RenameShortcut('{commondesktop}');
+    RenameShortcut('{userdesktop}');
+    RenameShortcut('{userstartup}');
+  end;
+end;
+
+// Hernoemde snelkoppelingen kent de installer niet altijd: bij verwijderen zelf opruimen
+procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
+begin
+  if CurUninstallStep = usPostUninstall then
+  begin
+    DeleteFile(ExpandConstant('{commondesktop}\{#AppName}.lnk'));
+    DeleteFile(ExpandConstant('{userdesktop}\{#AppName}.lnk'));
+    DeleteFile(ExpandConstant('{userstartup}\{#AppName}.lnk'));
+  end;
 end;

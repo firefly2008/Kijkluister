@@ -211,7 +211,7 @@ void showFatal(const QString &text)
     qCritical().noquote() << text;
 #ifdef Q_OS_WIN
     const QString full = text + QStringLiteral("\n\nLog: ") + g_logPath;
-    MessageBoxW(nullptr, reinterpret_cast<LPCWSTR>(full.utf16()), L"Kijkluister", MB_OK | MB_ICONERROR);
+    MessageBoxW(nullptr, reinterpret_cast<LPCWSTR>(full.utf16()), L"Mirasono", MB_OK | MB_ICONERROR);
 #endif
 }
 
@@ -439,8 +439,10 @@ int main(int argc, char *argv[])
         Qt::HighDpiScaleFactorRoundingPolicy::PassThrough);
 
     QGuiApplication app(argc, argv);
+    // Sinds 4.35 heet de app Mirasono. De interne naam blijft Kijkluister: daar hangen de instellingen aan
     QGuiApplication::setApplicationName(QStringLiteral("Kijkluister"));
-    QGuiApplication::setWindowIcon(QIcon(QStringLiteral(":/assets/kijkluister-256.png")));
+    QGuiApplication::setApplicationDisplayName(QStringLiteral("Mirasono"));
+    QGuiApplication::setWindowIcon(QIcon(QStringLiteral(":/assets/mirasono-256.png")));
     QGuiApplication::setOrganizationName(QStringLiteral("KDE"));
 
     // Klaargezette automatische back-up terugzetten, voordat er iets uit de instellingen is gelezen
@@ -468,7 +470,7 @@ int main(int argc, char *argv[])
 
     QCommandLineParser parser;
     parser.setApplicationDescription(
-        QStringLiteral("Kijkluister: tv, films, series, muziek en podcasts op een groot scherm"));
+        QStringLiteral("Mirasono: tv, films, series, muziek en podcasts op een groot scherm"));
     parser.addHelpOption();
     QCommandLineOption screenOption(
         QStringList{QStringLiteral("screen")},

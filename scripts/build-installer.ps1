@@ -56,4 +56,4 @@ $iscc = (Get-Command iscc -ErrorAction SilentlyContinue).Source
 if (-not $iscc) { $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" }
 & $iscc "/DAppVersion=$Version" installer\bigscreen-host.iss
 if ($LASTEXITCODE) { throw "Inno Setup mislukt" }
-Write-Host "Klaar: out\Kijkluister-$Version-x64-setup.exe"
+Write-Host "Klaar: out\Mirasono-$Version-x64-setup.exe"

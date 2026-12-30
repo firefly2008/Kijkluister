@@ -31,10 +31,21 @@ namespace {
 const QString runKey = QStringLiteral("HKEY_CURRENT_USER\\Software\\Microsoft\\Windows\\CurrentVersion\\Run");
 const QString runName = QStringLiteral("Kijkluister");
 
-QString startupShortcut()
+QStringList startupShortcuts()
 {
-    // Snelkoppeling die de installer bij "automatisch starten" in de map Opstarten zet
-    return QStandardPaths::writableLocation(QStandardPaths::ApplicationsLocation) + QStringLiteral("/Startup/Kijkluister.lnk");
+    // Snelkoppeling die de installer bij "automatisch starten" in de map Opstarten zet (tot 4.35 met de oude naam)
+    const QString dir = QStandardPaths::writableLocation(QStandardPaths::ApplicationsLocation) + QStringLiteral("/Startup/");
+    return {dir + QStringLiteral("Mirasono.lnk"), dir + QStringLiteral("Kijkluister.lnk")};
+}
+
+bool hasStartupShortcut()
+{
+    for (const QString &link : startupShortcuts()) {
+        if (QFile::exists(link)) {
+            return true;
+        }
+    }
+    return false;
 }
 
 QString desktopDir()
@@ -183,7 +194,7 @@ bool SystemTools::autostart() const
 {
 #ifdef Q_OS_WIN
     QSettings run(runKey, QSettings::NativeFormat);
-    return run.contains(runName) || QFile::exists(startupShortcut());
+    return run.contains(runName) || hasStartupShortcut();
 #else
     return false;
 #endif
@@ -194,7 +205,9 @@ void SystemTools::setAutostart(bool on)
 #ifdef Q_OS_WIN
     QSettings run(runKey, QSettings::NativeFormat);
     // Eén manier tegelijk: de snelkoppeling van de installer gaat weg, de registerwaarde blijft over
-    QFile::remove(startupShortcut());
+    for (const QString &link : startupShortcuts()) {
+        QFile::remove(link);
+    }
     if (on) {
         run.setValue(runName, QStringLiteral("\"%1\" --autostart")
                                   .arg(QDir::toNativeSeparators(QCoreApplication::applicationFilePath())));
@@ -258,13 +271,13 @@ bool SystemTools::setAudioOutput(const QString &id)
 QString SystemTools::shareLog() const
 {
     const QString stamp = QDateTime::currentDateTime().toString(QStringLiteral("yyyy-MM-dd HH.mm"));
-    const QString target = desktopDir() + QStringLiteral("/Kijkluister-log ") + stamp + QStringLiteral(".txt");
+    const QString target = desktopDir() + QStringLiteral("/Mirasono-log ") + stamp + QStringLiteral(".txt");
     QFile out(target);
     if (!out.open(QIODevice::WriteOnly | QIODevice::Text)) {
         return {};
     }
     QString info;
-    info += QStringLiteral("Kijkluister %1\n").arg(QStringLiteral(KIJKLUISTER_VERSION));
+    info += QStringLiteral("Mirasono %1\n").arg(QStringLiteral(KIJKLUISTER_VERSION));
     info += QStringLiteral("Windows: %1 (%2)\n").arg(QSysInfo::prettyProductName(), QSysInfo::currentCpuArchitecture());
     info += QStringLiteral("Qt: %1\n").arg(QString::fromLatin1(qVersion()));
     for (QScreen *s : QGuiApplication::screens()) {
@@ -295,7 +308,7 @@ QString SystemTools::makeBackup() const
 {
     QSettings(appSettingsFile(), QSettings::IniFormat).sync();
     const QString stamp = QDateTime::currentDateTime().toString(QStringLiteral("yyyy-MM-dd HH.mm"));
-    const QString target = desktopDir() + QStringLiteral("/Kijkluister-backup ") + stamp + QStringLiteral(".ini");
+    const QString target = desktopDir() + QStringLiteral("/Mirasono-backup ") + stamp + QStringLiteral(".ini");
     QFile::remove(target);
     if (!QFile::copy(appSettingsFile(), target)) {
         qWarning() << "Backup failed" << target;
@@ -311,7 +324,7 @@ QString SystemTools::makeBackup() const
 QStringList SystemTools::backups() const
 {
     QDir dir(desktopDir());
-    return dir.entryList({QStringLiteral("Kijkluister-backup*.ini")}, QDir::Files, QDir::Time);
+    return dir.entryList({QStringLiteral("Mirasono-backup*.ini"), QStringLiteral("Kijkluister-backup*.ini")}, QDir::Files, QDir::Time);
 }
 
 bool SystemTools::restoreBackup(const QString &fileName)
@@ -370,13 +383,13 @@ bool SystemTools::selfTestBackup()
 
 QString SystemTools::makeSafeBackup(const QString &password) const
 {
-    const QString name = QStringLiteral("Kijkluister-backup %1.kijkluister").arg(QDateTime::currentDateTime().toString(QStringLiteral("yyyy-MM-dd HH.mm")));
+    const QString name = QStringLiteral("Mirasono-backup %1.mirasono").arg(QDateTime::currentDateTime().toString(QStringLiteral("yyyy-MM-dd HH.mm")));
     return AutoBackup::makePortable(appDataDir(), desktopDir() + QLatin1Char('/') + name, password) ? name : QString();
 }
 
 QStringList SystemTools::safeBackups() const
 {
-    return QDir(desktopDir()).entryList({QStringLiteral("*.kijkluister")}, QDir::Files, QDir::Time);
+    return QDir(desktopDir()).entryList({QStringLiteral("*.mirasono"), QStringLiteral("*.kijkluister")}, QDir::Files, QDir::Time);
 }
 
 QString SystemTools::restoreSafeBackup(const QString &file, const QString &password)

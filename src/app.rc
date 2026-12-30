@@ -1,2 +1,19 @@
 // Programmapictogram voor Verkenner, startmenu en taakbalk
-IDI_ICON1 ICON "../assets/kijkluister.ico"
+IDI_ICON1 ICON "../assets/mirasono.ico"
+
+// Naam in Taakbeheer, volumemixer en bij Opstarten
+1 VERSIONINFO
+BEGIN
+  BLOCK "StringFileInfo"
+  BEGIN
+    BLOCK "040904B0"
+    BEGIN
+      VALUE "FileDescription", "Mirasono"
+      VALUE "ProductName", "Mirasono"
+    END
+  END
+  BLOCK "VarFileInfo"
+  BEGIN
+    VALUE "Translation", 0x409, 1200
+  END
+END

@@ -103,7 +103,7 @@ void Cec::start()
     // -t p: afspeelapparaat, -o: naam op de tv, -d 8: knoppen staan in de debug-uitvoer
     setStatus(tr("Zoeken naar de CEC-adapter…"), true);
     qInfo() << "CEC: starting" << clientPath();
-    m_process->start(clientPath(), {QStringLiteral("-t"), QStringLiteral("p"), QStringLiteral("-o"), QStringLiteral("Kijkluister"),
+    m_process->start(clientPath(), {QStringLiteral("-t"), QStringLiteral("p"), QStringLiteral("-o"), QStringLiteral("Mirasono"),
                                     QStringLiteral("-d"), QStringLiteral("8")});
 }
 
@@ -251,7 +251,7 @@ void Cec::install()
                 setStatus(tr("Installeren van libCEC is geannuleerd."));
                 return;
             }
-            setStatus(tr("Volg de stappen van de installer. Daarna verbindt Kijkluister vanzelf."), false);
+            setStatus(tr("Volg de stappen van de installer. Daarna verbindt Mirasono vanzelf."), false);
             // Na afloop van de installer opnieuw proberen
             auto *poll = new QTimer(this);
             poll->setInterval(3000);
