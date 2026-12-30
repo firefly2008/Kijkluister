@@ -1,5 +1,19 @@
 [
   {
+    "version": "4.34.0",
+    "date": "2026-12-30",
+    "notes": [
+      "Tv-gidsen voor heel Europa: heb je zenders uit een ander Europees land, dan haalt Kijkluister de gids van dat land er vanzelf bij",
+      "Zelf landen aan- of uitzetten: Live tv → Zenders beheren → Tv-gidsen per land",
+      "Grote tv-gidsen worden veel sneller ingelezen"
+    ],
+    "notes_en": [
+      "TV guides for all of Europe: if you have channels from another European country, Kijkluister adds that country's guide automatically",
+      "Switch countries on or off yourself: Live TV → Manage channels → TV guides by country",
+      "Large TV guides load much faster"
+    ]
+  },
+  {
     "version": "4.33.0",
     "date": "2026-12-30",
     "notes": [

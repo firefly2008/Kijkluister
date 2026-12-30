@@ -98,6 +98,7 @@ IptvModel::IptvModel(const QString &dataDir, QObject *parent)
             reloadEpg();
         }
     });
+    countCountries();
     // Gids uit het geheugen van de vorige keer; is die ouder dan 6 uur, opnieuw ophalen
     if (!loadEpgCache() && !m_all.isEmpty()) {
         QMetaObject::invokeMethod(this, &IptvModel::reloadEpg, Qt::QueuedConnection);
@@ -643,6 +644,7 @@ void IptvModel::finishLoading()
     if (fresh) {
         m_all = m_loading;
         registerOptions();
+        countCountries();
         saveCache();
         m_loadingEpgUrls.removeDuplicates();
         m_epgUrls = m_loadingEpgUrls;

@@ -43,6 +43,7 @@ FocusScope {
     readonly property alias categories: categoryPanel   // test
     readonly property alias testPanel: channelTestPanel // test
     readonly property alias editor: channelEditor       // test
+    readonly property alias countryGuides: guideCountries   // test
     // Gids van de zender die nu speelt; ververst als er nieuwe gidsgegevens zijn
     readonly property var nowNext: (iptv.epgRevision, epgClock.tick, playingRow >= 0 ? iptv.nowNext(playingRow) : ({}))
     // De speler bestaat alleen tijdens het kijken (snellere start, decoder weer vrij)
@@ -358,6 +359,7 @@ FocusScope {
             { label: channelTest.running ? qsTr("Zenders testen (bezig: %1 van %2)").arg(channelTest.done).arg(channelTest.total)
                                          : qsTr("Zenders testen") + (off > 0 ? "  ·  " + off + qsTr(" uitgezet") : ""), action: "manage-test" },
             { label: qsTr("Categorieën beheren") + (hidden > 0 ? "  ·  " + hidden + qsTr(" verborgen") : ""), action: "manage-groups" },
+            { label: qsTr("Tv-gidsen per land"), action: "manage-countries" },
             { label: qsTr("Beste kwaliteit bovenaan: ") + (iptv.bestFirst ? qsTr("aan") : qsTr("uit")), action: "manage-best" })
         list.push({ label: qsTr("Zenders en gids opnieuw ophalen"), action: "manage-reload" }, { label: qsTr("Terug"), action: "" })
         tvMenu.open(qsTr("Zenders beheren"), list, manageButton,
@@ -379,6 +381,7 @@ FocusScope {
         if (action === "manage-test") channelTestPanel.open(menuGroup || iptv.group)
         else if (action === "manage-groups") categoryPanel.open()
         else if (action === "manage-sources") sources.open()
+        else if (action === "manage-countries") guideCountries.open()
         else if (action === "manage-reload") iptv.reload()
         else if (action === "manage-best") {
             iptv.bestFirst = !iptv.bestFirst
@@ -2233,6 +2236,11 @@ FocusScope {
         onNotify: (text) => tv.toast(text)
         // Na bewerken kan de zender in een andere categorie of op een andere plaats staan
         onEdited: (url) => { if (!tv.playing) { const row = iptv.rowOf(url); grid.currentIndex = row >= 0 ? row : Math.min(Math.max(0, grid.currentIndex), iptv.count - 1) } }
+    }
+
+    GuideCountries {
+        id: guideCountries
+        onClosed: (message) => { grid.forceActiveFocus(); if (message !== "") tv.toast(message) }
     }
 
     IptvSources {

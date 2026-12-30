@@ -129,17 +129,31 @@ inline QByteArray gunzip(const QByteArray &data)
 }
 
 // XMLTV-tijd: "20261113120000 +0100"
-inline qint64 xmltvTime(const QString &value)
+inline qint64 xmltvTime(QStringView value)
 {
-    QDateTime time = QDateTime::fromString(value.left(14), QStringLiteral("yyyyMMddHHmmss"));
-    time.setTimeZone(QTimeZone::UTC);
-    const QString zone = value.mid(14).trimmed();
-    if (zone.size() == 5) {
-        const int sign = zone.startsWith(QLatin1Char('-')) ? -1 : 1;
-        const int offset = sign * (zone.mid(1, 2).toInt() * 3600 + zone.mid(3, 2).toInt() * 60);
-        return time.toSecsSinceEpoch() - offset;
+    // Met de hand, want bij gidsen van heel Europa zijn dit drie miljoen tijden
+    int digits[14];
+    if (value.size() < 14) {
+        return 0;
     }
-    return time.toSecsSinceEpoch();
+    for (int i = 0; i < 14; ++i) {
+        digits[i] = value.at(i).unicode() - u'0';
+        if (digits[i] < 0 || digits[i] > 9) {
+            return 0;
+        }
+    }
+    const auto two = [&digits](int i) { return digits[i] * 10 + digits[i + 1]; };
+    const QDate date(two(0) * 100 + two(2), two(4), two(6));
+    if (!date.isValid()) {
+        return 0;
+    }
+    const qint64 time = (date.toJulianDay() - 2440588) * 86400LL + two(8) * 3600 + two(10) * 60 + two(12);
+    const QStringView zone = value.mid(14).trimmed();
+    if (zone.size() == 5) {
+        const int sign = zone.startsWith(u'-') ? -1 : 1;
+        return time - sign * (zone.mid(1, 2).toInt() * 3600 + zone.mid(3, 2).toInt() * 60);
+    }
+    return time;
 }
 
 // Zendernaam vergelijkbaar maken tussen zenderlijst en gids:
@@ -149,11 +163,13 @@ inline QString guideName(const QString &name)
     QString s = name.normalized(QString::NormalizationForm_D).toLower();
     static const QRegularExpression marks(QStringLiteral("[\\x{0300}-\\x{036f}]"));
     s.remove(marks);
-    static const QRegularExpression prefix(QStringLiteral("^\\s*[a-z]{2,3}\\s*[:|]\\s*"));
+    static const QRegularExpression prefix(QStringLiteral("^\\s*(?:[|\\[(┃▎]*\\s*(?:ex-?yu|[a-z]{2,3})\\s*[:|\\])┃▎•]|[a-z]{2}\\s+[-–]\\s)\\s*"));
     static const QRegularExpression brackets(QStringLiteral("[\\[(][^\\])]*[\\])]"));
     static const QRegularExpression country(QStringLiteral("\\.(nl|be|uk|de|fr)$"));
-    static const QRegularExpression noise(QStringLiteral("\\b(u?hd|fhd|sd|4k|uhd|hevc|h265|backup|tv)\\b"));
-    static const QRegularExpression other(QStringLiteral("[^a-z0-9+]"));
+    // "TV 2" is een andere zender dan "2", dus tv voor een cijfer blijft staan
+    static const QRegularExpression noise(QStringLiteral("\\b(u?hd|fhd|sd|4k|uhd|hevc|h26[45]|1080p|720p|50fps|raw|vip|backup|tv(?!\\s*\\d))\\b"));
+    // Letters uit elk schrift (Grieks, Cyrillisch) tellen mee, sierletters als ᴴᴰ niet
+    static const QRegularExpression other(QStringLiteral("[^\\p{Ll}\\p{Lo}0-9+]|[\\x{1d00}-\\x{1d2b}]"));
     s.remove(prefix);
     s.remove(brackets);
     s = s.trimmed();
@@ -161,6 +177,10 @@ inline QString guideName(const QString &name)
     s.replace(QLatin1Char('&'), QStringLiteral(" en "));
     s.remove(noise);
     s.remove(other);
+    // Letters die geen accent zijn maar door aanbieders vaak zo geschreven worden
+    s.replace(QChar(0x0142), QLatin1Char('l')).replace(QChar(0x00f8), QLatin1Char('o')).replace(QChar(0x0111), QLatin1Char('d')).replace(QChar(0x00f0), QLatin1Char('d'))
+        .replace(QChar(0x0131), QLatin1Char('i')).replace(QChar(0x00df), QStringLiteral("ss")).replace(QChar(0x00e6), QStringLiteral("ae"))
+        .replace(QChar(0x00fe), QStringLiteral("th"));
     return s.isEmpty() ? name.toLower() : s;
 }
 
