@@ -104,8 +104,13 @@ void readProgramme(QByteArrayView item, QString &title, QString &description, QS
             }
         } else if (reader.name() == QLatin1String("desc") && description.isEmpty()) {
             description = reader.readElementText().trimmed();
-        } else if (reader.name() == QLatin1String("category") && category.isEmpty()) {
-            category = reader.readElementText().trimmed();
+        } else if (reader.name() == QLatin1String("category")) {
+            // Meestal telt de eerste; staat er ook "film" bij, dan die (4.33, films op tv)
+            const QString text = reader.readElementText().trimmed();
+            if (category.isEmpty() || text.compare(QLatin1String("film"), Qt::CaseInsensitive) == 0
+                || text.compare(QLatin1String("movie"), Qt::CaseInsensitive) == 0) {
+                category = text;
+            }
         }
     }
 }

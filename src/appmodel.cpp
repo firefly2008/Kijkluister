@@ -412,6 +412,9 @@ QVariant AppModel::data(const QModelIndex &index, int role) const
         if (app.path == QLatin1String("bigscreen:teletext")) {
             return QStringLiteral("glyph:") + QChar(0xE8A1);   // pagina met tekst
         }
+        if (app.path == QLatin1String("bigscreen:tvfilms")) {
+            return QStringLiteral("glyph:") + QChar(0xE8B2);   // filmklapper
+        }
         if (app.path == QLatin1String(kYoutubeFree)) {
             return QStringLiteral("glyph:") + QChar(0xE714);   // video
         }
@@ -460,6 +463,7 @@ QList<QPair<QString, QString>> AppModel::builtinNames()
         {tr("Schilderij"), QStringLiteral("bigscreen:frame")},
         {tr("Mijn muziek"), QStringLiteral("bigscreen:music")},
         {tr("Teletekst"), QStringLiteral("bigscreen:teletext")},
+        {tr("Films op tv"), QStringLiteral("bigscreen:tvfilms")},
     };
 }
 
@@ -589,6 +593,9 @@ QColor AppModel::accentFor(const App &app) const
     }
     if (app.path == QLatin1String("bigscreen:teletext")) {
         return QColor(QStringLiteral("#c62828"));   // rood
+    }
+    if (app.path == QLatin1String("bigscreen:tvfilms")) {
+        return QColor(QStringLiteral("#6a1b9a"));   // paars
     }
     if (app.path == QLatin1String(kYoutubeFree)) {
         return QColor(QStringLiteral("#b71c1c"));   // donkerrood
@@ -799,11 +806,14 @@ void AppModel::applyOrder(QList<App> &tiles) const
     const int frame = order.indexOf(QStringLiteral("bigscreen:frame"));
     // Nieuwe tegel met gratis kanalen: direct na YouTube
     const int youtube = order.indexOf(webDefaultUrl(QStringLiteral("YouTube")));
-    auto rank = [&order, frame, youtube](const QString &path) -> double {
+    const int liveTv = order.indexOf(QStringLiteral("bigscreen:iptv"));
+    auto rank = [&order, frame, youtube, liveTv](const QString &path) -> double {
         const int i = order.indexOf(path);
         if (i >= 0) return i;
         if (path == QLatin1String("bigscreen:resume") && frame >= 0) return frame + 0.5;
         if (path == QLatin1String(kYoutubeFree) && youtube >= 0) return youtube + 0.5;
+        // Films op tv (4.33): direct na Live tv
+        if (path == QLatin1String("bigscreen:tvfilms") && liveTv >= 0) return liveTv + 0.5;
         // Directe tegels: achter de gewone tegel van de dienst
         const qsizetype base = order.indexOf(directBase(path));
         if (base >= 0) return base + 0.5;

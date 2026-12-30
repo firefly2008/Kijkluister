@@ -110,6 +110,8 @@ QtObject {
                 { label: qsTr("Ondertitels, grootte: ") + subLabel("size", playback.subSize), action: "sub-size" },
                 { label: qsTr("Ondertitels, kleur: ") + subLabel("color", playback.subColor), action: "sub-color" },
                 { label: qsTr("Ondertitels, achtergrond: ") + subLabel("background", playback.subBackground), action: "sub-background" },
+                { label: qsTr("Nederlandse ondertiteling vanzelf aan bij anderstalige films: ") + onOff(playback.dutchSubtitles), action: "sub-dutch" },
+                { label: qsTr("Geluid uit = ondertitels aan: ") + onOff(playback.muteSubtitles), action: "sub-mute" },
                 { label: qsTr("Nederlandse ondertitels ophalen: ") + (!subtitleFinder.enabled ? qsTr("uit") : apiKeys.openSubtitlesKey === "" ? qsTr("sleutel nodig") : qsTr("aan")), action: "sub-find" },
                 { label: qsTr("Reclame overslaan in opnames: ") + skipLabel(adSkip.mode), action: "ad-skip" },
                 { label: qsTr("Intro overslaan bij series: ") + skipLabel(introSkip.mode), action: "intro-skip" },
@@ -172,7 +174,7 @@ QtObject {
         "audio": "speaker soundbar koptelefoon luidspreker uitgang sound output", "night-volume": "geluid zacht hard loud sound", "remote": "mobiel app qr phone", "cast": "chromecast airplay telefoon phone",
         "watch-devices": "tablet laptop stream", "sync": "onedrive nas gelijk", "cec": "hdmi remote", "esc-mode": "terug knop home back", "mouse-mode": "cursor pijl mouse pointer",
         "windows": "netwerk internet beeldscherm network display", "loudness": "geluid stem stemmen reclame normaliseren sound voice", "match-rate": "hz hertz schokken haperen refresh rate",
-        "sub-size": "ondertiteling groot klein letters subtitles", "sub-color": "ondertiteling kleur subtitles colour", "sub-background": "ondertiteling zwart rand subtitles", "sub-find": "ondertiteling opensubtitles zoeken subtitles",
+        "sub-size": "ondertiteling groot klein letters subtitles", "sub-color": "ondertiteling kleur subtitles colour", "sub-background": "ondertiteling zwart rand subtitles", "sub-dutch": "ondertiteling engels taal standaard automatisch subtitles english default", "sub-mute": "ondertiteling dempen mute stil geluid uit subtitles muted", "sub-find": "ondertiteling opensubtitles zoeken subtitles",
         "ad-skip": "commercials blok ads", "intro-skip": "begintune aflevering", "speed-recording": "sneller langzamer tempo afspeelsnelheid speed", "speed-podcast": "sneller langzamer tempo afspeelsnelheid speed",
         "info-seconds": "balk tijd zapbalk osd", "live-buffer": "hapert vastlopen stotteren haperende stutter", "reserve": "storing uitval backup zender", "live-services": "storing uitval ziggo nlziet npo",
         "margin-before": "opname marge eerder record", "margin-after": "opname uitloop later record", "series-list": "opname serie record", "cleanup-settings": "schijf ruimte vol wissen disk space",
@@ -782,6 +784,14 @@ QtObject {
         "sub-size": function(action) { nextSub("size", playback.subSize) },
         "sub-color": function(action) { nextSub("color", playback.subColor) },
         "sub-background": function(action) { nextSub("background", playback.subBackground) },
+        "sub-dutch": function(action) {
+            playback.dutchSubtitles = !playback.dutchSubtitles
+            openMoreMenu()
+        },
+        "sub-mute": function(action) {
+            playback.muteSubtitles = !playback.muteSubtitles
+            openMoreMenu()
+        },
         "sub-find": function(action) {
             // Zonder sleutel werkt het niet: dan meteen naar het invullen
             if (subtitleFinder.enabled && apiKeys.openSubtitlesKey === "") {

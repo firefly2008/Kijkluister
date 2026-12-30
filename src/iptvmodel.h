@@ -200,6 +200,9 @@ public:
     // delta = plaatsen omhoog (-) of omlaag (+), 0 = helemaal bovenaan; skipHidden: verborgen categorieën tellen niet mee
     Q_INVOKABLE void moveGroup(const QString &name, int delta, bool skipHidden = false);
     // "ES | LALIGA VIP" -> "ES"; leeg = geen voorvoegsel
+    // 4.33, voor filmguide.cpp: [{ title, year, startSecs, stopSecs, start, stop, channel, url, logo, web, overview, sure }]
+    QVariantList filmBroadcasts() const;
+    static bool selfTestFilms();
     Q_INVOKABLE static QString groupPrefix(const QString &group);
     Q_INVOKABLE QStringList groupsWithPrefix(const QString &prefix) const;
 
@@ -341,6 +344,7 @@ private:
     static void sortAndTrim(EpgData &data);
     static bool sameChannel(const Channel &a, const Channel &b);
     void registerOptions() const;
+    static int filmKind(const QString &category, const QString &description, int minutes, bool filmChannel, QString &title, int &year);
     static QString countryOf(const QString &name, const QString &epgId);
     static const QString &versionKey(const Channel &c);
     bool offered(const Channel &c) const;      // niet uitgezet en niet in een verborgen categorie

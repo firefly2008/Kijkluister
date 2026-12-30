@@ -174,8 +174,61 @@ FocusScope {
         const sub = p.sub ? trackNames(player.subtitleTracks).indexOf(p.sub) : -1
         if (sub !== player.activeSubtitleTrack) player.activeSubtitleTrack = sub
         console.info("IPTV tracks: audio", player.audioTracks.length, "subtitles", player.subtitleTracks.length, "chosen", audio, sub)
+        if (quietWith === "track") quietWith = ""     // opnieuw geladen: opnieuw kiezen
+        Qt.callLater(applyQuiet)
+    }
+    // --- 4.33: geluid uit = ondertitels aan, en bij geluid weer zoals het was (Playback.quiet) ---
+    // Alleen voor nu: de voorkeur van de zender verandert niet
+    property string quietWith: ""      // "track", "ttx" of "" = niets aangezet
+    property int quietTrack: -1        // door ons gekozen spoor
+    property int quietBefore: -1       // wat er daarvoor stond
+    property bool quietTtx: false      // 888 meenemen bij het starten
+    property var no888: ({})           // zenders waar al vergeefs naar 888 gezocht is
+    readonly property bool ttxShown: ttxUrl !== "" && !(quietWith === "ttx" && !playback.quiet)
+    function resetQuiet() {
+        quietWith = ""
+        quietTtx = false
+    }
+    function applyQuiet() {
+        if (!playing || !player) return
+        if (!playback.quiet) {
+            // Loopt 888 mee, dan alleen de tekst weg (ttxShown): opnieuw verbinden zou het beeld onderbreken
+            if (quietWith === "track" && player.activeSubtitleTrack === quietTrack) player.activeSubtitleTrack = quietBefore
+            if (quietWith !== "") console.info("Quiet: sound back, subtitles off")
+            if (quietWith === "track") quietWith = ""
+            return
+        }
+        if (!tracksApplied || ttxUrl !== "" || quietWith !== "") return
+        const count = player.subtitleTracks.length
+        // 888 gaat voor: ondertitels die een zender als plaatje meestuurt kan de speler niet tonen
+        if (count > 0 && !tsMode && !replayMode && recorder.available && !no888[channel.url]
+                && !(recorder.recording && recorder.url === channel.url)) {
+            console.info("Quiet: sound off, trying 888")
+            quietWith = "ttx"
+            quietTtx = true
+            startLive(300)
+            return
+        }
+        const track = playback.muteTrack(trackNames(player.subtitleTracks), player.activeSubtitleTrack)
+        console.info("Quiet: sound off, subtitle track", track, "of", count)
+        if (track >= 0) {
+            quietBefore = player.activeSubtitleTrack
+            quietTrack = track
+            quietWith = "track"
+            player.activeSubtitleTrack = track
+        }
+    }
+    Connections {
+        target: playback
+        function onQuietChanged() { tv.applyQuiet() }
     }
     function setTeletext(on) {
+        if (on && ttxUrl !== "") {     // loopt al mee door "geluid uit": alleen tonen en onthouden
+            setTrackPref("ttx", true)
+            resetQuiet()
+            return
+        }
+        resetQuiet()
         if (on && (tsMode || replayMode)) {
             toast(qsTr("888 werkt alleen bij live kijken"))
             return
@@ -205,7 +258,7 @@ FocusScope {
     // Live beginnen: met 888 als dat voor deze zender aan staat, anders rechtstreeks
     function startLive(delay) {
         stopTeletext()
-        if (!trackPrefs().ttx || !recorder.available || (recorder.recording && recorder.url === channel.url) || !player) {
+        if (!(trackPrefs().ttx || quietTtx) || !recorder.available || (recorder.recording && recorder.url === channel.url) || !player) {
             startPlayback(delay)
             return
         }
@@ -229,7 +282,10 @@ FocusScope {
         function onUnavailable(url, reason) {
             if (!tv.playing || url !== tv.channel.url) return
             tv.stopTeletext()
-            if (reason === "none") {
+            if (tv.quietTtx) {
+                tv.no888[url] = true
+                tv.resetQuiet()
+            } else if (reason === "none") {
                 tv.setTrackPref("ttx", false)
                 tv.toast(qsTr("Deze zender heeft geen 888"))
             }
@@ -247,8 +303,8 @@ FocusScope {
         add(iptv.archiveDays(home.url) > 0 ? qsTr("Tv-gids en terugkijken") : qsTr("Tv-gids"), "guide")
         const subs = player.subtitleTracks.length, active = player.activeSubtitleTrack
         if (subs > 0) add(qsTr("Ondertitels: ") + (active >= 0 ? trackName(player.subtitleTracks[active], active) : qsTr("uit")), "subs")
-        add(qsTr("Teletekst 888: ") + (ttxUrl !== "" ? qsTr("aan") : qsTr("uit")), "ttx")
-        if (ttxUrl !== "") add(qsTr("888 eerder of later tonen: ") + (teletext.delayMs / 1000).toFixed(1).replace(".", Qt.locale().decimalPoint) + " s", "ttxdelay")
+        add(qsTr("Teletekst 888: ") + (ttxShown ? qsTr("aan") : qsTr("uit")), "ttx")
+        if (ttxShown) add(qsTr("888 eerder of later tonen: ") + (teletext.delayMs / 1000).toFixed(1).replace(".", Qt.locale().decimalPoint) + " s", "ttxdelay")
         add(qsTr("NOS Teletekst"), "nosttx")
         if (player.audioTracks.length > 1) add(qsTr("Audiotaal: ") + trackName(player.audioTracks[player.activeAudioTrack], player.activeAudioTrack), "audio")
         add(iptv.isFavoriteUrl(home.url) ? qsTr("Uit Favorieten halen") : qsTr("Toevoegen aan Favorieten"), "fav")
@@ -378,7 +434,7 @@ FocusScope {
         else if (action === "home") play(playingRow)
         else if (action === "reserve") { tried = []; tryReserve(qsTr("Reservezender")) }
         else if (action === "nosttx") teletextRequested(playerView)
-        else if (action === "ttx") setTeletext(ttxUrl === "")
+        else if (action === "ttx") setTeletext(!ttxShown)
         else if (action === "ttxdelay") {
             tvMenu.open(qsTr("888 eerder of later tonen"), [0, 500, 900, 1500, 2000, 3000, 4000, 6000].map(ms => (
                 { label: (ms === teletext.delayMs ? "✓  " : "") + qsTr("%1 seconden wachten").arg((ms / 1000).toFixed(1).replace(".", Qt.locale().decimalPoint)), action: "ttxdelay:" + ms })), playerView)
@@ -720,6 +776,7 @@ FocusScope {
         }
         const wasPlaying = (playing && player !== null && String(player.source) !== "") || tsMode || ttxUrl !== ""
         stopTeletext()
+        resetQuiet()
         resetReplay()
         if (tsMode) {
             tsStartTimer.stop(); tsRetry.stop(); timeShift.stop()
@@ -803,6 +860,8 @@ FocusScope {
         if (ttxUrl !== "") {
             // De doorgifte met 888 hapert: gewoon rechtstreeks verder
             console.warn("Teletext: player error, back to direct")
+            if (quietTtx) no888[channel.url] = true
+            resetQuiet()
             stopTeletext()
             startPlayback(800)
             return
@@ -1033,6 +1092,7 @@ FocusScope {
             }
             if (recorder.recording && recorder.url === tv.channel.url && tv.ttxUrl !== "") {
                 tv.stopTeletext()      // één verbinding: de opname gaat voor
+                tv.resetQuiet()
             }
             const wanted = tv.sourceFor(tv.channel.url)
             if (String(tv.player.source) !== wanted) {
@@ -1750,7 +1810,7 @@ FocusScope {
 
         // 4.25: teletekst-ondertitels (888); TeletextDecoder levert veilige opmaak (kleur en regeleinden)
         Rectangle {
-            visible: teletext.text !== "" && tv.ttxRelay !== ""
+            visible: teletext.text !== "" && tv.ttxRelay !== "" && tv.ttxShown
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.bottom: parent.bottom
             anchors.bottomMargin: tv.unit * 7

@@ -3,6 +3,7 @@
 #include "adskip.h"
 #include "introskip.h"
 #include "mpcplayer.h"
+#include "playback.h"
 
 #include <QCursor>
 #include <QDateTime>
@@ -193,6 +194,32 @@ int stepVolume(int step, bool *mutedOut, int most = 100)
     return result;
 }
 
+// Het volume van nu (0-100), of -1 zonder geluidsapparaat
+int readVolume(bool *muted)
+{
+    int result = -1;
+    IMMDeviceEnumerator *enumerator = nullptr;
+    if (FAILED(CoCreateInstance(__uuidof(MMDeviceEnumerator), nullptr, CLSCTX_ALL, __uuidof(IMMDeviceEnumerator), reinterpret_cast<void **>(&enumerator)))) {
+        return -1;
+    }
+    IMMDevice *device = nullptr;
+    if (SUCCEEDED(enumerator->GetDefaultAudioEndpoint(eRender, eConsole, &device))) {
+        IAudioEndpointVolume *volume = nullptr;
+        if (SUCCEEDED(device->Activate(__uuidof(IAudioEndpointVolume), CLSCTX_ALL, nullptr, reinterpret_cast<void **>(&volume)))) {
+            float level = 0;
+            BOOL off = FALSE;
+            if (SUCCEEDED(volume->GetMasterVolumeLevelScalar(&level)) && SUCCEEDED(volume->GetMute(&off))) {
+                result = qRound(level * 100);
+                *muted = off;
+            }
+            volume->Release();
+        }
+        device->Release();
+    }
+    enumerator->Release();
+    return result;
+}
+
 // Harder dan toegestaan? Dan terug naar de grens. Geeft het niveau als er iets veranderde, anders -1
 int capVolume(int most)
 {
@@ -257,9 +284,29 @@ void HomeBridge::changeVolume(int step)
     const int level = stepVolume(step, &muted, m_maxVolume);
     if (level >= 0) {
         Q_EMIT volumeChanged(level, muted);
+        checkSound();
     }
 #else
     Q_UNUSED(step)
+#endif
+}
+
+void HomeBridge::checkSound()
+{
+#ifdef Q_OS_WIN
+    Playback *playback = Playback::instance();
+    MpcPlayer *mpc = MpcPlayer::instance();
+    if (!playback || !playback->muteSubtitles()) {
+        return;
+    }
+    if (!playback->watching() && !(mpc && mpc->running())) {
+        playback->setSoundOff(false);   // er speelt niets: bij de volgende film opnieuw meten
+        return;
+    }
+    bool muted = false;
+    if (const int level = readVolume(&muted); level >= 0) {
+        playback->setSoundOff(muted || level == 0);
+    }
 #endif
 }
 
@@ -330,6 +377,8 @@ HomeBridge::HomeBridge(QWindow *main, QObject *parent)
     });
     m_poll.setInterval(250);
     connect(&m_poll, &QTimer::timeout, this, &HomeBridge::poll);
+    connect(&m_soundCheck, &QTimer::timeout, this, &HomeBridge::checkSound);
+    m_soundCheck.start(1000);
     m_escHold.setSingleShot(true);
     m_escHold.setInterval(800);
     connect(&m_escHold, &QTimer::timeout, this, [this] {

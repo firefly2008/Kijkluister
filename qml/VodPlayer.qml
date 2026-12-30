@@ -46,6 +46,7 @@ FocusScope {
         cueShift = 0
         cueText = ""
         subAsked = false
+        quietWith = ""
         target = -1
         startAt = Math.max(0, seconds || 0) * 1000
         radioPlayer.stopPlayback()
@@ -129,6 +130,8 @@ FocusScope {
             const local = streamProxy.serve(address)
             if (local !== "") {
                 startAt = at > 5000 ? at : 0
+                if (cues.length === 0) subAsked = false   // de sporen worden opnieuw geladen
+                if (quietWith === "track") quietWith = ""
                 retryTimer.url = local
                 retryTimer.restart()
                 return
@@ -144,15 +147,63 @@ FocusScope {
     function isDutch(track) {
         return /^(dutch|nederlands|dut|nld|nl)\b/i.test(String(track.stringValue(MediaMetaData.Language) || ""))
     }
+    // 4.33: is de titel niet Nederlands gesproken, dan gaat zijn eigen Nederlandse ondertiteling vanzelf aan.
     // Vanzelf zoeken: alleen zonder Nederlandse ondertitels of Nederlands geluid
     function autoSubtitles() {
         if (subAsked || !player) return
         subAsked = true
+        const dutch = playback.dutchTrack(iptvScreen.trackNames(player.audioTracks), player.activeAudioTrack,
+                                          iptvScreen.trackNames(player.subtitleTracks), player.activeSubtitleTrack)
+        if (dutch >= 0) {
+            player.activeSubtitleTrack = dutch
+            console.info("Vod Dutch subtitles on, track", dutch)
+            return
+        }
         const has = list => { for (let i = 0; i < list.length; ++i) if (isDutch(list[i])) return true; return false }
         if (has(player.subtitleTracks) || has(player.audioTracks)) return
         const stored = subtitleFinder.storedOnline(subKey)
         if (stored !== "") useSubtitles(stored)
         else if (!item.adult && subtitleFinder.wantedOnline(subKey)) searchSubtitles()
+    }
+    // --- 4.33: geluid uit = ondertitels aan, en bij geluid weer zoals het was (Playback.quiet) ---
+    property string quietWith: ""      // "track", "cues", "search" of "" = niets aangezet
+    property int quietTrack: -1
+    property int quietBefore: -1
+    function applyQuiet() {
+        if (!isOpen || !player) return
+        if (!playback.quiet) {
+            if (quietWith === "track" && player.activeSubtitleTrack === quietTrack) player.activeSubtitleTrack = quietBefore
+            if (quietWith === "cues") {
+                cues = []
+                cueText = ""
+            }
+            if (quietWith !== "") console.info("Quiet: sound back, subtitles off")
+            quietWith = ""
+            return
+        }
+        if (!subAsked || quietWith !== "" || cues.length > 0) return
+        const names = iptvScreen.trackNames(player.subtitleTracks)
+        const track = playback.muteTrack(names, player.activeSubtitleTrack)
+        const ready = player.activeSubtitleTrack >= 0 && track < 0
+        console.info("Quiet: sound off, subtitle track", track, "of", names.length)
+        if (ready) return
+        const stored = track >= 0 && isDutch(player.subtitleTracks[track]) ? "" : subtitleFinder.storedOnline(subKey)
+        if (stored !== "") {
+            quietWith = "cues"
+            useSubtitles(stored)
+        } else if (track >= 0) {
+            quietBefore = player.activeSubtitleTrack
+            quietTrack = track
+            quietWith = "track"
+            player.activeSubtitleTrack = track
+        } else if (!item.adult && subtitleFinder.wantedOnline(subKey)) {
+            quietWith = "search"
+            searchSubtitles()
+        }
+    }
+    Connections {
+        target: playback
+        function onQuietChanged() { vp.applyQuiet() }
     }
     function searchSubtitles() {
         subtitleFinder.findOnline({ key: subKey, kind: item.kind, title: item.title, year: Number(item.year) || 0, tmdbId: item.tmdbId || 0,
@@ -167,6 +218,7 @@ FocusScope {
         target: subtitleFinder
         function onOnline(key, file) {
             if (!vp.isOpen || key !== vp.subKey) return
+            if (vp.quietWith === "search") vp.quietWith = file !== "" ? "cues" : ""
             if (file !== "") vp.useSubtitles(file)
             else if (vp.askedByHand) root.showToast(qsTr("Geen Nederlandse ondertitels gevonden"), 4000)
             vp.askedByHand = false
@@ -211,6 +263,7 @@ FocusScope {
     }
     function handleMenu(action) {
         if (!player) return
+        if (action.startsWith("online:") || action.startsWith("subs:")) quietWith = ""   // zelf gekozen: dat blijft zo
         if (action.startsWith("online:")) {
             if (action === "online:off") {
                 cues = []
@@ -309,6 +362,7 @@ FocusScope {
                             const fps = Number(metaData.value(MediaMetaData.VideoFrameRate) || 0)
                             if (displayMode.enabled() && fps > 0) displayMode.match(fps)
                             vp.autoSubtitles()
+                            vp.applyQuiet()
                         }
                     }
                 }

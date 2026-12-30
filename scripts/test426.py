@@ -4,6 +4,8 @@ Gebruik: python scripts/test426.py <ffmpeg> <map>
 Maakt in <map>:
   opnames/Testopname.mkv   programma tot 40 s, vier spotjes (10, 15, 10, 15 s), programma vanaf 90 s
   film/Testfilm.2020.1080p.mkv
+  film/Engels.2021.mkv     Engels gesproken, met Engelse (standaard) en Nederlandse ondertitels (4.33)
+  film/Nederlands.2021.mkv Nederlands gesproken, met dezelfde ondertitels
   aflevering.m4a           twee minuten hard geluid, voor de snelheid en het gelijke volume
 en luistert daarna op 127.0.0.1:18091 (feed, aflevering en de dienst /api/v1 zoals OpenSubtitles.com).
 """
@@ -37,6 +39,16 @@ def make(ffmpeg, folder):
         "-c:v", "libx264", "-preset", "ultrafast", "-g", "25", "-pix_fmt", "yuv420p", "-c:a", "aac", os.path.join(folder, "opnames", "Testopname.mkv"))
     run(ffmpeg, "-f", "lavfi", "-i", "testsrc2=size=320x180:rate=10", "-f", "lavfi", "-i", "sine=frequency=440", "-t", "20",
         "-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p", "-c:a", "aac", os.path.join(folder, "film", "Testfilm.2020.1080p.mkv"))
+    texts = {}
+    for code, line in (("eng", "English line"), ("dut", "Nederlandse regel")):
+        texts[code] = os.path.join(folder, code + ".srt")
+        with open(texts[code], "w", encoding="utf-8") as f:
+            f.write(f"1\n00:00:00,500 --> 00:00:58,000\n{line}\n")
+    for name, spoken in (("Engels.2021.mkv", "eng"), ("Nederlands.2021.mkv", "dut")):
+        run(ffmpeg, "-f", "lavfi", "-i", "testsrc2=size=320x180:rate=10", "-f", "lavfi", "-i", "sine=frequency=440", "-i", texts["eng"], "-i", texts["dut"], "-t", "60",
+            "-map", "0:v", "-map", "1:a", "-map", "2", "-map", "3", "-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p", "-c:a", "aac", "-c:s", "srt",
+            "-metadata:s:a:0", "language=" + spoken, "-metadata:s:s:0", "language=eng", "-metadata:s:s:1", "language=dut", "-disposition:s:0", "default",
+            os.path.join(folder, "film", name))
     run(ffmpeg, "-f", "lavfi", "-i", "sine=frequency=440:sample_rate=48000", "-t", "120", "-af", "volume=12dB",
         "-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart", os.path.join(folder, "aflevering.m4a"))
     subtitle = os.path.join(folder, "film", "Testfilm.2020.1080p.nl.srt")

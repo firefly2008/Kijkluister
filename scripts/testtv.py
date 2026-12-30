@@ -11,6 +11,7 @@
 /movie/..., /series/...   films en afleveringen van dat account, met spoelen; film 502 alleen met de User-Agent van VLC (4.27.1);
              501 breekt de eerste download halverwege af, 503 is een beveiligde mp4, 504 geeft een afspeellijst
 /uitval.m3u  zenders die niet werken (404), blijven hangen of eigen koppen vragen (#EXTVLCOPT)
+/films.m3u   filmzender en gewone zender, met een gids vol films en programma's die op films lijken (4.33)
 /tweede.m3u  een tweede aanbieder met dezelfde zenders, die wel werken
 /pixabay/    nagebootst antwoord van Pixabay (4.30)
 /muziek.txt  de map met muziekbestanden voor Mijn muziek (4.30)
@@ -240,6 +241,24 @@ def guide(base):
     return "\n".join(out + ["</tv>"]).encode()
 
 
+def film_guide():
+    """Nu, straks en morgen; de scores staan in teststreaming.py."""
+    now = datetime.datetime.now(datetime.timezone.utc).replace(second=0, microsecond=0)
+    # zender, begin in minuten vanaf nu, duur, titel, beschrijving, categorie
+    shows = [("f1", -30, 100, "Vuurproef", "", "Film"), ("f1", 70, 110, "De Laatste Vuurtoren Drama", "Een wachter en zijn licht.", ""),
+             ("f1", 180, 20, "Kort Verhaal", "", "Korte film"), ("f1", 24 * 60, 120, "Onbekende Parel", "Avontuur in de bergen.", ""),
+             ("f2", -10, 95, "Praten met Piet", "Gasten aan tafel.", ""), ("f2", 90, 130, "Vuurproef", "Een oude film.", ""),
+             ("f2", 240, 60, "Journaal", "Nieuws", "Nieuws")]
+    out = ['<?xml version="1.0" encoding="UTF-8"?>', "<tv>", '<channel id="f1"><display-name>Film Een</display-name></channel>',
+           '<channel id="f2"><display-name>Gewoon Twee</display-name></channel>']
+    for channel, begin, length, title, text, category in shows:
+        a = now + datetime.timedelta(minutes=begin)
+        b = a + datetime.timedelta(minutes=length)
+        out.append(f'<programme start="{a:%Y%m%d%H%M%S} +0000" stop="{b:%Y%m%d%H%M%S} +0000" channel="{channel}"><title>{title}</title><desc>{text}</desc>'
+                   + (f"<category>{category}</category>" if category else "") + "</programme>")
+    return "\n".join(out + ["</tv>"]).encode()
+
+
 class Handler(http.server.BaseHTTPRequestHandler):
     data = b""
     film = b""
@@ -374,6 +393,11 @@ class Handler(http.server.BaseHTTPRequestHandler):
             self.send_error(403)
         elif re.match(r"^/logo\d\.png$", path):
             self.reply(PNG, "image/png")
+        elif path == "/films.m3u":
+            self.reply("\n".join([f'#EXTM3U url-tvg="{base}/films.xml"', '#EXTINF:-1 tvg-id="f1" group-title="Films",Film Een', f"{base}/live/1.ts?film",
+                                  '#EXTINF:-1 tvg-id="f2" group-title="Films",Gewoon Twee', f"{base}/live/2.ts?film"]).encode(), "audio/x-mpegurl")
+        elif path == "/films.xml":
+            self.reply(film_guide(), "application/xml")
         elif path == "/tweede.m3u":
             self.reply("\n".join(["#EXTM3U",
                                   '#EXTINF:-1 group-title="Tweede",Uitvalzender HD', f"{base}/live/1.ts?tweede",
