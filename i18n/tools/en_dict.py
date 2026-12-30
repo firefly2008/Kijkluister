@@ -1591,4 +1591,5 @@ a(
 "Bevat zenders, profielen, tegels en instellingen, ook inloggegevens van je tv-aanbieder. Zonder wachtwoord kan iedereen die het bestand heeft ze lezen.","Contains channels, profiles, tiles and settings, including the login details of your TV provider. Without a password, anyone who has the file can read them.",
 "Na de pincode blijft alles %1 open","After the PIN everything stays open for %1",
 "Ongedaan maken","Undo",
+"Nederlandse ondertiteling vanzelf aan bij anderstalige films: ","Dutch subtitles on automatically for foreign-language movies: ",
 )

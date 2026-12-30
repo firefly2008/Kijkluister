@@ -4,9 +4,12 @@
 #include <QDebug>
 #include <QFile>
 #include <QLocale>
+#include <QRegularExpression>
 #include <QSaveFile>
 #include <QStringDecoder>
 #include <QStringEncoder>
+
+#include <algorithm>
 
 namespace {
 Playback *s_instance = nullptr;
@@ -42,6 +45,50 @@ bool Playback::loudness() const { return m_settings.value(QStringLiteral("playba
 void Playback::setLoudness(bool on) { set(QStringLiteral("playback/loudness"), on); }
 bool Playback::liveBuffer() const { return m_settings.value(QStringLiteral("playback/liveBuffer"), true).toBool(); }
 void Playback::setLiveBuffer(bool on) { set(QStringLiteral("playback/liveBuffer"), on); }
+bool Playback::dutchSubtitles() const { return m_settings.value(QStringLiteral("playback/dutchSubtitles"), true).toBool(); }
+void Playback::setDutchSubtitles(bool on) { set(QStringLiteral("playback/dutchSubtitles"), on); }
+
+// Namen zoals "S: Dutch [dut] (srt)", "Film.2020.nl.srt" of "Dutch (Volledig)"
+bool Playback::isDutchTrack(const QString &name)
+{
+    static const QRegularExpression code(QStringLiteral(R"(\[([a-z]{2,3})\]|\.([a-z]{2,3})\.(?:srt|ass|ssa|sub|vtt)\b)"), QRegularExpression::CaseInsensitiveOption);
+    static const QRegularExpression word(QStringLiteral(R"((?<![a-z])(dutch|nederlands|nederlandse|vlaams|flemish|dut|nld|nl)(?![a-z]))"), QRegularExpression::CaseInsensitiveOption);
+    // Een taalcode is zekerder dan een woord: dat kan ook in de titel van de film staan
+    if (const auto m = code.match(name); m.hasMatch()) {
+        const QString c = (m.captured(1) + m.captured(2)).toLower();
+        if (c != QLatin1String("und")) {
+            return c == QLatin1String("nl") || c == QLatin1String("nld") || c == QLatin1String("dut");
+        }
+    }
+    return word.match(name).hasMatch();
+}
+
+int Playback::dutchTrack(const QStringList &audio, int activeAudio, const QStringList &subtitles, int activeSubtitle) const
+{
+    if (!dutchSubtitles() || isDutchTrack(audio.value(std::max(0, activeAudio)))) {
+        return -1;
+    }
+    static const QRegularExpression partly(QStringLiteral("forced|geforceerd|signs|songs"), QRegularExpression::CaseInsensitiveOption);
+    static const QRegularExpression deaf(QStringLiteral(R"((?<![a-z])(sdh|cc|hearing|doven|slechthorenden)(?![a-z]))"), QRegularExpression::CaseInsensitiveOption);
+    int best = -1, bestScore = 0;
+    for (int i = 0; i < subtitles.size(); ++i) {
+        const QString &name = subtitles.at(i);
+        // "Forced" vertaalt alleen losse stukjes: dat is geen ondertiteling van de hele film
+        if (!isDutchTrack(name) || partly.match(name).hasMatch()) {
+            continue;
+        }
+        if (i == activeSubtitle) {
+            return -1;
+        }
+        const int score = deaf.match(name).hasMatch() ? 1 : 2;
+        if (score > bestScore) {
+            bestScore = score;
+            best = i;
+        }
+    }
+    return best;
+}
+
 void Playback::setPrivateViewing(bool on)
 {
     if (on != m_private) {
@@ -233,6 +280,17 @@ bool Playback::selfTest()
     const bool okWide = patchIni(wide(QStringLiteral("[Settings]\r\nTitel=é\r\n")), {{QStringLiteral("A"), QStringLiteral("1")}}) == wide(QStringLiteral("[Settings]\r\nA=1\r\nTitel=é\r\n"));
     const bool okEmpty = patchIni({}, {{QStringLiteral("A"), QStringLiteral("1")}}) == "[Settings]\r\nA=1\r\n";
     const bool okStyle = mpcSubtitleStyle().count(QLatin1Char(';')) == 33;
-    qInfo() << "Playback ini" << okPlain << okWide << okEmpty << okStyle;
-    return okPlain && okWide && okEmpty && okStyle;
+    // 4.33: welk ondertitelspoor gaat vanzelf aan (met de instelling aan, ongeacht wat er nu gekozen is)
+    const bool was = dutchSubtitles();
+    m_settings.setValue(QStringLiteral("playback/dutchSubtitles"), true);
+    const QString en = QStringLiteral("A: English [eng] (ac3)"), nl = QStringLiteral("A: Dutch [dut] (aac)");
+    const QStringList subs{QStringLiteral("S: English [eng] (srt)"), QStringLiteral("S: Dutch [dut] (srt, forced)"), QStringLiteral("S: Dutch SDH [dut] (srt)"), QStringLiteral("S: Dutch [dut] (srt)")};
+    const bool okTrack = dutchTrack({en}, 0, subs, 0) == 3 && dutchTrack({nl, en}, 0, subs, 0) == -1 && dutchTrack({nl, en}, 1, subs, -1) == 3
+                         && dutchTrack({en}, 0, subs, 3) == -1 && dutchTrack({en}, 0, subs.mid(0, 2), 0) == -1 && dutchTrack({}, -1, subs.mid(0, 3), 0) == 2
+                         && dutchTrack({en}, 0, {QStringLiteral("The.Dutch.2012.en.srt"), QStringLiteral("The.Dutch.2012.nl.srt")}, 0) == 1;
+    m_settings.setValue(QStringLiteral("playback/dutchSubtitles"), false);
+    const bool okOff = dutchTrack({en}, 0, subs, 0) == -1;
+    m_settings.setValue(QStringLiteral("playback/dutchSubtitles"), was);
+    qInfo() << "Playback ini" << okPlain << okWide << okEmpty << okStyle << okTrack << okOff;
+    return okPlain && okWide && okEmpty && okStyle && okTrack && okOff;
 }

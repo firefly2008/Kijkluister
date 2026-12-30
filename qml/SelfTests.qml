@@ -833,6 +833,14 @@ QtObject {
                 }
             })
             subtitleFinder.selfTestFind(video)
+        } else if (selfTest === "nieuw433") {
+            // 4.33: echt in MPC-HC. Engels gesproken: Nederlandse ondertiteling aan; Nederlands gesproken: zo laten.
+            // De uitkomst staat in de regels "MPC-HC: subtitles …" (scripts/rooktest.ps1)
+            library.play(selfTest426 + "/film/Engels.2021.mkv")
+            testStep.run(25000, () => {
+                library.play(selfTest426 + "/film/Nederlands.2021.mkv")
+                testStep.run(15000, () => { mpc.stop(); console.info("Dutch subtitles done") })
+            })
         } else if (selfTest === "podcastspeed") {
             // 4.26: podcast op dubbele snelheid; plek en duur in de tijd van de aflevering zelf
             playback.podcastSpeed = 2
@@ -1027,13 +1035,19 @@ QtObject {
                 root.openPicker("living", "Gratis video van Pixabay", root.menuFocus(), "golven & zee")
                 until(20, () => videoSearch.results.length > 0, () => {
                     const r = videoSearch.results, found = r.length === 1 && r[0].name === "Golven, zee, strand" && r[0].detail.indexOf("Noor") > 0
+                    // 4.33: er speelt al een andere video; de nieuwe moet meteen in beeld komen
+                    appModel.setSetting("livingVideo", selfTestTv + "/movie/u/w/503.mkv")
+                    appModel.setSetting("livingBackground", "video")
+                    until(20, () => livingBackground.videoRuns || !root.homeInFront, () => {
+                    const before = livingBackground.videoRuns
                     root.pickResult(0)
-                    until(30, () => root.livingScene === "video" && (livingBackground.videoRuns || !root.homeInFront), () => {
+                    until(30, () => root.livingScene === "video" && String(livingBackground.video).endsWith("pixabay-77.mp4") && (livingBackground.videoRuns || !root.homeInFront), () => {
                         console.info("Pixabay ok", refused === "false" && found && root.livingScene === "video" && !picker.visible && String(appModel.setting("livingVideo", "")).endsWith("/backgrounds/pixabay-77.mp4")
-                                     && String(appModel.setting("livingCredit", "")).indexOf("Noor") > 0 && (livingBackground.videoRuns || !root.homeInFront), refused, found, livingBackground.videoRuns, root.homeInFront)
+                                     && String(appModel.setting("livingCredit", "")).indexOf("Noor") > 0 && (livingBackground.videoRuns || !root.homeInFront), refused, found, before, livingBackground.videoRuns, root.homeInFront)
                         appModel.setSetting("livingBackground", "off")
                         apiKeys.setPixabayKey("")
                         songs()
+                    })
                     })
                 })
             })
@@ -1322,6 +1336,19 @@ QtObject {
                 vs.play(false)
                 until(20, () => running(1500), () => {
                     const started = running(1500) && player.duration > 80000 && player.player.subtitleTracks.length === 1 && player.player.audioTracks.length === 2
+                    // 4.33: Nederlands gesproken: geen ondertiteling; Engels gesproken: de Nederlandse vanzelf aan
+                    const quiet = player.player.activeSubtitleTrack
+                    player.player.activeAudioTrack = 1
+                    player.subAsked = false
+                    player.autoSubtitles()
+                    const shown = player.player.activeSubtitleTrack
+                    playback.dutchSubtitles = false
+                    player.player.activeSubtitleTrack = -1
+                    player.subAsked = false
+                    player.autoSubtitles()
+                    console.info("Vod Dutch ok", quiet === -1 && shown === 0 && player.player.activeSubtitleTrack === -1, quiet, shown, player.player.activeSubtitleTrack)
+                    playback.dutchSubtitles = true
+                    player.player.activeAudioTrack = 0
                     player.seek(30)
                     player.seek(30)
                     until(10, () => running(58000), () => {

@@ -30,8 +30,13 @@ MpcPlayer *s_instance = nullptr;
 // Stuurkanaal van MPC-HC (MpcApi.h): WM_COPYDATA met een opdracht en tekst
 constexpr unsigned long kApiConnect = 0x50000000;       // tekst: het venster van MPC-HC
 constexpr unsigned long kApiNowPlaying = 0x50000003;    // titel|maker|omschrijving|bestand|duur
+constexpr unsigned long kApiSubtitles = 0x50000004;     // namen met | ertussen, als laatste het gekozen nummer; -1 of -2: geen
+constexpr unsigned long kApiAudio = 0x50000005;         // idem, geluidssporen
 constexpr unsigned long kApiPosition = 0x50000007;      // seconden
 constexpr unsigned long kApiGetPosition = 0xA0003004;
+constexpr unsigned long kApiGetSubtitles = 0xA0003000;
+constexpr unsigned long kApiGetAudio = 0xA0003001;
+constexpr unsigned long kApiSetSubtitle = 0xA0002005;   // zet ondertitels ook aan als ze uit staan
 constexpr unsigned long kApiSetPosition = 0xA0002000;
 constexpr unsigned long kApiSetSpeed = 0xA0004008;       // 1.0 = gewoon
 
@@ -342,6 +347,8 @@ bool MpcPlayer::play(const QStringList &files, bool closeAtEnd, bool subtitlesCh
     m_api = 0;
     m_lastPosition = 0;
     m_speedFile.clear();
+    m_trackFile.clear();
+    m_tracks = Tracks::Idle;
     // 4.26: gelijk volume en uiterlijk van ondertitels (alleen in onze eigen MPC-HC)
     if (Playback *playback = Playback::instance(); playback && bundled()) {
         playback->applyToMpc(QFileInfo(exe).absolutePath() + QStringLiteral("/mpc-hc64.ini"));
@@ -462,6 +469,13 @@ void MpcPlayer::apiMessage(quintptr window, unsigned long command, const QString
         if (fields.size() >= 5) {
             QString file = fields.at(fields.size() - 2);
             file = QDir::fromNativeSeparators(file.replace(QChar(1), QLatin1Char('|')));
+            if (file != m_trackFile) {
+                m_trackFile = file;
+                m_tracks = Tracks::Idle;
+                if (Playback::instance() && Playback::instance()->dutchSubtitles()) {
+                    askTracks(file, 5);
+                }
+            }
             if (intro) {
                 intro->setFile(file);
             }
@@ -476,6 +490,14 @@ void MpcPlayer::apiMessage(quintptr window, unsigned long command, const QString
                 }
             }
         }
+    } else if (command == kApiSubtitles || command == kApiAudio) {
+        QString safe = text;
+        QStringList names = safe.replace(QStringLiteral("\\|"), QStringLiteral("\x01")).split(QLatin1Char('|'));
+        const int active = names.takeLast().toInt();
+        (command == kApiAudio ? m_audio : m_subtitles) = names;
+        (command == kApiAudio ? m_activeAudio : m_activeSubtitle) = names.isEmpty() ? -1 : active;
+        (command == kApiAudio ? m_hasAudio : m_hasSubtitles) = !names.isEmpty();
+        takeTracks();
     } else if (command == kApiPosition) {
         bool ok = false;
         const double seconds = text.toDouble(&ok);
@@ -489,6 +511,50 @@ void MpcPlayer::apiMessage(quintptr window, unsigned long command, const QString
             }
         }
     }
+}
+
+// De sporen opvragen; even wachten en zo nodig nog eens, want MPC-HC kent ze pas als alles geladen is
+void MpcPlayer::askTracks(const QString &file, int left)
+{
+    QTimer::singleShot(800, this, [this, file, left] {
+        if (file != m_trackFile || !m_api || (m_tracks == Tracks::Idle && left < 5)) {
+            return;   // ander bestand, of al klaar
+        }
+        if (left == 0) {
+            m_tracks = Tracks::Idle;
+            return;
+        }
+        if (left == 5) {
+            m_tracks = Tracks::Asked;
+        }
+        m_hasAudio = m_hasSubtitles = false;
+        sendApi(kApiGetAudio);
+        sendApi(kApiGetSubtitles);
+        askTracks(file, left - 1);
+    });
+}
+
+void MpcPlayer::takeTracks()
+{
+    const Playback *playback = Playback::instance();
+    if (m_tracks == Tracks::Idle || !m_hasAudio || !m_hasSubtitles || !playback) {
+        return;
+    }
+    const int track = playback->dutchTrack(m_audio, m_activeAudio, m_subtitles, m_activeSubtitle);
+    if (m_tracks == Tracks::Asked && track >= 0) {
+        m_hasAudio = m_hasSubtitles = false;
+        m_tracks = Tracks::Checking;   // bij de volgende vraag kijken of het gelukt is
+        qInfo() << "MPC-HC: Dutch subtitles on, track" << track << "of" << m_subtitles.size();
+        sendApi(kApiSetSubtitle, QString::number(track));
+        return;
+    }
+    const QString now = m_subtitles.value(m_activeSubtitle);
+    if (m_tracks == Tracks::Checking) {
+        qInfo() << "MPC-HC: subtitles switched ok" << Playback::isDutchTrack(now) << now;
+    } else {
+        qInfo() << "MPC-HC: subtitles left as they are" << now << "audio" << m_audio.value(m_activeAudio);
+    }
+    m_tracks = Tracks::Idle;
 }
 
 void MpcPlayer::seek(double seconds)

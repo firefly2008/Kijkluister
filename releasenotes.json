@@ -1,5 +1,17 @@
 [
   {
+    "version": "4.33.0",
+    "date": "2026-12-30",
+    "notes": [
+      "Nederlandse ondertiteling gaat vanzelf aan bij Engelstalige en andere niet-Nederlandse films en series die hem hebben. Uit te zetten bij Instellingen → Afspelen en ondertitels",
+      "Een gekozen video van Pixabay is meteen te zien als achtergrond"
+    ],
+    "notes_en": [
+      "Dutch subtitles turn on automatically for movies and series in English and other languages, if they have them. You can turn this off in Settings → Playback and subtitles",
+      "A video you pick from Pixabay now shows as the background right away"
+    ]
+  },
+  {
     "version": "4.32.0",
     "date": "2026-12-29",
     "notes": [

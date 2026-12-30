@@ -19,6 +19,7 @@ class Playback : public QObject
     Q_OBJECT
     Q_PROPERTY(bool loudness READ loudness WRITE setLoudness NOTIFY changed)
     Q_PROPERTY(bool liveBuffer READ liveBuffer WRITE setLiveBuffer NOTIFY changed)   // voorraad voor live tv (livebuffer.cpp)
+    Q_PROPERTY(bool dutchSubtitles READ dutchSubtitles WRITE setDutchSubtitles NOTIFY changed)   // 4.33: vanzelf aan bij een film die niet Nederlands gesproken is
     Q_PROPERTY(bool privateViewing READ privateViewing WRITE setPrivateViewing NOTIFY changed)   // 4.30: tot je het uitzet of Kijkluister opnieuw start
     Q_PROPERTY(QString subSize READ subSize NOTIFY changed)               // small, normal, large, xlarge
     Q_PROPERTY(QString subColor READ subColor NOTIFY changed)             // white, yellow, green, cyan
@@ -37,6 +38,11 @@ public:
     void setLoudness(bool on);
     bool liveBuffer() const;
     void setLiveBuffer(bool on);
+    bool dutchSubtitles() const;
+    void setDutchSubtitles(bool on);
+    // Welk ondertitelspoor moet aan? -1 = zo laten (uitgezet, Nederlands gesproken, geen Nederlandse, of staat al aan)
+    Q_INVOKABLE int dutchTrack(const QStringList &audio, int activeAudio, const QStringList &subtitles, int activeSubtitle) const;
+    static bool isDutchTrack(const QString &name);
     bool privateViewing() const { return m_private; }
     void setPrivateViewing(bool on);
     // Voor alles wat iets onthoudt (kijkgeschiedenis, Verder kijken, gezien, Vaak gebruikt)

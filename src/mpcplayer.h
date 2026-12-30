@@ -67,6 +67,8 @@ private:
     void updatePolling();
     void prepareNext(const QStringList &files);
     void sendApi(unsigned long command, const QString &text = {});
+    void askTracks(const QString &file, int left);
+    void takeTracks();
     void sendVirtualKey(unsigned short vk, bool pressed, bool alt = false);
 
     QString m_dataDir;
@@ -78,6 +80,12 @@ private:
     double m_lastPosition = 0;
     QHash<QString, qint64> m_starts;
     QString m_speedFile;   // opname waarvoor de snelheid al is ingesteld
+    // 4.33: Nederlandse ondertiteling vanzelf aan, één keer per bestand (daarna beslist de kijker)
+    QString m_trackFile;
+    QStringList m_audio, m_subtitles;
+    int m_activeAudio = -1, m_activeSubtitle = -1;
+    bool m_hasAudio = false, m_hasSubtitles = false;
+    enum class Tracks { Idle, Asked, Checking } m_tracks = Tracks::Idle;
     int m_request = 0;              // telt keuzes: een nieuwe keuze tijdens het zoeken naar ondertitels gaat voor
     bool m_introPressed = false;    // A sloeg de intro over: het loslaten hoort er ook bij
 };

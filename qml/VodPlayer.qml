@@ -129,6 +129,7 @@ FocusScope {
             const local = streamProxy.serve(address)
             if (local !== "") {
                 startAt = at > 5000 ? at : 0
+                if (cues.length === 0) subAsked = false   // de sporen worden opnieuw geladen
                 retryTimer.url = local
                 retryTimer.restart()
                 return
@@ -144,10 +145,18 @@ FocusScope {
     function isDutch(track) {
         return /^(dutch|nederlands|dut|nld|nl)\b/i.test(String(track.stringValue(MediaMetaData.Language) || ""))
     }
+    // 4.33: is de titel niet Nederlands gesproken, dan gaat zijn eigen Nederlandse ondertiteling vanzelf aan.
     // Vanzelf zoeken: alleen zonder Nederlandse ondertitels of Nederlands geluid
     function autoSubtitles() {
         if (subAsked || !player) return
         subAsked = true
+        const dutch = playback.dutchTrack(iptvScreen.trackNames(player.audioTracks), player.activeAudioTrack,
+                                          iptvScreen.trackNames(player.subtitleTracks), player.activeSubtitleTrack)
+        if (dutch >= 0) {
+            player.activeSubtitleTrack = dutch
+            console.info("Vod Dutch subtitles on, track", dutch)
+            return
+        }
         const has = list => { for (let i = 0; i < list.length; ++i) if (isDutch(list[i])) return true; return false }
         if (has(player.subtitleTracks) || has(player.audioTracks)) return
         const stored = subtitleFinder.storedOnline(subKey)
