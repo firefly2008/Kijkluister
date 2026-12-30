@@ -46,6 +46,8 @@ public:
     // Opname: sneller of langzamer (4.26). cycleSpeed: de volgende snelheid, en die onthouden
     void setSpeed(double speed);
     Q_INVOKABLE void cycleSpeed();
+    void askQuiet();   // 4.33: het geluid ging uit of aan
+    Q_INVOKABLE void setSubtitle(int track);   // -1 = uit
     double lastPosition() const { return m_lastPosition; }
 
     // Is het voorste venster van onze MPC-HC?
@@ -67,6 +69,9 @@ private:
     void updatePolling();
     void prepareNext(const QStringList &files);
     void sendApi(unsigned long command, const QString &text = {});
+    void askTracks(const QString &file, int left);
+    void takeTracks();
+    void takeQuiet();
     void sendVirtualKey(unsigned short vk, bool pressed, bool alt = false);
 
     QString m_dataDir;
@@ -78,6 +83,16 @@ private:
     double m_lastPosition = 0;
     QHash<QString, qint64> m_starts;
     QString m_speedFile;   // opname waarvoor de snelheid al is ingesteld
+    // 4.33: Nederlandse ondertiteling vanzelf aan, één keer per bestand (daarna beslist de kijker)
+    QString m_trackFile;
+    QStringList m_audio, m_subtitles;
+    int m_activeAudio = -1, m_activeSubtitle = -1;
+    bool m_hasAudio = false, m_hasSubtitles = false;
+    enum class Tracks { Idle, Asked, Checking } m_tracks = Tracks::Idle;
+    // 4.33: geluid uit = ondertitels aan, en bij geluid weer zoals het was
+    bool m_quietAsked = false, m_quietCheck = false;
+    int m_quietTrack = -1;          // door ons aangezet, -1 = niets
+    int m_quietBefore = -1;
     int m_request = 0;              // telt keuzes: een nieuwe keuze tijdens het zoeken naar ondertitels gaat voor
     bool m_introPressed = false;    // A sloeg de intro over: het loslaten hoort er ook bij
 };

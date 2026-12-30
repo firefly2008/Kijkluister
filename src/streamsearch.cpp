@@ -651,6 +651,25 @@ void StreamSearch::identify(const QVariantMap &item, const std::function<void(in
          });
 }
 
+void StreamSearch::film(const QString &title, int year, const std::function<void(const QVariantMap &, bool)> &done)
+{
+    tmdb(QStringLiteral("search/movie"),
+         {{QStringLiteral("query"), title}, {QStringLiteral("language"), m_library->tmdbLanguage()}, {QStringLiteral("include_adult"), QStringLiteral("false")}},
+         [title, year, done](const QJsonObject &answer, int status) {
+             const QJsonArray results = answer.value(QStringLiteral("results")).toArray();
+             const int id = bestMatch(results, title, year, false);
+             for (const QJsonValue &v : results) {
+                 if (id > 0 && v.toObject().value(QStringLiteral("id")).toInt() == id) {
+                     QVariantMap film = titleFrom(v.toObject(), QStringLiteral("movie"));
+                     film[QStringLiteral("votes")] = v.toObject().value(QStringLiteral("vote_count")).toInt();
+                     done(film, true);
+                     return;
+                 }
+             }
+             done({}, status == 200);
+         });
+}
+
 void StreamSearch::trailer(const QVariantMap &item)
 {
     identify(item, [this, item](int id) {

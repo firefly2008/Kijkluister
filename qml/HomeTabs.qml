@@ -12,6 +12,7 @@ Item {
     property alias liveButton: liveButton
     property alias guideButton: guideButton
     property alias teletextButton: teletextButton
+    property alias tvFilmsButton: tvFilmsButton
     property alias filmsButton: filmsButton
     readonly property bool buttonFocused: filmsButton.activeFocus || showsButton.activeFocus || findButton.activeFocus || freeButton.activeFocus
     function heroNumbers() { return [heroText.mapToItem(tabsHero, 0, 0).y, openButton.mapToItem(tabsHero, 0, openButton.height).y, tabsHero.height, heroText.implicitHeight, heroText.scale].map(n => n.toFixed(2)).join(" ") }
@@ -340,6 +341,16 @@ Item {
                         text: qsTr("Teletekst")
                         onClicked: root.openTeletext(teletextButton)
                         KeyNavigation.left: guideButton
+                        KeyNavigation.right: tvFilmsButton
+                        Keys.onUpPressed: tabList.forceActiveFocus()
+                        Keys.onDownPressed: root.focusSection(0, 0, false)
+                    }
+                    FocusButton {
+                        id: tvFilmsButton
+                        unit: root.unit
+                        text: qsTr("Films op tv")
+                        onClicked: filmsScreen.open(tvFilmsButton)
+                        KeyNavigation.left: teletextButton
                         Keys.onUpPressed: tabList.forceActiveFocus()
                         Keys.onDownPressed: root.focusSection(0, 0, false)
                     }

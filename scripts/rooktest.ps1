@@ -52,7 +52,7 @@ $gz.Write($bytes, 0, $bytes.Length); $gz.Close(); $fs.Close()
 $env:BIGSCREEN_TEST_M3U = "$tv\test.m3u"
 $env:BIGSCREEN_TEST_RECORD_DIR = "$env:RUNNER_TEMP\opnames"
 Get-Content "$tv\test.m3u"
-$modes = 'home', 'podcasts', 'moveask', 'library', 'iptvbar', 'iptvepg', 'addtile', 'iptvfree', 'frame-chicago', 'frame-met', 'frame-nature', 'frame-unsplash', 'frame-lijst', 'frame-settings', 'frame-esc', 'frame-mouseesc', 'record', 'recordpanel', 'librarysetup', 'iptvsources', 'iptvfreeguide', 'mpcplay', 'resume', 'epgrecord', 'welcome', 'radio', 'radiohome', 'search', 'radioadd', 'sleep', 'weather', 'update', 'cec', 'radiobg', 'regional', 'nowplaying', 'sections', 'homekey', 'releaseinfo', 'news', 'photo', 'settingsmenu', 'usage', 'help', 'night', 'collapse', 'libraryesc', 'nowtv', 'guidegrid', 'reminder', 'series', 'prevchannel', 'ambient', 'audio', 'remote', 'backup', 'kidslimit', 'profiles', 'okkey', 'whoswatching', 'english', 'security', 'cleanup', 'parental', 'tabs', 'tabs-apps', 'tabs-tv', 'tabs-films', 'keys', 'settingsgroups', 'radiodrift', 'radioprogramme', 'nlchannels', 'libraryepisodes', 'radioidle', 'tilecolors', 'subtitles', 'continuefor', 'libraryfilter', 'logoopacity', 'voicesearch', 'rollback', 'volumeosd', 'recordlocal', 'timeshift', 'refreshrate', 'phonemedia', 'podcastfeed', 'voicecommand', 'wakeradio', 'recordingsrow', 'trailer', 'introskip', 'playback', 'tabs-teletext', 'subfind', 'podcastspeed', 'adskip', 'streaming', 'nlziet', 'youtube', 'recommend', 'watchlist', 'catchup', 'zapbar', 'reminderswitch', 'devices', 'margins', 'teletext', 'nosteletext', 'reserve', 'livebuffer', 'nieuw430', 'thema', 'menus', 'living', 'vod', 'nieuw429', 'nieuw432', 'download', 'manage'
+$modes = 'home', 'podcasts', 'moveask', 'library', 'iptvbar', 'iptvepg', 'addtile', 'iptvfree', 'frame-chicago', 'frame-met', 'frame-nature', 'frame-unsplash', 'frame-lijst', 'frame-settings', 'frame-esc', 'frame-mouseesc', 'record', 'recordpanel', 'librarysetup', 'iptvsources', 'iptvfreeguide', 'mpcplay', 'resume', 'epgrecord', 'welcome', 'radio', 'radiohome', 'search', 'radioadd', 'sleep', 'weather', 'update', 'cec', 'radiobg', 'regional', 'nowplaying', 'sections', 'homekey', 'releaseinfo', 'news', 'photo', 'settingsmenu', 'usage', 'help', 'night', 'collapse', 'libraryesc', 'nowtv', 'guidegrid', 'reminder', 'series', 'prevchannel', 'ambient', 'audio', 'remote', 'backup', 'kidslimit', 'profiles', 'okkey', 'whoswatching', 'english', 'security', 'cleanup', 'parental', 'tabs', 'tabs-apps', 'tabs-tv', 'tabs-films', 'keys', 'settingsgroups', 'radiodrift', 'radioprogramme', 'nlchannels', 'libraryepisodes', 'radioidle', 'tilecolors', 'subtitles', 'continuefor', 'libraryfilter', 'logoopacity', 'voicesearch', 'rollback', 'volumeosd', 'recordlocal', 'timeshift', 'refreshrate', 'phonemedia', 'podcastfeed', 'voicecommand', 'wakeradio', 'recordingsrow', 'trailer', 'introskip', 'playback', 'tabs-teletext', 'subfind', 'podcastspeed', 'adskip', 'nieuw433', 'streaming', 'nlziet', 'youtube', 'recommend', 'watchlist', 'catchup', 'zapbar', 'reminderswitch', 'devices', 'margins', 'teletext', 'nosteletext', 'reserve', 'livebuffer', 'nieuw430', 'thema', 'menus', 'living', 'vod', 'nieuw429', 'nieuw432', 'download', 'manage', 'quiet433', 'films433'
 $manual = $env:GH_REF -like 'refs/heads/screenshots/*'
 if ($manual) {
   $modes = 'm-home', 'm-channels', 'm-search', 'm-favorites', 'm-sources', 'm-xtream', 'm-bar', 'm-guide', 'm-guide2', 'm-guidelist'
@@ -212,8 +212,8 @@ foreach ($mode in $modes) {
     $env:BIGSCREEN_TEST_INTRO = "$env:RUNNER_TEMP\intro" -replace '\\', '/'
   }
   # Idem na tabs-teletext: met een ini zonder UpdaterAutoCheck=0 blijft MPC-HC op zijn updatevraag staan
-  if ($mode -eq 'adskip') { Remove-Item "$env:LOCALAPPDATA\Kijkluister\mpc-hc\mpc-hc64.ini" -ErrorAction SilentlyContinue }
-  if (('subfind', 'podcastspeed', 'adskip', 'nieuw429') -contains $mode -and -not $test426) {
+  if ($mode -eq 'adskip' -or $mode -eq 'nieuw433') { Remove-Item "$env:LOCALAPPDATA\Kijkluister\mpc-hc\mpc-hc64.ini" -ErrorAction SilentlyContinue }
+  if (('subfind', 'podcastspeed', 'adskip', 'nieuw429', 'nieuw433') -contains $mode -and -not $test426) {
     # 4.26: opname met reclame, een podcast en een nagemaakte ondertiteldienst op 127.0.0.1
     $test426 = Start-Process python -ArgumentList 'scripts\test426.py', 'build\ffmpeg\ffmpeg.exe', "`"$env:RUNNER_TEMP\test426`"" -PassThru -WindowStyle Hidden
     for ($w = 0; $w -lt 90; $w++) { try { Invoke-WebRequest -UseBasicParsing 'http://127.0.0.1:18091/podcast.xml' -TimeoutSec 2 | Out-Null; break } catch { Start-Sleep 1 } }
@@ -251,6 +251,13 @@ foreach ($mode in $modes) {
     $env:BIGSCREEN_TEST_TMDB = $tmdbToken
     $env:BIGSCREEN_TEST_STREAMING = $null
   }
+  if ($mode -eq 'films433') {
+    # 4.33: nagemaakte scores bij de nagemaakte tv-gids
+    $films433 = Start-Process python -ArgumentList 'scripts\teststreaming.py' -PassThru -WindowStyle Hidden
+    for ($w = 0; $w -lt 40; $w++) { try { Invoke-WebRequest -UseBasicParsing 'http://127.0.0.1:18092/klaar' -TimeoutSec 2 | Out-Null; break } catch { Start-Sleep 1 } }
+    $env:BIGSCREEN_TEST_TMDB = 'testsleutel'
+    $env:BIGSCREEN_TEST_STREAMING = 'http://127.0.0.1:18092'
+  }
   if ($mode -eq 'weather') {
     # Regen uit een vast bestand: droog, bui vanaf 18:20. De echte dienst alleen als waarschuwing.
     $values = 0, 0, 0, 0, 0, 60, 77, 90, 109, 120, 131, 125, 109, 90, 77, 0, 0, 0, 0, 0, 0, 85, 95, 100
@@ -286,8 +293,8 @@ foreach ($mode in $modes) {
       if ($live.content -notmatch 'class=' -or -not $live.nextPage) { "::warning::NOS Teletekst geeft een onverwacht antwoord" }
     } catch { "::warning::NOS Teletekst niet bereikbaar vanaf de bouwmachine: $_" }
   }
-  $tv425 = 'catchup', 'zapbar', 'teletext', 'nosteletext', 'devices', 'recommend', 'reminderswitch', 'margins', 'watchlist', 'reserve', 'livebuffer', 'nieuw430', 'thema', 'menus', 'living', 'vod', 'nieuw429', 'nieuw432', 'download', 'manage'
-  $new426 = 'playback', 'tabs-teletext', 'subfind', 'podcastspeed', 'adskip', 'streaming', 'nlziet', 'youtube'
+  $tv425 = 'catchup', 'zapbar', 'teletext', 'nosteletext', 'devices', 'recommend', 'reminderswitch', 'margins', 'watchlist', 'reserve', 'livebuffer', 'nieuw430', 'thema', 'menus', 'living', 'vod', 'nieuw429', 'nieuw432', 'download', 'manage', 'quiet433', 'films433'
+  $new426 = 'playback', 'tabs-teletext', 'subfind', 'podcastspeed', 'adskip', 'nieuw433', 'streaming', 'nlziet', 'youtube'
   if ($tv425 -contains $mode -and -not $testtv) {
     # 4.25: nagebootste tv-aanbieder (archief, gids, twee audiotalen, teletekst 888) op 127.0.0.1
     $testtv = Start-Process python -ArgumentList 'scripts\testtv.py', 'build\ffmpeg\ffmpeg.exe', "`"$env:RUNNER_TEMP\testtv`"" -PassThru -WindowStyle Hidden
@@ -311,16 +318,16 @@ foreach ($mode in $modes) {
   Start-Sleep $(if ($mode -eq 'u-guiderecord') { 13 } elseif ($mode -eq 'u-library') { 30 } elseif ($manual -or $mode -like 'frame*') { 20 } elseif ($mode -eq 'record' -or $mode -eq 'recordlocal') { 75 } elseif ($mode -eq 'timeshift') { 55 } elseif ($tv425 -contains $mode -or $new426 -contains $mode -or $mode -eq 'introskip') { 5 } elseif ($mode -eq 'podcastfeed') { 25 } elseif ($mode -eq 'iptvfreeguide' -or $mode -eq 'mpcplay' -or $mode -eq 'nlchannels' -or $mode -eq 'libraryepisodes') { 45 } elseif ($mode -eq 'epgrecord') { 30 } elseif ($mode -eq 'radio') { 75 } elseif ($mode -eq 'radioadd' -or $mode -eq 'sleep') { 22 } elseif ($mode -eq 'weather' -or $mode -eq 'search') { 16 } elseif ($mode -eq 'regional') { 25 } elseif ($mode -eq 'photo') { 18 } elseif ($mode -like 'tabs*') { 28 } else { 14 })
   if ($tv425 -contains $mode -or $new426 -contains $mode -or $mode -eq 'introskip') {
     # Wachten op de laatste regel van de test in plaats van een vaste tijd
-    $last = @{ 'menus' = 'Menu test done'; 'thema' = 'Theme standard ok'; 'catchup' = 'Catch-up from start ok'; 'zapbar' = 'Info bar ok'; 'teletext' = 'Teletext ok'; 'devices' = 'Devices ok'; 'recommend' = 'Recommend ok'; 'reminderswitch' = 'Reminder switch ok'; 'margins' = 'Margins ok'; 'watchlist' = 'Watchlist ok'; 'nosteletext' = 'NOS teletext over tv ok'; 'introskip' = 'Intro skip in player ok'; 'playback' = 'Subtitle look ok'; 'tabs-teletext' = 'Teletext tile ok'; 'subfind' = 'Subtitles once ok'; 'podcastspeed' = 'Podcast slow ok'; 'adskip' = 'Ads skip in player ok'; 'streaming' = 'Cast photos ok'; 'nieuw429' = 'New menus ok'; 'nieuw432' = 'Extra backup ok'; 'youtube' = 'YouTube screen ok'; 'reserve' = 'Reserve stall ok'; 'livebuffer' = 'Live buffer ok'; 'nieuw430' = 'Round 430 done'; 'living' = 'Living ok'; 'vod' = 'Vod series ok'; 'download' = 'Download series ok'; 'manage' = 'Manage edit ok' }[$mode]
+    $last = @{ 'menus' = 'Menu test done'; 'thema' = 'Theme standard ok'; 'catchup' = 'Catch-up from start ok'; 'zapbar' = 'Info bar ok'; 'teletext' = 'Teletext ok'; 'devices' = 'Devices ok'; 'recommend' = 'Recommend ok'; 'reminderswitch' = 'Reminder switch ok'; 'margins' = 'Margins ok'; 'watchlist' = 'Watchlist ok'; 'nosteletext' = 'NOS teletext over tv ok'; 'introskip' = 'Intro skip in player ok'; 'playback' = 'Subtitle look ok'; 'tabs-teletext' = 'Teletext tile ok'; 'subfind' = 'Subtitles once ok'; 'podcastspeed' = 'Podcast slow ok'; 'adskip' = 'Ads skip in player ok'; 'streaming' = 'Cast photos ok'; 'nieuw429' = 'New menus ok'; 'nieuw432' = 'Extra backup ok'; 'nieuw433' = 'Dutch subtitles done'; 'quiet433' = 'Quiet tv ok'; 'films433' = 'Films watch ok'; 'youtube' = 'YouTube screen ok'; 'reserve' = 'Reserve stall ok'; 'livebuffer' = 'Live buffer ok'; 'nieuw430' = 'Round 430 done'; 'living' = 'Living ok'; 'vod' = 'Vod series ok'; 'download' = 'Download series ok'; 'manage' = 'Manage edit ok' }[$mode]
     for ($w = 0; $w -lt 120 -and -not (Select-String -Path $log -Pattern $last -SimpleMatch -Quiet -ErrorAction SilentlyContinue); $w++) {
       Start-Sleep 1
-      if ($mode -eq 'adskip' -and $w -eq 10) {
+      if (($mode -eq 'adskip' -or $mode -eq 'nieuw433') -and $w -eq 10) {
         # Beeld terwijl MPC-HC speelt (het beeld aan het eind is van na het sluiten)
         $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
         $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
         [System.Drawing.Graphics]::FromImage($bmp).CopyFromScreen(0, 0, 0, 0, $bmp.Size)
         $bmp.Save("$env:RUNNER_TEMP\shot.jpg", [System.Drawing.Imaging.ImageFormat]::Jpeg)
-        "SHOT-BEGIN-adskip-speler"; [Convert]::ToBase64String([IO.File]::ReadAllBytes("$env:RUNNER_TEMP\shot.jpg"), 'InsertLineBreaks'); "SHOT-END"
+        "SHOT-BEGIN-$mode-speler"; [Convert]::ToBase64String([IO.File]::ReadAllBytes("$env:RUNNER_TEMP\shot.jpg"), 'InsertLineBreaks'); "SHOT-END"
       }
     }
     Start-Sleep 2
@@ -373,11 +380,11 @@ public class Inp {
     'recommend' = 'Recommend ok true'; 'reminderswitch' = 'Reminder switch ok true'; 'margins' = 'Margins ok true';
     'watchlist' = 'Watchlist ok true'; 'trailer' = 'Trailer pick ok true'; 'introskip' = 'Intro found ok true';
     'playback' = 'Loudness ok true'; 'tabs-teletext' = 'Teletext button ok true'; 'subfind' = 'Subtitles found ok true'; 'podcastspeed' = 'Podcast speed ok true'; 'adskip' = 'Ads found ok true'; 'streaming' = 'Streaming prices ok true'; 'nlziet' = 'NLZIET ok true'; 'youtube' = 'YouTube list ok true';
-    'reserve' = 'Reserve match ok true'; 'livebuffer' = 'Live buffer ok true'; 'nieuw430' = 'Private ok true'; 'thema' = 'Theme showcase ok true'; 'menus' = 'Menu tile ok true'; 'living' = 'Living ok true'; 'vod' = 'Vod parse ok true'; 'nieuw429' = 'New units ok true'; 'nieuw432' = 'Extra undo ok true'; 'download' = 'Download rules ok true'; 'manage' = 'Manage units ok true';
+    'reserve' = 'Reserve match ok true'; 'livebuffer' = 'Live buffer ok true'; 'nieuw430' = 'Private ok true'; 'thema' = 'Theme showcase ok true'; 'menus' = 'Menu tile ok true'; 'living' = 'Living ok true'; 'vod' = 'Vod parse ok true'; 'nieuw429' = 'New units ok true'; 'nieuw432' = 'Extra undo ok true'; 'nieuw433' = 'MPC-HC: Dutch subtitles on'; 'quiet433' = 'Quiet tv ok true'; 'films433' = 'Films list ok true'; 'download' = 'Download rules ok true'; 'manage' = 'Manage units ok true';
     'voicecommand' = 'Voice command ok true'; 'wakeradio' = 'Wake radio planned'; 'recordingsrow' = 'Recordings row ok true'
   }
   if ($checks.ContainsKey($mode)) {
-    Select-String -Path $log -Pattern "New |Extra |Auto backup|Backup |Menu |Player bar|Showcase|Theme|Private|Mouse|Connection info|Music|Cast|Pixabay|Video |Living|LiveBuffer|More like|Search|NLZIET|Direct|YouTube|Vod|Download|Manage|Channel test|Reserve|Streaming|Radio|Sleep|Weather|Update|CEC|Cleanup|Parental|Regional|IPTV play|Media first|Section order|Home|Usage|Help|Night|Collapsed|Profile|Library|Now tv|Guide|Reminder|Series|Previous|Ambient|Audio|Remote|Backup|Autostart|Kids|Keyboard|Who is|English|Translator|Security|SecureStore|blocked|Tabs|Timeshift|TimeShift|Podcast|Phone|Voice|Wake|Refresh|DisplayMode|Recordings|Catch-up|Replay|Zap|Channel|Teletext|teletext|NOS|Device|Recommend|Margins|Watchlist|Trailer|Intro|MPC-HC|Loudness|Playback|Ads|Subtitle|Rating|Tempo|Rain|Recorder|TypeError|ReferenceError" | ForEach-Object { $_.Line }
+    Select-String -Path $log -Pattern "New |Extra |Films |Quiet|Auto backup|Backup |Menu |Player bar|Showcase|Theme|Private|Mouse|Connection info|Music|Cast|Pixabay|Video |Living|LiveBuffer|More like|Search|NLZIET|Direct|YouTube|Vod|Download|Manage|Channel test|Reserve|Streaming|Radio|Sleep|Weather|Update|CEC|Cleanup|Parental|Regional|IPTV play|Media first|Section order|Home|Usage|Help|Night|Collapsed|Profile|Library|Now tv|Guide|Reminder|Series|Previous|Ambient|Audio|Remote|Backup|Autostart|Kids|Keyboard|Who is|English|Translator|Security|SecureStore|blocked|Tabs|Timeshift|TimeShift|Podcast|Phone|Voice|Wake|Refresh|DisplayMode|Recordings|Catch-up|Replay|Zap|Channel|Teletext|teletext|NOS|Device|Recommend|Margins|Watchlist|Trailer|Intro|MPC-HC|Loudness|Playback|Ads|Subtitle|Rating|Tempo|Rain|Recorder|TypeError|ReferenceError" | ForEach-Object { $_.Line }
     if (-not (Select-String -Path $log -Pattern $checks[$mode] -SimpleMatch -Quiet)) {
       # De tests van 4.25 lopen allemaal door, zodat een run meteen alle fouten laat zien
       if ($tv425 -contains $mode -or $new426 -contains $mode) { $failed425 += "$mode ($($checks[$mode]))" } else { throw "Rooktest mislukt: $mode ($($checks[$mode]) niet in het log)" }
@@ -385,16 +392,18 @@ public class Inp {
     $more = @{ 'catchup' = 'Catch-up urls ok true', 'Catch-up seek ok true', 'Catch-up live ok true', 'Catch-up from start ok true'
                'zapbar' = @('Channel number ok true', 'Info bar ok true'); 'weather' = @('Weather week ok true', 'Date ok true', 'Rain ok true'); 'tabs' = @('Open button ok true'); 'trailer' = @('Trailer ok true'); 'introskip' = @('Intro neighbour ok true', 'Intro skip in player ok true'); 'teletext' = @('Teletext tracks ok true'); 'nosteletext' = @('NOS teletext pages ok true', 'NOS teletext over tv ok true'); 'devices' = @('Devices wrong code 403', 'address hidden true')
                'margins' = @('Recorder: margin cut short'); 'recommend' = @('Recommend thumbs ok true')
-               'playback' = @('Playback ok true', 'Ad blocks ok true', 'Subtitle finder ok true', 'Ratings ok true', 'Subtitle look ok true'); 'tabs-teletext' = @('Teletext tile ok true')
+               'playback' = @('Playback ok true', 'Playback mute ok true', 'Ad blocks ok true', 'Subtitle finder ok true', 'Ratings ok true', 'Subtitle look ok true'); 'tabs-teletext' = @('Teletext tile ok true')
                'subfind' = @('Subtitles once ok true'); 'podcastspeed' = @('Podcast seek ok true', 'Podcast slow ok true')
                'adskip' = @('Ads button ok true', 'Recording speed ok true', 'Ads skip in player ok true')
                'streaming' = @('Streaming merge ok true', 'Streaming search ok true', 'Streaming direct ok true', 'More like ok true', 'Cast photos ok true'); 'youtube' = @('YouTube tile ok true', 'YouTube screen ok true', 'YouTube channel https://www.youtube.com/channel/UCkijkluistertest/videos'); 'nlziet' = @('Stream open home https://app.nlziet.nl/zoeken/bladeren/explore-series', 'Direct tiles ok true', 'Direct hide ok true', 'NLZIET logo ok true')
                'reserve' = @('Reserve headers ok true', 'Reserve error ok true', 'Reserve stall ok true')
-               'vod' = @('Media browse ok true', 'Vod genre ok true', 'Vod list ok true', 'Vod film ok true', 'Vod resume ok true', 'Vod forget ok true', 'Vod trailer ok true', 'Vod refused player ok true', 'Vod series ok true')
+               'vod' = @('Media browse ok true', 'Vod genre ok true', 'Vod list ok true', 'Vod film ok true', 'Vod Dutch ok true', 'Quiet film ok true', 'Vod resume ok true', 'Vod forget ok true', 'Vod trailer ok true', 'Vod refused player ok true', 'Vod series ok true')
                'thema' = @('Theme google ok true', 'Theme hero ok true', 'Theme google apps ok true', 'Theme google tiles ok true', 'Theme apple ok true', 'Theme apple apps ok true', 'Theme sidebar ok true', 'Theme apple tiles ok true', 'Theme apple tv ok true', 'Theme open title ok true', 'Theme back ok true', 'Theme apple classic ok true', 'Theme google classic ok true', 'Theme fold ok true', 'Theme off ok true', 'Theme standard ok true')
                'menus' = @('Menu pin ok true', 'Menu steps ok true', 'Menu films tab ok true', 'Menu films together ok true', 'Menu films back ok true', 'Menu player bar ok true')
                'nieuw430' = @('Mouse mode ok true', 'Connection info ok true', 'Pixabay ok true', 'Music library ok true', 'Music play ok true', 'Cast ok true')
                'nieuw429' = @('New seen ok true', 'New thumbs ok true', 'New style ok true', 'New resume ok true', 'New subtitles ok true', 'New follow ok true', 'New alternatives ok true', 'New sleep ok true', 'New menus ok true')
+               'nieuw433' = @('MPC-HC: subtitles switched ok true', 'MPC-HC: subtitles left as they are', 'MPC-HC: sound off, subtitle track 1', 'MPC-HC: subtitles now 1', 'MPC-HC: sound on, subtitles back to -1')
+               'films433' = @('Films kind ok true', 'Films line ok true', 'Films menu ok true', 'Films watch ok true')
                'nieuw432' = @('Extra undo ignored ok true', 'Extra lock time ok true', 'Extra search ok true', 'Extra backup ok true')
                'download' = @('Auto backup restored', 'Download files ok true', 'Download offline ok true', 'Download series ok true')
                'manage' = @('Manage quality ok true', 'Manage groups ok true', 'Manage hold ok true', 'Manage test ok true', 'Manage off ok true', 'Manage guide ok true', 'Manage edit ok true') }
@@ -463,7 +472,7 @@ public class Inp {
     $own
     if (-not ($own -match '^AudioNormalize=1') -or -not ($own -match '^SPDefaultStyle=.*;Arial;23\.4')) { $failed425 += 'adskip (instellingen van MPC-HC)' }
   }
-  if ($mode -eq 'introskip' -or $mode -eq 'adskip') { Get-Process mpc-hc64 -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue }
+  if ($mode -eq 'introskip' -or $mode -eq 'adskip' -or $mode -eq 'nieuw433') { Get-Process mpc-hc64 -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue }
   if ($mode -eq 'record' -or $mode -eq 'mpcplay') {
     Select-String -Path $log -Pattern "Components:" | ForEach-Object { $_.Line }
   }
@@ -486,6 +495,10 @@ public class Inp {
   }
 }
 
+if ($films433) {
+  if (-not $films433.HasExited) { Stop-Process -Id $films433.Id -Force }
+  $env:BIGSCREEN_TEST_STREAMING = $null
+}
 if ($test426 -and -not $test426.HasExited) { Stop-Process -Id $test426.Id -Force }
 if ($testtv) {
   if (-not $testtv.HasExited) { Stop-Process -Id $testtv.Id -Force }

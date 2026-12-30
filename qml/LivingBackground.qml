@@ -62,8 +62,11 @@ Item {
             }
             VideoOutput { id: output; anchors.fill: parent; fillMode: VideoOutput.PreserveAspectCrop }
             readonly property bool wanted: living.moving
-            onWantedChanged: wanted ? player.play() : player.pause()
-            Component.onCompleted: if (wanted) player.play(); else player.pause()
+            function follow() { wanted ? player.play() : player.pause() }
+            onWantedChanged: follow()
+            Component.onCompleted: follow()
+            // Een andere video zet de speler stil: opnieuw starten, anders blijft het oude beeld staan
+            Connections { target: player; function onSourceChanged() { Qt.callLater(follow) } }
         }
     }
 

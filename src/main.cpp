@@ -80,6 +80,7 @@
 #include "loudness.h"
 #include "playback.h"
 #include "ratings.h"
+#include "filmguide.h"
 #include "subtitlefinder.h"
 #include "tempo.h"
 #include "mpcplayer.h"
@@ -514,6 +515,7 @@ int main(int argc, char *argv[])
     SubtitleFinder subtitleFinder(appDataDir());
     subtitleFinder.setInfoSource([&library](const QString &video) { return library.infoFor(video); });
     StreamSearch streams(appDataDir(), &library, &apiKeys);
+    FilmGuide filmGuide(appDataDir(), &iptv, &streams);
     subtitleFinder.setIdentify([&streams](const QVariantMap &title, const std::function<void(int)> &done) { streams.identify(title, done); });
     Vod vod(appDataDir(), &iptv);
     Downloads downloads(appDataDir(), &vod);
@@ -525,6 +527,7 @@ int main(int argc, char *argv[])
     Tempo tempo;
     qmlRegisterType<LoudnessMeter>("Kijkluister.Audio", 1, 0, "LoudnessMeter");
     MpcPlayer mpc(appDataDir());
+    QObject::connect(&playback, &Playback::quietChanged, &mpc, &MpcPlayer::askQuiet);
 
     auto inputSystem = createInputSystem();
     Q_UNUSED(inputSystem); // in dit skeleton nog niet aan QML-signalen gekoppeld
@@ -566,6 +569,7 @@ int main(int argc, char *argv[])
     view.rootContext()->setContextProperty(QStringLiteral("components"), &components);
     view.rootContext()->setContextProperty(QStringLiteral("playback"), &playback);
     view.rootContext()->setContextProperty(QStringLiteral("adSkip"), &adSkip);
+    view.rootContext()->setContextProperty(QStringLiteral("filmGuide"), &filmGuide);
     view.rootContext()->setContextProperty(QStringLiteral("subtitleFinder"), &subtitleFinder);
     view.rootContext()->setContextProperty(QStringLiteral("ratings"), &ratings);
     view.rootContext()->setContextProperty(QStringLiteral("streams"), &streams);

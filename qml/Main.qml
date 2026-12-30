@@ -32,7 +32,7 @@ Rectangle {
         }
         const overlayOpen = iptvScreen.visible || libraryScreen.visible || frameScreen.visible || radioPlayer.visible || musicScreen.visible || menu.visible
                             || picker.visible || welcomeOverlay.visible || addOverlay.visible || pinPad.visible || placesPicker.visible
-                            || resumeScreen.visible || releaseInfo.visible || helpOverlay.visible || weatherOverlay.visible || teletextScreen.visible || streamScreen.visible || moreScreen.visible || powerOffCard.visible || youtubeScreen.visible || remoteOverlay.visible || kidsLock.visible || sidebar.shown
+                            || resumeScreen.visible || releaseInfo.visible || helpOverlay.visible || weatherOverlay.visible || teletextScreen.visible || streamScreen.visible || moreScreen.visible || powerOffCard.visible || youtubeScreen.visible || filmsScreen.visible || remoteOverlay.visible || kidsLock.visible || sidebar.shown
                             || passwordBox.visible || undoBar.visible
         // F3 (of Zoeken op de telefoon): zoekscherm
         if (!overlayOpen && (event.key === Qt.Key_F3 || event.key === Qt.Key_Search)) {
@@ -274,8 +274,8 @@ Rectangle {
     readonly property var webModels: [webVideo, webMusic, webPodcasts, webNews]
     // Rij "Verder kijken" verschijnt of verdwijnt: de rijen worden opnieuw gemaakt, focus terugzetten
     onSectionDefsChanged: Qt.callLater(() => {
-        if (!frameScreen.visible && !iptvScreen.visible && !libraryScreen.visible && !radioPlayer.visible && !musicScreen.visible && !weatherOverlay.visible && !teletextScreen.visible && !youtubeScreen.visible && !weatherLabel.activeFocus && root.currentSection === null
-                && !quickRow.activeFocus && !themeHero.activeFocus && !sidebar.shown && !tabList.activeFocus && !homeTabs.buttonFocused && !liveButton.activeFocus && !guideButton.activeFocus && !teletextButton.activeFocus
+        if (!frameScreen.visible && !iptvScreen.visible && !libraryScreen.visible && !radioPlayer.visible && !musicScreen.visible && !weatherOverlay.visible && !teletextScreen.visible && !youtubeScreen.visible && !filmsScreen.visible && !weatherLabel.activeFocus && root.currentSection === null
+                && !quickRow.activeFocus && !themeHero.activeFocus && !sidebar.shown && !tabList.activeFocus && !homeTabs.buttonFocused && !liveButton.activeFocus && !guideButton.activeFocus && !teletextButton.activeFocus && !homeTabs.tvFilmsButton.activeFocus
                 && !menu.visible && !welcomeOverlay.visible && !addOverlay.visible && !undoBar.visible && !passwordBox.visible) {
             focusSection(0, 0, false)
         }
@@ -294,7 +294,7 @@ Rectangle {
     function mouseActive() {
         // Muis boven een volledig scherm (schilderij, live tv, bibliotheek): de tegels
         // eronder mogen dan geen focus pakken, anders werken Esc/B niet meer
-        if (sidebar.shown || frameScreen.visible || iptvScreen.visible || libraryScreen.visible || radioPlayer.visible || musicScreen.visible || weatherOverlay.visible || teletextScreen.visible || youtubeScreen.visible) {
+        if (sidebar.shown || frameScreen.visible || iptvScreen.visible || libraryScreen.visible || radioPlayer.visible || musicScreen.visible || weatherOverlay.visible || teletextScreen.visible || youtubeScreen.visible || filmsScreen.visible) {
             return false
         }
         return mouseMoved()
@@ -942,7 +942,7 @@ Rectangle {
     // Staat er iets over de startpagina heen, of iets anders voorop, dan beweegt er niets
     readonly property bool homeInFront: Qt.application.state === Qt.ApplicationActive && !homeBridge.external && !mpc.running
         && !iptvScreen.visible && !libraryScreen.visible && !frameScreen.visible && !radioPlayer.visible && !musicScreen.visible && !weatherOverlay.visible
-        && !teletextScreen.visible && !youtubeScreen.visible && !streamScreen.visible && !moreScreen.visible && !resumeScreen.visible
+        && !teletextScreen.visible && !youtubeScreen.visible && !filmsScreen.visible && !streamScreen.visible && !moreScreen.visible && !resumeScreen.visible
         && !podcastScreen.visible && !phoneMedia.visible
     LivingBackground {
         id: livingBackground
@@ -2452,6 +2452,22 @@ Rectangle {
         id: teletextScreen
     }
 
+    // 4.33: alleen op het volume letten zolang er iets speelt (HomeBridge::checkSound)
+    Binding {
+        target: playback
+        property: "watching"
+        value: iptvScreen.playing || libraryScreen.vodScreen.player.isOpen
+    }
+
+    // --- 4.33: films op je zenders (filmguide.cpp) ---
+    FilmsOnTv {
+        id: filmsScreen
+        onWatchRequested: (film) => {
+            close()
+            root.watchChannel(film.url, returnFocusTo)
+        }
+    }
+
     // --- 4.28: gratis officiële kanalen op YouTube (youtubefree.cpp) ---
     YoutubeFreeScreen {
         id: youtubeScreen
@@ -2770,6 +2786,7 @@ Rectangle {
         if (weatherOverlay.visible) weatherOverlay.close()
         if (teletextScreen.visible) teletextScreen.close()
         if (youtubeScreen.visible) youtubeScreen.close()
+        if (filmsScreen.visible) filmsScreen.close()
         Qt.callLater(() => focusSection(0, 0, false))
     }
 
@@ -2898,6 +2915,8 @@ Rectangle {
                 frameScreen.open(mediaGrid())
             } else if (target === "bigscreen:teletext") {
                 teletextScreen.open(mediaGrid(), false)
+            } else if (target === "bigscreen:tvfilms") {
+                filmsScreen.open(mediaGrid())
             } else if (target === "bigscreen:music") {
                 musicScreen.open(mediaGrid())
             } else {

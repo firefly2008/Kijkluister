@@ -102,6 +102,8 @@ qt_add_executable(bigscreen-host WIN32
     src/adskip.h
     src/subtitlefinder.cpp
     src/subtitlefinder.h
+    src/filmguide.cpp
+    src/filmguide.h
     src/streamsearch.cpp
     src/streamsearch.h
     src/streamoptions.cpp
@@ -181,7 +183,7 @@ endif()
 # Zonder alias komt het bestand in de resources onder .../host/qml/Main.qml terecht
 set(BIGSCREEN_QML_FILES qml/Main.qml qml/BannerTile.qml qml/ThumbTile.qml qml/ThumbButton.qml qml/AppTile.qml qml/Glass.qml qml/ThemeHero.qml qml/ShowcaseBackdrop.qml qml/Sidebar.qml
         qml/SoftShadow.qml
-    qml/IntroButton.qml qml/KeysOverlay.qml qml/QuickTile.qml qml/MenuOverlay.qml qml/PlacesPicker.qml qml/SectionGrid.qml qml/AddTileOverlay.qml qml/LibraryScreen.qml qml/LibrarySetup.qml qml/FocusButton.qml qml/PosterTile.qml qml/RoundedImage.qml qml/PillButton.qml qml/PlayerBar.qml qml/MediaBackdrop.qml qml/MediaBrowser.qml qml/MediaDetail.qml qml/YoutubeFreeScreen.qml qml/IptvScreen.qml qml/IptvSources.qml qml/EpgPanel.qml qml/FrameScreen.qml qml/RecordPanel.qml qml/HintBar.qml qml/WelcomeOverlay.qml qml/RadioPlayer.qml qml/PinPad.qml qml/OnScreenKeyboard.qml qml/SearchPicker.qml qml/HomeButton.qml qml/MousePointer.qml qml/ConnectionInfo.qml qml/MusicScreen.qml qml/LivingBackground.qml qml/ReleaseInfo.qml qml/ResumeScreen.qml qml/HelpOverlay.qml qml/GuideGrid.qml qml/RemoteOverlay.qml qml/SelfTests.qml qml/SettingsMenus.qml qml/VolumeOsd.qml qml/HomeTabs.qml qml/PodcastScreen.qml qml/PhoneMedia.qml qml/WakeRadio.qml qml/ZapBar.qml qml/WeatherOverlay.qml qml/TeletextScreen.qml qml/StreamScreen.qml qml/VodScreen.qml qml/VodPlayer.qml qml/VodDownloads.qml qml/MoreLike.qml qml/PowerOff.qml qml/KeyboardSearch.qml qml/CategoryPanel.qml qml/ChannelTestPanel.qml qml/GuidePicker.qml qml/LogoPicker.qml qml/ChannelEditor.qml qml/UndoBar.qml)
+    qml/IntroButton.qml qml/KeysOverlay.qml qml/QuickTile.qml qml/MenuOverlay.qml qml/PlacesPicker.qml qml/SectionGrid.qml qml/AddTileOverlay.qml qml/LibraryScreen.qml qml/LibrarySetup.qml qml/FocusButton.qml qml/PosterTile.qml qml/RoundedImage.qml qml/PillButton.qml qml/PlayerBar.qml qml/MediaBackdrop.qml qml/MediaBrowser.qml qml/MediaDetail.qml qml/YoutubeFreeScreen.qml qml/IptvScreen.qml qml/IptvSources.qml qml/EpgPanel.qml qml/FrameScreen.qml qml/RecordPanel.qml qml/HintBar.qml qml/WelcomeOverlay.qml qml/RadioPlayer.qml qml/PinPad.qml qml/OnScreenKeyboard.qml qml/SearchPicker.qml qml/HomeButton.qml qml/MousePointer.qml qml/ConnectionInfo.qml qml/MusicScreen.qml qml/LivingBackground.qml qml/ReleaseInfo.qml qml/ResumeScreen.qml qml/HelpOverlay.qml qml/GuideGrid.qml qml/RemoteOverlay.qml qml/SelfTests.qml qml/SettingsMenus.qml qml/VolumeOsd.qml qml/HomeTabs.qml qml/PodcastScreen.qml qml/PhoneMedia.qml qml/WakeRadio.qml qml/ZapBar.qml qml/WeatherOverlay.qml qml/TeletextScreen.qml qml/StreamScreen.qml qml/VodScreen.qml qml/VodPlayer.qml qml/VodDownloads.qml qml/MoreLike.qml qml/FilmsOnTv.qml qml/PowerOff.qml qml/KeyboardSearch.qml qml/CategoryPanel.qml qml/ChannelTestPanel.qml qml/GuidePicker.qml qml/LogoPicker.qml qml/ChannelEditor.qml qml/UndoBar.qml)
 foreach(qml_file IN LISTS BIGSCREEN_QML_FILES)
     get_filename_component(qml_name ${qml_file} NAME)
     set_source_files_properties(${qml_file} PROPERTIES QT_RESOURCE_ALIAS ${qml_name})
