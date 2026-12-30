@@ -15,7 +15,7 @@ $exe = "$env:ProgramFiles\Kijkluister\Kijkluister.exe"
 $before = (Test-Path "$desk\Kijkluister.lnk"), (Test-Path "$start\Kijkluister.lnk"), (Test-Path $exe)
 "Vorige versie: $([IO.Path]::GetFileName($oldSetup)), snelkoppelingen en exe: $before"
 # Een zelfgemaakte snelkoppeling op het eigen bureaublad, en instellingen
-if (Test-Path "$desk\Kijkluister.lnk") { Copy-Item "$desk\Kijkluister.lnk" "$own\Kijkluister.lnk" }
+foreach ($n in 'Kijkluister', 'Mirasono') { if (Test-Path "$desk\$n.lnk") { Copy-Item "$desk\$n.lnk" "$own\$n.lnk" } }
 $data = "$env:LOCALAPPDATA\Kijkluister"; New-Item -ItemType Directory -Force $data | Out-Null
 "bijwerktest" | Set-Content "$data\bijwerktest.txt"
 # Precies zoals kijkluister-update.ps1 van de vorige versie het doet
