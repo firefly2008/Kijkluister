@@ -39,5 +39,13 @@ $entries = @(Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\U
 if ($entries.Count -ne 1 -or $entries[0].DisplayName -notlike 'Mirasono*') { $wrong += "Apps in Windows: $($entries.DisplayName -join ', ')" }
 schtasks /Query /TN 'Kijkluister bijwerken' | Out-Null
 if ($LASTEXITCODE -ne 0) { $wrong += 'taak voor bijwerken ontbreekt' }
+# Opruimen: de rooktest hierna begint met een schone pc (zonder instellingenmap)
+$un = Start-Process "$env:ProgramFiles\Kijkluister\unins000.exe" -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART' -Wait -PassThru
+Start-Sleep 5
+if ($un.ExitCode -ne 0 -or (Test-Path $exe)) { $wrong += "verwijderen mislukt ($($un.ExitCode))" }
+foreach ($link in "$desk\Mirasono.lnk", "$own\Mirasono.lnk", "$start\Mirasono.lnk", "$menu\Mirasono\Mirasono.lnk") {
+  if (Test-Path $link) { $wrong += "$link blijft achter na verwijderen" }
+}
+if ($env:GITHUB_ACTIONS) { Remove-Item -Recurse -Force $data -ErrorAction SilentlyContinue }
 if ($wrong) { throw "Bijwerken vanaf Kijkluister: $($wrong -join '; ')" }
 'Bijwerken van Kijkluister naar Mirasono: goed'

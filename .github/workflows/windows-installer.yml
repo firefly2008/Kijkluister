@@ -35,6 +35,11 @@ jobs:
           "BIGSCREEN_VERSION=$version" >> $env:GITHUB_ENV
           $env:GITHUB_TOKEN = "${{ github.token }}"
           .\scripts\build-installer.ps1 -QtDir "$env:QT_ROOT_DIR" -VcpkgRoot "$env:VCPKG_INSTALLATION_ROOT" -Version $version
+      - name: Bijwerken vanaf de vorige openbare versie testen
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: ./scripts/updatetest.ps1 -Setup (Get-ChildItem out/*.exe | Select-Object -First 1).FullName
       - name: Rooktest (start de app op de runner)
         shell: pwsh
         env:
@@ -52,11 +57,6 @@ jobs:
           name: Mirasono-setup
           path: out/*.exe
       # Een branch release/x.y.z wordt Release vx.y.z: die blijft bewaard naast de andere versies
-      - name: Bijwerken vanaf de vorige openbare versie testen
-        shell: pwsh
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: ./scripts/updatetest.ps1 -Setup (Get-ChildItem out/*.exe | Select-Object -First 1).FullName
       - name: Installer testen (stil installeren, taak voor bijwerken)
         shell: pwsh
         run: |
