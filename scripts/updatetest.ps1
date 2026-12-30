@@ -51,11 +51,16 @@ function Check-Moved {
   if (Test-Path dist\Mirasono.exe) { Check ((Get-FileHash $exe).Hash -eq (Get-FileHash dist\Mirasono.exe).Hash) 'exe is niet vervangen' }
   Check ((Get-Item $exe -ErrorAction SilentlyContinue).VersionInfo.FileDescription -eq 'Mirasono') 'exe heet in Windows niet Mirasono'
   Check (-not (Test-Path $oldApp)) 'oude programmamap staat er nog'
-  # Instellingen: verhuisd, compleet, en de oude paden werken nog
+  # Instellingen: verhuisd, compleet, en na een verhuizing werken de oude paden nog
   Check ((Test-Path $data) -and -not (Is-Link $data)) 'map Mirasono met instellingen ontbreekt'
-  Check (Is-Link $oldData) 'koppeling op de oude plek ontbreekt'
+  if ($folder -eq $oldData) {
+    Check (Is-Link $oldData) 'koppeling op de oude plek ontbreekt'
+    Check (Test-Path "$oldData\backgrounds\bijwerktest.txt") 'oud pad werkt niet meer'
+  } else {
+    # Vanaf 4.38 beginnen de instellingen al in de map Mirasono: er valt niets te verhuizen, en de oude map komt niet terug
+    Check (-not (Test-Path $oldData)) 'oude map met instellingen is teruggekomen'
+  }
   Check ((Get-Content "$data\backgrounds\bijwerktest.txt" -ErrorAction SilentlyContinue) -eq 'bijwerktest') 'bestand uit de instellingenmap weg'
-  Check (Test-Path "$oldData\backgrounds\bijwerktest.txt") 'oud pad werkt niet meer'
   Check ([bool](Select-String -Path "$data\settings.ini" -Pattern 'bijwerktest=behouden' -SimpleMatch -Quiet -ErrorAction SilentlyContinue)) 'instelling kwijt'
   foreach ($link in "$desk\Mirasono.lnk", "$own\Mirasono.lnk", "$start\Mirasono.lnk", "$pins\Mijn tv.lnk", "$menu\Mirasono\Mirasono.lnk") {
     if (-not (Test-Path $link)) { Check $false "$link ontbreekt"; continue }
