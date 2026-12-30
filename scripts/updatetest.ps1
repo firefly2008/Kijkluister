@@ -23,6 +23,11 @@ $p = Start-Process $Setup -ArgumentList $quiet -Wait -PassThru
 if ($p.ExitCode -ne 0) { throw "Bijwerken mislukt ($($p.ExitCode))" }
 $wrong = @()
 if (-not (Test-Path $exe)) { $wrong += "$exe ontbreekt (de vorige updater start die)" }
+# Is het echt het nieuwe bestand (en niet blijven staan omdat het in gebruik was)?
+if (Test-Path dist\Kijkluister.exe) {
+  "Naam in dist: '$((Get-Item dist\Kijkluister.exe).VersionInfo.FileDescription)'; geinstalleerd: '$((Get-Item $exe).VersionInfo.FileDescription)'"
+  if ((Get-FileHash $exe).Hash -ne (Get-FileHash dist\Kijkluister.exe).Hash) { $wrong += 'exe is niet vervangen' }
+}
 if ((Get-Item $exe).VersionInfo.FileDescription -ne 'Mirasono') { $wrong += 'exe heet in Windows niet Mirasono' }
 if (-not (Test-Path "$data\bijwerktest.txt")) { $wrong += 'instellingenmap weg' }
 Remove-Item "$data\bijwerktest.txt" -ErrorAction SilentlyContinue
