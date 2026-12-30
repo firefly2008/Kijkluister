@@ -20,6 +20,7 @@ class Playback : public QObject
     Q_OBJECT
     Q_PROPERTY(bool loudness READ loudness WRITE setLoudness NOTIFY changed)
     Q_PROPERTY(bool liveBuffer READ liveBuffer WRITE setLiveBuffer NOTIFY changed)   // voorraad voor live tv (livebuffer.cpp)
+    Q_PROPERTY(int liveBufferSeconds READ liveBufferSeconds WRITE setLiveBufferSeconds NOTIFY changed)   // 3, 6 of 10
     Q_PROPERTY(bool dutchSubtitles READ dutchSubtitles WRITE setDutchSubtitles NOTIFY changed)   // 4.33: vanzelf aan bij een film die niet Nederlands gesproken is
     Q_PROPERTY(bool muteSubtitles READ muteSubtitles WRITE setMuteSubtitles NOTIFY changed)      // 4.33: geluid uit = ondertitels aan
     Q_PROPERTY(bool quiet READ quiet NOTIFY quietChanged)                    // het geluid staat uit en er moeten dus ondertitels bij
@@ -42,6 +43,8 @@ public:
     void setLoudness(bool on);
     bool liveBuffer() const;
     void setLiveBuffer(bool on);
+    int liveBufferSeconds() const;
+    void setLiveBufferSeconds(int seconds);
     bool dutchSubtitles() const;
     void setDutchSubtitles(bool on);
     // Welk ondertitelspoor moet aan? -1 = zo laten (uitgezet, Nederlands gesproken, geen Nederlandse, of staat al aan)

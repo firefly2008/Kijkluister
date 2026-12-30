@@ -48,6 +48,12 @@ bool Playback::loudness() const { return m_settings.value(QStringLiteral("playba
 void Playback::setLoudness(bool on) { set(QStringLiteral("playback/loudness"), on); }
 bool Playback::liveBuffer() const { return m_settings.value(QStringLiteral("playback/liveBuffer"), true).toBool(); }
 void Playback::setLiveBuffer(bool on) { set(QStringLiteral("playback/liveBuffer"), on); }
+int Playback::liveBufferSeconds() const
+{
+    const int s = m_settings.value(QStringLiteral("playback/liveBufferSeconds"), 3).toInt();
+    return s == 6 || s == 10 ? s : 3;
+}
+void Playback::setLiveBufferSeconds(int seconds) { set(QStringLiteral("playback/liveBufferSeconds"), seconds); }
 bool Playback::dutchSubtitles() const { return m_settings.value(QStringLiteral("playback/dutchSubtitles"), true).toBool(); }
 void Playback::setDutchSubtitles(bool on) { set(QStringLiteral("playback/dutchSubtitles"), on); }
 

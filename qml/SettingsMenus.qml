@@ -122,7 +122,7 @@ QtObject {
         } else if (group === "tv") {
             return page(qsTr("Live tv en opnames"), [
                 { label: qsTr("Infobalk tijdens het kijken: ") + infoSeconds + qsTr(" seconden"), action: "info-seconds" },
-                { label: qsTr("Buffer tegen haperen (live tv): ") + onOff(playback.liveBuffer), action: "live-buffer" },
+                { label: qsTr("Buffer tegen haperen (live tv): ") + (playback.liveBuffer ? playback.liveBufferSeconds + qsTr(" seconden") : qsTr("uit")), action: "live-buffer" },
                 { label: qsTr("Reservezender als een zender uitvalt: ") + onOff(reserveOn), action: "reserve" },
                 { label: qsTr("Zender valt uit, ook aanbieden: ") + webVideo.liveServices().filter(s => s.on).length + qsTr(" diensten"), action: "live-services" },
                 { label: qsTr("Opnemen: eerder beginnen: ") + recorder.marginBefore + qsTr(" min"), action: "margin-before" },
@@ -975,8 +975,10 @@ QtObject {
         "direct": function(action) { openDirectMenu(0) },
         "direct-back": function(action) { openMoreMenu() },
         "live-buffer": function(action) {
-            playback.liveBuffer = !playback.liveBuffer      // geldt vanaf de volgende zender
-            openMoreMenu()
+            const now = playback.liveBuffer ? playback.liveBufferSeconds : 0
+            menu.open(qsTr("Buffer tegen haperen bij live tv"),
+                      [0, 3, 6, 10].map(s => ({ label: (s === now ? "✓  " : "") + (s === 0 ? qsTr("Uit") : s + qsTr(" seconden") + (s === 3 ? qsTr(" (standaard)") : "")), action: "live-buf:" + s })),
+                      root.menuFocus(), qsTr("Hapert het beeld nog, kies dan een grotere buffer. Een zender start dan later en je loopt verder achter op live. Geldt vanaf de volgende zender."))
         },
         "reserve": function(action) {
             appModel.setSetting("reserveChannel", reserveOn ? "off" : "on")
@@ -1337,6 +1339,12 @@ QtObject {
         }],
         ["margin-b:", function(action) {
             recorder.marginBefore = parseInt(action.substring(9))
+            openMoreMenu()
+        }],
+        ["live-buf:", function(action) {
+            const seconds = parseInt(action.substring(9))
+            playback.liveBuffer = seconds > 0
+            if (seconds > 0) playback.liveBufferSeconds = seconds
             openMoreMenu()
         }],
         ["info-s:", function(action) {
