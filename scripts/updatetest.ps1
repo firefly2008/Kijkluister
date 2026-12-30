@@ -20,7 +20,7 @@ function Install($file, $extra) {
 }
 function Get-Old($tag) {
   $dir = "$env:RUNNER_TEMP\vorige-$tag"; New-Item -ItemType Directory -Force $dir | Out-Null
-  $which = if ($tag -eq 'nieuwste') { @() } else { @($tag) }
+  $which = @(); if ($tag -ne 'nieuwste') { $which += $tag }   # leeg = de nieuwste
   gh release download @which -R firefly2008/kijkluister-releases -p '*-x64-setup.exe' -D $dir --clobber
   if ($LASTEXITCODE -ne 0) { throw "Versie $tag ophalen mislukt" }
   (Get-ChildItem $dir\*-x64-setup.exe | Select-Object -First 1).FullName
