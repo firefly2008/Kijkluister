@@ -2,17 +2,20 @@
 #include "weather.h"
 
 #include <QDate>
+#include <QDateTime>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QLocale>
 #include <QNetworkReply>
 #include <QTime>
+#include <QTimeZone>
 #include <QUrlQuery>
 
 #include <algorithm>
 #include <cmath>
 #include <iterator>
+#include <numbers>
 
 Weather::Weather(QObject *parent)
     : QObject(parent)
@@ -102,6 +105,8 @@ void Weather::fetch()
         }
         const int code = current.value(QStringLiteral("weather_code")).toInt();
         m_temperature = qRound(current.value(QStringLiteral("temperature_2m")).toDouble());
+        m_code = code;
+        m_codeAt = QDateTime::currentMSecsSinceEpoch();
         m_text = describe(code);
         m_icon = iconFor(code, current.value(QStringLiteral("is_day")).toInt(1) == 1);
         m_days.clear();
@@ -128,6 +133,67 @@ void Weather::fetch()
         qInfo().noquote() << "Weather:" << place() << summary();
         Q_EMIT changed();
     });
+}
+
+QVariantMap Weather::sky(double when) const
+{
+    const qint64 now = QDateTime::currentMSecsSinceEpoch();
+    // Plaats niet bekend: de tijdzone zegt ongeveer hoe ver oostelijk de computer staat
+    const bool known = m_settings.contains(QStringLiteral("weather/lat"));
+    const double lat = known ? m_settings.value(QStringLiteral("weather/lat")).toDouble() : 50;
+    const double lon = known ? m_settings.value(QStringLiteral("weather/lon")).toDouble()
+                             : QDateTime::currentDateTime().timeZone().standardTimeOffset(QDateTime::currentDateTime()) / 240.0;
+    // Weer van uren geleden (geen internet) niet blijven tonen
+    const bool fresh = m_available && enabled() && now - m_codeAt < 3 * 3600 * 1000;
+    return skyFor(fresh ? m_code : -1, lat, lon, when > 0 ? qint64(when) : now);
+}
+
+QVariantMap Weather::skyFor(int code, double latitude, double longitude, qint64 when)
+{
+    using std::numbers::pi;
+    const double rad = pi / 180;
+    // Zonnestand met de korte formules uit de Astronomical Almanac: ruim nauwkeurig genoeg voor een achtergrond
+    const double n = when / 86400000.0 - 10957.5;   // dagen sinds 1 januari 2000, 12 uur
+    const double g = (357.528 + 0.9856003 * n) * rad;
+    const double lambda = (280.460 + 0.9856474 * n + 1.915 * std::sin(g) + 0.020 * std::sin(2 * g)) * rad;
+    const double tilt = 23.439 * rad;
+    const double declination = std::asin(std::sin(tilt) * std::sin(lambda));
+    const double ascension = std::atan2(std::cos(tilt) * std::sin(lambda), std::cos(lambda));
+    const double sidereal = (280.46062 + 360.98564737 * n + longitude) * rad;
+    const double hour = std::remainder(sidereal - ascension, 2 * pi);   // 0 = zon op het hoogst, negatief = ochtend
+    const double lat = latitude * rad;
+    const double height = std::asin(std::sin(lat) * std::sin(declination) + std::cos(lat) * std::cos(declination) * std::cos(hour)) / rad;
+    // Van links naar rechts door beeld; op het zuidelijk halfrond andersom
+    const double half = std::acos(std::clamp(-std::tan(lat) * std::tan(declination), -1.0, 1.0));   // halve daglengte
+    double part;
+    if (height > -1) {
+        part = 0.5 + 0.5 * hour / std::max(half, 0.2);
+    } else {
+        part = ((hour > 0 ? hour : hour + 2 * pi) - half) / std::max(2 * (pi - half), 0.2);
+    }
+    part = 0.12 + 0.76 * std::clamp(part, 0.0, 1.0);
+    const double age = (n - 5.26) / 29.530588;      // nieuwe maan op 6 januari 2000
+
+    const bool drizzle = code >= 51 && code <= 57;
+    const bool showers = code >= 80 && code <= 82;
+    const bool thunder = code >= 95;
+    const bool snowing = (code >= 71 && code <= 77) || code == 85 || code == 86;
+    // Laatste cijfer van de code: 1 of 0 licht, 3 matig, 5 zwaar (bij buien 0, 1 en 2)
+    const double rain = drizzle ? 0.35 : code == 61 || code == 66 || code == 80 ? 0.5 : code == 65 || code == 67 || code == 82 || thunder ? 1.0
+                      : (code >= 61 && code <= 67) || showers ? 0.75 : 0.0;
+    const double snow = !snowing ? 0.0 : code == 71 || code == 77 || code == 85 ? 0.55 : 1.0;
+    const double cloud = code < 0 ? 0.3 : code == 0 ? 0.0 : code == 1 ? 0.25 : code == 2 ? 0.5 : code == 45 || code == 48 ? 0.6
+                       : showers || code == 85 || code == 86 ? 0.8 : 1.0;
+    return {
+        {QStringLiteral("sun"), height},
+        {QStringLiteral("across"), latitude < 0 ? 1 - part : part},
+        {QStringLiteral("moon"), age - std::floor(age)},
+        {QStringLiteral("cloud"), cloud},
+        {QStringLiteral("rain"), rain},
+        {QStringLiteral("snow"), snow},
+        {QStringLiteral("fog"), code == 45 || code == 48 ? 1.0 : 0.0},
+        {QStringLiteral("storm"), thunder ? 1.0 : 0.0},
+    };
 }
 
 bool Weather::rainArea() const

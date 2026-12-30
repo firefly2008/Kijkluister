@@ -1,5 +1,15 @@
 [
   {
+    "version": "4.36.0",
+    "date": "2026-12-30",
+    "notes": [
+      "Nieuw bij het Apple TV-thema: een achtergrond die meebeweegt met het tijdstip en het weer bij jou. Zon overdag, een oranje lucht bij zonsondergang, 's nachts maan en sterren, en wolken, regen, sneeuw, mist of onweer als het buiten ook zo is. Aanzetten bij Instellingen → Uiterlijk → Achtergrond met tijd en weer"
+    ],
+    "notes_en": [
+      "New in the Apple TV theme: a background that follows the time of day and your local weather. Sun by day, an orange sky at sunset, moon and stars at night, and clouds, rain, snow, fog or thunder when it is like that outside. Turn it on in Settings → Appearance → Background with time and weather"
+    ]
+  },
+  {
     "version": "4.35.0",
     "date": "2026-12-30",
     "notes": [

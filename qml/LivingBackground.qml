@@ -7,7 +7,7 @@ import QtMultimedia
 Item {
     id: living
 
-    property string scene: "off"         // aurora, sea, clouds, lights, video of off
+    property string scene: "off"         // aurora, sea, clouds, lights, sky (tijd en weer), video of off
     property url video: ""
     property bool moving: false
     readonly property var scenes: ["aurora", "sea", "clouds", "lights"]
@@ -34,7 +34,7 @@ Item {
     Timer {
         interval: 33
         repeat: true
-        running: living.moving && drawing.visible
+        running: living.moving && (drawing.visible || skyLoader.active)
         property real last: 0
         onRunningChanged: last = 0
         onTriggered: {
@@ -42,6 +42,15 @@ Item {
             if (last > 0) drawing.time = (drawing.time + Math.min(200, now - last) / 1000) % 3600
             last = now
         }
+    }
+
+    // 4.36: lucht met het tijdstip en het weer van nu
+    readonly property Item sky: skyLoader.item          // test
+    Loader {
+        id: skyLoader
+        anchors.fill: parent
+        active: living.scene === "sky"
+        sourceComponent: SkyBackground { time: drawing.time }
     }
 
     Loader {
@@ -70,9 +79,12 @@ Item {
         }
     }
 
-    // Links en onder donkerder, zodat tekst en tegels leesbaar blijven (zoals bij een eigen foto)
+    // Links en onder donkerder, zodat tekst en tegels leesbaar blijven (zoals bij een eigen foto).
+    // De lucht met tijd en weer is zelf al niet te licht en mag dus meer te zien zijn
+    readonly property real shade: scene === "sky" ? 0.6 : 1
     Rectangle {
         anchors.fill: parent
+        opacity: living.shade
         gradient: Gradient {
             orientation: Gradient.Horizontal
             GradientStop { position: 0.0; color: "#900b0c0f" }
@@ -82,6 +94,7 @@ Item {
     }
     Rectangle {
         anchors.fill: parent
+        opacity: living.shade
         gradient: Gradient {
             GradientStop { position: 0.0; color: "#300b0c0f" }
             GradientStop { position: 0.45; color: "#500b0c0f" }

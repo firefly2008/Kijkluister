@@ -45,12 +45,16 @@ public:
     QString rainText() const { return m_rainText; }
     bool rainArea() const;
 
+    // Voor de achtergrond met tijd en weer (4.36): stand van zon en maan, en hoeveel wolken, regen, sneeuw, mist en onweer (0 tot 1).
+    // when in milliseconden sinds 1970, 0 = nu
+    Q_INVOKABLE QVariantMap sky(double when) const;
     Q_INVOKABLE void refresh();
     Q_INVOKABLE void refreshRain();
     Q_INVOKABLE void searchPlaces(const QString &query);
     Q_INVOKABLE void choosePlace(int index);
 
     static QString describe(int code);
+    static QVariantMap skyFor(int code, double latitude, double longitude, qint64 when);
     static QString iconFor(int code, bool day);
     static QVariantList parseRain(const QByteArray &data);
     static QString describeRain(const QVariantList &rain);
@@ -71,6 +75,8 @@ private:
     QTimer m_timer;
     bool m_available = false;
     int m_temperature = 0;
+    int m_code = -1;
+    qint64 m_codeAt = 0;                        // wanneer opgehaald
     QString m_text;
     QString m_icon;
     QVariantList m_days;
