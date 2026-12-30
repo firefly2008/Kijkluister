@@ -1663,4 +1663,7 @@ a(
 "Geen films gevonden in de tv-gids van je zenders.","No movies found in the TV guide of your channels.",
 "Kijken, herinneren of opnemen","Watch, remind or record",
 "Geluid uit = ondertitels aan: ","Sound off = subtitles on: ",
+"tijd en weer","time and weather",
+"Achtergrond met tijd en weer: ","Background with time and weather: ",
+"Het weer staat uit: de achtergrond volgt nu alleen het tijdstip","Weather is off: the background now only follows the time of day",
 )

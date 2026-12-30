@@ -2224,6 +2224,23 @@ QtObject {
                 go("tv")
             })
             add(2500, () => { say("apple tv", liveButton.activeFocus && liveButton.visible); go("foryou") })
+            // 4.36: lucht met tijd en weer, aan en uit; films en series komen terug
+            add(1500, () => { weather.refresh(); settingsMenus.handleMenuAction("sky"); menu.close() })
+            add(4000, () => {
+                const hours = []
+                for (let h = 0; h < 24; ++h) hours.push(weather.sky(Date.UTC(2026, 2, 20, h)))     // begin van de lente: overal dag en nacht
+                const day = hours.filter(s => s.sun > 5).length, night = hours.filter(s => s.sun < -5).length
+                say("sky", root.livingScene === "sky" && !root.showcaseOn && root.glassBehind === livingBackground && livingBackground.shown && livingBackground.sky !== null
+                           && day >= 9 && night >= 9 && hours.every(s => s.across >= 0.1 && s.across <= 0.9) && seen(), day, night, JSON.stringify(livingBackground.sky ? livingBackground.sky.now : null))
+                settingsMenus.handleMenuAction("skin-set:googletv")
+                const google = root.livingScene !== "sky"
+                settingsMenus.handleMenuAction("skin-set:appletv")
+                const again = root.livingScene === "sky"
+                settingsMenus.handleMenuAction("showcase")
+                menu.close()
+                say("sky off", google && again && root.livingScene !== "sky" && root.showcaseOn, google, again, root.livingScene)
+                go("foryou")
+            })
             add(1500, () => themeHero.infoRequested(themeHero.item))
             add(3000, () => {
                 const there = libraryScreen.visible && libraryScreen.vodScreen.detail !== null && libraryScreen.vodScreen.detail.key === themeHero.item.key

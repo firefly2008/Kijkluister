@@ -90,9 +90,15 @@ Rectangle {
     // Niet in het kinderprofiel, en niet zolang Films achter het kinderslot zit
     property int parentalRevision: 0
     Connections { target: parental; function onChanged() { root.parentalRevision++ } }
+    // 4.36: Apple TV-thema met een lucht die het tijdstip en het weer volgt, in plaats van films en series of een andere achtergrond
+    readonly property bool skyOn: { settingsRevision; return skinApple && appModel.setting("skyBackground", false) }
+    function setLiving(scene) {
+        if (skyOn) appModel.setSetting("skyBackground", false)      // anders zie je de nieuwe keuze niet
+        appModel.setSetting("livingBackground", scene)
+    }
     readonly property bool showcaseWanted: {
         settingsRevision; parentalRevision
-        return themed && !profiles.kids && (selfTest === "" || selfTest === "thema") && appModel.setting("showcase", true) && !parental.needsPin("bigscreen:movies")
+        return themed && !skyOn && !profiles.kids && (selfTest === "" || selfTest === "thema") && appModel.setting("showcase", true) && !parental.needsPin("bigscreen:movies")
     }
     Binding { target: showcase; property: "active"; value: root.showcaseWanted }
     readonly property bool showcaseOn: showcaseWanted && showcase.items.length > 0
@@ -936,6 +942,7 @@ Rectangle {
     // 4.30: bewegende achtergrond. Aan zolang er geen eigen foto is gekozen; uit te zetten bij Uiterlijk
     readonly property string livingScene: {
         settingsRevision
+        if (skyOn) return "sky"
         const chosen = String(appModel.setting("livingBackground", ""))
         return chosen !== "" ? chosen : appModel.background !== "" || (selfTest !== "" && selfTest !== "living") ? "off" : "aurora"
     }
@@ -951,7 +958,7 @@ Rectangle {
         video: { root.settingsRevision; return appModel.setting("livingVideo", "") }
         moving: root.homeInFront && !root.showcaseOn
         onVideoFailed: {
-            appModel.setSetting("livingBackground", "aurora")
+            root.setLiving("aurora")
             root.showToast(qsTr("Deze video kan niet worden afgespeeld"), 5000)
         }
     }
@@ -1502,7 +1509,7 @@ Rectangle {
             if (!ok) {
                 root.showToast(qsTr("Deze afbeelding kon niet gebruikt worden"))
             } else if (purpose !== "icon") {
-                appModel.setSetting("livingBackground", "off")   // anders zie je de foto niet
+                root.setLiving("off")   // anders zie je de foto niet
             }
         }
     }
@@ -1515,7 +1522,7 @@ Rectangle {
         onAccepted: {
             appModel.setSetting("livingVideo", String(selectedFile))
             appModel.setSetting("livingCredit", "")
-            appModel.setSetting("livingBackground", "video")
+            root.setLiving("video")
         }
     }
     FolderDialog {
@@ -2050,7 +2057,7 @@ Rectangle {
         }
         function onDownloaded(file, credit) {
             if (appModel.setBackground(file)) {
-                appModel.setSetting("livingBackground", "off")
+                root.setLiving("off")
                 picker.close()
                 root.showToast(qsTr("Nieuwe achtergrond. ") + credit, 6000)
             }
@@ -2069,7 +2076,7 @@ Rectangle {
         function onDownloaded(file, credit) {
             appModel.setSetting("livingVideo", String(file))
             appModel.setSetting("livingCredit", credit)
-            appModel.setSetting("livingBackground", "video")
+            root.setLiving("video")
             if (root.pickerMode === "living" && picker.visible) picker.close()
             root.showToast(qsTr("Nieuwe achtergrond. ") + credit, 6000)
         }

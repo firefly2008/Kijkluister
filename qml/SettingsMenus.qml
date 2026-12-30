@@ -69,7 +69,8 @@ QtObject {
             return page(qsTr("Uiterlijk"), [
                 { label: qsTr("Layout: ") + (root.layoutName === "tabs" ? qsTr("tabbladen") : qsTr("klassiek")), action: "layout" },
                 { label: qsTr("Thema: ") + root.skinLabel(), action: "skin" },
-                ...(root.themed ? [{ label: qsTr("Nieuwste films en series als achtergrond: ") + onOff(appModel.setting("showcase", true)), action: "showcase" }] : []),
+                ...(root.themed ? [{ label: qsTr("Nieuwste films en series als achtergrond: ") + onOff(!root.skyOn && appModel.setting("showcase", true)), action: "showcase" }] : []),
+                ...(root.skinApple ? [{ label: qsTr("Achtergrond met tijd en weer: ") + onOff(root.skyOn), action: "sky" }] : []),
                 { label: qsTr("Bewegende achtergrond: ") + livingLabel(root.livingScene), action: "living" },
                 { label: qsTr("Achtergrond wijzigen…"), action: "background-menu" },
                 { label: qsTr("Tekstgrootte: ") + (appModel.fontScale > 1 ? qsTr("groter") : qsTr("normaal")), action: "font-scale" },
@@ -166,7 +167,7 @@ QtObject {
     readonly property var searchWords: ({
         "add": "app website snelkoppeling programma shortcut", "unhide": "herstellen weg verborgen restore hidden", "welcome": "wizard begin netflix videoland setup",
         "auto-collapse": "rij rijen verbergen rows", "recommend": "tips suggesties suggestions", "toggle-hero": "kop header", "logo-opacity": "transparant transparent",
-        "live-preview": "beeld tv preview", "layout": "indeling tabs startpagina home", "skin": "google apple tv kleur stijl theme design", "showcase": "hero foto background",
+        "live-preview": "beeld tv preview", "layout": "indeling tabs startpagina home", "skin": "google apple tv kleur stijl theme design", "showcase": "hero foto background", "sky": "lucht zon regen sneeuw wolken dag nacht weather time sky background",
         "living": "animatie video beweging animation motion", "background-menu": "foto wallpaper behang afbeelding unsplash image", "font-scale": "letters groot lettergrootte leesbaar slechtziend font text size",
         "media-style": "mome uiterlijk design", "night": "donker dimmen avond dark", "ambient": "screensaver schermbeveiliging kunst schilderij foto",
         "profiles": "gebruiker gebruikers account kind kinderen user", "ask-profile": "wie kijkt er start", "parental": "pincode pin code kinderen vergrendelen slot wachtwoord lock kids",
@@ -254,7 +255,7 @@ QtObject {
 
     // --- 4.30 ---
     function livingLabel(id) {
-        return ({ off: qsTr("uit"), aurora: qsTr("noorderlicht"), sea: qsTr("zee bij zonsondergang"), clouds: qsTr("wolken"), lights: qsTr("zachte lichtjes"), video: qsTr("eigen video") })[id] || id
+        return ({ off: qsTr("uit"), sky: qsTr("tijd en weer"), aurora: qsTr("noorderlicht"), sea: qsTr("zee bij zonsondergang"), clouds: qsTr("wolken"), lights: qsTr("zachte lichtjes"), video: qsTr("eigen video") })[id] || id
     }
     function openLivingMenu() {
         const now = root.livingScene, credit = appModel.setting("livingCredit", "")
@@ -655,8 +656,18 @@ QtObject {
             qsTr("Apple TV en Google TV tonen de nieuwste films en series van je tv-aanbieder groot op de startpagina, met tabbladen erboven."))
         },
         "showcase": function(action) {
-            appModel.setSetting("showcase", !appModel.setting("showcase", true))
+            // De lucht met tijd en weer gaat voor; aanzetten haalt die dus weg
+            const on = root.skyOn || !appModel.setting("showcase", true)
+            if (root.skyOn) appModel.setSetting("skyBackground", false)
+            appModel.setSetting("showcase", on)
             openSettings("look")
+        },
+        "sky": function(action) {
+            const row = menu.currentIndex
+            appModel.setSetting("skyBackground", !root.skyOn)
+            openSettings("look")
+            menu.currentIndex = row
+            if (root.skyOn && !weather.enabled) root.showToast(qsTr("Het weer staat uit: de achtergrond volgt nu alleen het tijdstip"), 6000)
         },
         "release-info": function(action) {
             releaseInfo.open(root.menuFocus())
@@ -1309,7 +1320,7 @@ QtObject {
         }],
         ["music-folder-remove:", function(action) { music.removeFolder(action.substring(20)) }],
         ["living-set:", function(action) {
-            appModel.setSetting("livingBackground", action.substring(11))
+            root.setLiving(action.substring(11))
             openLivingMenu()
         }],
         ["grp:", function(action) {
