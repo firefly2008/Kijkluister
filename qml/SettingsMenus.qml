@@ -974,7 +974,6 @@ QtObject {
         },
         "direct": function(action) { openDirectMenu(0) },
         "direct-back": function(action) { openMoreMenu() },
-        "youtube-free": function(action) { root.openYoutubeFree() },
         "live-buffer": function(action) {
             playback.liveBuffer = !playback.liveBuffer      // geldt vanaf de volgende zender
             openMoreMenu()

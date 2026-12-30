@@ -56,7 +56,6 @@ const WebDefault webDefaults[] = {
     {"Apple TV", "https://tv.apple.com/nl", "video"},
     {"Viaplay", "https://viaplay.com/nl-nl", "video"},
     {"YouTube", "https://www.youtube.com", "video"},
-    {QT_TRANSLATE_NOOP("AppModel", "Gratis op YouTube"), AppModel::kYoutubeFree, "video"},   // scherm in Kijkluister, zie youtubefree.h
     {"KIJK", "https://www.kijk.nl", "video"},
     {"Ziggo GO", "https://www.ziggogo.tv", "video"},
     {"KPN TV", "https://tv.kpn.com", "video"},
@@ -415,9 +414,6 @@ QVariant AppModel::data(const QModelIndex &index, int role) const
         if (app.path == QLatin1String("bigscreen:tvfilms")) {
             return QStringLiteral("glyph:") + QChar(0xE8B2);   // filmklapper
         }
-        if (app.path == QLatin1String(kYoutubeFree)) {
-            return QStringLiteral("glyph:") + QChar(0xE714);   // video
-        }
         if (app.path == QLatin1String("bigscreen:radio-now")) {
             return m_nowPlayingIcon.isEmpty() ? QStringLiteral("glyph:") + QChar(0xE8D6) : m_nowPlayingIcon;
         }
@@ -472,8 +468,7 @@ void AppModel::refresh()
     if (m_kind == Web) {
         QList<App> tiles;
         for (const WebDefault &entry : webDefaults) {
-            const bool own = entry.url == QLatin1String(kYoutubeFree);
-            tiles.append({own ? tr(entry.name) : QString::fromUtf8(entry.name), QString::fromUtf8(entry.url), false, QString::fromUtf8(entry.category)});
+            tiles.append({QString::fromUtf8(entry.name), QString::fromUtf8(entry.url), false, QString::fromUtf8(entry.category)});
             const QString service = QString::fromUtf8(entry.name);
             if (const DirectService *s = directService(service); s && directOn(service)) {
                 const QList<QPair<QString, const char *>> links{{tr("%1 series"), s->series}, {tr("%1 films"), s->films}, {tr("%1 films en series"), s->all}};
@@ -596,9 +591,6 @@ QColor AppModel::accentFor(const App &app) const
     }
     if (app.path == QLatin1String("bigscreen:tvfilms")) {
         return QColor(QStringLiteral("#6a1b9a"));   // paars
-    }
-    if (app.path == QLatin1String(kYoutubeFree)) {
-        return QColor(QStringLiteral("#b71c1c"));   // donkerrood
     }
     if (app.path == QLatin1String("bigscreen:resume")) {
         return QColor(QStringLiteral("#2e7d32"));   // groen
@@ -804,14 +796,11 @@ void AppModel::applyOrder(QList<App> &tiles) const
     }
     // Verder kijken nog niet zelf verplaatst: direct na Schilderij
     const int frame = order.indexOf(QStringLiteral("bigscreen:frame"));
-    // Nieuwe tegel met gratis kanalen: direct na YouTube
-    const int youtube = order.indexOf(webDefaultUrl(QStringLiteral("YouTube")));
     const int liveTv = order.indexOf(QStringLiteral("bigscreen:iptv"));
-    auto rank = [&order, frame, youtube, liveTv](const QString &path) -> double {
+    auto rank = [&order, frame, liveTv](const QString &path) -> double {
         const int i = order.indexOf(path);
         if (i >= 0) return i;
         if (path == QLatin1String("bigscreen:resume") && frame >= 0) return frame + 0.5;
-        if (path == QLatin1String(kYoutubeFree) && youtube >= 0) return youtube + 0.5;
         // Films op tv (4.33): direct na Live tv
         if (path == QLatin1String("bigscreen:tvfilms") && liveTv >= 0) return liveTv + 0.5;
         // Directe tegels: achter de gewone tegel van de dienst

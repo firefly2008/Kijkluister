@@ -272,16 +272,6 @@ foreach ($mode in $modes) {
       if ($live -notmatch '^\d{1,3}([.,]\d+)?\|\d\d:\d\d') { "::warning::Buienradar geeft een onverwacht antwoord" }
     } catch { "::warning::Buienradar niet bereikbaar vanaf de bouwmachine: $_" }
   }
-  if ($mode -eq 'youtube') {
-    # 4.28: nagemaakte lijst; de echte alleen als waarschuwing, voor als de vorm wijzigt
-    $env:BIGSCREEN_TEST_YOUTUBE = [Uri]::new("$PWD\scripts\testyoutube.md").AbsoluteUri
-    try {
-      $live = (Invoke-WebRequest -UseBasicParsing 'https://raw.githubusercontent.com/SuperAB123/Free-Official-Youtube-Content/HEAD/README.md' -TimeoutSec 15).Content
-      $found = [regex]::Matches($live, '(?m)^\[\*\*.+?\*\*\]\(https://(www\.)?youtube\.com/').Count
-      "Lijst met YouTube-kanalen: $found kanalen"
-      if ($found -lt 100 -or $live -notmatch '(?m)^### Movies') { "::warning::De lijst met gratis YouTube-kanalen heeft een andere vorm" }
-    } catch { "::warning::De lijst met gratis YouTube-kanalen is niet bereikbaar vanaf de bouwmachine: $_" }
-  }
   if ($mode -eq 'nosteletext') {
     # 4.25: nagemaakte pagina's; de echte dienst alleen als waarschuwing (met een stukje van het antwoord, voor als de vorm wijzigt)
     python scripts\testteletekst.py "$env:RUNNER_TEMP\teletekst"
@@ -319,7 +309,7 @@ foreach ($mode in $modes) {
   Start-Sleep $(if ($mode -eq 'u-guiderecord') { 13 } elseif ($mode -eq 'u-library') { 30 } elseif ($manual -or $mode -like 'frame*') { 20 } elseif ($mode -eq 'record' -or $mode -eq 'recordlocal') { 75 } elseif ($mode -eq 'timeshift') { 55 } elseif ($tv425 -contains $mode -or $new426 -contains $mode -or $mode -eq 'introskip') { 5 } elseif ($mode -eq 'podcastfeed') { 25 } elseif ($mode -eq 'iptvfreeguide' -or $mode -eq 'mpcplay' -or $mode -eq 'nlchannels' -or $mode -eq 'libraryepisodes') { 45 } elseif ($mode -eq 'epgrecord') { 30 } elseif ($mode -eq 'radio') { 75 } elseif ($mode -eq 'radioadd' -or $mode -eq 'sleep') { 22 } elseif ($mode -eq 'weather' -or $mode -eq 'search') { 16 } elseif ($mode -eq 'regional') { 25 } elseif ($mode -eq 'photo') { 18 } elseif ($mode -like 'tabs*') { 28 } else { 14 })
   if ($tv425 -contains $mode -or $new426 -contains $mode -or $mode -eq 'introskip') {
     # Wachten op de laatste regel van de test in plaats van een vaste tijd
-    $last = @{ 'menus' = 'Menu test done'; 'thema' = 'Theme standard ok'; 'catchup' = 'Catch-up from start ok'; 'zapbar' = 'Info bar ok'; 'teletext' = 'Teletext ok'; 'devices' = 'Devices ok'; 'recommend' = 'Recommend ok'; 'reminderswitch' = 'Reminder switch ok'; 'margins' = 'Margins ok'; 'watchlist' = 'Watchlist ok'; 'nosteletext' = 'NOS teletext over tv ok'; 'introskip' = 'Intro skip in player ok'; 'playback' = 'Subtitle look ok'; 'tabs-teletext' = 'Teletext tile ok'; 'subfind' = 'Subtitles once ok'; 'podcastspeed' = 'Podcast slow ok'; 'adskip' = 'Ads skip in player ok'; 'streaming' = 'Cast photos ok'; 'nieuw429' = 'New menus ok'; 'nieuw432' = 'Extra backup ok'; 'nieuw433' = 'Dutch subtitles done'; 'quiet433' = 'Quiet tv ok'; 'films433' = 'Films watch ok'; 'youtube' = 'YouTube screen ok'; 'reserve' = 'Reserve stall ok'; 'livebuffer' = 'Live buffer ok'; 'nieuw430' = 'Round 430 done'; 'living' = 'Living ok'; 'vod' = 'Vod series ok'; 'download' = 'Download series ok'; 'manage' = 'Manage edit ok'; 'landen' = 'Countries all ok' }[$mode]
+    $last = @{ 'menus' = 'Menu test done'; 'thema' = 'Theme standard ok'; 'catchup' = 'Catch-up from start ok'; 'zapbar' = 'Info bar ok'; 'teletext' = 'Teletext ok'; 'devices' = 'Devices ok'; 'recommend' = 'Recommend ok'; 'reminderswitch' = 'Reminder switch ok'; 'margins' = 'Margins ok'; 'watchlist' = 'Watchlist ok'; 'nosteletext' = 'NOS teletext over tv ok'; 'introskip' = 'Intro skip in player ok'; 'playback' = 'Subtitle look ok'; 'tabs-teletext' = 'Teletext tile ok'; 'subfind' = 'Subtitles once ok'; 'podcastspeed' = 'Podcast slow ok'; 'adskip' = 'Ads skip in player ok'; 'streaming' = 'Cast photos ok'; 'nieuw429' = 'New menus ok'; 'nieuw432' = 'Extra backup ok'; 'nieuw433' = 'Dutch subtitles done'; 'quiet433' = 'Quiet tv ok'; 'films433' = 'Films watch ok'; 'youtube' = 'YouTube tile ok'; 'reserve' = 'Reserve stall ok'; 'livebuffer' = 'Live buffer ok'; 'nieuw430' = 'Round 430 done'; 'living' = 'Living ok'; 'vod' = 'Vod series ok'; 'download' = 'Download series ok'; 'manage' = 'Manage edit ok'; 'landen' = 'Countries all ok' }[$mode]
     for ($w = 0; $w -lt 120 -and -not (Select-String -Path $log -Pattern $last -SimpleMatch -Quiet -ErrorAction SilentlyContinue); $w++) {
       Start-Sleep 1
       if (($mode -eq 'adskip' -or $mode -eq 'nieuw433') -and $w -eq 10) {
@@ -380,7 +370,7 @@ public class Inp {
     'catchup' = 'Catch-up replay ok true'; 'zapbar' = 'Zap bar ok true'; 'teletext' = 'Teletext ok true'; 'nosteletext' = 'NOS teletext parse ok true'; 'devices' = 'Devices ok true';
     'recommend' = 'Recommend ok true'; 'reminderswitch' = 'Reminder switch ok true'; 'margins' = 'Margins ok true';
     'watchlist' = 'Watchlist ok true'; 'trailer' = 'Trailer pick ok true'; 'introskip' = 'Intro found ok true';
-    'playback' = 'Loudness ok true'; 'tabs-teletext' = 'Teletext button ok true'; 'subfind' = 'Subtitles found ok true'; 'podcastspeed' = 'Podcast speed ok true'; 'adskip' = 'Ads found ok true'; 'streaming' = 'Streaming prices ok true'; 'nlziet' = 'NLZIET ok true'; 'youtube' = 'YouTube list ok true';
+    'playback' = 'Loudness ok true'; 'tabs-teletext' = 'Teletext button ok true'; 'subfind' = 'Subtitles found ok true'; 'podcastspeed' = 'Podcast speed ok true'; 'adskip' = 'Ads found ok true'; 'streaming' = 'Streaming prices ok true'; 'nlziet' = 'NLZIET ok true'; 'youtube' = 'YouTube tile ok true';
     'reserve' = 'Reserve match ok true'; 'livebuffer' = 'Live buffer ok true'; 'nieuw430' = 'Private ok true'; 'thema' = 'Theme showcase ok true'; 'menus' = 'Menu tile ok true'; 'living' = 'Living ok true'; 'vod' = 'Vod parse ok true'; 'nieuw429' = 'New units ok true'; 'nieuw432' = 'Extra undo ok true'; 'nieuw433' = 'MPC-HC: Dutch subtitles on'; 'quiet433' = 'Quiet tv ok true'; 'films433' = 'Films list ok true'; 'download' = 'Download rules ok true'; 'manage' = 'Manage units ok true'; 'landen' = 'Countries units ok true';
     'voicecommand' = 'Voice command ok true'; 'wakeradio' = 'Wake radio planned'; 'recordingsrow' = 'Recordings row ok true'
   }
@@ -396,7 +386,7 @@ public class Inp {
                'playback' = @('Playback ok true', 'Playback mute ok true', 'Ad blocks ok true', 'Subtitle finder ok true', 'Ratings ok true', 'Subtitle look ok true'); 'tabs-teletext' = @('Teletext tile ok true')
                'subfind' = @('Subtitles once ok true'); 'podcastspeed' = @('Podcast seek ok true', 'Podcast slow ok true')
                'adskip' = @('Ads button ok true', 'Recording speed ok true', 'Ads skip in player ok true')
-               'streaming' = @('Streaming merge ok true', 'Streaming search ok true', 'Streaming direct ok true', 'More like ok true', 'Cast photos ok true'); 'youtube' = @('YouTube tile ok true', 'YouTube screen ok true', 'YouTube channel https://www.youtube.com/channel/UCkijkluistertest/videos'); 'nlziet' = @('Stream open home https://app.nlziet.nl/zoeken/bladeren/explore-series', 'Direct tiles ok true', 'Direct hide ok true', 'NLZIET logo ok true')
+               'streaming' = @('Streaming merge ok true', 'Streaming search ok true', 'Streaming direct ok true', 'More like ok true', 'Cast photos ok true'); 'nlziet' = @('Stream open home https://app.nlziet.nl/zoeken/bladeren/explore-series', 'Direct tiles ok true', 'Direct hide ok true', 'NLZIET logo ok true')
                'reserve' = @('Reserve headers ok true', 'Reserve error ok true', 'Reserve stall ok true')
                'vod' = @('Media browse ok true', 'Vod genre ok true', 'Vod list ok true', 'Vod film ok true', 'Vod Dutch ok true', 'Quiet film ok true', 'Vod resume ok true', 'Vod forget ok true', 'Vod trailer ok true', 'Vod refused player ok true', 'Vod series ok true')
                'thema' = @('Theme google ok true', 'Theme hero ok true', 'Theme google apps ok true', 'Theme google tiles ok true', 'Theme apple ok true', 'Theme apple apps ok true', 'Theme sidebar ok true', 'Theme apple tiles ok true', 'Theme apple tv ok true', 'Theme sky ok true', 'Theme sky off ok true', 'Theme open title ok true', 'Theme back ok true', 'Theme apple classic ok true', 'Theme google classic ok true', 'Theme fold ok true', 'Theme off ok true', 'Theme standard ok true')

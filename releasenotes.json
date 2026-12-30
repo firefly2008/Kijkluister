@@ -10,6 +10,16 @@
     ]
   },
   {
+    "version": "4.37.0",
+    "date": "2026-12-30",
+    "notes": [
+      "YouTube is weer gewoon YouTube: de tegel opent de site zelf. Het onderdeel Gratis op YouTube, met de lijst van kanalen, is weg: de tegel, de knop op Films, de keuze in het menu en de kanalen bij Zoeken. Trailers werken zoals voorheen"
+    ],
+    "notes_en": [
+      "YouTube is simply YouTube again: the tile opens the site itself. The Free on YouTube section, with its list of channels, is gone: the tile, the button on Films, the menu entry and the channels in Search. Trailers work as before"
+    ]
+  },
+  {
     "version": "4.36.0",
     "date": "2026-12-30",
     "notes": [

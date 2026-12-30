@@ -64,8 +64,6 @@ public:
             Q_EMIT categoryChanged();
         }
     }
-    // Gratis kanalen op YouTube (4.28): scherm van Kijkluister zelf, als tegel achter YouTube
-    static constexpr char kYoutubeFree[] = "bigscreen:youtube-free";
     // Directe tegels (4.28): achter de tegel van een dienst die je hebt, meteen het overzicht met series of films
     Q_INVOKABLE QVariantList directServices() const;                       // [{name, on, subscription}]
     Q_INVOKABLE void setDirect(const QString &service, bool on);

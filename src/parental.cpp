@@ -138,9 +138,6 @@ void Parental::lockNow()
 // Directe tegels (zoals NLZIET series) delen het slot met de gewone tegel van de dienst
 static QString lockPath(const QString &path)
 {
-    if (path == QLatin1String(AppModel::kYoutubeFree)) {
-        return AppModel::webDefaultUrl(QStringLiteral("YouTube"));   // één slot voor beide tegels
-    }
     const QString base = AppModel::directBase(path);
     return base.isEmpty() ? path : base;
 }
