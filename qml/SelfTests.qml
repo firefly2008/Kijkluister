@@ -1821,6 +1821,8 @@ QtObject {
             })
         } else if (mode === "quiet433") {
             // 4.33: geluid uit = 888 erbij, geluid aan = tekst weg zonder het beeld te onderbreken; de voorkeur blijft zoals hij was
+            // De test "teletext" deelt op Windows dit profiel en zet 888 voor deze zender blijvend aan
+            for (const row of [0, 1]) appModel.setSetting("tracks/" + iptv.channelId(iptv.channelAt(row).url), "{}")
             openAndPlay(0, 5000, () => {
                 const before = playing() && !iptvScreen.ttxShown
                 playback.testSoundOff(true)
