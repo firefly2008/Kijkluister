@@ -1,6 +1,7 @@
 // Programmapictogram voor Verkenner, startmenu en taakbalk
-IDI_ICON1 ICON "../assets/mirasono.ico"
+IDI_ICON1 ICON "@CMAKE_CURRENT_SOURCE_DIR@/assets/mirasono.ico"
 
+// (zonder FileVersion ziet .NET/PowerShell ook de naam niet)
 // Naam in Taakbeheer, volumemixer en bij Opstarten
 1 VERSIONINFO
 FILEVERSION 1,0,0,0
@@ -16,6 +17,8 @@ BEGIN
     BLOCK "040904B0"
     BEGIN
       VALUE "FileDescription", "Mirasono\0"
+      VALUE "FileVersion", "@KIJKLUISTER_VERSION@\0"
+      VALUE "ProductVersion", "@KIJKLUISTER_VERSION@\0"
       VALUE "ProductName", "Mirasono\0"
     END
   END

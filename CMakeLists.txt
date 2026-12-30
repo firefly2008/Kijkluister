@@ -160,8 +160,9 @@ qt_add_resources(bigscreen-host "releasenotes" PREFIX "/" FILES releasenotes.jso
 qt_add_resources(bigscreen-host "i18n" PREFIX "/" FILES i18n/kijkluister_en.qm)
 
 if(WIN32)
+    configure_file(src/app.rc.in "${CMAKE_CURRENT_BINARY_DIR}/app.rc" @ONLY)
     target_sources(bigscreen-host PRIVATE
-        src/app.rc
+        "${CMAKE_CURRENT_BINARY_DIR}/app.rc"
         src/win32inputsystem.cpp
         src/win32inputsystem.h
         src/hidremote.cpp
