@@ -1,5 +1,5 @@
 # Bijwerken vanaf oudere openbare versies naar deze installer: programmamap en instellingen verhuizen van Kijkluister
-# naar Mirasono (4.37), en instellingen, snelkoppelingen, automatisch starten en de updater moeten het blijven doen.
+# naar Mirasono (4.38), en instellingen, snelkoppelingen, automatisch starten en de updater moeten het blijven doen.
 # Rondes: de laatste met de oude naam (4.32), daarna terug naar die versie en weer bijwerken, en de nieuwste openbare.
 param([string]$Setup)
 $ErrorActionPreference = 'Stop'

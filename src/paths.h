@@ -1,5 +1,5 @@
 // Map met instellingen, log, bibliotheek en cache: %LOCALAPPDATA%\\Mirasono
-// (tot 4.36 heette die map Kijkluister; hij verhuist bij de eerste start, zie relocate.h).
+// (tot 4.37 heette die map Kijkluister; hij verhuist bij de eerste start, zie relocate.h).
 // SPDX-License-Identifier: GPL-2.0-or-later
 #pragma once
 

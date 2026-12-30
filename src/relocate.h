@@ -1,4 +1,4 @@
-// Verhuizing van Kijkluister naar Mirasono (4.37): programmamap, exe en de map met instellingen heten nu Mirasono.
+// Verhuizing van Kijkluister naar Mirasono (4.38): programmamap, exe en de map met instellingen heten nu Mirasono.
 // - Programma: de installer zet alles in Program Files\Mirasono. In de oude map blijft even een klein startprogramma
 //   (starter.cpp), want de updater van oudere versies start daar Kijkluister.exe. Daarna ruimt de geplande taak
 //   (kijkluister-update.ps1, hoogste rechten) de oude map op.

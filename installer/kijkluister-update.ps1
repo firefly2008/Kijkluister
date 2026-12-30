@@ -10,7 +10,7 @@ $ErrorActionPreference = 'Stop'
 $app = Split-Path -Parent $MyInvocation.MyCommand.Path
 $work = Join-Path $app 'update'
 $data = Join-Path $env:LOCALAPPDATA 'Mirasono'
-$oldData = Join-Path $env:LOCALAPPDATA 'Kijkluister'   # tot 4.36; de app verhuist die map zelf
+$oldData = Join-Path $env:LOCALAPPDATA 'Kijkluister'   # tot 4.37; de app verhuist die map zelf
 if (-not (Test-Path $data) -and (Test-Path $oldData)) { $data = $oldData }
 $status = Join-Path $data 'update-status.txt'
 $now = Join-Path $data 'update-now'
@@ -49,7 +49,7 @@ function Test-Signature([string]$file, [string]$sigFile) {
 function Log($text) { "$(Get-Date -Format s) $text" | Add-Content $log }
 function Status($text) { Set-Content -Path $status -Value $text -Encoding UTF8 }
 
-# Oude programmamap (tot 4.36) opruimen zodra Mirasono op de nieuwe plek staat en er niets meer uit de oude draait
+# Oude programmamap (tot 4.37) opruimen zodra Mirasono op de nieuwe plek staat en er niets meer uit de oude draait
 $oldApp = Join-Path $env:ProgramFiles 'Kijkluister'
 if ((Test-Path $oldApp) -and $app -ne $oldApp -and (Test-Path (Join-Path $app 'Mirasono.exe'))) {
     for ($i = 0; $i -lt 12 -and (Test-Path $oldApp); $i++) {

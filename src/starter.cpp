@@ -1,5 +1,5 @@
 // Klein startprogramma op de oude plek (Program Files\Kijkluister\Kijkluister.exe), sinds de verhuizing naar
-// Program Files\Mirasono (4.37). De updater van oudere versies start na het bijwerken dit pad; ook een snelkoppeling
+// Program Files\Mirasono (4.38). De updater van oudere versies start na het bijwerken dit pad; ook een snelkoppeling
 // die nog naar de oude plek wijst blijft zo werken. De nieuwe versie ruimt de oude map daarna op.
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include <windows.h>

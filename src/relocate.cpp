@@ -106,7 +106,7 @@ QString Relocate::dataDir(const QString &base)
 {
     const QString fresh = base + QLatin1Char('/') + newName;
     const QString settings = QStringLiteral("/settings.ini");
-    // Oude mappen: Kijkluister (tot 4.36) en BigscreenHost (tot en met 3.8.1)
+    // Oude mappen: Kijkluister (tot 4.37) en BigscreenHost (tot en met 3.8.1)
     for (const QString &name : {oldName, QStringLiteral("BigscreenHost")}) {
         const QString old = base + QLatin1Char('/') + name;
         if (!isRealDir(old)) {

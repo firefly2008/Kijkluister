@@ -4,7 +4,7 @@
 #ifndef AppVersion
   #define AppVersion "6.8.2"
 #endif
-; Sinds 4.37 heten ook de programmamap en de exe Mirasono. De updater van oudere versies start na het bijwerken
+; Sinds 4.38 heten ook de programmamap en de exe Mirasono. De updater van oudere versies start na het bijwerken
 ; nog Kijkluister\Kijkluister.exe: daar komt een klein startprogramma (src\starter.cpp). De app ruimt de oude map
 ; daarna op via de geplande taak (zie src\relocate.h en kijkluister-update.ps1)
 #define AppName "Mirasono"
