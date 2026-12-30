@@ -1191,7 +1191,9 @@ QtObject {
     function testCountries(real) {
         const until = (left, test, next) => testStep.run(1000, () => { if (test() || left <= 0) next(); else until(left - 1, test, next) })
         const now = (name) => { for (let i = 0; i < iptv.count; ++i) if (iptv.channelAt(i).name === name) return iptv.nowNext(i).nowTitle || ""; return "?" }
-        const on = () => iptv.guideCountries().filter(c => c.on).map(c => c.code).sort().join(",")
+        const all = () => iptv.guideCountries().filter(c => c.on).map(c => c.code).sort()
+        // De lijst van de test "manage" staat er op Windows nog bij en heeft Spaanse zenders
+        const on = () => all().filter(c => real || c !== "es").join(",")
         const loaded = () => iptv.epgStatus !== "Gids laden…" && iptv.epgStatus !== "Loading guide…"
         if (real) {
             until(400, loaded, () => {
@@ -1221,11 +1223,11 @@ QtObject {
             until(60, () => now("PL: TV4 HD") === "", () => {
                 console.info("Countries choose ok", shown && chosen && now("PL: TV4 HD") === "" && now("SE: TV4 HD") === "se [TV4X] TV4 0" && now("Overal") === "se Overal 0", now("Overal"))
                 iptv.setAllGuideCountries("all")
-                const all = iptv.guideCountries().every(c => c.on)
+                const every = iptv.guideCountries().every(c => c.on)
                 iptv.setAllGuideCountries("none")
-                const none = on() === ""
+                const none = all().length === 0
                 iptv.setAllGuideCountries("auto")
-                console.info("Countries all ok", all && none && on() === "gr,pl,se")
+                console.info("Countries all ok", every && none && on() === "gr,pl,se")
                 screen.open()
             })
         })
