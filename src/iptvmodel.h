@@ -93,6 +93,11 @@ public:
     Q_INVOKABLE bool isWebChannel(int row) const;
     Q_INVOKABLE bool openWeb(int row);
     static QString nlGuideUrl();
+    // Tv-gidsen per land (iptvcountries.cpp): [{ code, name, on, chosen, channels }]
+    Q_INVOKABLE QVariantList guideCountries() const;
+    Q_INVOKABLE void setGuideCountry(const QString &code, bool enabled);
+    Q_INVOKABLE void setAllGuideCountries(const QString &mode);     // "auto", "all" of "none"
+    Q_INVOKABLE static bool selfTestCountries();
     Q_INVOKABLE QString localPath(const QUrl &url) const;
 
     // Gids: wat er nu en straks op een zender is, en het hele overzicht
@@ -281,6 +286,7 @@ private:
         // Naam om te vergelijken met gidsen en andere zenders: die van de aanbieder, ook na hernoemen
         const QString &matchName() const { return edited ? ownerName : name; }
         mutable QString version;   // versionKey(), pas uitgerekend als het nodig is
+        mutable QString country;   // guideCountry(), idem
     };
     struct Programme {
         qint64 start = 0;    // seconden sinds 1970 (UTC)
@@ -304,7 +310,13 @@ private:
     struct EpgData {
         QHash<QString, GuideChannel> channels;       // alles wat in de gidsen staat (om zelf te koppelen)
         QHash<QString, QList<Programme>> programmes; // per gids-id, op tijd gesorteerd
-        QHash<QString, QString> names;               // weergavenaam (klein) -> gids-id
+        // guideName -> gids-id; uit een gids van een land staat het land ervoor ("se/svt1")
+        QHash<QString, QString> names;
+    };
+    struct GuideFile {
+        QString url;
+        QStringList countries;   // leeg = gids van de aanbieder of een eigen adres
+        QByteArray data;
     };
 
     QString epgKey(const Channel &c) const;
@@ -313,7 +325,7 @@ private:
     void finishEpgDownload();
     void saveEpgCache() const;
     bool loadEpgCache();
-    static EpgData parseXmltv(const QList<QByteArray> &files, const QSet<QString> &wanted, const QHash<QString, int> &archive);
+    static EpgData parseXmltv(const QList<GuideFile> &files, const QSet<QString> &wanted, const QHash<QString, int> &archive);
     void mergePastProgrammes(const EpgData &old);
     static bool canReplay(const Channel &c, const Programme &p, qint64 now);
     static void readCatchup(Channel &c, const QString &info, const QString &header);
@@ -397,7 +409,13 @@ private:
     QHash<QString, QString> m_epgBase;   // gids-id zonder "@SD"/"@HD" (klein) -> gids-id
     void rebuildEpgIndex();
     QStringList m_loadingEpgUrls;
-    QList<QByteArray> m_epgFiles;
+    QList<GuideFile> m_epgFiles;
+    static const QString &guideCountry(const Channel &c);
+    void countCountries();                   // na elke nieuwe zenderlijst of keuze
+    QList<GuideFile> guideFiles() const;
+    QHash<QString, int> m_countryCounts;     // land -> aantal zenders
+    QSet<QString> m_activeCountries;
+    QHash<QString, QString> m_epgAny;        // naam -> gids-id als maar één land die naam kent
     int m_epgIndex = -1;
     EpgData m_epg;
     QSet<QString> m_shortEpgRequested;

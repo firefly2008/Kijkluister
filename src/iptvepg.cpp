@@ -1,13 +1,114 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // IPTV: tv-gids (XMLTV downloaden, inlezen, cache, nu/straks)
+#include "guidecountries.h"
 #include "iptvshared.h"
 
+#include <QStringDecoder>
 #include <atomic>
 
 using namespace iptvshared;
 
 namespace {
 std::atomic_bool s_stopParsing = false;
+
+// Een gids van een heel land is tot 70 MB: niet elk programma door de XML-lezer halen, alleen wat nodig is.
+
+// Gidsen in een andere codering (bijvoorbeeld ISO-8859-1) eerst omzetten
+QByteArray asUtf8(const QByteArray &xml)
+{
+    static const QRegularExpression declared(QStringLiteral("encoding=[\"']([\\w-]+)[\"']"));
+    if (xml.startsWith("\xff\xfe") || xml.startsWith("\xfe\xff")) {
+        return QString(QStringDecoder(QStringDecoder::Utf16)(xml)).toUtf8();
+    }
+    const auto m = declared.match(QString::fromLatin1(xml.left(200)));
+    if (!m.hasMatch() || m.captured(1).startsWith(QLatin1String("utf-8"), Qt::CaseInsensitive)) {
+        return xml;
+    }
+    QStringDecoder decoder(m.captured(1).toLatin1().constData());
+    return (decoder.isValid() ? QString(decoder(xml)) : QString::fromLatin1(xml)).toUtf8();
+}
+
+// Alles behalve de programma's (de zenders dus), en de programma's apart
+QByteArray splitProgrammes(const QByteArray &xml, QList<QByteArrayView> &items)
+{
+    static const QByteArrayView open("<programme"), close("</programme>");
+    QByteArray rest;
+    const QByteArrayView all(xml);
+    qsizetype from = 0;
+    for (qsizetype at = all.indexOf(open); at >= 0; at = all.indexOf(open, at)) {
+        const qsizetype tagEnd = all.indexOf('>', at);
+        const char next = at + open.size() < all.size() ? all.at(at + open.size()) : '>';
+        if (tagEnd < 0) {
+            break;
+        }
+        if (next != ' ' && next != '\n' && next != '\r' && next != '\t') {
+            at = tagEnd;
+            continue;
+        }
+        qsizetype end = tagEnd + 1;
+        if (all.at(tagEnd - 1) != '/') {
+            end = all.indexOf(close, tagEnd);
+            if (end < 0) {
+                break;      // afgebroken download
+            }
+            end += close.size();
+        }
+        rest.append(all.sliced(from, at - from));
+        items.append(all.sliced(at, end - at));
+        from = at = end;
+    }
+    rest.append(all.sliced(from));
+    return rest;
+}
+
+// Waarde van een kenmerk; name met een spatie ervoor en een = erachter
+QByteArrayView attribute(QByteArrayView tag, QByteArrayView name)
+{
+    qsizetype at = tag.indexOf(name);
+    if (at < 0) {
+        // Kenmerken op een eigen regel
+        at = tag.indexOf(name.sliced(1));
+        if (at < 1 || (tag.at(at - 1) != '\n' && tag.at(at - 1) != '\t')) {
+            return {};
+        }
+        --at;
+    }
+    at += name.size();
+    if (at >= tag.size() || (tag.at(at) != '"' && tag.at(at) != '\'')) {
+        return {};
+    }
+    const qsizetype end = tag.indexOf(tag.at(at), at + 1);
+    return end < 0 ? QByteArrayView() : tag.sliced(at + 1, end - at - 1);
+}
+
+QString decoded(const QByteArray &escaped)
+{
+    QXmlStreamReader reader("<a>" + escaped + "</a>");
+    reader.readNextStartElement();
+    return reader.readElementText();
+}
+
+void readProgramme(QByteArrayView item, QString &title, QString &description, QString &category)
+{
+    QXmlStreamReader reader(QString::fromUtf8(item));
+    while (!reader.atEnd()) {
+        reader.readNext();
+        if (!reader.isStartElement()) {
+            continue;
+        }
+        if (reader.name() == QLatin1String("title") && title.isEmpty()) {
+            title = reader.readElementText().trimmed();
+            // De Hongaarse gids zet de leeftijd er als HTML achter
+            if (const qsizetype html = title.indexOf(QLatin1String("<span")); html > 0) {
+                title = title.left(html).trimmed();
+            }
+        } else if (reader.name() == QLatin1String("desc") && description.isEmpty()) {
+            description = reader.readElementText().trimmed();
+        } else if (reader.name() == QLatin1String("category") && category.isEmpty()) {
+            category = reader.readElementText().trimmed();
+        }
+    }
+}
 }
 
 IptvModel::~IptvModel()
@@ -40,7 +141,7 @@ void IptvModel::reloadEpg()
     }
     m_epgBusy = true;
     m_epgFailures = 0;
-    m_epgFiles.clear();
+    m_epgFiles = guideFiles();
     m_epgIndex = -1;
     m_epgStatus = tr("Gids laden…");
     Q_EMIT epgChanged();
@@ -50,19 +151,18 @@ void IptvModel::reloadEpg()
 void IptvModel::downloadNextEpg()
 {
     ++m_epgIndex;
-    if (m_epgIndex >= m_epgUrls.size()) {
+    if (m_epgIndex >= m_epgFiles.size()) {
         finishEpgDownload();
         return;
     }
-    QString address = m_epgUrls.at(m_epgIndex);
-    QUrl url = QUrl::fromUserInput(address);
+    const QUrl url = QUrl::fromUserInput(m_epgFiles.at(m_epgIndex).url);
     QNetworkRequest req = request(url);
     req.setTransferTimeout(180000);
     QNetworkReply *reply = m_network.get(req);
     connect(reply, &QNetworkReply::finished, this, [this, reply] {
         reply->deleteLater();
         if (reply->error() == QNetworkReply::NoError) {
-            m_epgFiles.append(reply->readAll());
+            m_epgFiles[m_epgIndex].data = reply->readAll();
         } else {
             ++m_epgFailures;
             qWarning().noquote() << "EPG download failed"
@@ -83,7 +183,15 @@ void IptvModel::finishEpgDownload()
             wanted.insert(c.epgId);
             wanted.insert(QStringLiteral("base:") + c.epgId.section(QLatin1Char('@'), 0, 0).toLower());
         }
-        wanted.insert(QStringLiteral("name:") + guideName(c.matchName()));
+        const QString name = guideName(c.matchName());
+        wanted.insert(QStringLiteral("name:") + name);
+        // Zonder land telt een zender als Nederlands (regionale tv zit in Kijkluister zelf)
+        const QString country = guideCountry(c);
+        wanted.insert(country + QLatin1Char('/') + name);
+        if (const QString other = guidecountries::otherName(country.isEmpty() ? QStringLiteral("nl") : country, name); !other.isEmpty()) {
+            wanted.insert(QStringLiteral("name:") + other);
+            wanted.insert(country + QLatin1Char('/') + other);
+        }
         // Zenders met archief: de gids van de afgelopen dagen ook bewaren (hooguit een week)
         if (c.catchupDays > 0) {
             const int days = qMin(c.catchupDays, 7);
@@ -106,28 +214,39 @@ void IptvModel::finishEpgDownload()
             }
         }
     }
-    const QList<QByteArray> files = m_epgFiles;
+    const QList<GuideFile> files = m_epgFiles;
     m_epgFiles.clear();
     // Uitpakken en lezen op de achtergrond, zodat het scherm blijft reageren
     m_epgWatcher.setFuture(QtConcurrent::run([files, wanted, archive] { return parseXmltv(files, wanted, archive); }));
 }
 
-IptvModel::EpgData IptvModel::parseXmltv(const QList<QByteArray> &files, const QSet<QString> &wanted, const QHash<QString, int> &archive)
+IptvModel::EpgData IptvModel::parseXmltv(const QList<GuideFile> &files, const QSet<QString> &wanted, const QHash<QString, int> &archive)
 {
     EpgData data;
     const qint64 now = QDateTime::currentSecsSinceEpoch();
     const qint64 recent = now - 3 * 3600;
     const qint64 until = now + 48 * 3600;
-    for (const QByteArray &raw : files) {
-        const QByteArray xml = gunzip(raw);
-        QXmlStreamReader reader(xml);
+    for (const GuideFile &file : files) {
+        const QByteArray xml = asUtf8(gunzip(file.data));
+        // Een zender uit een ander land krijgt hier niets, ook niet als hij toevallig net zo heet.
+        // De gids van Nederland telt voor iedereen, want die is er altijd
+        const bool forAll = file.countries.isEmpty() || file.countries.contains(QLatin1String("nl"));
+        const auto wants = [&](const QString &name) {
+            return forAll ? wanted.contains(QStringLiteral("name:") + name)
+                          : wanted.contains(QLatin1Char('/') + name)
+                                || std::any_of(file.countries.cbegin(), file.countries.cend(), [&](const QString &c) { return wanted.contains(c + QLatin1Char('/') + name); });
+        };
+        // Eerst alles buiten de programma's lezen (de zenders), dan de programma's zelf
+        QList<QByteArrayView> items;
+        const QString head = QString::fromUtf8(splitProgrammes(xml, items));
+        QXmlStreamReader reader(head);
         QString channelId;
         QHash<QString, GuideChannel> labels;      // alle zenders in dit bestand
         QSet<QString> matched;
         QHash<QString, int> matchedDays;         // gids-id's die via hun naam bij een zender met archief horen
         QHash<QString, QStringList> candidates;   // naam -> alle gids-id's met die naam
         while (!reader.atEnd()) {
-            // Kijkluister sluit af: Qt wacht dan op dit werk, en een grote gids duurt soms een minuut
+            // Kijkluister sluit af: Qt wacht dan op dit werk
             if (s_stopParsing) {
                 return {};
             }
@@ -138,17 +257,24 @@ IptvModel::EpgData IptvModel::parseXmltv(const QList<QByteArray> &files, const Q
             if (reader.name() == QLatin1String("channel")) {
                 channelId = reader.attributes().value(QLatin1String("id")).toString();
             } else if (reader.name() == QLatin1String("display-name") && !channelId.isEmpty()) {
-                const QString label = reader.readElementText().trimmed();
+                QString label = reader.readElementText().trimmed();
+                // De Noorse gids noemt het land erachter: "SVT 1 Sweden (SE,sv-SE)"
+                static const QRegularExpression region(QStringLiteral("\\s+(?:Norway|Sweden|Denmark|Finland|Iceland|Germany|UK|Nordics?)\\s*\\(([A-Z]{2}),[^)]*\\)$"));
+                const auto foreign = file.countries.contains(QLatin1String("no")) ? region.match(label) : QRegularExpressionMatch();
+                if (foreign.hasMatch()) {
+                    label.truncate(foreign.capturedStart());
+                }
                 const QString name = guideName(label);
                 GuideChannel &entry = labels[channelId];
                 if (entry.name.isEmpty()) {
                     entry.name = label;
                     entry.match = name;
                 }
-                if (wanted.contains(QStringLiteral("name:") + name)) {
+                if (wants(name)) {
                     QStringList &ids = candidates[name];
                     if (!ids.contains(channelId)) {
-                        ids << channelId;
+                        // De uitgave voor het land zelf gaat voor
+                        ids.insert(foreign.hasMatch() && foreign.captured(1) == QLatin1String("NO") ? 0 : ids.size(), channelId);
                     }
                     matched.insert(channelId);
                     if (const int days = archive.value(QStringLiteral("name:") + name)) {
@@ -162,62 +288,72 @@ IptvModel::EpgData IptvModel::parseXmltv(const QList<QByteArray> &files, const Q
                 if (entry.icon.isEmpty() && icon.startsWith(QLatin1String("http"))) {
                     entry.icon = icon;
                 }
-            } else if (reader.name() == QLatin1String("programme")) {
-                const auto attrs = reader.attributes();
-                const QString channel = attrs.value(QLatin1String("channel")).toString();
-                Programme p;
-                p.start = xmltvTime(attrs.value(QLatin1String("start")).toString());
-                p.stop = xmltvTime(attrs.value(QLatin1String("stop")).toString());
-                const QString base = QStringLiteral("base:") + channel.section(QLatin1Char('@'), 0, 0).toLower();
-                const int days = qMax(archive.value(channel), qMax(archive.value(base), matchedDays.value(channel)));
-                const qint64 from = days > 0 ? now - days * 86400LL : recent;
-                const bool keep = (wanted.contains(channel) || matched.contains(channel)
-                                   || wanted.contains(base))
-                                  && p.stop > from && p.start < until;
-                const bool current = p.start <= now && p.stop > now;
-                while (!(reader.isEndElement() && reader.name() == QLatin1String("programme")) && !reader.atEnd()) {
-                    reader.readNext();
-                    if (!(keep || current) || !reader.isStartElement()) {
-                        continue;
-                    }
-                    if (reader.name() == QLatin1String("title") && p.title.isEmpty()) {
-                        p.title = reader.readElementText().trimmed();
-                    } else if (reader.name() == QLatin1String("desc") && p.description.isEmpty()) {
-                        p.description = reader.readElementText().trimmed();
-                    } else if (reader.name() == QLatin1String("category") && p.category.isEmpty()) {
-                        p.category = reader.readElementText().trimmed();
+            }
+        }
+        // Per zender één keer uitzoeken wat ervan nodig is: het bestand kan honderdduizend programma's hebben
+        struct Info { QString id; bool wanted = false; qint64 from = 0; qint64 filledUntil = 0; bool listed = false; };
+        QHash<QByteArray, Info> infos;
+        for (const QByteArrayView item : std::as_const(items)) {
+            if (s_stopParsing) {
+                return {};
+            }
+            const QByteArrayView tag = item.first(item.indexOf('>') + 1);
+            const QByteArray rawId = attribute(tag, " channel=").toByteArray();
+            Programme p;
+            p.start = xmltvTime(QString::fromLatin1(attribute(tag, " start=")));
+            p.stop = xmltvTime(QString::fromLatin1(attribute(tag, " stop=")));
+            auto info = infos.find(rawId);
+            if (info == infos.end()) {
+                Info fresh;
+                fresh.id = rawId.contains('&') ? decoded(rawId) : QString::fromUtf8(rawId);
+                const QString base = QStringLiteral("base:") + fresh.id.section(QLatin1Char('@'), 0, 0).toLower();
+                const int days = qMax(archive.value(fresh.id), qMax(archive.value(base), matchedDays.value(fresh.id)));
+                fresh.from = days > 0 ? now - days * 86400LL : recent;
+                fresh.wanted = wanted.contains(fresh.id) || matched.contains(fresh.id) || wanted.contains(base);
+                // Wat een eerdere gids al heeft: alleen aanvullen, niet dubbel
+                for (const Programme &e : data.programmes.value(fresh.id)) {
+                    fresh.filledUntil = qMax(fresh.filledUntil, e.stop);
+                }
+                info = infos.insert(rawId, fresh);
+            }
+            const QString &channel = info->id;
+            const bool keep = info->wanted && p.stop > info->from && p.start < until && p.start >= info->filledUntil;
+            const bool current = p.start <= now && p.stop > now;
+            if (keep || current) {
+                readProgramme(item, p.title, p.description, p.category);
+            }
+            // Om zelf een gids te kunnen kiezen: alleen zenders waar nog iets komt
+            if (p.stop > now && (current || !info->listed)) {
+                info->listed = true;
+                auto known = data.channels.find(channel);
+                if (known == data.channels.end()) {
+                    known = data.channels.insert(channel, labels.value(channel));
+                    if (known->name.isEmpty()) {
+                        known->name = channel;
+                        known->match = guideName(channel);
                     }
                 }
-                // Om zelf een gids te kunnen kiezen: alleen zenders waar nog iets komt
-                if (p.stop > now) {
-                    auto known = data.channels.find(channel);
-                    if (known == data.channels.end()) {
-                        known = data.channels.insert(channel, labels.value(channel));
-                        if (known->name.isEmpty()) {
-                            known->name = channel;
-                            known->match = guideName(channel);
-                        }
-                    }
-                    if (current && known->now.isEmpty()) {
-                        known->now = p.title;
-                        known->nowStop = p.stop;
-                    }
+                if (current && known->now.isEmpty()) {
+                    known->now = p.title;
+                    known->nowStop = p.stop;
                 }
-                if (keep && !p.title.isEmpty()) {
-                    data.programmes[channel].append(p);
-                }
+            }
+            if (keep && !p.title.isEmpty()) {
+                data.programmes[channel].append(p);
             }
         }
         // Per naam de gids-id kiezen die echt programma's heeft (een aanbieder noemt vaak
         // zenders zonder gids; een volgende gids kan dezelfde naam wel vullen)
+        const QStringList countries = file.countries.isEmpty() ? QStringList{QString()} : file.countries;
         for (auto it = candidates.constBegin(); it != candidates.constEnd(); ++it) {
-            if (data.names.contains(it.key()) && data.programmes.contains(data.names.value(it.key()))) {
+            const auto id = std::find_if(it->cbegin(), it->cend(), [&data](const QString &i) { return data.programmes.contains(i); });
+            if (id == it->cend()) {
                 continue;
             }
-            for (const QString &id : it.value()) {
-                if (data.programmes.contains(id)) {
-                    data.names.insert(it.key(), id);
-                    break;
+            for (const QString &country : countries) {
+                const QString key = country.isEmpty() ? it.key() : country + QLatin1Char('/') + it.key();
+                if (!data.programmes.contains(data.names.value(key))) {
+                    data.names.insert(key, *id);
                 }
             }
         }
@@ -266,7 +402,33 @@ QString IptvModel::epgKey(const Channel &c) const
             return viaBase;
         }
     }
-    return m_epg.names.value(guideName(c.matchName()));
+    const QString name = guideName(c.matchName());
+    if (const QString own = m_epg.names.value(name); !own.isEmpty()) {
+        return own;
+    }
+    const QString &country = guideCountry(c);
+    if (!country.isEmpty()) {
+        // De andere naam gaat voor: "TV 2" bestaat in de Noorse gids ook, maar dat is de Deense
+        QString id;
+        if (const QString other = guidecountries::otherName(country, name); !other.isEmpty()) {
+            id = m_epg.names.value(country + QLatin1Char('/') + other);
+        }
+        if (id.isEmpty()) {
+            id = m_epg.names.value(country + QLatin1Char('/') + name);
+        }
+        // Staat de gids van dat land aan, dan is dezelfde naam in een ander land een andere zender.
+        // De gratis Nederlandse gids bevat ook de Belgische zenders
+        if (!id.isEmpty() || (m_activeCountries.contains(country) && country != QLatin1String("be"))) {
+            return id;
+        }
+    }
+    QString dutch = m_epg.names.value(QStringLiteral("nl/") + name);
+    if (dutch.isEmpty() && country.isEmpty()) {
+        if (const QString other = guidecountries::otherName(QStringLiteral("nl"), name); !other.isEmpty()) {
+            dutch = m_epg.names.value(QStringLiteral("nl/") + other);
+        }
+    }
+    return dutch.isEmpty() && country.isEmpty() ? m_epgAny.value(name) : dutch;
 }
 
 void IptvModel::rebuildEpgIndex()
@@ -275,6 +437,14 @@ void IptvModel::rebuildEpgIndex()
     for (auto it = m_epg.programmes.constBegin(); it != m_epg.programmes.constEnd(); ++it) {
         if (!it.key().startsWith(QLatin1String("xtream:"))) {
             m_epgBase.insert(it.key().section(QLatin1Char('@'), 0, 0).toLower(), it.key());
+        }
+    }
+    // Zender zonder land: alleen koppelen als er één kandidaat is, want een verkeerde gids is erger dan geen
+    m_epgAny.clear();
+    for (auto it = m_epg.names.constBegin(); it != m_epg.names.constEnd(); ++it) {
+        if (const qsizetype slash = it.key().indexOf(QLatin1Char('/')); slash > 0) {
+            const QString name = it.key().mid(slash + 1);
+            m_epgAny.insert(name, !m_epgAny.contains(name) || m_epgAny.value(name) == it.value() ? it.value() : QString());
         }
     }
 }
@@ -495,11 +665,15 @@ void IptvModel::saveEpgCache() const
     for (auto it = m_epg.channels.constBegin(); it != m_epg.channels.constEnd(); ++it) {
         channels.insert(it.key(), QJsonArray{it->name, it->match, it->now, double(it->nowStop), it->icon});
     }
+    QStringList urls;
+    for (const GuideFile &f : guideFiles()) {
+        urls << f.url;
+    }
     QFile file(m_dataDir + QStringLiteral("/iptv-epg.json"));
     if (file.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
         file.write(QJsonDocument(QJsonObject{{QStringLiteral("saved"), double(QDateTime::currentSecsSinceEpoch())},
                                              // Mislukte download: niet als "vers" bewaren, de volgende start probeert het opnieuw
-                                             {QStringLiteral("urls"), m_epgFailures > 0 ? QJsonArray() : QJsonArray::fromStringList(m_epgUrls)},
+                                             {QStringLiteral("urls"), m_epgFailures > 0 ? QJsonArray() : QJsonArray::fromStringList(urls)},
                                              {QStringLiteral("version"), QStringLiteral(KIJKLUISTER_VERSION)},
                                              {QStringLiteral("programmes"), programmes},
                                              {QStringLiteral("channels"), channels},
@@ -538,8 +712,8 @@ bool IptvModel::loadEpgCache()
     m_epgStatus = tr("Gids: %1 zenders").arg(m_epg.programmes.size());
     // Ouder dan 6 uur, of er is sindsdien een gidsadres bijgekomen: opnieuw ophalen
     const QStringList cachedUrls = root.value(QStringLiteral("urls")).toVariant().toStringList();
-    for (const QString &u : std::as_const(m_epgUrls)) {
-        if (!cachedUrls.contains(u)) {
+    for (const GuideFile &f : guideFiles()) {
+        if (!cachedUrls.contains(f.url)) {
             return false;
         }
     }

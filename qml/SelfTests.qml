@@ -169,6 +169,16 @@ QtObject {
                 else testLiveBuffer()
             })
             ready(60)
+        } else if (selfTest === "landen" || selfTest === "landen-echt") {
+            // Tv-gidsen per land. landen-echt: met de hand, eigen lijst in selfTestTv en de gidsen van internet
+            const real = selfTest === "landen-echt"
+            iptv.addSource("m3u-url", "Europa", real ? selfTestTv : selfTestTv + "/europa.m3u", "", "")
+            const ready = (left) => testStep.run(1000, () => {
+                if (iptv.groups.indexOf(real ? "SE | ALGEMEEN" : "Europa") < 0 && left > 0) { ready(left - 1); return }
+                iptv.group = real ? "Alle zenders" : "Europa"
+                testCountries(real)
+            })
+            ready(60)
         } else if (selfTest === "manage") {
             // Zenderbeheer: testen, categorieën, gids koppelen, kwaliteit en zelf bewerken (scripts/testtv.py)
             iptv.addSource("m3u-url", "Beheertest", selfTestTv + "/beheer.m3u", "", "")
@@ -1135,6 +1145,48 @@ QtObject {
         })
     }
 
+    function testCountries(real) {
+        const until = (left, test, next) => testStep.run(1000, () => { if (test() || left <= 0) next(); else until(left - 1, test, next) })
+        const now = (name) => { for (let i = 0; i < iptv.count; ++i) if (iptv.channelAt(i).name === name) return iptv.nowNext(i).nowTitle || ""; return "?" }
+        const on = () => iptv.guideCountries().filter(c => c.on).map(c => c.code).sort().join(",")
+        const loaded = () => iptv.epgStatus !== "Gids laden…" && iptv.epgStatus !== "Loading guide…"
+        if (real) {
+            until(400, loaded, () => {
+                console.info("Countries on", on())
+                for (let i = 0; i < iptv.count; ++i) console.info("Country now", iptv.channelAt(i).name, "=>", iptv.nowNext(i).nowTitle || "-")
+                iptvScreen.open(root.mediaGrid())
+                iptvScreen.countryGuides.open()
+                console.info("Countries done")
+            })
+            return
+        }
+        console.info("Countries units ok", iptv.selfTestCountries())
+        iptvScreen.open(root.mediaGrid())
+        until(60, () => now("SE: TV4 HD") !== "", () => {
+            // De landen uit de lijst gaan vanzelf aan, en TV4 is in Zweden een andere zender dan in Polen
+            console.info("Countries auto ok", on() === "gr,pl,se" && now("GR: ERT1") === "gr ΕΡΤ1 HD 0", on(), now("GR: ERT1"))
+            console.info("Countries match ok", now("SE: SVT1 HD") === "se SVT 1 0" && now("SE: TV4 HD") === "se [TV4X] TV4 0" && now("|SE| Kanal 5") === "se Kanal 5 HD 0"
+                         && now("PL: TV4 HD") === "pl TV 4 0" && now("PL: TVP Łódź") === "pl TVP Lodz 0" && now("Alleen Zweeds") === "se Alleen Zweeds 0" && now("Overal") === "",
+                         [now("SE: SVT1 HD"), now("SE: TV4 HD"), now("PL: TV4 HD"), now("PL: TVP Łódź"), now("Alleen Zweeds"), now("Overal")].join(" / "))
+            const screen = iptvScreen.countryGuides
+            screen.open()
+            const shown = screen.visible && screen.countries.length === 46
+            screen.toggle(screen.countries.findIndex(c => c.code === "ee"))
+            screen.toggle(screen.countries.findIndex(c => c.code === "pl"))
+            const chosen = on() === "ee,gr,se"
+            screen.close()
+            until(60, () => now("PL: TV4 HD") === "", () => {
+                console.info("Countries choose ok", shown && chosen && now("PL: TV4 HD") === "" && now("SE: TV4 HD") === "se [TV4X] TV4 0" && now("Overal") === "se Overal 0", now("Overal"))
+                iptv.setAllGuideCountries("all")
+                const all = iptv.guideCountries().every(c => c.on)
+                iptv.setAllGuideCountries("none")
+                const none = on() === ""
+                iptv.setAllGuideCountries("auto")
+                console.info("Countries all ok", all && none && on() === "gr,pl,se")
+                screen.open()
+            })
+        })
+    }
     function testManage() {
         const until = (left, test, next) => testStep.run(1000, () => { if (test() || left <= 0) next(); else until(left - 1, test, next) })
         const names = () => { const l = []; for (let i = 0; i < iptv.count; ++i) l.push(iptv.channelAt(i).name); return l.join(",") }
