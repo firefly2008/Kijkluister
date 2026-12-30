@@ -2,14 +2,16 @@
 # met hoogste rechten, zodat er geen Windows-melding (UAC) komt).
 # 1. Haalt de nieuwste installer op uit de openbare repo firefly2008/kijkluister-releases
 #    (vaste bron; niets van buitenaf bepaalt wat hier wordt uitgevoerd).
-# 2. Meldt Kijkluister "ready" (update-status.txt in %LOCALAPPDATA%\Kijkluister).
+# 2. Meldt Kijkluister "ready" (update-status.txt in %LOCALAPPDATA%\Mirasono).
 # 3. Wacht tot Kijkluister zegt "nu" (update-now) en afgesloten is, installeert stil
 #    en start Kijkluister weer als gewone gebruiker.
 # SPDX-License-Identifier: GPL-2.0-or-later
 $ErrorActionPreference = 'Stop'
 $app = Split-Path -Parent $MyInvocation.MyCommand.Path
 $work = Join-Path $app 'update'
-$data = Join-Path $env:LOCALAPPDATA 'Kijkluister'
+$data = Join-Path $env:LOCALAPPDATA 'Mirasono'
+$oldData = Join-Path $env:LOCALAPPDATA 'Kijkluister'   # tot 4.36; de app verhuist die map zelf
+if (-not (Test-Path $data) -and (Test-Path $oldData)) { $data = $oldData }
 $status = Join-Path $data 'update-status.txt'
 $now = Join-Path $data 'update-now'
 $log = Join-Path $work 'update.log'
@@ -46,6 +48,20 @@ function Test-Signature([string]$file, [string]$sigFile) {
 }
 function Log($text) { "$(Get-Date -Format s) $text" | Add-Content $log }
 function Status($text) { Set-Content -Path $status -Value $text -Encoding UTF8 }
+
+# Oude programmamap (tot 4.36) opruimen zodra Mirasono op de nieuwe plek staat en er niets meer uit de oude draait
+$oldApp = Join-Path $env:ProgramFiles 'Kijkluister'
+if ((Test-Path $oldApp) -and $app -ne $oldApp -and (Test-Path (Join-Path $app 'Mirasono.exe'))) {
+    for ($i = 0; $i -lt 12 -and (Test-Path $oldApp); $i++) {
+        if ($i -gt 0) { Start-Sleep -Seconds 5 }
+        if (Get-Process | Where-Object { $_.Path -like "$oldApp\*" }) { continue }
+        Remove-Item $oldApp -Recurse -Force -ErrorAction SilentlyContinue
+    }
+    Log "Oude programmamap weg: $(-not (Test-Path $oldApp))"
+}
+# Alleen voor het opruimen gestart (door de app, na de verhuizing)
+$only = Join-Path $data 'opruimen'
+if (Test-Path $only) { Remove-Item $only -Force -ErrorAction SilentlyContinue; exit 0 }
 
 try {
     Remove-Item $now -ErrorAction SilentlyContinue
@@ -86,8 +102,8 @@ try {
         Start-Sleep -Seconds 5
     }
     Status "installing $latest"
-    for ($i = 0; $i -lt 30 -and (Get-Process Kijkluister -ErrorAction SilentlyContinue); $i++) { Start-Sleep -Seconds 1 }
-    Get-Process Kijkluister -ErrorAction SilentlyContinue | Stop-Process -Force
+    for ($i = 0; $i -lt 30 -and (Get-Process Mirasono, Kijkluister -ErrorAction SilentlyContinue); $i++) { Start-Sleep -Seconds 1 }
+    Get-Process Mirasono, Kijkluister -ErrorAction SilentlyContinue | Stop-Process -Force
     # Vlak voor het installeren nog een keer controleren (het bestand heeft uren kunnen wachten)
     if ((Get-FileHash $setup -Algorithm SHA256).Hash.ToLower() -ne $expected -or -not (Test-Signature $setup $sigFile)) { Remove-Item $setup -Force; throw 'Installer gewijzigd na download' }
     Log "Installing $latest"
@@ -97,7 +113,7 @@ try {
     Remove-Item $setup, $sigFile -ErrorAction SilentlyContinue
     Status "installed $latest"
     # Weer starten als gewone gebruiker (via Verkenner, niet met hoogste rechten)
-    Start-Process explorer.exe -ArgumentList "`"$(Join-Path $app 'Kijkluister.exe')`""
+    Start-Process explorer.exe -ArgumentList "`"$(Join-Path $app 'Mirasono.exe')`""
 } catch {
     Log "Fout: $_"
     Status "error $_"

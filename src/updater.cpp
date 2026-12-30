@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "updater.h"
+#include "relocate.h"
 
 #include <QCryptographicHash>
 #include "paths.h"
@@ -42,6 +43,8 @@ QString dataFile(const QString &name)
 
 // Vanaf deze versie heeft elke installer een handtekening (<installer>.sig, RSA-3072, PKCS#1 v1.5, SHA-256),
 // gemaakt door de workflow met het geheim UPDATE_SIGNING_KEY. Oudere versies (terugzetten) hebben er geen.
+// Vanaf deze versie heten de mappen Mirasono (zie relocate.h)
+const QString firstMovedVersion = QStringLiteral("4.37.0");
 const QString firstSignedVersion = QStringLiteral("4.23.1");
 // Publieke sleutel: installer/update-signing-public.pem (ook in kijkluister-update.ps1)
 const char signingModulus[] = "uaD/Cd0pnHjuOQXu+5fMWW7F7q3CJC/7lJ4w66rs3iartZAM1ujqIFS9JWz1D/yUvpuMQ7vrulvUi+OA7HBDQpN9oKJhbvI2wJsPqpl+wQ95rR0qQmmDLbzxvuWvy0T7l+sBe07XJYk8hhSsscSgXPad4CRQstc6oAZx7hwaeJRUb/HkG+9qG/z+cRHpKzgEBefxQlH54fjsaD20AsLzT3ruYb4wdyIFlFEPR91iFm8NnMUANHeGPUZlwxdc4PhJzhDUnQ94diCvnhZkNcq+ryMSNeUHiVkZePfZgBH+J1X2pef4l48pXCBrNXpXYOQyTbBEVe+GV+u66/T40LYBlGw9gJZD1Iejbilvt9ye6KBOzChjIcalZ2JNch2zSg1ghcT0VY51NLRYGB1t2eCOsTEEu72gE5iokEmS458uY1Mgyp16xNT8Wun6Mcl/v+Me3Y7nSsK/shUtAXAL328R7yUyo1Z3c4WVoDTQIjcv0VCQaebYRw8PHILyutK79IiF";
@@ -105,6 +108,18 @@ void Updater::startAutomatic()
     connect(m_checkTimer, &QTimer::timeout, this, [this] { check(false); });
     m_checkTimer->start();
     QTimer::singleShot(60 * 1000, this, [this] { check(false); });
+    // Na de verhuizing van Kijkluister naar Mirasono: de oude programmamap mag weg. Dat kan alleen de geplande taak
+    // (hoogste rechten); het bestandje "opruimen" zegt dat hij verder niets hoeft te doen
+    QTimer::singleShot(10 * 1000, this, [this] {
+        if (Relocate::finish() && m_silent && m_phase.isEmpty()) {
+            QFile flag(dataFile(QStringLiteral("opruimen")));
+            if (flag.open(QIODevice::WriteOnly)) {
+                flag.close();
+                qInfo() << "Relocate: clean up old program folder"
+                        << QProcess::startDetached(QStringLiteral("schtasks.exe"), {QStringLiteral("/Run"), QStringLiteral("/TN"), taskName});
+            }
+        }
+    });
     // Was er al een download klaar (bv. Kijkluister was even dicht)? Dan die oppakken
     readTaskStatus();
 }
@@ -474,9 +489,17 @@ void Updater::runInstaller(const QString &file, const QString &version)
 {
     qInfo() << "Update downloaded" << file;
     setStatus(tr("Bijwerken… Mirasono start zo opnieuw."), true);
+    // Terug naar een versie van vóór de verhuizing: die zoekt de instellingen op de oude plek
+    const bool beforeMove = compare(version, firstMovedVersion) < 0;
+    if (beforeMove) {
+        qInfo() << "Relocate: link for older version" << Relocate::linkOldDataDir(QFileInfo(appDataDir()).path());
+    }
     // Installer stil laten lopen; /relaunch=1 start Kijkluister daarna weer (zie bigscreen-host.iss)
     if (QProcess::startDetached(file, {QStringLiteral("/SILENT"), QStringLiteral("/SUPPRESSMSGBOXES"),
                                        QStringLiteral("/NORESTART"), QStringLiteral("/relaunch=1")})) {
+        if (beforeMove) {
+            Relocate::prepareRollback();
+        }
         QTimer::singleShot(800, qApp, &QCoreApplication::quit);
     } else {
         undoHoldFor(version);

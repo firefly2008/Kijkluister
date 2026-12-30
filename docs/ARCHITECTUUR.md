@@ -57,7 +57,7 @@ Windows-app in Qt 6.8 (Qt Quick/QML + C++), SDL3 voor gamepads, Inno Setup voor 
 | introskip (4.25) | intro van een serie vinden (hoofdstukken, anders geluid van twee afleveringen vergelijken met chromaprint) en overslaan; `mpcplayer` praat met MPC-HC via `/slave` en WM_COPYDATA, knop in `IntroButton.qml` |
 
 ## Gegevens
-Alles in `%LOCALAPPDATA%\Kijkluister`: `settings.ini` (gevoelige waarden als `_dpapi`, versleuteld voor dit Windows-account), `kijkluister.log`, `images\`, opnames in de gekozen map.
+Alles in `%LOCALAPPDATA%\Mirasono` (tot 4.36 `Kijkluister`; de app verhuist die map zelf en laat een verborgen koppeling achter, `relocate.cpp`): `settings.ini` (gevoelige waarden als `_dpapi`, versleuteld voor dit Windows-account), `kijkluister.log`, `images\`, opnames in de gekozen map.
 Taal: Nederlands is de bron (`qsTr`); Engels via `i18n/kijkluister_en.ts/.qm` en `i18n/tools/en_dict.py`.
 
 ## Release en test

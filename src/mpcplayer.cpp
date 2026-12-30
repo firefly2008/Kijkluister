@@ -211,7 +211,7 @@ bool MpcPlayer::running() const
     return m_process && m_process->state() != QProcess::NotRunning;
 }
 
-// MPC-HC haalt Kijkluister zelf op (zie components.cpp) in %LOCALAPPDATA%\Kijkluister\mpc-hc.
+// MPC-HC haalt Kijkluister zelf op (zie components.cpp) in %LOCALAPPDATA%\Mirasono\mpc-hc.
 // Daar staat ook mpc-hc64.ini: zolang die er is gebruikt MPC-HC geen register maar dit bestand.
 void MpcPlayer::configure(const QString &dir)
 {

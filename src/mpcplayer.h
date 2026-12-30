@@ -1,5 +1,5 @@
 // Films en series afspelen in MPC-HC (clsid2/mpc-hc), meegeleverd met Kijkluister.
-// - draagbare installatie in %LOCALAPPDATA%\Kijkluister\mpc-hc (eigen, schrijfbare instellingen:
+// - draagbare installatie in %LOCALAPPDATA%\Mirasono\mpc-hc (eigen, schrijfbare instellingen:
 //   Nederlands, schermvullend, positie onthouden)
 // - series: de gekozen aflevering en de afleveringen daarna als afspeellijst
 // - gamepad bedient MPC-HC zolang die speelt; daarna terug naar Kijkluister

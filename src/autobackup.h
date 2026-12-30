@@ -1,5 +1,5 @@
 // Automatische back-up (4.29): eens per week alle instellingen, zenderlijsten, profielen en tegels in één bestand
-// in %LOCALAPPDATA%\Kijkluister\backups. Er staan inloggegevens van de tv-aanbieder in: het hele bestand is
+// in %LOCALAPPDATA%\Mirasono\backups. Er staan inloggegevens van de tv-aanbieder in: het hele bestand is
 // versleuteld (securestore.h) en alleen deze Windows-gebruiker op deze pc kan het lezen.
 // SPDX-License-Identifier: GPL-2.0-or-later
 #pragma once

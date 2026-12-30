@@ -57,6 +57,8 @@ qt_add_executable(bigscreen-host WIN32
     src/parental.h
     src/weather.cpp
     src/weather.h
+    src/relocate.cpp
+    src/relocate.h
     src/updater.cpp
     src/updater.h
     src/cec.cpp
@@ -218,9 +220,15 @@ if(WIN32)
 endif()
 
 # Installatie: alles plat in een map, zodat windeployqt + Inno Setup er een installer van maken
-set_target_properties(bigscreen-host PROPERTIES OUTPUT_NAME Kijkluister)
+set_target_properties(bigscreen-host PROPERTIES OUTPUT_NAME Mirasono)
 install(TARGETS bigscreen-host RUNTIME DESTINATION .)
 if(WIN32)
+    # Startprogramma voor de oude plek (zie src/starter.cpp); de installer haalt het uit build\starter
+    add_executable(starter WIN32 src/starter.cpp "${CMAKE_CURRENT_BINARY_DIR}/app.rc")
+    set_target_properties(starter PROPERTIES OUTPUT_NAME Kijkluister AUTOMOC OFF
+        RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/starter" MSVC_RUNTIME_LIBRARY MultiThreaded)
+    target_compile_definitions(starter PRIVATE UNICODE _UNICODE)
+    target_link_libraries(starter PRIVATE advapi32 user32)
     install(FILES $<TARGET_RUNTIME_DLLS:bigscreen-host> DESTINATION .)
     # zlib (vcpkg) is een "UNKNOWN" importbibliotheek en komt niet vanzelf mee: DLL zelf kopiëren
     get_filename_component(ZLIB_BIN_DIR "${ZLIB_INCLUDE_DIRS}/../bin" ABSOLUTE)

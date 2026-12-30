@@ -1,6 +1,6 @@
 // Onderdelen die Kijkluister zelf ophaalt van GitHub, los van de installer:
-//   - MPC-HC (clsid2/mpc-hc)          -> %LOCALAPPDATA%\Kijkluister\mpc-hc
-//   - ffmpeg (BtbN/FFmpeg-Builds, GPL) -> %LOCALAPPDATA%\Kijkluister\ffmpeg
+//   - MPC-HC (clsid2/mpc-hc)          -> %LOCALAPPDATA%\Mirasono\mpc-hc
+//   - ffmpeg (BtbN/FFmpeg-Builds, GPL) -> %LOCALAPPDATA%\Mirasono\ffmpeg
 // Op de achtergrond na het opstarten, of meteen als een film/opname erom vraagt.
 // Eens per week wordt gekeken of er een nieuwe versie is.
 // SPDX-License-Identifier: GPL-2.0-or-later

@@ -46,6 +46,7 @@
 #include "radiomodel.h"
 #include "parental.h"
 #include "weather.h"
+#include "relocate.h"
 #include "updater.h"
 #include "cec.h"
 #include "homebridge.h"
@@ -159,16 +160,7 @@ QString appDataDir()
             base = QDir::tempPath();
         }
         base = QDir::fromNativeSeparators(base);
-        const QString oldDir = base + QStringLiteral("/BigscreenHost");
-        const QString newDir = base + QStringLiteral("/Kijkluister");
-        // Oude map (tot en met 3.8.1) meenemen: instellingen, bibliotheek, zenders en cache
-        if (QDir(oldDir).exists() && !QDir(newDir).exists()) {
-            if (!QDir().rename(oldDir, newDir)) {
-                return oldDir; // in gebruik of geen rechten: dan de oude map blijven gebruiken
-            }
-        }
-        QDir().mkpath(newDir);
-        return newDir;
+        return Relocate::dataDir(base);   // verhuist zo nodig de map van een oudere versie
     }();
     return dir;
 }
@@ -176,7 +168,7 @@ QString appDataDir()
 namespace {
 
 // De app is een GUI-programma zonder console: zonder logbestand verdwijnen alle
-// foutmeldingen. Log staat in %LOCALAPPDATA%\\Kijkluister\\kijkluister.log
+// foutmeldingen. Log staat in %LOCALAPPDATA%\\Mirasono\\kijkluister.log
 QString g_logPath;
 QMutex g_logMutex;
 
@@ -272,8 +264,14 @@ void watchdogLog(const std::wstring &line)
     if (!GetEnvironmentVariableW(L"LOCALAPPDATA", dir, MAX_PATH)) {
         return;
     }
-    const std::wstring path = std::wstring(dir) + L"\\Kijkluister\\watchdog.log";
-    HANDLE f = CreateFileW(path.c_str(), FILE_APPEND_DATA, FILE_SHARE_READ, nullptr, OPEN_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
+    HANDLE f = INVALID_HANDLE_VALUE;
+    for (const wchar_t *name : {L"\\Mirasono", L"\\Kijkluister"}) {   // oude map: zolang die nog niet verhuisd is
+        const std::wstring path = std::wstring(dir) + name + L"\\watchdog.log";
+        f = CreateFileW(path.c_str(), FILE_APPEND_DATA, FILE_SHARE_READ, nullptr, OPEN_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
+        if (f != INVALID_HANDLE_VALUE) {
+            break;
+        }
+    }
     if (f == INVALID_HANDLE_VALUE) {
         return;
     }
