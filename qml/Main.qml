@@ -32,7 +32,7 @@ Rectangle {
         }
         const overlayOpen = iptvScreen.visible || libraryScreen.visible || frameScreen.visible || radioPlayer.visible || musicScreen.visible || menu.visible
                             || picker.visible || welcomeOverlay.visible || addOverlay.visible || pinPad.visible || placesPicker.visible
-                            || resumeScreen.visible || releaseInfo.visible || helpOverlay.visible || weatherOverlay.visible || teletextScreen.visible || streamScreen.visible || moreScreen.visible || powerOffCard.visible || youtubeScreen.visible || filmsScreen.visible || remoteOverlay.visible || kidsLock.visible || sidebar.shown
+                            || resumeScreen.visible || releaseInfo.visible || helpOverlay.visible || weatherOverlay.visible || teletextScreen.visible || streamScreen.visible || moreScreen.visible || powerOffCard.visible || filmsScreen.visible || remoteOverlay.visible || kidsLock.visible || sidebar.shown
                             || passwordBox.visible || undoBar.visible
         // F3 (of Zoeken op de telefoon): zoekscherm
         if (!overlayOpen && (event.key === Qt.Key_F3 || event.key === Qt.Key_Search)) {
@@ -280,7 +280,7 @@ Rectangle {
     readonly property var webModels: [webVideo, webMusic, webPodcasts, webNews]
     // Rij "Verder kijken" verschijnt of verdwijnt: de rijen worden opnieuw gemaakt, focus terugzetten
     onSectionDefsChanged: Qt.callLater(() => {
-        if (!frameScreen.visible && !iptvScreen.visible && !libraryScreen.visible && !radioPlayer.visible && !musicScreen.visible && !weatherOverlay.visible && !teletextScreen.visible && !youtubeScreen.visible && !filmsScreen.visible && !weatherLabel.activeFocus && root.currentSection === null
+        if (!frameScreen.visible && !iptvScreen.visible && !libraryScreen.visible && !radioPlayer.visible && !musicScreen.visible && !weatherOverlay.visible && !teletextScreen.visible && !filmsScreen.visible && !weatherLabel.activeFocus && root.currentSection === null
                 && !quickRow.activeFocus && !themeHero.activeFocus && !sidebar.shown && !tabList.activeFocus && !homeTabs.buttonFocused && !liveButton.activeFocus && !guideButton.activeFocus && !teletextButton.activeFocus && !homeTabs.tvFilmsButton.activeFocus
                 && !menu.visible && !welcomeOverlay.visible && !addOverlay.visible && !undoBar.visible && !passwordBox.visible) {
             focusSection(0, 0, false)
@@ -300,7 +300,7 @@ Rectangle {
     function mouseActive() {
         // Muis boven een volledig scherm (schilderij, live tv, bibliotheek): de tegels
         // eronder mogen dan geen focus pakken, anders werken Esc/B niet meer
-        if (sidebar.shown || frameScreen.visible || iptvScreen.visible || libraryScreen.visible || radioPlayer.visible || musicScreen.visible || weatherOverlay.visible || teletextScreen.visible || youtubeScreen.visible || filmsScreen.visible) {
+        if (sidebar.shown || frameScreen.visible || iptvScreen.visible || libraryScreen.visible || radioPlayer.visible || musicScreen.visible || weatherOverlay.visible || teletextScreen.visible || filmsScreen.visible) {
             return false
         }
         return mouseMoved()
@@ -792,9 +792,6 @@ Rectangle {
         }
         const entries = [{ label: qsTr("Openen"), action: "tile-open" }]
         const direct = model === webVideo ? webVideo.directServiceFor(model.pathAt(row)) : {}
-        if (model === webVideo && model.pathAt(row) === "https://www.youtube.com") {
-            entries.push({ label: qsTr("Gratis films en series op YouTube"), action: "youtube-free" })
-        }
         if (direct.name) {
             entries.push({ label: (direct.subscription ? qsTr("Ik heb een abonnement op %1: ") : qsTr("Tegels voor series en films van %1: ")).arg(direct.name)
                                   + (direct.on ? qsTr("aan") : qsTr("uit")), action: "direct-tile:" + direct.name })
@@ -949,7 +946,7 @@ Rectangle {
     // Staat er iets over de startpagina heen, of iets anders voorop, dan beweegt er niets
     readonly property bool homeInFront: Qt.application.state === Qt.ApplicationActive && !homeBridge.external && !mpc.running
         && !iptvScreen.visible && !libraryScreen.visible && !frameScreen.visible && !radioPlayer.visible && !musicScreen.visible && !weatherOverlay.visible
-        && !teletextScreen.visible && !youtubeScreen.visible && !filmsScreen.visible && !streamScreen.visible && !moreScreen.visible && !resumeScreen.visible
+        && !teletextScreen.visible && !filmsScreen.visible && !streamScreen.visible && !moreScreen.visible && !resumeScreen.visible
         && !podcastScreen.visible && !phoneMedia.visible
     LivingBackground {
         id: livingBackground
@@ -1745,7 +1742,6 @@ Rectangle {
         pickerMode = mode
         streamQuery = ""
         if (mode === "all" && vod.available && !profiles.kids) vod.prepare()
-        if (mode === "all") youtubeFree.load()
         picker.busy = false
         picker.iconScale = mode === "photo" || mode === "living" ? 2 : 1
         picker.voice = mode === "all" || mode === "radio" || mode === "photo" || mode === "living"
@@ -1882,11 +1878,6 @@ Rectangle {
                 items.push({ name: v.title, detail: (v.kind === "show" ? qsTr("Serie") : qsTr("Film")) + (v.year ? " · " + v.year : "") + " · " + v.category,
                              icon: v.poster || "glyph:\uE8B2", section: qsTr("Van je tv-aanbieder"), kind: "vod", item: v })
             }
-        }
-        for (const c of youtubeFree.search(q, 10)) {
-            items.push({ name: c.title, detail: youtubeScreen.label(c.category) + (c.content ? " · " + youtubeScreen.contentLabel(c.content) : ""),
-                         icon: "glyph:\uE714", section: qsTr("Gratis op YouTube"), kind: "youtube", item: c,
-                         badge: parental.enabled && parental.isLocked("https://www.youtube.com") ? "🔒" : "" })
         }
         for (const r of iptv.searchAll(q, 25)) {
             const programme = r.kind === "programme"
@@ -2175,8 +2166,6 @@ Rectangle {
             radioPlayer.open(it.row, back || quickRow)
         } else if (it.kind === "library") {
             openLibraryItem(it.item, back)
-        } else if (it.kind === "youtube") {
-            openYoutubeChannel(it.item, back || quickRow)
         } else if (it.kind === "vod") {
             openVod(it.item.kind, back || quickRow, it.item)
         } else {
@@ -2475,29 +2464,7 @@ Rectangle {
         }
     }
 
-    // --- 4.28: gratis officiële kanalen op YouTube (youtubefree.cpp) ---
-    YoutubeFreeScreen {
-        id: youtubeScreen
-        onChannelChosen: (channel) => root.openYoutubeChannel(channel, youtubeScreen)
-    }
-    function openYoutubeFree() {
-        const back = menuFocus()
-        withYoutube(back, () => youtubeScreen.open(back))
-    }
-    function openYoutubeChannel(channel, back) {
-        console.info("YouTube channel", channel.url)
-        if (selfTest !== "") return
-        withYoutube(back, () => {
-            radioPlayer.stopPlayback()
-            if (appModel.openWebsite(channel.url)) {
-                homeBridge.externalLaunched(youtubeScreen.visible)   // de Home-knop brengt je terug bij de lijst met kanalen
-                showToast(channel.title + qsTr(" wordt geopend…"), 12000)
-            } else {
-                showToast(channel.title + qsTr(" kon niet worden geopend. Probeer het opnieuw."), 5000)
-            }
-        })
-    }
-    // Is YouTube vergrendeld, dan eerst de pincode
+    // Trailers: is YouTube vergrendeld, dan eerst de pincode
     function withYoutube(back, action) {
         if (!parental.needsPin("https://www.youtube.com")) {
             action()
@@ -2792,7 +2759,6 @@ Rectangle {
         if (releaseInfo.visible) releaseInfo.close()
         if (weatherOverlay.visible) weatherOverlay.close()
         if (teletextScreen.visible) teletextScreen.close()
-        if (youtubeScreen.visible) youtubeScreen.close()
         if (filmsScreen.visible) filmsScreen.close()
         Qt.callLater(() => focusSection(0, 0, false))
     }
@@ -2897,11 +2863,6 @@ Rectangle {
             root.vodFromTv = false
         }
     }
-    Connections {
-        target: webVideo
-        function onInternalRequested(target) { youtubeScreen.open(root.menuFocus()) }
-    }
-
     Connections {
         target: library
         function onTrailerReady(title, url) { root.openTrailer(title, url) }
