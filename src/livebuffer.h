@@ -38,7 +38,7 @@ class LiveFeed : public QObject
 {
     Q_OBJECT
 public:
-    LiveFeed(QTcpSocket *socket, QNetworkAccessManager *network, const QUrl &target);
+    LiveFeed(QTcpSocket *socket, QNetworkAccessManager *network, const QUrl &target, int seconds);
     ~LiveFeed() override;
 
 Q_SIGNALS:
@@ -61,6 +61,7 @@ private:
     QTcpSocket *m_socket;
     QNetworkReply *m_reply = nullptr;
     QUrl m_target;
+    int m_seconds;       // zoveel tv houden we vast
     QTimer m_timer;
     QByteArray m_in;     // nog niet bekeken
     QByteArray m_held;   // vastgehouden voorraad
@@ -93,7 +94,7 @@ public:
     LiveBufferWorker();
     ~LiveBufferWorker() override;
 
-    QString serve(const QString &url);
+    QString serve(const QString &url, int seconds);
     void stop();
 
 Q_SIGNALS:
@@ -108,6 +109,7 @@ private:
     QNetworkAccessManager m_network;
     QByteArray m_path;
     QUrl m_target;
+    int m_seconds = 3;
 };
 
 class LiveBuffer : public QObject
@@ -121,7 +123,7 @@ public:
     ~LiveBuffer() override;
 
     // Lokaal adres voor deze zender, of "" als een voorraad hier niet past (bv. een .m3u8: die heeft er zelf een)
-    Q_INVOKABLE QString serve(const QString &url);
+    Q_INVOKABLE QString serve(const QString &url, int seconds);
     Q_INVOKABLE void stop();
     QVariantMap stats() const { return m_stats; }
 

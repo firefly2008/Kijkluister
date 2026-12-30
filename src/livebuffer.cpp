@@ -14,12 +14,11 @@
 
 namespace {
 constexpr int kPacket = 188;
-constexpr double kStock = 3;                 // seconden tv die we vasthouden
-constexpr qint64 kLongestHold = 4000;        // ms: daarna hoe dan ook beginnen
 constexpr qint64 kGap = 1000;                // ms zonder gegevens = een hapering bij de aanbieder
-constexpr qint64 kGiveUp = 8000;             // ms zonder gegevens: verbinding sluiten, IptvScreen zoekt dan verder
+constexpr qint64 kHoldExtra = 1000;          // ms: komt de voorraad niet op tijd binnen, dan hoe dan ook beginnen
+constexpr qint64 kGiveUpExtra = 5000;        // ms zonder gegevens, boven op de voorraad: verbinding sluiten, IptvScreen zoekt dan verder
 constexpr qint64 kReadBuffer = 8 * 1024 * 1024;
-constexpr qint64 kMaxWaiting = 48 * 1024 * 1024;   // speler staat stil: niet eindeloos blijven ophalen
+constexpr qint64 kMaxWaiting = 96 * 1024 * 1024;   // speler staat stil: niet eindeloos blijven ophalen
 
 // Leeg pakketje (PID 0x1FFF): de speler slaat het over, maar houdt de verbinding open (hij geeft het na 5 s op)
 QByteArray nullPacket()
@@ -53,10 +52,11 @@ void TsClock::feed(const char *packet)
     m_without = 0;
 }
 
-LiveFeed::LiveFeed(QTcpSocket *socket, QNetworkAccessManager *network, const QUrl &target)
+LiveFeed::LiveFeed(QTcpSocket *socket, QNetworkAccessManager *network, const QUrl &target, int seconds)
     : QObject(socket)
     , m_socket(socket)
     , m_target(target)
+    , m_seconds(seconds)
 {
     QNetworkRequest request(target);
     request.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::NoLessSafeRedirectPolicy);
@@ -192,7 +192,7 @@ void LiveFeed::onData()
         hold();
     }
     takePackets();
-    if (m_holding && stock() >= kStock) {
+    if (m_holding && stock() >= m_seconds) {
         if (m_dry == 0) {
             qInfo().noquote() << "LiveBuffer: ready after" << QString::number(double(m_total.elapsed()) / 1000, 'f', 1) << "s";
         }
@@ -248,7 +248,7 @@ void LiveFeed::tick()
     }
     if (m_kind == Kind::Ts) {
         // Traag begin, of een stroom zonder klok: niet blijven wachten
-        if (m_holding && m_sinceHold.elapsed() >= kLongestHold) {
+        if (m_holding && m_sinceHold.elapsed() >= m_seconds * 1000 + kHoldExtra) {
             release();
         }
         if (m_sinceWrite.elapsed() >= 1000 && m_socket->bytesToWrite() == 0) {
@@ -257,7 +257,7 @@ void LiveFeed::tick()
         }
     }
     // Staat de speler stil, dan lezen we zelf niet: dat is geen storing van de aanbieder
-    if (m_sinceData.elapsed() >= kGiveUp && m_socket->bytesToWrite() == 0) {
+    if (m_sinceData.elapsed() >= m_seconds * 1000 + kGiveUpExtra && m_socket->bytesToWrite() == 0) {
         qWarning() << "LiveBuffer: provider stopped sending";
         m_done = true;
         m_reply->abort();
@@ -311,7 +311,7 @@ LiveBufferWorker::~LiveBufferWorker()
     stop();
 }
 
-QString LiveBufferWorker::serve(const QString &url)
+QString LiveBufferWorker::serve(const QString &url, int seconds)
 {
     const QUrl target(url);
     if (target.scheme() != QLatin1String("http") && target.scheme() != QLatin1String("https")) {
@@ -331,6 +331,7 @@ QString LiveBufferWorker::serve(const QString &url)
     QRandomGenerator::system()->fillRange(random);
     m_path = "/" + QByteArray(reinterpret_cast<const char *>(random), sizeof(random)).toHex() + "/live.ts";
     m_target = target;
+    m_seconds = seconds;
     return QStringLiteral("http://127.0.0.1:%1%2").arg(m_server.serverPort()).arg(QString::fromLatin1(m_path));
 }
 
@@ -380,7 +381,7 @@ void LiveBufferWorker::onRequest(QTcpSocket *socket)
         socket->disconnectFromHost();
         return;
     }
-    connect(new LiveFeed(socket, &m_network, m_target), &LiveFeed::stats, this, &LiveBufferWorker::stats);
+    connect(new LiveFeed(socket, &m_network, m_target, m_seconds), &LiveFeed::stats, this, &LiveBufferWorker::stats);
 }
 
 LiveBuffer::LiveBuffer(QObject *parent)
@@ -399,11 +400,11 @@ LiveBuffer::~LiveBuffer()
     m_thread.wait();
 }
 
-QString LiveBuffer::serve(const QString &url)
+QString LiveBuffer::serve(const QString &url, int seconds)
 {
     setStats({});
     QString address;
-    QMetaObject::invokeMethod(m_worker, [this, url] { return m_worker->serve(url); }, Qt::BlockingQueuedConnection, &address);
+    QMetaObject::invokeMethod(m_worker, [this, url, seconds] { return m_worker->serve(url, seconds); }, Qt::BlockingQueuedConnection, &address);
     return address;
 }
 

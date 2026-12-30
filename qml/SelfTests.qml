@@ -1143,16 +1143,25 @@ QtObject {
             if ((iptvScreen.player && iptvScreen.player.hasVideo && iptvScreen.player.position > 500) || left <= 0) next()
             else started(left - 1, next)
         })
-        const measure = (on, path, next) => {
-            playback.liveBuffer = on
+        const measure = (seconds, path, next) => {
+            settingsMenus.handleMenuAction("live-buf:" + seconds)
+            menu.close()
+            iptvScreen.forceActiveFocus()
             iptvScreen.play(iptv.rowOf(selfTestTv + path))
             started(40, () => watch(18, next))
         }
-        measure(false, "/hapert/1.ts", (without) => {
+        measure(0, "/hapert/1.ts", (without) => {
             const direct = String(iptvScreen.player.source).startsWith(selfTestTv)
-            measure(true, "/hapert/2", (longest) => {
+            measure(3, "/hapert/2", (longest) => {
                 const local = !String(iptvScreen.player.source).startsWith(selfTestTv)
-                console.info("Live buffer ok", direct && local && iptvScreen.errorText === "" && without > 500 && longest < without / 2, "longest freeze without", without, "with", longest, "ms")
+                const short3 = direct && local && iptvScreen.errorText === "" && without > 500 && longest < without / 2
+                // Deze zender zwijgt 8,5 seconde: te lang voor 3 of 6, niet voor 10
+                measure(10, "/hapert/3", (silence) => {
+                    const long10 = playback.liveBufferSeconds === 10 && iptvScreen.stuckLimit === 22 && iptvScreen.errorText === "" && silence < 1000
+                    console.info("Live buffer ok", short3 && long10, "longest freeze without", without, "with", longest, "ms, 8.5 s silence with 10 s", silence, "ms")
+                    settingsMenus.handleMenuAction("live-buf:3")
+                    menu.close()
+                })
             })
         })
     }

@@ -1,5 +1,15 @@
 [
   {
+    "version": "4.39.0",
+    "date": "2026-12-30",
+    "notes": [
+      "Zelf kiezen hoe groot de buffer tegen haperen bij live tv is: 3, 6 of 10 seconden, of uit. Een grotere buffer vangt langere onderbrekingen op, maar een zender start later en je loopt verder achter op live. Kiezen bij Instellingen → Live tv en opnames → Buffer tegen haperen. Standaard blijft het 3 seconden"
+    ],
+    "notes_en": [
+      "Choose the size of the buffer against stuttering on live TV yourself: 3, 6 or 10 seconds, or off. A larger buffer bridges longer interruptions, but a channel starts later and you are further behind live. Choose it in Settings → Live TV and recordings → Buffer against stuttering. The default stays 3 seconds"
+    ]
+  },
+  {
     "version": "4.37.0",
     "date": "2026-12-30",
     "notes": [

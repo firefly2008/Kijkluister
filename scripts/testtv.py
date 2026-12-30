@@ -362,7 +362,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
             self.reply(os.path.abspath(Handler.music).replace("\\", "/").encode("utf-8"), "text/plain; charset=utf-8")
         elif path == "/hapert.m3u":
             self.reply("\n".join(["#EXTM3U", '#EXTINF:-1 group-title="Hapert",Stokkende zender', f"{base}/hapert/1.ts",
-                                  '#EXTINF:-1 group-title="Hapert",Zonder naam', f"{base}/hapert/2"]).encode(), "audio/x-mpegurl")
+                                  '#EXTINF:-1 group-title="Hapert",Zonder naam', f"{base}/hapert/2",
+                                  '#EXTINF:-1 group-title="Hapert",Lang stil', f"{base}/hapert/3"]).encode(), "audio/x-mpegurl")
         elif path == "/europa.m3u":
             rows = ["#EXTM3U"]
             for n, name in enumerate(["SE: SVT1 HD", "SE: TV4 HD", "|SE| Kanal 5", "PL: TV4 HD", "PL: TVP Łódź", "PL - TV Eén", "GR: ERT1", "Alleen Zweeds", "Overal"]):
@@ -424,7 +425,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
         elif path == "/koppen/3.ts" and (self.headers.get("User-Agent") != "Testspeler/1.0" or self.headers.get("Referer") != "http://voorbeeld.test/"):
             self.note("koppen fout " + str(self.headers.get("User-Agent")))
             self.send_error(403)
-        elif re.match(r"^/(live|timeshift|stil|koppen|hapert)/.*\.ts$|^/hapert/2$", path):
+        elif re.match(r"^/(live|timeshift|stil|koppen|hapert)/.*\.ts$|^/hapert/[23]$", path):
             archive = "utc=" in query or path.startswith("/timeshift/")
             self.note(("archief " if archive else "live ") + self.path)
             self.send_response(200)
@@ -440,7 +441,10 @@ class Handler(http.server.BaseHTTPRequestHandler):
                         continue
                     # Drie seconden voorsprong, daarna op ware snelheid
                     ahead = time.time() - begin + 3
-                    if path.startswith("/hapert/"):
+                    if path == "/hapert/3":     # een keer 8,5 seconde stil, daarna het gemiste ineens
+                        run = time.time() - begin
+                        ahead = 0.4 + (14 if 14 < run < 22.5 else run)
+                    elif path.startswith("/hapert/"):
                         run = time.time() - begin
                         ahead = 0.4 + (run // 8 * 8 + 5.5 if run % 8 > 5.5 else run)
                     allowed = int(ahead * rate) // 188 * 188

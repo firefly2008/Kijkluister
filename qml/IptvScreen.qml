@@ -948,6 +948,8 @@ FocusScope {
         startLive(500)
         return true
     }
+    // Een grotere buffer heeft langer nodig om vol te lopen: dan ook langer wachten
+    readonly property int stuckLimit: 15 + (bufferUrl !== "" ? playback.liveBufferSeconds - 3 : 0)
     // Beeld staat stil zonder foutmelding, of de aanbieder heeft de verbinding gesloten
     Timer {
         interval: 1000
@@ -966,8 +968,8 @@ FocusScope {
                 return
             }
             tv.stuckSeconds += 1
-            if (tv.stuckSeconds >= 15) {
-                console.warn("IPTV: no picture for 15 s", tv.channel.name)
+            if (tv.stuckSeconds >= tv.stuckLimit) {
+                console.warn("IPTV: no picture for", tv.stuckLimit, "s", tv.channel.name)
                 tv.stuckSeconds = 0
                 if (tv.tryReserve()) return
                 // Geen reservezender: nog een keer verbinden, en blijft het beeld dan stilstaan, de uitweg tonen
@@ -1078,7 +1080,7 @@ FocusScope {
     function bufferedSource(url) {
         if (!playback.liveBuffer) return url
         if (bufferFor !== url) {
-            bufferUrl = liveBuffer.serve(url)
+            bufferUrl = liveBuffer.serve(url, playback.liveBufferSeconds)
             bufferFor = url
         }
         return bufferUrl !== "" ? bufferUrl : url
