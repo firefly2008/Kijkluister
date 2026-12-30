@@ -610,7 +610,7 @@ void MpcPlayer::takeQuiet()
         const int track = playback->muteTrack(m_subtitles, m_activeSubtitle);
         qInfo() << "MPC-HC: sound off, subtitle track" << track << "of" << m_subtitles.size() << "active" << m_activeSubtitle;
         if (track >= 0) {
-            m_quietBefore = std::max(-1, m_activeSubtitle);
+            m_quietBefore = qMax(-1, m_activeSubtitle);
             m_quietTrack = track;
             setSubtitle(track);
         }
