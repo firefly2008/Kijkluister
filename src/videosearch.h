@@ -1,6 +1,6 @@
 // Gratis video's van Pixabay als bewegende achtergrond (4.30), met de eigen gratis sleutel van de gebruiker.
 // Regels van Pixabay: zoekresultaten 24 uur bewaren, de bron tonen, en een gekozen video zelf opslaan in plaats van
-// steeds bij Pixabay ophalen. De video komt in %LOCALAPPDATA%\Kijkluister\backgrounds; alleen de laatste blijft staan.
+// steeds bij Pixabay ophalen. De video komt in %LOCALAPPDATA%\Mirasono\backgrounds; alleen de laatste blijft staan.
 // SPDX-License-Identifier: GPL-2.0-or-later
 #pragma once
 

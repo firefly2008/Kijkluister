@@ -25,7 +25,7 @@ cmake --install build --prefix dist
 if ($LASTEXITCODE) { throw "install mislukt" }
 
 # 3. Qt-runtime erbij (DLL's, QML-modules, plugins, VC-runtime)
-& "$QtDir\bin\windeployqt.exe" --release --qmldir qml --compiler-runtime dist\Kijkluister.exe
+& "$QtDir\bin\windeployqt.exe" --release --qmldir qml --compiler-runtime dist\Mirasono.exe
 if ($LASTEXITCODE) { throw "windeployqt mislukt" }
 
 # MPC-HC en ffmpeg zitten NIET in de installer: Kijkluister haalt ze zelf op van GitHub

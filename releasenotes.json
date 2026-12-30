@@ -10,6 +10,16 @@
     ]
   },
   {
+    "version": "4.38.0",
+    "date": "2026-12-30",
+    "notes": [
+      "De mappen heten nu ook Mirasono. Je instellingen, zenders en snelkoppelingen verhuizen vanzelf mee"
+    ],
+    "notes_en": [
+      "The folders are now called Mirasono too. Your settings, channels and shortcuts move along by themselves"
+    ]
+  },
+  {
     "version": "4.37.0",
     "date": "2026-12-30",
     "notes": [

@@ -256,8 +256,10 @@ BOOL CALLBACK collectOwnBrowser(HWND hwnd, LPARAM param)
     }
     DWORD pid = 0;
     GetWindowThreadProcessId(hwnd, &pid);
-    // Onze profielmappen: %LOCALAPPDATA%\Kijkluister\browser, \browser-nieuws, \browser-netflix en \browser-trailer
-    if (commandLineOf(pid).contains(QLatin1String("\\Kijkluister\\browser"), Qt::CaseInsensitive)) {
+    // Onze profielmappen: %LOCALAPPDATA%\Mirasono\browser, \browser-nieuws, \browser-netflix en \browser-trailer
+    const QString command = commandLineOf(pid);
+    if (command.contains(QLatin1String("\\Mirasono\\browser"), Qt::CaseInsensitive)
+        || command.contains(QLatin1String("\\Kijkluister\\browser"), Qt::CaseInsensitive)) {
         reinterpret_cast<QList<HWND> *>(param)->append(hwnd);
     }
     return TRUE;

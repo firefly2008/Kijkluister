@@ -1,7 +1,7 @@
 // Live tv pauzeren en terugspoelen (4.24).
 //
 // Bij pauze laat Kijkluister de speler los (veel aanbieders staan maar één verbinding toe) en
-// neemt ffmpeg de zender op in stukjes van ~2 seconden (MPEG-TS) in %LOCALAPPDATA%\Kijkluister\timeshift.
+// neemt ffmpeg de zender op in stukjes van ~2 seconden (MPEG-TS) in %LOCALAPPDATA%\Mirasono\timeshift.
 // Een kleine webserver op 127.0.0.1 biedt die stukjes aan als live HLS-lijst die begint op de plek
 // waar je wilt kijken; de speler leest die zoals elke andere live stream en loopt dus achter op live.
 // Terugspoelen of vooruit = een nieuwe lijst vanaf een andere plek. Maximaal 2 uur buffer.

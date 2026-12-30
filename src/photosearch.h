@@ -1,5 +1,5 @@
 // Achtergrond wijzigen → Gratis foto zoeken. Unsplash (met ingebouwde sleutel) of, zonder sleutel,
-// Openverse (vrij gelicenseerde foto's). De gekozen foto wordt in %LOCALAPPDATA%\Kijkluister\backgrounds bewaard.
+// Openverse (vrij gelicenseerde foto's). De gekozen foto wordt in %LOCALAPPDATA%\Mirasono\backgrounds bewaard.
 // SPDX-License-Identifier: GPL-2.0-or-later
 #pragma once
 
